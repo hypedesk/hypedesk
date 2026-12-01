@@ -10,6 +10,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
 | TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
 | Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
+| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Proposal: drop our own Pusher client from Phase 1 (needs approval) |
 
 ---
 
@@ -269,3 +270,33 @@ The CPH calls return only `true`/`false`. A refused timeout comes back as `ok: f
 - [ ] YouTube send/moderate once YouTube is connected.
 
 How to run: see `spikes/streamerbot-actions/README.md`.
+
+---
+
+## Kick chat via Pusher vs Streamer.bot (#5)
+
+**Goal.** BRIEF §4 plans our own Pusher client for Kick chat, on the assumption that Streamer.bot receives Kick through webhooks and chat can arrive late. Validate the Pusher client and measure it against Streamer.bot.
+
+**Setup.** `spikes/kick-pusher/`. `kick-pusher.ts` is a plain-WebSocket Pusher protocol 7 client marked `// UNOFFICIAL:`. `compare.ts` listens on Pusher and on Streamer.bot 1.0.7 at the same time and matches messages by Kick message id. Sources: the [Pusher WebSocket protocol](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/), the app key from [kick-appid](https://github.com/RealityRipple/kick-appid), and the chatroom id from the unofficial `https://kick.com/api/v2/channels/<slug>`.
+
+### Results
+
+| What | Result |
+|---|---|
+| App key / cluster | `34bf7a0ff419a2a775b9` / `us2` (2026-12-01). **It rotates**: the previously known key now returns 4001. Resolved at runtime from kick-appid (scraped from kick.com every 3 h), with a hardcoded fallback |
+| Chatroom id | `GET kick.com/api/v2/channels/<slug>` → `chatroom.id` in 360–930 ms. No Cloudflare challenge from this PC with Bun's default `fetch` |
+| Channels | Subscribed to `chatrooms.<chatroomId>.v2`, `chatroom_<id>`, `channel.<channelId>`, `channel_<id>`. Chat arrived only on **`chatrooms.<id>.v2`** as `App\Events\ChatMessageEvent` |
+| Payload | `id` (= Streamer.bot `messageId`), `content`, `type`, `created_at` (**second precision**), `sender {id, username, slug, identity {color, badges[], badges_v2[] with image_url}}`, `metadata.message_ref` (sender's client timestamp in ms, only for messages typed on kick.com) |
+| Emotes | Inline in `content` as `[emote:<id>:<name>]`; we must parse them (Streamer.bot hands them over as `parts` already) |
+| **Latency, 60 messages sent through Streamer.bot** | Streamer.bot − Pusher arrival: **median 5 ms, p95 48 ms**, range −98…61 ms. Pusher was first in 31/59 |
+| **Latency, typed on kick.com** (n=4, end-to-end from `message_ref`) | sent → Pusher **640–720 ms**; sent → Streamer.bot **670–690 ms** |
+| Reconnect | A forced close (code 4200) reconnected and resubscribed in ~1 s. **The 1 message sent during the gap was lost** on Pusher (Streamer.bot had it): Pusher does not replay |
+| Not tested | A reply (the developer couldn't send one). Pusher subscription/gift/ban events on the `channel.*` channels: nothing happened on an offline channel |
+
+### Conclusion: the premise didn't hold
+
+With Streamer.bot 1.0.7, **Kick chat through Streamer.bot is as fast as our own Pusher connection**: a few ms apart, sometimes faster. Streamer.bot evidently reads Kick chat over a live socket and not over late webhooks. A second Kick chat path in Phase 1 would add an unofficial dependency (a rotating key, an unofficial channel lookup, manual emote parsing, gap loss on reconnect) for no latency gain.
+
+**Proposal (needs approval, BRIEF §10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
+
+How to run: see `spikes/kick-pusher/README.md`.
