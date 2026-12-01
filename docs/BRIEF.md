@@ -435,6 +435,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
 - [ ] OBS chat overlay using the theme.
 - [ ] Automatic reconnection with backoff and visible status.
+- [ ] Secrets in the OS keychain: Streamer.bot and obs-websocket passwords first (§3, #52).
 - [ ] Normalization tests with fixtures per source.
 - [ ] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
 
