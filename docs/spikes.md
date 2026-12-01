@@ -2,6 +2,58 @@
 
 Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedesk/hypedesk/issues/1)). Each section records goal, setup, result and decision. Throwaway code lives under `spikes/`.
 
+Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream stay open as follow-ups (see "Still open" below).
+
+## Decisions for Phase 1
+
+| Topic | Decision | Spike |
+|---|---|---|
+| Runtime | **Bun** (≥ 1.4.5). Every key library runs from source and inside `bun build --compile`; no Node fallback needed. Keep the core on `node:*` APIs; the Hono Node adapter also passes, so plan B stays cheap | #7, #9, #10 |
+| Packaging | `bun build --compile` single binary: ~110 MB on Windows, ~47 ms to listening, ~21 MB idle. Unsigned → SmartScreen prompt until signing (Phase 3) | #9 |
+| Dashboard layout | **dockview**, with contexts `desktop` / `dock` / `mobile` and HypeDesk's own layout JSON (BRIEF v9) | #8 |
+| Database access | **Drizzle 1.0** (`drizzle-orm/node-sqlite`, rc today). If 1.0 isn't stable when Phase 1 starts: **Kysely** with a ~15-line `node:sqlite` adapter | #7 |
+| HTTP / WS / MCP | Hono on `Bun.serve`. MCP as a stateless `/mcp` route with its own token | #7, #10 |
+| Twitch, Kick, YouTube | **Streamer.bot** for chat and events, **including Kick chat** (BRIEF v10). Subscribe to explicit events only, never `*`. Send via `SendMessage` (requires WebSocket auth); reply/delete/timeout/ban via the generated **HypeDesk Bridge** action pack | #2, #3, #5 |
+| Kick Pusher | Phase 2, as part of the direct Kick source | #5 |
+| TikTok | **TikFinity** (`ws://127.0.0.1:21213`, no auth) as the default. **tiktok-live-connector** as the fallback and Phase 2 direct source: reads without a key; optional per-user Euler key; never ship a shared key | #4, #6 |
+| Stream key → OBS | Three auto-detected targets: main output (`SetStreamServiceSettings`, with backup/restore), **Aitum Vertical** output (vendor `update_stream_server`/`update_stream_key`), or clipboard. Fetching the key from Streamlabs is still pending (#11) | #12, #13 |
+| Normalizers | Built and tested against **recorded** fixtures, not docs: Streamer.bot's documented schemas don't match its payloads | #2 |
+
+## Proposed brief changes (not applied, need approval per §10)
+
+1. **§4 Unified event model:**
+   - Add `recipient?: UnifiedUser` to `StreamEvent` (gift subs on Twitch and Kick) (#2).
+   - Model YouTube gifted memberships (`membership` with `amount`, or a new `giftMembership`) (#2).
+   - Add a bus event for **message deletion** that sets `ChatMessage.deleted` (Twitch `ChatMessageDeleted`, TikTok `imDelete`) (#2, #3, #4).
+2. **§4 Sources, TikTok:**
+   - Gifts are emitted only when a streak ends (`repeatEnd`).
+   - Likes are aggregated.
+   - Viewer joins stay out of the feed: they belong to the "Active viewers" widget (#63) (#4, #6).
+3. **§3 Secrets:** the OS keychain also stores the Streamer.bot WebSocket password, the obs-websocket password, the optional Euler key and the Streamlabs token (#3, #6, #12).
+4. **§5 Onboarding:** add steps to enable Streamer.bot WebSocket authentication and to import the HypeDesk Bridge action pack (one click: copy the string or download `.sb`) (#3).
+5. **§8 / CI:** document that CodeQL `js/insufficient-password-hash` fires on the protocol-mandated SHA-256 challenge-responses (obs-websocket, Streamer.bot). Each instance is dismissed as a false positive with a justification and a code comment, never silenced globally (#12).
+
+## Open questions for Phase 1
+
+- Will Drizzle 1.0 be stable by then? If not, use Kysely (#7).
+- What do Kick replies and `Kick.KicksGifted` look like (no documented schema), and what are the real Twitch/Kick sub, gift, cheer and raid payloads? To be recorded live (#92).
+- What format does TikFinity send during a live, and can one TikTok normalizer serve both TikFinity and the direct connector? How does sending chat through TikFinity behave (#94)?
+- Can the Streamlabs TikTok flow (start/end a LIVE, get URL + key) work, and with which token source (#11)? The Go Live module is Phase 2, so this doesn't block Phase 1.
+- How does dockview behave with touch on iPhone and with pop-out from an OBS dock (#88)?
+- Timeout/ban through the action pack on a real second account (#92).
+- Event timestamps: Kick chat has none (only Streamer.bot's), and the PC clock was 0.75 s off. Should the feed order by receive time, with platform time only for display?
+
+## Still open (Phase 0 follow-ups)
+
+| Issue | What | Blocked by |
+|---|---|---|
+| #11 | TikTok stream key via Streamlabs | TikTok LIVE ban until 2026-12-03 |
+| #92 | Real Streamer.bot events (subs, gifts, raids, Kicks, replies, moderation on a second account) | a live stream |
+| #94 | TikFinity payloads, lag vs the direct connector, sending chat | a TikTok live |
+| #88 | dockview on iPhone + pop-out from an OBS dock | an iPhone session |
+
+## Spike index
+
 | Spike | Issue | Status | Decision |
 |---|---|---|---|
 | Grid: `react-grid-layout` vs `dockview` | #8 | Done (macOS + Windows OBS dock) | **dockview** (approved 2026-12-01; BRIEF v9) |
@@ -12,8 +64,9 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
 | Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Approved: Kick chat via Streamer.bot in Phase 1, Pusher moved to Phase 2 (BRIEF v10) |
 | Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
-| Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
+| Minimal MCP server | #10 | Done (macOS + Windows) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 | OBS: set the main output stream key | #12 | Done | **Go**: `SetStreamServiceSettings` applies live (6 ms); back up and restore the full settings |
+| TikTok stream key via Streamlabs | #11 | **Pending**: needs a TikTok LIVE session; the account is banned from LIVE until 2026-12-03 | — |
 | Aitum: update the TikTok output | #13 | Done | **Go**: Aitum Vertical vendor `update_stream_server`/`update_stream_key` (live in UI); Multistream has no key API → clipboard |
 
 ---
@@ -405,6 +458,8 @@ Client config used (Claude Code `--mcp-config`; Claude Desktop uses the same `mc
 ### Not verified
 
 - [ ] Claude Desktop (not installed on the test machine); the config shape is the same as above.
+
+**Windows check (2026-12-01).** `src/check.ts` on Windows 11 / Bun 1.4.5 passed all six checks from source and as a compiled `hypedesk-mcp.exe`: HTTP list+call (23–44 ms), 401 without/with a wrong token, foreign `Host` rejected (403), not reachable on the LAN IP, stdio (~130–150 ms including spawn).
 
 How to run: see `spikes/mcp-minimal/README.md`.
 
