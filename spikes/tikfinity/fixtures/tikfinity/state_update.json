@@ -1,0 +1,9 @@
+{
+  "event": "state_update",
+  "state": {
+    "actions_toggle_state": 1,
+    "sounds_toggle_state": 1,
+    "tts_toggle_state": 0,
+    "chatbot_toggle_state": 0
+  }
+}

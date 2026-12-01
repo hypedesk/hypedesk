@@ -1,0 +1,14 @@
+{
+  "name": "spike-tikfinity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "bun src/record.ts",
+    "record:direct": "bun src/direct-record.ts",
+    "fixtures": "bun src/fixtures.ts",
+    "normalize": "bun src/normalize.ts"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0"
+  }
+}
