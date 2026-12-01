@@ -1,0 +1,56 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
+# Contributing to HypeDesk
+
+## Developer Certificate of Origin (DCO)
+
+HypeDesk uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. By signing off a commit you certify that you wrote it, or otherwise have the right to submit it under the project's licenses.
+
+Every commit in a pull request must carry a `Signed-off-by:` line that matches the commit author:
+
+```
+Signed-off-by: Your Name <you@example.com>
+```
+
+The `dco` check fails the pull request when a commit is missing it. Merge commits and commits authored by GitHub bots are exempt.
+
+### Signing off
+
+Add `-s` (`--signoff`) when you commit:
+
+```sh
+git commit -s -m "feat: add something"
+```
+
+Git builds the line from `user.name` and `user.email`, so make sure they match the author identity of your commits:
+
+```sh
+git config user.name "Your Name"
+git config user.email "you@example.com"
+```
+
+If you use GitHub's private email, use your `ID+username@users.noreply.github.com` address in both places.
+
+### Fixing commits without a sign-off
+
+Only the last commit:
+
+```sh
+git commit --amend --no-edit -s
+git push --force-with-lease
+```
+
+Several commits on your branch (rebase onto the latest `main` and sign off each one):
+
+```sh
+git fetch origin
+git rebase --signoff origin/main
+git push --force-with-lease
+```
+
+If the check says the sign-off does not match the author, fix the author too:
+
+```sh
+git rebase --exec 'git commit --amend --no-edit --reset-author -s' origin/main
+git push --force-with-lease
+```
