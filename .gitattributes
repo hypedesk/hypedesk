@@ -1,0 +1,17 @@
+# Normalize line endings: LF in the repo and in every working tree (Windows + macOS sessions work in parallel).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.webm binary
+*.woff2 binary
