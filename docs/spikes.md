@@ -5,7 +5,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Spike | Issue | Status | Decision |
 |---|---|---|---|
 | Grid: `react-grid-layout` vs `dockview` | #8 | Done (macOS + Windows OBS dock) | **dockview** (approved 2026-12-01; BRIEF v9) |
-| Key libraries under Bun on Windows | #7 | Done; Streamer.bot live check pending | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
+| Key libraries under Bun on Windows | #7 | Done | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
 
 ---
@@ -94,7 +94,7 @@ Environment: Windows 11 Pro (x64), Bun 1.4.5 installed with `winget install Oven
 | Kysely + `SqliteDialect` over `node:sqlite` | 0.29.9 | ✅ | ✅ | No official driver; needs a ~15-line adapter (`reader` = `stmt.columns().length > 0`) |
 | Hono on `Bun.serve` (`hono/bun` WS) | 4.13.23 | ✅ | ✅ | HTTP + WebSocket echo |
 | Hono on `@hono/node-server` + `@hono/node-ws` | 2.1.11 / 1.3.2 | ✅ | ✅ | The Node adapter also runs under Bun, so the core can stay runtime-agnostic |
-| `@streamerbot/client` | 2.0.2 | ✅ loads | ✅ loads | Live connection pending: Streamer.bot was not running (see below) |
+| `@streamerbot/client` | 2.0.2 | ✅ | ✅ | Connected to Streamer.bot 1.0.7 on `127.0.0.1:8080` (no auth); `getInfo()` answered |
 | `pusher-js` → Kick Pusher app | 8.6.0 | ✅ | ✅ | Connected, got a `socket_id`. The old key `32cbd69e…` now returns 4001; the current key comes from [kick-appid](https://github.com/RealityRipple/kick-appid) (`// UNOFFICIAL:`). Prints a `url.parse()` deprecation warning |
 | `tiktok-live-connector` | 2.5.0 | ✅ | ✅ | `fetchIsLive()` ran against TikTok. **Bug:** `new TikTokLiveConnection(user)` throws on 2.5.0; pass `{}` as options |
 
@@ -124,7 +124,7 @@ Notes:
 
 ### Pending checks (developer)
 
-- [ ] `@streamerbot/client` connected to a running Streamer.bot, from `bun` and from the compiled `.exe`.
-- [ ] `hello.exe` on a clean Windows machine without Bun, downloaded from the internet so SmartScreen applies.
+- [x] `@streamerbot/client` connected to a running Streamer.bot 1.0.7, from `bun` and from the compiled `.exe`.
+- [ ] `hello.exe` on a clean Windows machine without Bun, downloaded from the internet so SmartScreen applies. Not blocking: the binary embeds the runtime, and the Linux build ran in WSL with no Bun installed there.
 
 How to run: see `spikes/bun-windows/README.md`.
