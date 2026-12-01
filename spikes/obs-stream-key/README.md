@@ -9,3 +9,11 @@ bun src/main-output.ts   # set a test rtmp_custom server/key, read it back, rest
 ```
 
 `src/obs.ts` is a minimal obs-websocket v5 client (plain WebSocket + node:crypto).
+
+## Spike #13 — Aitum Vertical TikTok output
+
+```sh
+bun src/aitum-vertical.ts 120   # set a test server/key on the "TikTok" output of Aitum Vertical, wait 120 s for a UI check, restore
+```
+
+The original values are read from `%APPDATA%\obs-studio\plugin_config\vertical-canvas\config.json` (no read request exists).
