@@ -1,0 +1,8 @@
+{
+  "name": "spike-obs-stream-key",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "main-output": "bun src/main-output.ts"
+  }
+}

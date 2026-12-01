@@ -13,6 +13,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Approved: Kick chat via Streamer.bot in Phase 1, Pusher moved to Phase 2 (BRIEF v10) |
 | Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
 | Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
+| OBS: set the main output stream key | #12 | Done | **Go**: `SetStreamServiceSettings` applies live (6 ms); back up and restore the full settings |
 
 ---
 
@@ -405,3 +406,30 @@ Client config used (Claude Code `--mcp-config`; Claude Desktop uses the same `mc
 - [ ] Claude Desktop (not installed on the test machine); the config shape is the same as above.
 
 How to run: see `spikes/mcp-minimal/README.md`.
+
+---
+
+## OBS: set the main output's stream key (#12)
+
+**Goal.** Once the Go Live module has a TikTok RTMP URL + key, push it into OBS's main output through obs-websocket, without restarting OBS and without ever logging the key.
+
+**Setup.** `spikes/obs-stream-key/`. `src/obs.ts` is a ~70-line obs-websocket v5 client (plain WebSocket + `node:crypto`, auth = `base64(sha256(base64(sha256(password + salt)) + challenge))`), written from the [protocol docs](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md). Tested against OBS **33.0.3**, obs-websocket **5.7.6** and rpc 1 on Windows 11.
+
+### Results
+
+| What | Result |
+|---|---|
+| Connect + Identify with password | ✅ |
+| `GetStreamServiceSettings` | ✅ The developer's main output is `rtmp_common` / **Twitch** (`server: auto`, plus `bwtest`, `protocol`, `multitrack_video_*` and other fields). TikTok therefore goes through Aitum Multistream (#13), not the main output |
+| `SetStreamServiceSettings` → `rtmp_custom {server, key}` | ✅ Applied in **6 ms**, read back identical, **no OBS restart** |
+| Restore the original | ✅ Setting back the original type + full settings object gave an identical read-back |
+| Key hygiene | The key is only printed masked (`live…(44 chars)`); test keys are random |
+| Start/stop streaming | Not done. Against a fake server OBS raises a modal "Failed to connect" dialog. `StartStream`/`StopStream`/`GetStreamStatus` are available, and the script refuses to touch settings while `outputActive` |
+
+### Decisions for the Go Live module
+
+1. **Back up the full `streamServiceSettings` object before overwriting it, and offer "restore previous"**. Switching `rtmp_common` (Twitch) to `rtmp_custom` drops the service-specific fields, so a naive swap loses the user's Twitch setup.
+2. **Refuse while streaming** (`GetStreamStatus.outputActive`), or ask first.
+3. No library is needed: the obs-websocket client is small enough to own in the core (`node:*` only), which also covers #13's `CallVendorRequest`.
+
+How to run: see `spikes/obs-stream-key/README.md`.
