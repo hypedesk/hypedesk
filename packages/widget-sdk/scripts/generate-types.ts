@@ -81,8 +81,10 @@ export function generateEventTypes(): string {
     "// SPDX-License-Identifier: MIT",
     "// Generated from schemas/*.schema.json by scripts/generate-types.ts. Do not edit.",
   ];
+  // Event-model schemas are the PascalCase files written by `shared` (one per exported type);
+  // lowercase ones such as theme.schema.json belong to other packages.
   const files = readdirSync(schemasDir)
-    .filter((f) => f.endsWith(".schema.json"))
+    .filter((f) => /^[A-Z]\w*\.schema\.json$/.test(f))
     .sort();
   for (const file of files) {
     const name = file.replace(".schema.json", "");
