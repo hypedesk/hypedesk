@@ -34,7 +34,7 @@ const fake = (kind: string) => `${kind}${++n}`;
 })(events);
 
 function scrub(text: string) {
-  // Longest first so "Djmaam" inside "djmaamKAWAI" is handled consistently, case-insensitive.
+  // Longest first so a login inside a channel emote name (e.g. "<login>KAWAI") is handled consistently, case-insensitive.
   for (const [t, r] of [...tokens].sort((a, b) => b[0].length - a[0].length)) {
     if (t.length < 3) continue;
     text = text.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => (m === m.toLowerCase() ? r.toLowerCase() : r));
