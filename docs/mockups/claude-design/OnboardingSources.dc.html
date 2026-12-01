@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome tour — sources — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16171A}
+a{color:#9DA1A9}a:hover{color:#E4E5E7}
+.btn{height:32px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 13px Inter,sans-serif;padding:0 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.row{border:1px solid #373A41;border-radius:4px;background:#1F2125;padding:10px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#16171A;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box">
+<div style="width:100%;max-width:1200px;background:#24262B;border:1px solid #373A41;border-radius:6px;display:flex;flex-wrap:wrap;overflow:hidden">
+
+  <nav style="flex:1 1 220px;max-width:240px;background:#1F2125;border-right:1px solid #373A41;padding:24px 16px;display:flex;flex-direction:column;gap:4px" aria-label="Steps">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9;margin-bottom:10px">INITIAL SETUP</div>
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="8">
+      <div style="display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:3px;background:{{s.bg}}">
+        <span style="width:20px;height:20px;border-radius:50%;border:1px solid {{s.ring}};background:{{s.dot}};color:{{s.numColor}};font:500 10px 'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center">{{s.n}}</span>
+        <span style="font-size:13px;color:{{s.color}}">{{s.label}}</span>
+      </div>
+    </sc-for>
+    <div style="flex:1"></div>
+    <a href="#" style="font-size:12px">Skip the tour</a>
+  </nav>
+
+  <section style="flex:999 1 520px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:18px">
+    <div>
+      <div style="font-size:11px;color:#9DA1A9;font-family:'JetBrains Mono',monospace">STEP 3 OF 8</div>
+      <h1 style="margin:6px 0 4px;font-size:22px;font-weight:600">Connect your sources</h1>
+      <p style="margin:0;color:#9DA1A9;max-width:640px;line-height:1.5">HypeDesk looks for tools already running on this PC. Anything missing can be connected directly, without Streamer.bot.</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">DETECTED ON THIS PC<span style="flex:1"></span><span style="font-weight:400;letter-spacing:0;font-family:'JetBrains Mono',monospace">scanning local ports…</span></div>
+      <div class="row"><span style="width:8px;height:8px;border-radius:50%;background:#3DD68C"></span><div style="flex:1;min-width:200px"><div style="font-weight:600">Streamer.bot</div><div style="font:11px 'JetBrains Mono',monospace;color:#9DA1A9">ws://127.0.0.1:8080 · Twitch + Kick events</div></div><span style="font-size:11px;color:#3DD68C">Connected</span></div>
+      <div class="row"><span style="width:8px;height:8px;border-radius:50%;background:#3DD68C"></span><div style="flex:1;min-width:200px"><div style="font-weight:600">TikFinity Desktop</div><div style="font:11px 'JetBrains Mono',monospace;color:#9DA1A9">ws://127.0.0.1:21213 · TikTok LIVE</div></div><span style="font-size:11px;color:#3DD68C">Connected</span></div>
+      <div class="row"><span style="width:8px;height:8px;border-radius:50%;background:#F5A524"></span><div style="flex:1;min-width:200px"><div style="font-weight:600">OBS Studio</div><div style="font:11px 'JetBrains Mono',monospace;color:#9DA1A9">WebSocket found on :4455 · password required</div></div>
+        <label for="obspw" style="position:absolute;left:-9999px">OBS WebSocket password</label>
+        <input id="obspw" type="password" placeholder="WebSocket password" style="height:30px;width:180px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;color:#E4E5E7;padding:0 10px;font:13px Inter,sans-serif">
+        <button class="btn" type="button" style="height:30px">Connect</button></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">DIRECT CONNECTIONS</div>
+      <sc-for list="{{direct}}" as="d" hint-placeholder-count="3">
+        <div class="row"><span style="font-size:10px;font-weight:600;color:#1B1C20;background:{{d.color}};border-radius:2px;padding:0 4px;height:15px;line-height:15px">{{d.tag}}</span><div style="flex:1;min-width:200px"><div style="font-weight:600">{{d.name}}</div><div style="font-size:12px;color:#9DA1A9">{{d.desc}}</div></div>
+          <sc-if value="{{d.covered}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;color:#9DA1A9;border:1px solid #373A41;border-radius:3px;padding:2px 6px">Covered by Streamer.bot</span></sc-if>
+          <sc-if value="{{d.open}}" hint-placeholder-val="{{true}}"><button class="btn" type="button" style="height:30px">{{d.cta}}</button></sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px;border-top:1px solid #373A41;flex-wrap:wrap">
+      <span style="font-size:12px;color:#9DA1A9">2 of 3 sources connected · you can finish OBS later in Settings</span>
+      <div style="flex:1"></div>
+      <button class="btn" type="button">Back</button>
+      <button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Next: starting point</button>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.accent ?? '#3B82F6';
+    const cur = 2;
+    const labels = ['Welcome', 'Platforms', 'Sources', 'Starting point', 'Widgets', 'Arrangement', 'Theme', 'Done'];
+    const steps = labels.map((label, i) => {
+      const done = i < cur, now = i === cur;
+      return { n: String(i + 1), label, bg: now ? '#2C2F35' : 'transparent', color: now ? '#E4E5E7' : (done ? '#C9CCD1' : '#6E737C'),
+        ring: now || done ? a : '#4A4E56', dot: done ? a : 'transparent', numColor: done ? '#fff' : (now ? a : '#6E737C') };
+    });
+    return {
+      accent: a, steps,
+      direct: [
+        { tag: 'TW', color: '#9146FF', name: 'Twitch', desc: 'Chat, follows, subs, bits', covered: true, open: false, cta: '' },
+        { tag: 'KI', color: '#53FC18', name: 'Kick chat', desc: 'Direct Pusher connection, no login needed', covered: false, open: true, cta: 'Connect Kick' },
+        { tag: 'TT', color: '#FE2C55', name: 'TikTok', desc: 'Unofficial API: LIVE username, gifts and chat', covered: false, open: true, cta: 'Connect TikTok' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

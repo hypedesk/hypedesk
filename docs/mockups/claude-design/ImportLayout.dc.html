@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import layout — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1B1C20}
+a{color:#3B82F6}a:hover{color:#E4E5E7}
+.btn{height:30px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 12px Inter,sans-serif;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.mono{font-family:'JetBrains Mono',monospace}
+.seg{height:28px;border:0;background:transparent;color:#9DA1A9;font:500 12px Inter,sans-serif;padding:0 14px;border-radius:3px;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#1B1C20;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;position:relative;display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box">
+  <div aria-hidden="true" style="position:absolute;inset:0;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-rows:44px 1fr;gap:6px;padding:0 6px 6px;opacity:.35">
+    <div style="grid-column:1 / span 3;background:#24262B;border-bottom:1px solid #373A41"></div>
+    <div style="background:#24262B;border:1px solid #373A41;border-radius:4px"></div>
+    <div style="background:#24262B;border:1px solid #373A41;border-radius:4px"></div>
+    <div style="background:#24262B;border:1px solid #373A41;border-radius:4px"></div>
+  </div>
+  <div aria-hidden="true" style="position:absolute;inset:0;background:rgba(27,28,32,.6)"></div>
+
+  <div role="dialog" aria-labelledby="dt" style="position:relative;width:100%;max-width:920px;background:#24262B;border:1px solid #373A41;border-radius:4px;box-shadow:0 24px 64px rgba(0,0,0,.6);display:flex;flex-direction:column">
+    <div style="height:40px;background:#2C2F35;border-bottom:1px solid #373A41;display:flex;align-items:center;padding:0 8px 0 14px">
+      <span id="dt" style="font-weight:600;flex:1">Import layout</span>
+      <button type="button" aria-label="Close" style="width:28px;height:28px;border:0;background:transparent;color:#9DA1A9;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+    </div>
+    <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;background:#1B1C20;border:1px solid #373A41;border-radius:4px;padding:2px" role="group" aria-label="Source">
+          <button class="seg" type="button">File</button><button class="seg" type="button">Paste JSON</button><button class="seg" type="button" style="background:#31343B;color:#E4E5E7">URL</button>
+        </div>
+        <label for="u" style="position:absolute;left:-9999px">Layout URL</label>
+        <input id="u" value="https://github.com/hypedesk/layouts/blob/main/gaming/valorant-pro.json" style="flex:1;min-width:280px;height:32px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;color:#E4E5E7;padding:0 10px;font:12px 'JetBrains Mono',monospace">
+        <button class="btn" type="button" style="height:32px">Fetch</button>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:10px">
+          <div style="border:1px solid #373A41;border-radius:4px;background:#1F2125;padding:10px 12px;display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="font-weight:600;font-size:15px;flex:1">Valorant Pro</span><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#3DD68C"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Verified schema</span></div>
+            <div style="font-size:12px;color:#9DA1A9">@kaiocast · v1.2</div>
+            <div class="mono" style="font-size:11px;color:#9DA1A9">layout.schema.json v1 · desktop yes · dock yes · mobile no</div>
+          </div>
+          <div style="border:1px solid #373A41;border-radius:4px;overflow:hidden">
+            <div style="height:28px;background:#2C2F35;border-bottom:1px solid #373A41;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600">Widgets (8)</div>
+            <sc-for list="{{widgets}}" as="w" hint-placeholder-count="8">
+              <div style="display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12px;border-bottom:1px solid #2C2F35">
+                <span style="width:6px;height:6px;border-radius:50%;background:{{w.dot}}"></span>
+                <span style="flex:1;color:{{w.color}}">{{w.name}}</span>
+                <sc-if value="{{w.missing}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;color:#F5A524">community widget not installed</span><a href="#" style="font-size:11px">Install widget</a></sc-if>
+                <span class="mono" style="font-size:11px;color:#9DA1A9;width:36px;text-align:right">{{w.size}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="border:1px solid #E5484D;border-radius:4px;overflow:hidden">
+            <div style="height:28px;background:rgba(229,72,77,.12);border-bottom:1px solid #E5484D;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600;color:#E5484D">Issues (1)</div>
+            <div class="mono" style="padding:8px 10px;font-size:11px;color:#E4E5E7;line-height:1.5">settings.minAmount: expected number, got string<br><span style="color:#9DA1A9">activity-1 · the default (0) will be used</span></div>
+          </div>
+        </div>
+
+        <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;background:#1B1C20;border:1px solid #373A41;border-radius:4px;padding:2px;align-self:flex-start" role="group" aria-label="Breakpoint">
+            <button class="seg" type="button" style="background:#31343B;color:#E4E5E7">Desktop</button><button class="seg" type="button">OBS dock</button><button class="seg" type="button" style="color:#6E737C">Mobile</button>
+          </div>
+          <div style="position:relative;background:#1B1C20;border:1px solid #373A41;border-radius:4px;padding:8px">
+            <div aria-hidden="true" style="position:absolute;inset:8px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px">
+              <sc-for list="{{cols}}" as="c" hint-placeholder-count="12"><span style="background:#202227"></span></sc-for>
+            </div>
+            <div style="position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:26px;gap:4px">
+              <sc-for list="{{blocks}}" as="b" hint-placeholder-count="8">
+                <div style="grid-column:{{b.c}};grid-row:{{b.r}};background:#2C2F35;border:1px {{b.style}} {{b.border}};border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0">
+                  <span style="font-size:10px;font-weight:600;color:{{b.color}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{{b.name}}</span>
+                  <span class="mono" style="font-size:9px;color:#9DA1A9">{{b.size}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <details style="border:1px solid #373A41;border-radius:4px;background:#1F2125">
+            <summary style="padding:8px 10px;font-size:12px;cursor:pointer">View JSON</summary>
+            <pre class="mono" style="margin:0;padding:8px 10px;font-size:11px;line-height:1.5;color:#9DA1A9;white-space:pre;overflow-x:auto">{ "name": "Valorant Pro", "author": "@kaiocast", "version": "1.2", ... }</pre>
+          </details>
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px solid #373A41;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" checked style="margin:0;accent-color:{{accent}}">Set as active layout after import</label>
+      <div style="flex:1"></div>
+      <button class="btn" type="button">Cancel</button>
+      <button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Import layout</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const W = (name, size, missing) => ({ name, size, missing: !!missing, dot: missing ? '#F5A524' : '#3DD68C', color: missing ? '#F5A524' : '#E4E5E7' });
+    const B = (name, size, c, r, missing) => ({ name, size, c, r, color: missing ? '#F5A524' : '#E4E5E7', border: missing ? '#F5A524' : '#373A41', style: missing ? 'dashed' : 'solid' });
+    return {
+      accent: this.props.accent ?? '#3B82F6',
+      widgets: [W('Unified chat', '6×12'), W('Activity feed', '3×8'), W('Viewer metrics', '3×2'), W('User card', '3×4'), W('Alert queue', '3×4'), W('Top gifters', '3×4'), W('Goals', '3×3'), W('Now Playing', '3×2', true)],
+      cols: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+      blocks: [
+        B('Activity', '3×8', '1 / span 3', '1 / span 8'), B('Unified chat', '6×12', '4 / span 6', '1 / span 12'),
+        B('Metrics', '3×2', '10 / span 3', '1 / span 2'), B('User card', '3×4', '10 / span 3', '3 / span 4'),
+        B('Alert queue', '3×4', '10 / span 3', '7 / span 4'), B('Now Playing', '3×2', '10 / span 3', '11 / span 2', true),
+        B('Top gifters', '3×4', '1 / span 3', '9 / span 4'), B('Goals', '3×3', '1 / span 3', '13 / span 3')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

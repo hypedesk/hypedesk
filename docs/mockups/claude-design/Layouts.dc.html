@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layouts — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1B1C20}
+a{color:#9DA1A9}a:hover{color:#E4E5E7}
+.btn{height:28px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 12px Inter,sans-serif;padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ib{width:24px;height:24px;border:0;border-radius:3px;background:transparent;color:#9DA1A9;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#1B1C20;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;display:flex;flex-direction:column">
+
+<header style="min-height:44px;background:#24262B;border-bottom:1px solid #373A41;display:flex;align-items:center;gap:12px;padding:0 12px;flex-wrap:wrap">
+  <span style="font-weight:600">HypeDesk</span><span style="color:#6E737C">/</span><span>Layouts</span>
+  <div style="flex:1"></div>
+  <button class="btn" type="button">Back to dashboard</button>
+</header>
+
+<div style="flex:1;display:flex;flex-wrap:wrap">
+  <aside style="flex:1 1 320px;max-width:380px;background:#24262B;border-right:1px solid #373A41;display:flex;flex-direction:column">
+    <div style="padding:12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #373A41">
+      <span style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9;flex:1">MY LAYOUTS</span>
+      <button class="btn" type="button">New</button>
+      <button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Import</button>
+    </div>
+    <div style="display:flex;flex-direction:column;position:relative">
+      <sc-for list="{{mine}}" as="l" hint-placeholder-count="5">
+        <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #2C2F35;border-left:3px solid {{l.bar}};background:{{l.bg}}">
+          <span style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:5px;gap:1px;width:56px;height:36px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;padding:3px;box-sizing:border-box;flex-shrink:0">
+            <sc-for list="{{l.blocks}}" as="b" hint-placeholder-count="3"><span style="grid-column:{{b.c}};grid-row:{{b.r}};background:#3A3D45;border-radius:1px"></span></sc-for>
+          </span>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;gap:6px;align-items:center"><span style="font-weight:600">{{l.name}}</span><sc-if value="{{l.active}}" hint-placeholder-val="{{false}}"><span style="font-size:10px;color:{{accent}};border:1px solid {{accent}};border-radius:2px;padding:0 4px">Active</span></sc-if></div>
+            <div style="font-size:11px;color:#9DA1A9">{{l.by}}</div>
+            <div class="mono" style="font-size:10px;color:#9DA1A9;margin-top:2px">{{l.meta}}</div>
+          </div>
+          <button class="ib" type="button" aria-label="Layout actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg></button>
+        </div>
+      </sc-for>
+      <div role="menu" aria-label="Just Chatting actions" style="position:absolute;right:8px;top:118px;width:190px;background:#2C2F35;border:1px solid #373A41;border-radius:4px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;flex-direction:column">
+        <sc-for list="{{menu}}" as="i" hint-placeholder-count="5"><button type="button" role="menuitem" style="text-align:left;height:28px;border:0;background:transparent;color:{{i.color}};font:12px Inter,sans-serif;padding:0 8px;border-radius:3px;cursor:pointer;border-top:{{i.sep}}">{{i.label}}</button></sc-for>
+      </div>
+    </div>
+  </aside>
+
+  <main style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column">
+    <div style="display:flex;gap:2px;padding:0 12px;border-bottom:1px solid #373A41" role="tablist">
+      <button type="button" role="tab" style="height:36px;border:0;background:transparent;color:#9DA1A9;font:500 12px Inter,sans-serif;padding:0 12px;cursor:pointer">Preview</button>
+      <button type="button" role="tab" aria-selected="true" style="height:36px;border:0;border-bottom:2px solid {{accent}};background:transparent;color:#E4E5E7;font:500 12px Inter,sans-serif;padding:0 12px;cursor:pointer">Community</button>
+    </div>
+    <div style="padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label for="cs" style="position:absolute;left:-9999px">Search community layouts</label>
+      <input id="cs" placeholder="Search community layouts…" style="height:30px;width:280px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;color:#E4E5E7;padding:0 10px;font:13px Inter,sans-serif">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="7"><button type="button" class="btn" style="height:26px;font-size:11px;background:{{f.bg}};border-color:{{f.border}}">{{f.name}}</button></sc-for>
+      <div style="flex:1"></div>
+      <span style="font-size:12px;color:#9DA1A9">Sort: Most installed</span>
+    </div>
+    <div style="padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+      <sc-for list="{{community}}" as="c" hint-placeholder-count="6">
+        <div style="background:#24262B;border:1px solid #373A41;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px">
+          <span style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:10px;gap:2px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;padding:5px;height:84px;box-sizing:border-box">
+            <sc-for list="{{c.blocks}}" as="b" hint-placeholder-count="3"><span style="grid-column:{{b.c}};grid-row:{{b.r}};background:#31343B;border-radius:2px"></span></sc-for>
+          </span>
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-weight:600;flex:1">{{c.name}}</span><span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#3DD68C"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Verified schema</span></div>
+          <div style="font-size:11px;color:#9DA1A9">{{c.author}} · <span class="mono">{{c.meta}}</span></div>
+          <sc-if value="{{c.dep}}" hint-placeholder-val="{{false}}"><div style="font-size:11px;color:#F5A524;border:1px solid #F5A524;border-radius:3px;padding:3px 6px">Requires community widget: Now Playing</div></sc-if>
+          <div style="display:flex;gap:6px;margin-top:auto"><button class="btn" type="button" style="flex:1;justify-content:center">Preview</button><button class="btn" type="button" style="flex:1;justify-content:center;background:{{accent}};border-color:{{accent}};color:#fff">Install</button></div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="margin-top:auto;padding:10px 12px;border-top:1px solid #373A41;font-size:11px;color:#9DA1A9">Profiles live in github.com/hypedesk/layouts. Submit yours with a pull request: CI validates it against layout.schema.json.</div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.accent ?? '#3B82F6';
+    const B = (c, r) => ({ c, r });
+    const g3 = [B('1 / span 3', '1 / span 6'), B('4 / span 6', '1 / span 6'), B('10 / span 3', '1 / span 6')];
+    const g2 = [B('1 / span 8', '1 / span 6'), B('9 / span 4', '1 / span 3'), B('9 / span 4', '4 / span 3')];
+    const dk = [B('4 / span 6', '1 / span 1'), B('4 / span 6', '2 / span 5')];
+    const L = (name, by, meta, blocks, active) => ({ name, by, meta, blocks, active: !!active, bar: active ? a : 'transparent', bg: active ? '#2C2F35' : 'transparent' });
+    const C = (name, author, meta, blocks, dep) => ({ name, author, meta, blocks, dep: !!dep });
+    return {
+      accent: a,
+      mine: [
+        L('Gaming', 'Mine', 'desktop dock · 7 widgets', g3, true),
+        L('Just Chatting', 'Mine', 'desktop · 4 widgets', g2),
+        L('Mod', 'Mine', 'desktop · 5 widgets', g2),
+        L('Compact OBS dock', 'Official preset', 'dock · 3 widgets', dk),
+        L('Valorant Pro', 'by @kaiocast · community · v1.2', 'desktop dock · 8 widgets', g3)
+      ],
+      menu: [
+        { label: 'Duplicate', color: '#E4E5E7', sep: '0' }, { label: 'Rename', color: '#E4E5E7', sep: '0' },
+        { label: 'Export JSON', color: '#E4E5E7', sep: '0' }, { label: 'Copy share link', color: '#E4E5E7', sep: '0' },
+        { label: 'Delete', color: '#E5484D', sep: '1px solid #373A41' }
+      ],
+      filters: ['All', 'Gaming', 'Just Chatting', 'IRL', 'Mod', 'OBS dock', 'Mobile'].map((name, i) => ({ name, bg: i === 0 ? '#31343B' : '#2C2F35', border: i === 0 ? a : '#373A41' })),
+      community: [
+        C('Valorant Pro', '@kaiocast', '1.2k installs · 8 widgets', g3, true),
+        C('Minimal Chat Focus', '@obs_master', '980 installs · 4 widgets', g2),
+        C('Mod Command Center', '@modsquad', '640 installs · 6 widgets', g2),
+        C('TikTok Live Vertical', '@tiktokdesk', '615 installs · mobile', dk),
+        C('Compact Dock Pro', '@obsdocker', '2.1k installs · dock', dk),
+        C('IRL Walk', '@irl_nomad', '310 installs · 5 widgets', g3)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

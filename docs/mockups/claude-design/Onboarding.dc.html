@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome tour — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16171A}
+a{color:#9DA1A9}a:hover{color:#E4E5E7}
+.btn{height:32px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 13px Inter,sans-serif;padding:0 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#16171A;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;padding:32px;box-sizing:border-box">
+<div style="width:100%;max-width:1200px;background:#24262B;border:1px solid #373A41;border-radius:6px;display:flex;flex-wrap:wrap;overflow:hidden">
+
+  <nav style="flex:1 1 220px;max-width:240px;background:#1F2125;border-right:1px solid #373A41;padding:24px 16px;display:flex;flex-direction:column;gap:4px" aria-label="Steps">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9;margin-bottom:10px">INITIAL SETUP</div>
+    <sc-for list="{{steps}}" as="s" hint-placeholder-count="8">
+      <div style="display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:3px;background:{{s.bg}}">
+        <span class="mono" style="width:20px;height:20px;border-radius:50%;border:1px solid {{s.ring}};background:{{s.dot}};color:{{s.numColor}};font:500 10px 'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center">{{s.n}}</span>
+        <span style="font-size:13px;color:{{s.color}}">{{s.label}}</span>
+      </div>
+    </sc-for>
+    <div style="flex:1"></div>
+    <a href="#" style="font-size:12px">Skip the tour</a>
+  </nav>
+
+  <section style="flex:999 1 520px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:18px">
+    <div>
+      <div style="font-size:11px;color:#9DA1A9;font-family:'JetBrains Mono',monospace">STEP 5 OF 8</div>
+      <h1 style="margin:6px 0 4px;font-size:22px;font-weight:600">What do you want to see?</h1>
+      <p style="margin:0;color:#9DA1A9;max-width:620px;line-height:1.5">Pick the widgets for your layout. We started from the <span style="color:#E4E5E7">Streamer</span> preset; you can move, resize or add more later in edit mode.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+      <sc-for list="{{widgets}}" as="w" hint-placeholder-count="9">
+        <label style="border:1px solid {{w.border}};background:{{w.bg}};border-radius:4px;padding:12px;display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" checked="{{w.on}}" style="margin:2px 0 0;accent-color:{{accent}}">
+          <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
+            <span style="font-weight:600;font-size:13px">{{w.name}}</span>
+            <span style="font-size:12px;color:#9DA1A9;line-height:1.4">{{w.desc}}</span>
+          </span>
+        </label>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:8px;border-top:1px solid #373A41;flex-wrap:wrap">
+      <span style="font-size:12px;color:#9DA1A9">6 widgets selected</span>
+      <div style="flex:1"></div>
+      <button class="btn" type="button">Back</button>
+      <button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Next: arrangement</button>
+    </div>
+  </section>
+
+  <aside style="flex:1 1 260px;max-width:300px;border-left:1px solid #373A41;padding:24px 18px;display:flex;flex-direction:column;gap:12px;background:#202227">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">PREVIEW</div>
+    <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:14px;gap:3px;background:#1B1C20;border:1px solid #373A41;border-radius:4px;padding:6px">
+      <div style="grid-column:1 / span 12;grid-row:span 1;background:#3A3D45;border-radius:2px"></div>
+      <div style="grid-column:1 / span 3;grid-row:span 9;background:#31343B;border-radius:2px"></div>
+      <div style="grid-column:4 / span 6;grid-row:span 9;background:{{accent}};opacity:.55;border-radius:2px"></div>
+      <div style="grid-column:10 / span 3;grid-row:span 4;background:#31343B;border-radius:2px"></div>
+      <div style="grid-column:10 / span 3;grid-row:span 2;background:#31343B;border-radius:2px"></div>
+      <div style="grid-column:10 / span 3;grid-row:span 3;background:#31343B;border-radius:2px"></div>
+    </div>
+    <div style="font-size:12px;color:#9DA1A9;line-height:1.5">Metrics on top, activity on the left, chat in the center, user card, alerts and connections on the right.</div>
+    <div style="border-top:1px solid #373A41;padding-top:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">DETECTED SOURCES</div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:12px"><span style="width:7px;height:7px;border-radius:50%;background:#3DD68C"></span>Streamer.bot · 127.0.0.1:8080</div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:12px"><span style="width:7px;height:7px;border-radius:50%;background:#3DD68C"></span>TikFinity Desktop</div>
+      <div style="display:flex;gap:8px;align-items:center;font-size:12px"><span style="width:7px;height:7px;border-radius:50%;background:#6E737C"></span>OBS WebSocket · not found</div>
+    </div>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.accent ?? '#3B82F6';
+    const labels = ['Welcome', 'Platforms', 'Sources', 'Starting point', 'Widgets', 'Arrangement', 'Theme', 'Done'];
+    const steps = labels.map((label, i) => {
+      const done = i < 4, cur = i === 4;
+      return { n: String(i + 1), label, bg: cur ? '#2C2F35' : 'transparent', color: cur ? '#E4E5E7' : (done ? '#C9CCD1' : '#6E737C'),
+        ring: cur || done ? a : '#4A4E56', dot: done ? a : 'transparent', numColor: done ? '#fff' : (cur ? a : '#6E737C') };
+    });
+    const W = (name, desc, on) => ({ name, desc, on, border: on ? a : '#373A41', bg: on ? 'rgba(59,130,246,0.07)' : '#1F2125' });
+    return {
+      accent: a, steps,
+      widgets: [
+        W('Unified chat', 'Every chat in one, with per-platform filters', true),
+        W('Activity', 'Follows, subs, bits, TikTok gifts, donations', true),
+        W('Viewer metrics', 'Viewers per platform, total and uptime', true),
+        W('User / moderation', 'Viewer card with history and actions', true),
+        W('Alert queue', 'Pause, skip and replay alerts', true),
+        W('Connection status', 'Streamer.bot, TikFinity, OBS', true),
+        W('Top gifters', 'Session leaderboard', false),
+        W('OBS scenes', 'Switch scenes without leaving the app', false),
+        W('Stream info', 'Title and category on every platform', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
