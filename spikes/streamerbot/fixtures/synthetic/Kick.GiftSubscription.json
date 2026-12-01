@@ -1,0 +1,32 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "GiftSubscription"
+  },
+  "data": {
+    "isAnonymous": false,
+    "user": {
+      "id": "300004",
+      "login": "kviewer4",
+      "name": "KViewer4",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "recipient": {
+      "id": "300005",
+      "login": "kviewer5",
+      "name": "KViewer5",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "subscribedAt": "2026-12-01T18:30:00.000Z",
+    "expiresAt": "2027-01-01T18:30:00.000Z",
+    "isTest": false
+  }
+}

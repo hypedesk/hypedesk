@@ -1,0 +1,41 @@
+{
+  "timeStamp": "2026-12-01T18:08:15.321Z",
+  "event": {
+    "source": "Kick",
+    "type": "FirstWords"
+  },
+  "data": {
+    "isAnonymous": false,
+    "user": {
+      "badges": [
+        {
+          "id": "broadcaster",
+          "name": "Broadcaster",
+          "info": "",
+          "imageUrl": "https://static.streamer.bot/kick/badges/broadcaster-72x72.png"
+        }
+      ],
+      "color": "#BC66FF",
+      "monthsSubscribed": 0,
+      "isVerified": false,
+      "id": "100019",
+      "login": "User19",
+      "name": "User19",
+      "type": "kick",
+      "profilePicture": "https://example.invalid/avatar.webp",
+      "role": 4,
+      "isSubscribed": true
+    },
+    "messageId": "a40b864e-e3a0-44ab-a11f-4a1ca8428378",
+    "parts": [
+      {
+        "type": "text",
+        "text": "hola hola pruebaaa"
+      }
+    ],
+    "text": "hola hola pruebaaa",
+    "isReply": false,
+    "isInternal": false,
+    "isTest": false
+  }
+}

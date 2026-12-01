@@ -1,0 +1,32 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "YouTube",
+    "type": "SuperChat"
+  },
+  "data": {
+    "user": {
+      "id": "UCxxxxxxxxxxxxxxxxxxxx2",
+      "login": "yviewer2",
+      "name": "YViewer2",
+      "type": "youtube",
+      "url": null,
+      "profileImageUrl": null,
+      "isOwner": false,
+      "isModerator": false,
+      "isSponsor": false,
+      "isVerified": false
+    },
+    "eventId": "LCC.synthetic",
+    "publishedAt": "2026-12-01T18:30:00.000Z",
+    "broadcast": null,
+    "isTest": false,
+    "message": "great stream",
+    "currencyCode": "USD",
+    "microAmount": 5000000,
+    "decimalAmount": 5,
+    "amount": "$5.00",
+    "tier": 2
+  }
+}

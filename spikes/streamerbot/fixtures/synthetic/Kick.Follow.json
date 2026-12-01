@@ -1,0 +1,20 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "Follow"
+  },
+  "data": {
+    "user": {
+      "id": "300001",
+      "login": "kviewer1",
+      "name": "KViewer1",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "timestamp": "2026-12-01T18:30:00.000Z"
+  }
+}

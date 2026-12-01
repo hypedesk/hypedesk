@@ -1,0 +1,52 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "MassGiftSubscription"
+  },
+  "data": {
+    "isAnonymous": false,
+    "user": {
+      "id": "300006",
+      "login": "kviewer6",
+      "name": "KViewer6",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "recipients": [
+      {
+        "id": "300007",
+        "login": "kviewer7",
+        "name": "KViewer7",
+        "type": "kick",
+        "profilePicture": null,
+        "role": 1,
+        "isSubscribed": false
+      },
+      {
+        "id": "300008",
+        "login": "kviewer8",
+        "name": "KViewer8",
+        "type": "kick",
+        "profilePicture": null,
+        "role": 1,
+        "isSubscribed": false
+      },
+      {
+        "id": "300009",
+        "login": "kviewer9",
+        "name": "KViewer9",
+        "type": "kick",
+        "profilePicture": null,
+        "role": 1,
+        "isSubscribed": false
+      }
+    ],
+    "subscribedAt": "2026-12-01T18:30:00.000Z",
+    "expiresAt": "2027-01-01T18:30:00.000Z",
+    "isTest": false
+  }
+}

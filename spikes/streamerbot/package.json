@@ -1,0 +1,14 @@
+{
+  "name": "spike-streamerbot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "info": "bun src/info.ts",
+    "record": "bun src/record.ts",
+    "fixtures": "bun src/fixtures.ts",
+    "normalize": "bun src/normalize.ts"
+  },
+  "dependencies": {
+    "@streamerbot/client": "2.0.2"
+  }
+}

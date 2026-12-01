@@ -7,6 +7,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Grid: `react-grid-layout` vs `dockview` | #8 | Done (macOS + Windows OBS dock) | **dockview** (approved 2026-12-01; BRIEF v9) |
 | Key libraries under Bun on Windows | #7 | Done | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
+| Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
 
 ---
 
@@ -128,3 +129,55 @@ Notes:
 - [ ] `hello.exe` on a clean Windows machine without Bun, downloaded from the internet so SmartScreen applies. Not blocking: the binary embeds the runtime, and the Linux build ran in WSL with no Bun installed there.
 
 How to run: see `spikes/bun-windows/README.md`.
+
+---
+
+## Streamer.bot: receive chat and events (#2)
+
+**Goal.** Validate Streamer.bot as the Phase 1 source for Twitch, Kick and YouTube: connect with `@streamerbot/client`, receive chat and events, save fixtures, and map them to the unified event model.
+
+**Setup.** `spikes/streamerbot/`, with Streamer.bot **1.0.7** on Windows, `@streamerbot/client` 2.0.2 and Bun 1.4.5. Docs read on 2026-12-01: [WebSocket guide](https://docs.streamer.bot/api/websocket/guide/events), [requests](https://docs.streamer.bot/api/websocket/requests), and the per-event pages under [events](https://docs.streamer.bot/api/websocket/events). The developer's instance had Twitch and Kick connected; YouTube was not connected.
+
+- `record.ts` writes raw events to `recordings/` (gitignored) and prints delivery lag.
+- `fixtures.ts` scrubs the recordings into `fixtures/recorded/`.
+- `synthetic.ts` builds `fixtures/synthetic/` from the documented schemas.
+- `normalize.ts` maps every fixture to the BRIEF §4 model and lists the gaps.
+
+### Results
+
+| What | Result |
+|---|---|
+| Connect + `GetInfo` / `GetBroadcaster` / `GetEvents` | ✅ `GetBroadcaster` reports `connected: [twitch, kick]` and the broadcaster/bot accounts; `GetEvents` lists 139 Twitch, 21 Kick and 31 YouTube event types |
+| Twitch chat (real) | ✅ `messageId`, user id/login/name, color, badges with image URLs, `role` (1 viewer · 2 VIP · 3 mod · 4 broadcaster), sub tier/months, `meta.firstMessage`, `meta.createdAt`, `parts[]` |
+| Kick chat (real) | ✅ `messageId`, user id/login/name, color, **badges** and avatar (`profilePicture`), `role`, `isSubscribed`, `parts[]`. **No platform timestamp**, and no `FirstMessage` field despite the docs |
+| Third-party emotes | ✅ already resolved by Streamer.bot: `parts[]` items have `type: "emote"`, `source` (`Twitch`, `7TVGlobal`, …) and `imageUrl` |
+| Mentions | ❌ no mention part on either platform: `@login` arrives inside a text part. Split it out ourselves |
+| Twitch delivery lag | Streamer.bot → app 1–10 ms. Twitch `createdAt` → app measured ~1 s, but the PC clock was ~0.75 s fast (`w32tm` vs time.windows.com), so the real lag is ~250 ms |
+| Kick delivery lag | Can't be measured from Streamer.bot alone (no platform timestamp). Spike #5 compares it against our own Pusher connection side by side |
+| Follow / sub / resub / gift / cheer / raid / Kicks | ⚠️ **not recorded**: Streamer.bot's "Test Trigger" runs the action but **does not broadcast the event over the WebSocket**. Synthetic fixtures were built from the docs' schemas; real ones need a live stream |
+| YouTube | ⚠️ not connected on this instance; synthetic fixtures only |
+| Normalization | ✅ all 21 fixtures map to `ChatMessage` / `StreamEvent` (the gaps are listed below) |
+
+### Findings that change the design
+
+1. **Never subscribe to `*`.** It includes `Inputs.InputMouseClick`, the streamer's global mouse clicks, plus other non-streaming noise. In `@streamerbot/client`, `client.on('*', …)` *itself* subscribes to everything, because `on()` auto-subscribes to the events its listener names. This was confirmed with four parallel raw sockets: subscriptions are per connection and respected by the server. The source must subscribe to an explicit list per platform and read events through `onData` or specific `on('Twitch.ChatMessage')` listeners.
+2. **The docs' schemas don't match real payloads.** Real Twitch emotes use `id/type/name/startIndex`, while the docs say `Type/Name/StartIndex`. Real Kick chat has `badges` and no `FirstMessage`, while the docs say the opposite. Normalizers must be built and tested against **recorded** fixtures, not the docs.
+3. **"First message" has two meanings.** `meta.firstMessage` on Twitch is the platform's first-ever message in the channel, which is the right source for the first-time chatter badge. `Twitch.FirstWord` / `Kick.FirstWords` are Streamer.bot's first message *per session* and duplicate the chat message. Kick has no first-ever flag.
+4. **Event ids for dedupe.** Many events have no native id (Twitch Follow and Raid; every Kick sub/follow event). The bus needs a synthetic key (platform + type + user + time bucket). Twitch gift bombs also arrive as N individual `GiftSub` events (`fromCommunitySubGift`); group them by `communityGiftId`.
+5. **Kick.KicksGifted has no documented schema.** It must be recorded live before it can be mapped.
+
+### Gaps against the unified model (BRIEF §4)
+
+- `StreamEvent` has no slot for a gift **recipient** (Twitch GiftSub, Kick GiftSubscription). Add an optional `recipient?: UnifiedUser` (or `recipients`).
+- No type for **YouTube gifted memberships**: map them to `membership` with `amount = count`, or add `giftMembership`.
+- Kick sub events carry no tier.
+- Follows, raids and Kick events carry users without badges or roles. That's fine for the feed; the chat already has them.
+- `Twitch.RewardRedemption` (channel points) arrives with EventSub-style snake_case fields and has no `StreamEventType`. Channel-point redemptions are not in the Phase 1 feed, so the decision is deferred.
+
+### Pending (live stream)
+
+- [ ] Real Twitch follow / sub / resub / gift sub / gift bomb / cheer / raid and Kick follow / sub / gift / **KicksGifted**. Leave `bun run record` running during a stream, then run `bun run fixtures`. Tracked in #92.
+- [ ] YouTube chat, Super Chat and membership, if YouTube is connected.
+- [ ] A Twitch and a Kick **reply**, to confirm the `reply` shape.
+
+How to run: see `spikes/streamerbot/README.md`.
