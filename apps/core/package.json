@@ -6,7 +6,8 @@
   "license": "AGPL-3.0-only",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@hypedesk/shared": "workspace:*"
+    "@hypedesk/shared": "workspace:*",
+    "@napi-rs/keyring": "2.1.2"
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",
