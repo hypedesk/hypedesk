@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: DCO
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dco-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Required status check on main: keep the job name stable.
+  dco:
+    name: dco
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Signed-off-by on every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          HELP: ${{ github.server_url }}/${{ github.repository }}/blob/main/CONTRIBUTING.md#developer-certificate-of-origin-dco
+        run: |
+          # Merge commits and GitHub bot commits are exempt.
+          fail=0
+          while IFS=$'\t' read -r sha email subject; do
+            case "$email" in *'[bot]@users.noreply.github.com') continue ;; esac
+            signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")
+            if ! grep -qiF "<$email>" <<<"$signoffs"; then
+              echo "::error::${sha:0:12} \"$subject\" has no 'Signed-off-by:' matching its author <$email>."
+              fail=1
+            fi
+          done < <(git log --no-merges --format='%H%x09%ae%x09%s' "$BASE..$HEAD")
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::Every commit needs a DCO sign-off (git commit -s). How to fix: $HELP"
+            exit 1
+          fi
+          echo "All commits are signed off."
