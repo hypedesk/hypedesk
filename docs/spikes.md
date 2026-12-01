@@ -9,6 +9,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
 | TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
+| Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
 
 ---
 
@@ -224,3 +225,47 @@ How to run: see `spikes/streamerbot/README.md`.
 - [ ] TikFinity's own event format, delivery lag and sending chat during a live (#94, after 2026-12-03).
 
 How to run: see `spikes/tikfinity/README.md`.
+
+---
+
+## Streamer.bot: send and moderate (#3)
+
+**Goal.** Find out what HypeDesk can do through Streamer.bot with direct WebSocket requests, and what needs an imported action. Then build and document an importable action pack.
+
+**Setup.** `spikes/streamerbot-actions/`, Streamer.bot 1.0.7 with Twitch and Kick connected, `@streamerbot/client` 2.0.2. Docs read on 2026-12-01: [requests](https://docs.streamer.bot/api/websocket/requests), [authentication](https://docs.streamer.bot/api/websocket/guide/authentication), [C# methods](https://docs.streamer.bot/api/csharp/methods), [sub-actions](https://docs.streamer.bot/api/sub-actions), [import/export](https://docs.streamer.bot/guide/core/import-export). The developer has no second account, so moderation was tested on the broadcaster's own messages and account.
+
+### Results
+
+| Action | Twitch | Kick | YouTube | How |
+|---|---|---|---|---|
+| Send message | ✅ echo in chat ~100 ms | ✅ echo ~55 ms | — (not connected) | **Direct request** `SendMessage`. **Requires WebSocket Authentication** (without it: `"Authentication required"`) |
+| Reply to a message | ✅ ~300 ms | ✅ ~380 ms | — | **Imported action** (`TwitchReplyToMessage` / `KickReplyToMessage`); no WebSocket request exists |
+| Delete a message | ✅ (own message) | ✅ (own message) | ❌ no CPH method or sub-action found | **Imported action** (`TwitchDeleteChatMessage` / `KickDeleteChatMessage`). Twitch also emits `Twitch.ChatMessageDeleted`; Kick emits nothing |
+| Timeout | ⚠️ path works; self-timeout refused as expected | ⚠️ same | `YouTubeTimeoutUserByName` (untested) | **Imported action** (`TwitchTimeoutUser` / `KickTimeoutUser`) |
+| Ban / unban | ⚠️ untested on a real target (no second account) | ⚠️ same | ban only, no unban | **Imported action** (`*BanUser` / `*UnbanUser`) |
+
+The CPH calls return only `true`/`false`. A refused timeout comes back as `ok: false` with no reason, so the UI can only say "the platform refused".
+
+### The action pack
+
+- `action/HypeDeskBridge.cs` holds one `Execute C# Code` sub-action. It reads `hd_op`, `hd_platform`, `hd_user`, `hd_messageId`, `hd_replyId`, `hd_duration`, `hd_reason`, `hd_bot` and `hd_id` from `DoAction` args (`CPH.TryGetArg`), calls the matching CPH method, and broadcasts `{"hypedesk":"result","id",…,"ok","error"}` back through `CPH.WebsocketBroadcastJson`. Clients receive it as a `General.Custom` event, which gives a request/response pattern on top of the fire-and-forget `DoAction`.
+- **Export format, verified against a real 1.0.7 export:** `base64("SBAE" + gzip(JSON))`. The C# sub-action is `type: 99999` and stores the **C# source** base64-encoded in `byteCode`. `src/pack.ts` generates the import string from the `.cs` with fixed ids, so re-importing overwrites the action. The developer imported the generated file, it compiled, and reply/delete passed again.
+- So HypeDesk can **ship and update its Streamer.bot action pack from source**: the onboarding offers "Copy import string" or "Download .sb", and the app checks that the action exists with `GetActions`.
+- YouTube methods were left out on purpose. An untested CPH call that fails to compile breaks the whole action, and YouTube was not connected.
+
+### Findings that change the design
+
+1. **Authentication is mandatory for sending.** Onboarding must walk the user through enabling WebSocket Authentication and storing the password in the OS keychain (BRIEF §3).
+2. **`@streamerbot/client`'s `connect()` resolves before Hello/Authenticate finish.** The first request fails with "Authentication required". Wait for `client.ready` before sending. This race showed up on Twitch only because Twitch was the first request.
+3. **Capabilities per source** (BRIEF §4 `Capabilities`):
+   - Streamer.bot without the pack: `sendMessage` only.
+   - With the pack: `sendMessage`, `deleteMessage`, `timeout`, `ban` on Twitch and Kick.
+   - YouTube: `sendMessage`, plus `timeout`/`ban` if the pack gains YouTube support later.
+4. Rate-limit sends in the core (BRIEF §10). Streamer.bot doesn't throttle WebSocket `SendMessage`.
+
+### Pending
+
+- [ ] Timeout, ban and unban on a real second account (no alt account available). Folded into #92, the live session.
+- [ ] YouTube send/moderate once YouTube is connected.
+
+How to run: see `spikes/streamerbot-actions/README.md`.

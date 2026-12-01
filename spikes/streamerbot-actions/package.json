@@ -1,0 +1,11 @@
+{
+  "name": "spike-streamerbot-actions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "run": "bun src/run.ts"
+  },
+  "dependencies": {
+    "@streamerbot/client": "2.0.2"
+  }
+}
