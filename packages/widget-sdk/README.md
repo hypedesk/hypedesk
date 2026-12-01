@@ -7,7 +7,12 @@ API for building HypeDesk dashboard widgets. MIT licensed, so widgets can use an
 ```ts
 import { createElement } from "react";
 import { z } from "zod";
-import { defineWidget, platformValues, useViewerStats, type WidgetProps } from "@hypedesk/widget-sdk";
+import {
+  defineWidget,
+  platformValues,
+  useViewerStats,
+  type WidgetProps,
+} from "@hypedesk/widget-sdk";
 
 const settingsSchema = z.object({
   platforms: z.array(z.enum(platformValues)),
@@ -49,14 +54,14 @@ A widget can be added many times; each instance has its own `instanceId` and set
 
 Widgets render inside `<WidgetHostProvider host={host}>`, provided by the dashboard. Hooks throw outside it.
 
-| Hook | Returns / calls |
-|---|---|
-| `useChatMessages(cb)` | `cb(ChatMessage)` for every message from every source |
-| `useStreamEvents(cb)` | `cb(StreamEvent)` |
-| `useMessageDeletions(cb)` | `cb(MessageDeletion)`: by message id or by user |
-| `useViewerStats()` | latest `ViewerStats[]`, one per platform |
-| `useSourceStatus()` | `SourceState[]`: id, platform, kind, status, detail, capabilities |
-| `useWidgetActions()` | `sendMessage`, `deleteMessage`, `timeout`, `ban`, `updateStreamInfo` |
+| Hook                      | Returns / calls                                                      |
+| ------------------------- | -------------------------------------------------------------------- |
+| `useChatMessages(cb)`     | `cb(ChatMessage)` for every message from every source                |
+| `useStreamEvents(cb)`     | `cb(StreamEvent)`                                                    |
+| `useMessageDeletions(cb)` | `cb(MessageDeletion)`: by message id or by user                      |
+| `useViewerStats()`        | latest `ViewerStats[]`, one per platform                             |
+| `useSourceStatus()`       | `SourceState[]`: id, platform, kind, status, detail, capabilities    |
+| `useWidgetActions()`      | `sendMessage`, `deleteMessage`, `timeout`, `ban`, `updateStreamInfo` |
 
 Callbacks may change between renders without resubscribing. Filter by platform in the widget. Actions are addressed by platform; the core picks the source and rate-limits sends, and an action rejects when no connected source supports it.
 
