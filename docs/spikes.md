@@ -69,6 +69,6 @@ Windows 11, Bun 1.4.5: `bun install`, `bun run build` and `bunx vite preview` al
 
 ### Decision
 
-**dockview**, approved by the developer on 2026-12-01. The brief changes listed above still have to be written into BRIEF.md §5 before Phase 1: the layout JSON becomes a dockview tree per context, and contexts replace width breakpoints.
+**dockview**, approved by the developer on 2026-12-01. BRIEF.md v9 (§3, §5, §9) records the change. The layout JSON is HypeDesk's own tree of splits and tab groups per context, converted to and from dockview, rather than dockview's raw `toJSON()`, so the public schema does not depend on dockview versions. Contexts replace width breakpoints. Mobile touch and pop-out from a dock follow in #88.
 
 How to run: see `spikes/grid-comparison/README.md`.
