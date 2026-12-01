@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HypeDesk Onboarding — Starting Point</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <meta name="view-transition" content="same-origin">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/eda2e4db-d86b-4b1e-ba19-741afdfcf5d6" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/669dbba2-4199-4b64-aa1c-cd0a0c693a46" as="document">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --bg-app: #1B1C20;
+            --bg-panel: #24262B;
+            --bg-panel-header: #2C2F35;
+            --bg-hover: #31343B;
+            --border: #373A41;
+            --text-primary: #E4E5E7;
+            --text-secondary: #9DA1A9;
+            --accent: #3B82F6;
+            --danger: #E5484D;
+            --warning: #F5A524;
+            --success: #3DD68C;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .step-active {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .card-preset {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .card-preset:hover {
+            border-color: var(--text-secondary);
+            background: var(--bg-hover);
+        }
+
+        .card-preset.active {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .wireframe-box {
+            background: #2C2F35;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+        }
+
+        main { view-transition-name: main-content; }
+
+        @view-transition { navigation: auto; }
+        ::view-transition-old(main-content) {
+            animation: 0.2s ease-out both fade-out;
+        }
+        ::view-transition-new(main-content) {
+            animation: 0.2s ease-in 0.05s both fade-in;
+        }
+
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex bg-[#1B1C20]">
+        <!-- Left Sidebar Stepper -->
+        <aside class="w-64 border-r border-[#373A41] bg-[#141518] flex flex-col p-6">
+            <div class="flex items-center gap-2 mb-10">
+                <iconify-icon icon="lucide:monitor-play" class="text-accent text-xl"></iconify-icon>
+                <span class="font-bold tracking-tight text-base">HypeDesk</span>
+            </div>
+
+            <nav class="flex flex-col gap-6 flex-1">
+                <div class="flex flex-col gap-4">
+                    <div class="text-[10px] font-bold text-secondary uppercase tracking-widest mb-1">Setup Progress</div>
+                    <div class="flex items-center gap-3 text-secondary">
+                        <iconify-icon icon="lucide:check-circle-2" class="text-success"></iconify-icon>
+                        <span>Welcome</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary">
+                        <iconify-icon icon="lucide:check-circle-2" class="text-success"></iconify-icon>
+                        <span>Platforms</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary">
+                        <iconify-icon icon="lucide:check-circle-2" class="text-success"></iconify-icon>
+                        <span>Sources</span>
+                    </div>
+                    <div class="flex items-center gap-3 step-active">
+                        <div class="w-4 h-4 rounded-full border-2 border-accent flex items-center justify-center text-[10px]">4</div>
+                        <span>Starting point</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary opacity-50">
+                        <div class="w-4 h-4 rounded-full border border-border flex items-center justify-center text-[10px]">5</div>
+                        <span>Themes</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary opacity-50">
+                        <div class="w-4 h-4 rounded-full border border-border flex items-center justify-center text-[10px]">6</div>
+                        <span>Audio</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary opacity-50">
+                        <div class="w-4 h-4 rounded-full border border-border flex items-center justify-center text-[10px]">7</div>
+                        <span>Plugins</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-secondary opacity-50">
+                        <div class="w-4 h-4 rounded-full border border-border flex items-center justify-center text-[10px]">8</div>
+                        <span>Finish</span>
+                    </div>
+                </div>
+            </nav>
+
+            <button class="text-secondary hover:text-primary transition-colors text-left text-xs flex items-center gap-2">
+                <iconify-icon icon="lucide:external-link"></iconify-icon>
+                Skip setup
+            </button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col">
+            <main class="flex-1 overflow-y-auto p-12">
+                <div class="max-w-4xl mx-auto">
+                    <div class="mb-10">
+                        <h1 class="text-2xl font-bold mb-2">Pick a starting point</h1>
+                        <p class="text-secondary text-sm">A preset layout you can fully customize later — or browse layouts made by the community.</p>
+                    </div>
+
+                    <!-- Presets Grid -->
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                        <!-- Streamer Card (Selected) -->
+                        <div class="card-preset active p-4 relative group">
+                            <div class="absolute top-2 right-2 text-accent">
+                                <iconify-icon icon="lucide:check-circle-2" class="text-lg"></iconify-icon>
+                            </div>
+                            <div class="aspect-video wireframe-box mb-4 p-2 grid grid-cols-4 gap-1">
+                                <div class="col-span-1 wireframe-box border-dashed opacity-40"></div>
+                                <div class="col-span-2 wireframe-box flex items-center justify-center">
+                                    <span class="text-[8px] uppercase tracking-tighter opacity-30">Chat</span>
+                                </div>
+                                <div class="col-span-1 flex flex-col gap-1">
+                                    <div class="h-1/2 wireframe-box"></div>
+                                    <div class="h-1/2 wireframe-box"></div>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold">Streamer</h3>
+                                <span class="mono text-[9px] px-1 bg-border rounded text-secondary">12-COL</span>
+                            </div>
+                            <p class="text-[11px] text-secondary leading-snug mb-3">Chat, activity feed, and primary broadcast metrics.</p>
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">6 WIDGETS</span>
+                                <span class="w-1 h-1 rounded-full bg-border"></span>
+                                <span class="text-[9px] text-accent uppercase font-bold tracking-widest">DESKTOP</span>
+                            </div>
+                        </div>
+
+                        <!-- Moderator Card -->
+                        <div class="card-preset p-4 group">
+                            <div class="aspect-video wireframe-box mb-4 p-2 grid grid-cols-12 gap-1">
+                                <div class="col-span-8 wireframe-box flex items-center justify-center"><span class="text-[8px] opacity-30">Chat</span></div>
+                                <div class="col-span-4 wireframe-box flex items-center justify-center"><span class="text-[8px] opacity-30">User</span></div>
+                            </div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold text-primary">Moderator</h3>
+                                <span class="mono text-[9px] px-1 bg-border rounded text-secondary">8-COL</span>
+                            </div>
+                            <p class="text-[11px] text-secondary leading-snug mb-3">Focus on user cards, mod queue, and chat management.</p>
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">4 WIDGETS</span>
+                                <span class="w-1 h-1 rounded-full bg-border"></span>
+                                <span class="text-[9px] text-secondary uppercase font-bold tracking-widest">DESKTOP</span>
+                            </div>
+                        </div>
+
+                        <!-- Compact OBS Dock -->
+                        <div class="card-preset p-4 group">
+                            <div class="aspect-video wireframe-box mb-4 p-2 flex flex-col gap-1">
+                                <div class="h-4 wireframe-box"></div>
+                                <div class="flex-1 wireframe-box"></div>
+                                <div class="h-4 wireframe-box"></div>
+                            </div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold">Compact OBS Dock</h3>
+                                <span class="mono text-[9px] px-1 bg-border rounded text-secondary">FIXED</span>
+                            </div>
+                            <p class="text-[11px] text-secondary leading-snug mb-3">Narrow single column designed to dock inside OBS Studio.</p>
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">2 WIDGETS</span>
+                                <span class="w-1 h-1 rounded-full bg-border"></span>
+                                <span class="text-[9px] text-secondary uppercase font-bold tracking-widest">DOCK</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 mb-10">
+                         <!-- Mobile -->
+                         <div class="card-preset p-4 group">
+                            <div class="aspect-video wireframe-box mb-4 flex items-center justify-center">
+                                <div class="w-8 h-12 wireframe-box"></div>
+                            </div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold">Mobile</h3>
+                                <span class="mono text-[9px] px-1 bg-border rounded text-secondary">VERTICAL</span>
+                            </div>
+                            <p class="text-[11px] text-secondary leading-snug mb-3">Stacked layout optimized for secondary phone screens.</p>
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">3 WIDGETS</span>
+                                <span class="w-1 h-1 rounded-full bg-border"></span>
+                                <span class="text-[9px] text-secondary uppercase font-bold tracking-widest">MOBILE</span>
+                            </div>
+                        </div>
+
+                        <!-- Blank -->
+                        <div class="card-preset p-4 group">
+                            <div class="aspect-video wireframe-box border-dashed mb-4 flex items-center justify-center">
+                                <iconify-icon icon="lucide:plus" class="text-border text-2xl"></iconify-icon>
+                            </div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold">Blank Slate</h3>
+                                <span class="mono text-[9px] px-1 bg-border rounded text-secondary">GRID</span>
+                            </div>
+                            <p class="text-[11px] text-secondary leading-snug mb-3">Start with a clean canvas and add widgets one by one.</p>
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">0 WIDGETS</span>
+                                <span class="w-1 h-1 rounded-full bg-border"></span>
+                                <span class="text-[9px] text-secondary uppercase font-bold tracking-widest">CUSTOM</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Community Footer -->
+                    <div class="flex items-center justify-between p-4 bg-[#141518] border border-[#373A41] rounded">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-[#2C2F35] flex items-center justify-center text-accent">
+                                <iconify-icon icon="lucide:users"></iconify-icon>
+                            </div>
+                            <span class="text-sm">Or start from a community profile</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <button class="px-3 h-8 bg-[#2C2F35] border border-[#373A41] rounded text-[11px] font-bold uppercase hover:bg-hover transition-colors">
+                                Browse community layouts
+                            </button>
+                            <button class="text-secondary hover:text-primary transition-colors text-[11px] font-bold uppercase tracking-tight">
+                                Import JSON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Onboarding Footer -->
+            <footer class="h-16 bg-[#141518] border-t border-[#373A41] px-12 flex items-center justify-between">
+                <div class="flex items-center gap-2 mono text-secondary text-[11px]">
+                    <span class="text-primary font-bold">STEP 4</span>
+                    <span class="opacity-30">/</span>
+                    <span>08</span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <a id="btn-back" href="https://p.superdesign.dev/draft/eda2e4db-d86b-4b1e-ba19-741afdfcf5d6" class="px-6 h-9 flex items-center justify-center font-bold text-[11px] uppercase tracking-wide text-secondary hover:text-primary transition-colors">
+                        Back
+                    </a>
+                    <a id="btn-continue" href="https://p.superdesign.dev/draft/669dbba2-4199-4b64-aa1c-cd0a0c693a46" class="px-8 h-9 flex items-center justify-center font-bold text-[11px] uppercase tracking-wide bg-accent text-white rounded hover:opacity-90 transition-opacity">
+                        Continue
+                    </a>
+                </div>
+            </footer>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --bg-app: #1B1C20;
+            --bg-panel: #24262B;
+            --bg-panel-header: #2C2F35;
+            --bg-hover: #31343B;
+            --border: #373A41;
+            --text-primary: #E4E5E7;
+            --text-secondary: #9DA1A9;
+            --accent: #3B82F6;
+            --danger: #E5484D;
+            --warning: #F5A524;
+            --success: #3DD68C;
+            
+            --twitch: #9146FF;
+            --kick: #53FC18;
+            --tiktok: #FE2C55;
+            --youtube: #FF0000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-size: 12px;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        header { view-transition-name: main-nav; }
+        footer { view-transition-name: status-bar; }
+        main { view-transition-name: main-content; }
+
+        @view-transition { navigation: auto; }
+
+        .grid-thumbnail {
+            background: #1B1C20;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 2px;
+            padding: 2px;
+            border-radius: 2px;
+        }
+        .grid-box { background: var(--border); border-radius: 1px; }
+    </style>
+    <title>Layouts — HypeDesk</title>
+    <meta name="view-transition" content="same-origin">
+</head>
+<body>
+    <div class="flex flex-col h-screen bg-[#1B1C20]">
+        <!-- Top Navigation -->
+        <header class="h-14 bg-[#141518] border-b border-[#373A41] flex items-center justify-between px-4 flex-shrink-0">
+            <div class="flex items-center gap-8">
+                <a href="#" id="nav-brand-logo" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                    <iconify-icon icon="lucide:monitor-play" class="text-accent text-xl"></iconify-icon>
+                    <span class="font-bold tracking-tight text-base text-primary">HypeDesk</span>
+                </a>
+                
+                <div class="h-10 w-px bg-[#373A41]"></div>
+
+                <div class="flex items-center gap-8">
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <span class="mono text-lg font-bold leading-none text-primary">9,892 <span class="text-[10px] font-normal text-secondary uppercase tracking-widest">Viewers</span></span>
+                        </div>
+                        <div class="flex items-center gap-3 mt-1 mono text-[9px] text-secondary">
+                            <div class="flex items-center gap-1"><iconify-icon icon="simple-icons:twitch" class="text-[#9146FF]"></iconify-icon><span>1,240</span></div>
+                            <div class="flex items-center gap-1"><iconify-icon icon="simple-icons:kick" class="text-[#53FC18]"></iconify-icon><span>452</span></div>
+                            <div class="flex items-center gap-1"><iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55]"></iconify-icon><span>8.2k</span></div>
+                            <div class="flex items-center gap-1"><iconify-icon icon="simple-icons:youtube" class="text-[#FF0000]"></iconify-icon><span>0</span></div>
+                        </div>
+                    </div>
+                    <div class="h-10 w-px bg-[#373A41]"></div>
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full bg-danger"></div>
+                            <span class="mono text-lg font-bold leading-none text-primary">02:44:12</span>
+                        </div>
+                        <div class="text-[9px] text-secondary uppercase tracking-widest font-semibold mt-1">Live Uptime</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5 bg-accent/20 border border-accent/50 px-3 py-1.5 rounded-[3px] cursor-pointer">
+                    <iconify-icon icon="lucide:layout-grid" class="text-accent"></iconify-icon>
+                    <span class="text-xs text-primary font-semibold">Manage Layouts</span>
+                    <iconify-icon icon="lucide:chevron-down" class="text-[10px] text-secondary"></iconify-icon>
+                </div>
+                <a id="nav-back-dashboard" href="#" class="px-4 h-9 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-secondary hover:bg-[#31343B] transition-colors flex items-center gap-2 font-semibold">
+                    <iconify-icon icon="lucide:arrow-left"></iconify-icon>
+                    <span>Back to Dashboard</span>
+                </a>
+                <button id="nav-settings-btn" class="w-9 h-9 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-secondary hover:bg-[#31343B] transition-colors flex items-center justify-center">
+                    <iconify-icon icon="lucide:settings" class="text-lg"></iconify-icon>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex overflow-hidden">
+            <!-- LEFT PANE: My Layouts -->
+            <aside class="w-[360px] border-r border-[#373A41] flex flex-col bg-[#1B1C20] flex-shrink-0">
+                <div class="p-4 border-b border-[#373A41]">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-[11px] font-bold uppercase tracking-widest text-secondary">My Layouts</h2>
+                        <div class="flex gap-2">
+                            <button id="btn-new-layout" class="h-7 px-2.5 bg-[#2C2F35] border border-[#373A41] text-secondary rounded-[3px] text-[11px] font-semibold flex items-center gap-1.5 hover:bg-[#31343B]">
+                                <iconify-icon icon="lucide:plus"></iconify-icon>
+                                New
+                            </button>
+                            <button id="btn-import-layout" class="h-7 px-2.5 bg-accent text-white rounded-[3px] text-[11px] font-semibold flex items-center gap-1.5 hover:opacity-90">
+                                <iconify-icon icon="lucide:download"></iconify-icon>
+                                Import
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto">
+                    <div class="flex flex-col">
+                        <!-- Row 1: Gaming (ACTIVE) -->
+                        <div class="p-3 border-b border-[#373A41] bg-accent/5 flex gap-3 group relative border-l-[3px] border-l-accent">
+                            <div class="w-16 h-10 grid-thumbnail shrink-0 border border-accent/30">
+                                <div class="grid-box col-span-1 row-span-4"></div>
+                                <div class="grid-box col-span-3 row-span-3"></div>
+                                <div class="grid-box col-span-3 row-span-1"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-primary truncate">Gaming</span>
+                                    <span class="bg-accent text-white text-[9px] px-1 rounded-[2px] font-bold uppercase tracking-tighter">Active</span>
+                                </div>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">desktop</span>
+                                    <span class="mono text-[9px] text-secondary">12 widgets</span>
+                                </div>
+                            </div>
+                            <button id="kebab-1" class="p-1 text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:more-vertical"></iconify-icon>
+                            </button>
+                        </div>
+
+                        <!-- Row 2: Just Chatting (Kebab Open) -->
+                        <div class="p-3 border-b border-[#373A41] flex gap-3 group relative bg-[#1B1C20]">
+                            <div class="w-16 h-10 grid-thumbnail shrink-0 border border-[#373A41]">
+                                <div class="grid-box col-span-2 row-span-4"></div>
+                                <div class="grid-box col-span-2 row-span-4"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="font-bold text-secondary truncate">Just Chatting</span>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">desktop</span>
+                                    <span class="mono text-[9px] text-secondary">4 widgets</span>
+                                </div>
+                            </div>
+                            <button id="kebab-2" class="p-1 text-primary">
+                                <iconify-icon icon="lucide:more-vertical"></iconify-icon>
+                            </button>
+                            
+                            <!-- Open Kebab Menu -->
+                            <div class="absolute right-2 top-10 w-48 bg-[#2C2F35] border border-[#373A41] rounded-[4px] shadow-xl z-50 p-1 flex flex-col">
+                                <button class="flex items-center gap-2 px-3 py-1.5 hover:bg-[#31343B] text-[11px] text-primary transition-colors">
+                                    <iconify-icon icon="lucide:copy"></iconify-icon> Duplicate
+                                </button>
+                                <button class="flex items-center gap-2 px-3 py-1.5 hover:bg-[#31343B] text-[11px] text-primary transition-colors">
+                                    <iconify-icon icon="lucide:edit-3"></iconify-icon> Rename
+                                </button>
+                                <button class="flex items-center gap-2 px-3 py-1.5 hover:bg-[#31343B] text-[11px] text-primary transition-colors">
+                                    <iconify-icon icon="lucide:file-json"></iconify-icon> Export JSON
+                                </button>
+                                <button class="flex items-center gap-2 px-3 py-1.5 hover:bg-[#31343B] text-[11px] text-primary transition-colors">
+                                    <iconify-icon icon="lucide:link"></iconify-icon> Copy share link
+                                </button>
+                                <div class="h-px bg-[#373A41] my-1"></div>
+                                <button class="flex items-center gap-2 px-3 py-1.5 hover:bg-danger/10 text-[11px] text-danger transition-colors">
+                                    <iconify-icon icon="lucide:trash-2"></iconify-icon> Delete
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Mod -->
+                        <div class="p-3 border-b border-[#373A41] flex gap-3 hover:bg-[#31343B]/20 transition-colors group relative">
+                            <div class="w-16 h-10 grid-thumbnail shrink-0 border border-[#373A41]">
+                                <div class="grid-box col-span-4 row-span-1"></div>
+                                <div class="grid-box col-span-1 row-span-3"></div>
+                                <div class="grid-box col-span-3 row-span-3"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="font-bold text-secondary truncate">Mod</span>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">desktop</span>
+                                    <span class="mono text-[9px] text-secondary">7 widgets</span>
+                                </div>
+                            </div>
+                            <button id="kebab-3" class="p-1 text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
+                                <iconify-icon icon="lucide:more-vertical"></iconify-icon>
+                            </button>
+                        </div>
+
+                        <!-- Row 4: Compact OBS Dock -->
+                        <div class="p-3 border-b border-[#373A41] flex gap-3 hover:bg-[#31343B]/20 transition-colors group relative">
+                            <div class="w-16 h-10 grid-thumbnail shrink-0 border border-[#373A41]">
+                                <div class="grid-box col-span-1 row-span-4"></div>
+                                <div class="grid-box col-span-3 row-span-4"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="font-bold text-secondary truncate">Compact OBS Dock</span>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">dock</span>
+                                    <span class="mono text-[9px] text-secondary">2 widgets</span>
+                                </div>
+                            </div>
+                            <button id="kebab-4" class="p-1 text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
+                                <iconify-icon icon="lucide:more-vertical"></iconify-icon>
+                            </button>
+                        </div>
+
+                        <!-- Row 5: Valorant Pro -->
+                        <div class="p-3 border-b border-[#373A41] flex gap-3 hover:bg-[#31343B]/20 transition-colors group relative">
+                            <div class="w-16 h-10 grid-thumbnail shrink-0 border border-[#373A41]">
+                                <div class="grid-box col-span-1 row-span-1"></div>
+                                <div class="grid-box col-span-3 row-span-1"></div>
+                                <div class="grid-box col-span-4 row-span-3"></div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <span class="font-bold text-secondary truncate">Valorant Pro</span>
+                                <p class="text-[10px] text-[#9DA1A9]/60">by @kaiocast • v1.2</p>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">dock</span>
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">mobile</span>
+                                    <span class="mono text-[9px] text-secondary">18 widgets</span>
+                                </div>
+                            </div>
+                            <button id="kebab-5" class="p-1 text-secondary opacity-0 group-hover:opacity-100 transition-opacity">
+                                <iconify-icon icon="lucide:more-vertical"></iconify-icon>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANE: Community Explorer -->
+            <section class="flex-1 flex flex-col bg-[#1B1C20] overflow-hidden">
+                <!-- Pane Tabs & Filters -->
+                <div class="border-b border-[#373A41] bg-[#141518]">
+                    <div class="flex gap-1 px-4 pt-2">
+                        <button id="tab-preview" class="px-4 h-8 text-secondary border-b-2 border-transparent hover:text-primary transition-colors text-[11px] font-semibold">Preview</button>
+                        <button id="tab-community" class="px-4 h-8 text-primary border-b-2 border-accent text-[11px] font-semibold">Community Explorer</button>
+                    </div>
+                </div>
+
+                <div class="p-4 flex flex-col gap-4 overflow-y-auto flex-1">
+                    <!-- Toolbar -->
+                    <div class="flex flex-col xl:flex-row gap-3 items-start xl:items-center justify-between">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="relative">
+                                <iconify-icon icon="lucide:search" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-secondary"></iconify-icon>
+                                <input type="text" placeholder="Search community layouts..." class="h-8 w-64 bg-[#24262B] border border-[#373A41] rounded-[3px] px-8 text-xs focus:outline-none focus:border-accent">
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-[#24262B] border border-[#373A41] px-2 h-8 rounded-[3px] cursor-pointer">
+                                <span class="text-secondary text-[10px] font-bold uppercase mr-1">Sort:</span>
+                                <span class="text-primary text-[11px]">Most Installed</span>
+                                <iconify-icon icon="lucide:chevron-down" class="text-secondary text-[10px]"></iconify-icon>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1">
+                            <button class="h-7 px-3 rounded-[3px] bg-accent text-white text-[10px] font-bold uppercase">ALL</button>
+                            <button class="h-7 px-3 rounded-[3px] bg-[#24262B] border border-[#373A41] text-secondary text-[10px] font-bold uppercase hover:border-accent/50">GAMING</button>
+                            <button class="h-7 px-3 rounded-[3px] bg-[#24262B] border border-[#373A41] text-secondary text-[10px] font-bold uppercase hover:border-accent/50">MOD</button>
+                            <button class="h-7 px-3 rounded-[3px] bg-[#24262B] border border-[#373A41] text-secondary text-[10px] font-bold uppercase hover:border-accent/50">IRL</button>
+                            <button class="h-7 px-3 rounded-[3px] bg-[#24262B] border border-[#373A41] text-secondary text-[10px] font-bold uppercase hover:border-accent/50">OBS DOCK</button>
+                            <button class="h-7 px-3 rounded-[3px] bg-[#24262B] border border-[#373A41] text-secondary text-[10px] font-bold uppercase hover:border-accent/50">MOBILE</button>
+                        </div>
+                    </div>
+
+                    <!-- Community Grid (6 cards) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <!-- Card 1 -->
+                        <div class="panel">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-2 row-span-2"></div>
+                                    <div class="grid-box col-span-2 row-span-2"></div>
+                                    <div class="grid-box col-span-4 row-span-2"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">Minimal Dark Mode</h3>
+                                    <div class="flex items-center gap-1 text-success bg-success/10 px-1.5 py-0.5 rounded-[2px] border border-success/20">
+                                        <iconify-icon icon="lucide:shield-check" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @obs_master</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="simple-icons:twitch" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-secondary uppercase tracking-tight">8 widgets</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">1.2k installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="panel border-warning/30">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-4 row-span-1"></div>
+                                    <div class="grid-box col-span-1 row-span-3"></div>
+                                    <div class="grid-box col-span-3 row-span-3"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">Spotify Now Playing</h3>
+                                    <div class="flex items-center gap-1 text-warning bg-warning/10 px-1.5 py-0.5 rounded-[2px] border border-warning/20">
+                                        <iconify-icon icon="lucide:alert-circle" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @plugin_king</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="simple-icons:kick" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-secondary">5 widgets</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">842 installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="panel">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-4 row-span-4"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">TikTok Live Vertical</h3>
+                                    <div class="flex items-center gap-1 text-success bg-success/10 px-1.5 py-0.5 rounded-[2px] border border-success/20">
+                                        <iconify-icon icon="lucide:shield-check" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @tiktokdesk</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="simple-icons:tiktok" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <span class="mono text-[9px] bg-[#373A41] px-1 rounded-[2px] text-secondary uppercase">Mobile</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">615 installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="panel">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-1 row-span-4"></div>
+                                    <div class="grid-box col-span-3 row-span-4"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">Compact Dock Pro</h3>
+                                    <div class="flex items-center gap-1 text-success bg-success/10 px-1.5 py-0.5 rounded-[2px] border border-success/20">
+                                        <iconify-icon icon="lucide:shield-check" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @obsdocker</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="lucide:monitor" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-secondary uppercase">Dock</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">2.1k installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 5 -->
+                        <div class="panel">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-2 row-span-1"></div>
+                                    <div class="grid-box col-span-2 row-span-1"></div>
+                                    <div class="grid-box col-span-4 row-span-3"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">Mod Command Center</h3>
+                                    <div class="flex items-center gap-1 text-success bg-success/10 px-1.5 py-0.5 rounded-[2px] border border-success/20">
+                                        <iconify-icon icon="lucide:shield-check" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @modsquad</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="simple-icons:youtube" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-secondary">15 widgets</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">320 installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 6 -->
+                        <div class="panel">
+                            <div class="p-3 flex flex-col h-full">
+                                <div class="w-full h-32 grid-thumbnail mb-3 border border-[#373A41]">
+                                    <div class="grid-box col-span-1 row-span-4"></div>
+                                    <div class="grid-box col-span-1 row-span-4"></div>
+                                    <div class="grid-box col-span-1 row-span-4"></div>
+                                    <div class="grid-box col-span-1 row-span-4"></div>
+                                </div>
+                                <div class="flex items-start justify-between mb-1">
+                                    <h3 class="font-bold text-sm text-primary">Columnar Multi</h3>
+                                    <div class="flex items-center gap-1 text-success bg-success/10 px-1.5 py-0.5 rounded-[2px] border border-success/20">
+                                        <iconify-icon icon="lucide:shield-check" class="text-[10px]"></iconify-icon>
+                                        <span class="text-[9px] font-bold uppercase">Verified Schema</span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-secondary mb-3">by @layout_guru</p>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <iconify-icon icon="simple-icons:twitch" class="text-[#9DA1A9] text-sm"></iconify-icon>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-secondary">4 widgets</span>
+                                    <div class="h-3 w-px bg-[#373A41]"></div>
+                                    <span class="mono text-[10px] text-accent font-bold">431 installs</span>
+                                </div>
+                                <div class="mt-auto flex gap-2">
+                                    <button class="flex-1 h-8 bg-[#2C2F35] border border-[#373A41] rounded-[3px] text-[11px] font-bold hover:bg-[#31343B]">Preview</button>
+                                    <button class="flex-1 h-8 bg-accent text-white rounded-[3px] text-[11px] font-bold hover:opacity-90">Install</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto pt-8 flex flex-col items-center flex-shrink-0">
+                        <p class="text-secondary text-[11px] text-center max-w-lg mb-6">
+                            Profiles live in <a href="#" id="link-github" class="text-accent hover:underline">github.com/hypedesk/layouts</a> — our schema is open-source. 
+                            Submit your own custom layouts via Pull Request to get the Verified badge.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Status Bar -->
+        <footer class="h-6 bg-[#141518] border-t border-[#373A41] flex items-center justify-between px-3 flex-shrink-0 text-secondary mono text-[10px]">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:check-circle-2" class="text-success"></iconify-icon>
+                    <span>RECONNECTING...</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:cpu"></iconify-icon>
+                    <span>CPU: <span class="text-primary">12.4%</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:wifi"></iconify-icon>
+                    <span>6500 KBPS</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-1.5 font-bold text-danger uppercase">Dropped Frames: 0 (0.0%)</div>
+                <div class="flex items-center gap-1.5">VERSION: 1.0.4-STABLE</div>
+                <div class="flex items-center gap-1">
+                    <div class="w-2 h-2 rounded-full bg-success"></div>
+                    <span class="text-primary">ENCODING</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

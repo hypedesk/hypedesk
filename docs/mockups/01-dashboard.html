@@ -1,0 +1,643 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --bg-app: #1B1C20;
+            --bg-panel: #24262B;
+            --bg-panel-header: #2C2F35;
+            --bg-hover: #31343B;
+            --border: #373A41;
+            --text-primary: #E4E5E7;
+            --text-secondary: #9DA1A9;
+            --accent: #3B82F6;
+            --danger: #E5484D;
+            --warning: #F5A524;
+            --success: #3DD68C;
+            
+            --twitch: #9146FF;
+            --kick: #53FC18;
+            --tiktok: #FE2C55;
+            --youtube: #FF0000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-size: 12px;
+            background-color: #1B1C20;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: var(--bg-panel-header);
+            height: 28px;
+            padding: 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .platform-bar-twitch { border-left: 3px solid var(--twitch); }
+        .platform-bar-kick { border-left: 3px solid var(--kick); }
+        .platform-bar-tiktok { border-left: 3px solid var(--tiktok); }
+        .platform-bar-youtube { border-left: 3px solid var(--youtube); }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #1B1C20;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+        }
+
+        header { view-transition-name: main-nav; }
+        footer { view-transition-name: status-bar; }
+        main { view-transition-name: main-content; }
+
+        @view-transition { navigation: auto; }
+        ::view-transition-old(main-nav),
+        ::view-transition-new(main-nav),
+        ::view-transition-old(status-bar),
+        ::view-transition-new(status-bar) {
+            animation: none;
+            mix-blend-mode: normal;
+        }
+
+        ::view-transition-old(main-content) {
+            animation: 0.2s ease-out both fade-out;
+        }
+        ::view-transition-new(main-content) {
+            animation: 0.2s ease-in 0.05s both fade-in;
+        }
+
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+<title>HypeDesk — Streaming Control Room</title>
+    <meta name="view-transition" content="same-origin">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/e21f3a73-756e-45af-ad15-be2a2c30953d" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/4a381d9d-89dd-4b32-9082-33293add8ae1" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/a0cf4b8f-8a71-4ef1-b260-5b9645320825" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/ea6ec216-5d78-4f27-9f7c-6360fd6c2fa6" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/eda2e4db-d86b-4b1e-ba19-741afdfcf5d6" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/7aeb3ce2-7397-4b8a-a8cf-56b8081cb833" as="document">
+    <link rel="prefetch" href="https://p.superdesign.dev/draft/669dbba2-4199-4b64-aa1c-cd0a0c693a46" as="document">
+</head>
+<body>
+    <div class="flex flex-col h-screen">
+        <!-- Redesigned Taller Top Navigation Bar -->
+        <header class="h-14 bg-[#141518] border-b border-[#373A41] flex items-center justify-between px-4 flex-shrink-0">
+            <div class="flex items-center gap-8">
+                <div class="flex items-center gap-2">
+                    <iconify-icon icon="lucide:monitor-play" class="text-accent text-xl"></iconify-icon>
+                    <span class="font-bold tracking-tight text-base">HypeDesk</span>
+                </div>
+                
+                <div class="h-10 w-px bg-border"></div>
+
+                <div class="flex items-center gap-8">
+                    <!-- Viewer Metrics -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <span class="mono text-lg font-bold leading-none">9,892 <span class="text-[10px] font-normal text-secondary uppercase tracking-widest">Viewers</span></span>
+                        </div>
+                        <div class="flex items-center gap-3 mt-1 mono text-[9px] text-secondary">
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="simple-icons:twitch" class="text-[#9146FF]"></iconify-icon>
+                                <span>1,240</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="simple-icons:kick" class="text-[#53FC18]"></iconify-icon>
+                                <span>452</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55]"></iconify-icon>
+                                <span>8.2k</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <iconify-icon icon="simple-icons:youtube" class="text-[#FF0000]"></iconify-icon>
+                                <span>0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="h-10 w-px bg-border"></div>
+
+                    <!-- Uptime Metrics -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full bg-danger shadow-[0_0_4px_rgba(229,72,77,0.5)]"></div>
+                            <span class="mono text-lg font-bold leading-none">02:44:12</span>
+                        </div>
+                        <div class="text-[9px] text-secondary uppercase tracking-widest font-semibold mt-1">Live Uptime</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="relative group">
+                    <div class="flex items-center gap-1.5 bg-[#2C2F35] px-3 py-1.5 rounded border border-border cursor-pointer hover:bg-hover transition-colors">
+                        <iconify-icon icon="lucide:layout-grid" class="text-secondary"></iconify-icon>
+                        <span class="text-xs">Layout: <span class="text-primary font-semibold">Gaming</span></span>
+                        <iconify-icon icon="lucide:chevron-down" class="text-[10px] text-secondary"></iconify-icon>
+                    </div>
+                    <!-- Layout Dropdown -->
+                    <div class="absolute top-full right-0 mt-1 w-56 bg-[#2C2F35] border border-border rounded shadow-xl hidden group-hover:block z-50">
+                        <div class="p-1.5 flex flex-col gap-1">
+                            <a id="nav-layout-manager" href="https://p.superdesign.dev/draft/4a381d9d-89dd-4b32-9082-33293add8ae1" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:library" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold uppercase">Layout Manager</span>
+                            </a>
+                            <a id="nav-import-layout" href="https://p.superdesign.dev/draft/a0cf4b8f-8a71-4ef1-b260-5b9645320825" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:download" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold uppercase">Import Profile</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <a id="btn-edit-layout" href="https://p.superdesign.dev/draft/e21f3a73-756e-45af-ad15-be2a2c30953d" class="px-4 h-9 bg-[#2C2F35] border border-border rounded text-secondary hover:bg-hover transition-colors flex items-center gap-2">
+                    <iconify-icon icon="lucide:pencil"></iconify-icon>
+                    <span class="font-semibold">Edit Layout</span>
+                </a>
+                <div class="relative group">
+                    <button id="btn-settings" class="w-9 h-9 bg-[#2C2F35] border border-border rounded text-secondary hover:bg-hover transition-colors flex items-center justify-center">
+                        <iconify-icon icon="lucide:settings" class="text-lg"></iconify-icon>
+                    </button>
+                    <div class="absolute top-full right-0 mt-1 w-64 bg-[#2C2F35] border border-border rounded shadow-xl hidden group-hover:block z-50">
+                        <div class="p-1.5 flex flex-col gap-1">
+                            <div class="px-3 py-1 text-[10px] text-secondary font-bold uppercase tracking-wider">Configuration Flow</div>
+                            <a id="nav-onboarding-platforms" href="https://p.superdesign.dev/draft/ea6ec216-5d78-4f27-9f7c-6360fd6c2fa6" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:share-2" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold">Manage Platforms</span>
+                            </a>
+                            <a id="nav-onboarding-sources" href="https://p.superdesign.dev/draft/eda2e4db-d86b-4b1e-ba19-741afdfcf5d6" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:layers" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold">Setup Sources</span>
+                            </a>
+                            <a id="nav-onboarding-start" href="https://p.superdesign.dev/draft/7aeb3ce2-7397-4b8a-a8cf-56b8081cb833" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:play-circle" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold">Quick Start Point</span>
+                            </a>
+                            <a id="nav-onboarding-done" href="https://p.superdesign.dev/draft/669dbba2-4199-4b64-aa1c-cd0a0c693a46" class="flex items-center gap-2 px-3 py-2 rounded hover:bg-hover transition-colors text-secondary hover:text-primary">
+                                <iconify-icon icon="lucide:help-circle" class="text-sm"></iconify-icon>
+                                <span class="text-[11px] font-semibold">View Tutorials</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 p-2 grid grid-cols-12 gap-2 overflow-hidden">
+            
+            <!-- Column 1: Activity Feed & Goals -->
+            <div class="col-span-3 flex flex-col gap-2 min-h-0">
+                <section class="panel flex-1 min-h-0">
+                    <div class="panel-header">
+                        <span class="panel-title">Activity Feed</span>
+                        <div class="flex gap-2">
+                            <iconify-icon icon="lucide:filter" class="text-secondary cursor-pointer hover:text-primary"></iconify-icon>
+                            <iconify-icon icon="lucide:more-vertical" class="text-secondary cursor-pointer hover:text-primary"></iconify-icon>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto">
+                        <div class="flex flex-col">
+                            <!-- Feed Items (Original + Realistic Padding) -->
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:twitch" class="text-[#9146FF]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">xQcOW</span>
+                                        <span class="mono text-[10px] text-secondary">14:22:01</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">New Follower</p>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:kick" class="text-[#53FC18]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">Trainwreck</span>
+                                        <span class="mono text-[10px] text-secondary">14:20:55</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Subscribed <span class="text-accent font-medium">(Tier 1)</span></p>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">user8291</span>
+                                        <span class="mono text-[10px] text-secondary">14:19:12</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Gifted <span class="text-warning font-medium">Rose (x5)</span></p>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex gap-3 bg-accent/5 hover:bg-accent/10 cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="lucide:dollar-sign" class="text-success"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">anonymous_whale</span>
+                                        <span class="mono text-[10px] text-secondary">14:15:00</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Donated <span class="text-success font-medium mono">$50.00</span></p>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:youtube" class="text-[#FF0000]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">MrBeast</span>
+                                        <span class="mono text-[10px] text-secondary">14:10:33</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Raided with <span class="text-primary font-medium mono">1,402</span> viewers</p>
+                                </div>
+                            </div>
+                            <!-- More realistic feed rows to fill space -->
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:twitch" class="text-[#9146FF]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">Pokimane</span>
+                                        <span class="mono text-[10px] text-secondary">14:05:22</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Hosted with <span class="text-primary font-medium mono">421</span> viewers</p>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex gap-3 hover:bg-hover cursor-default transition-colors group">
+                                <div class="flex-shrink-0 mt-0.5"><iconify-icon icon="simple-icons:kick" class="text-[#53FC18]"></iconify-icon></div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-semibold">WestCol</span>
+                                        <span class="mono text-[10px] text-secondary">14:02:11</span>
+                                    </div>
+                                    <p class="text-secondary text-[11px]">Gifted <span class="text-accent font-medium">10 Subs</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Goals Widget -->
+                <section class="panel shrink-0">
+                    <div class="panel-header">
+                        <span class="panel-title">Streaming Goals</span>
+                    </div>
+                    <div class="p-3 flex flex-col gap-3">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[11px] font-semibold text-secondary uppercase">Follower Goal</span>
+                                <span class="mono text-[10px]">842 / 1,000</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 84.2%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[11px] font-semibold text-secondary uppercase">Sub Goal</span>
+                                <span class="mono text-[10px]">45 / 100</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 45%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Column 2: Unified Chat -->
+            <div class="col-span-6 flex flex-col gap-2 min-h-0">
+                <section class="panel flex-1">
+                    <div class="panel-header">
+                        <div class="flex items-center gap-3">
+                            <span class="panel-title">Unified Chat</span>
+                            <div class="flex gap-1 items-center px-1.5 py-0.5 rounded bg-success/10 text-success border border-success/20 text-[10px] font-bold">
+                                <iconify-icon icon="lucide:activity" class="text-[10px]"></iconify-icon>
+                                <span>LIVE</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <iconify-icon icon="lucide:search" class="text-secondary cursor-pointer hover:text-primary"></iconify-icon>
+                            <iconify-icon icon="lucide:users" class="text-secondary cursor-pointer hover:text-primary"></iconify-icon>
+                            <iconify-icon icon="lucide:settings-2" class="text-secondary cursor-pointer hover:text-primary"></iconify-icon>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 overflow-y-auto p-1">
+                        <div class="flex flex-col gap-0.5">
+                            <div class="flex flex-col p-1.5 platform-bar-twitch">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="mono text-[10px] text-secondary">14:24</span>
+                                    <iconify-icon icon="simple-icons:twitch" class="text-[#9146FF] text-[10px]"></iconify-icon>
+                                    <span class="font-bold text-[#FF8547]">nightbot</span>
+                                    <span class="bg-border/50 text-[10px] px-1 rounded text-secondary">MOD</span>
+                                </div>
+                                <div class="text-secondary">Welcome to the stream! Type !commands to see what you can do.</div>
+                            </div>
+
+                            <div class="flex flex-col p-1.5 platform-bar-kick">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="mono text-[10px] text-secondary">14:25</span>
+                                    <iconify-icon icon="simple-icons:kick" class="text-[#53FC18] text-[10px]"></iconify-icon>
+                                    <span class="font-bold text-primary">StakeEnjoyer99</span>
+                                    <span class="bg-success/20 text-success text-[9px] px-1 rounded font-bold">1ST</span>
+                                </div>
+                                <div class="text-primary">LFG BRO! Huge stream today?</div>
+                            </div>
+
+                            <div class="flex flex-col p-1.5 platform-bar-tiktok">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="mono text-[10px] text-secondary">14:25</span>
+                                    <iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55] text-[10px]"></iconify-icon>
+                                    <span class="font-bold text-[#3DD68C]">xiaomi_fan</span>
+                                </div>
+                                <div class="text-secondary">Nice room setup man! greetings from brazil 🇧🇷</div>
+                            </div>
+
+                            <div class="flex flex-col p-1.5 platform-bar-twitch bg-accent/10 border-y border-accent/20">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="mono text-[10px] text-secondary">14:26</span>
+                                    <iconify-icon icon="simple-icons:twitch" class="text-[#9146FF] text-[10px]"></iconify-icon>
+                                    <span class="font-bold text-accent">HypeModerator</span>
+                                    <span class="bg-accent text-[9px] px-1 rounded text-white font-bold uppercase">VIP</span>
+                                </div>
+                                <div class="text-primary">@Streamer check your discord, the sponsors just replied about the giveaway.</div>
+                            </div>
+
+                            <div class="flex flex-col p-1.5 platform-bar-youtube">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="mono text-[10px] text-secondary">14:26</span>
+                                    <iconify-icon icon="simple-icons:youtube" class="text-[#FF0000] text-[10px]"></iconify-icon>
+                                    <span class="font-bold text-secondary italic">SlowModeEnthusiast</span>
+                                </div>
+                                <div class="text-secondary">Why is the quality so high today? Are you on 4K?</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-2 border-t border-border bg-[#1B1C20]">
+                        <div class="flex items-center gap-2 mb-2">
+                            <label class="flex items-center gap-1 text-[10px] text-secondary cursor-pointer">
+                                <input type="checkbox" checked="" class="accent-accent">
+                                <iconify-icon icon="simple-icons:twitch" class="text-[#9146FF]"></iconify-icon>
+                            </label>
+                            <label class="flex items-center gap-1 text-[10px] text-secondary cursor-pointer">
+                                <input type="checkbox" checked="" class="accent-accent">
+                                <iconify-icon icon="simple-icons:kick" class="text-[#53FC18]"></iconify-icon>
+                            </label>
+                            <label class="flex items-center gap-1 text-[10px] text-secondary cursor-pointer">
+                                <input type="checkbox" class="accent-accent">
+                                <iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55]"></iconify-icon>
+                            </label>
+                        </div>
+                        <div class="relative">
+                            <textarea class="w-full bg-[#24262B] border border-border rounded p-2 resize-none text-[13px] focus:outline-none focus:border-accent min-h-[60px]" placeholder="Send a message..."></textarea>
+                            <div class="absolute bottom-2 right-2 flex gap-1">
+                                <button id="btn-emoji" class="w-7 h-7 flex items-center justify-center text-secondary hover:text-primary transition-colors">
+                                    <iconify-icon icon="lucide:smile"></iconify-icon>
+                                </button>
+                                <button id="btn-send" class="px-3 h-7 bg-accent text-white rounded font-semibold text-[11px] hover:opacity-90">
+                                    SEND
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Column 3: Stats & Controls -->
+            <div class="col-span-3 flex flex-col gap-2 min-h-0">
+                
+                <!-- User Card -->
+                <section class="panel shrink-0">
+                    <div class="panel-header">
+                        <span class="panel-title">User Details</span>
+                        <iconify-icon icon="lucide:x" class="text-secondary cursor-pointer hover:text-danger"></iconify-icon>
+                    </div>
+                    <div class="p-3">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded bg-[#3B82F6] flex items-center justify-center font-bold text-lg">
+                                S
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold">StakeEnjoyer99</span>
+                                    <iconify-icon icon="simple-icons:kick" class="text-[#53FC18] text-[10px]"></iconify-icon>
+                                </div>
+                                <div class="text-secondary text-[11px]">Follower since <span class="text-primary">2 days</span></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="btn-mod-timeout" class="h-7 border border-border rounded bg-hover flex items-center justify-center gap-1.5 hover:border-warning">
+                                <iconify-icon icon="lucide:clock" class="text-warning"></iconify-icon>
+                                <span>Timeout</span>
+                            </button>
+                            <button id="btn-mod-ban" class="h-7 border border-border rounded bg-hover flex items-center justify-center gap-1.5 hover:border-danger">
+                                <iconify-icon icon="lucide:ban" class="text-danger"></iconify-icon>
+                                <span>Ban</span>
+                            </button>
+                            <button id="btn-mod-purge" class="h-7 border border-border rounded bg-hover flex items-center justify-center gap-1.5 hover:text-primary">
+                                <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                                <span>Purge</span>
+                            </button>
+                            <button id="btn-mod-shoutout" class="h-7 border border-border rounded bg-hover flex items-center justify-center gap-1.5 hover:text-accent">
+                                <iconify-icon icon="lucide:megaphone" class="text-accent"></iconify-icon>
+                                <span>Shoutout</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Alert Queue -->
+                <section class="panel flex-1 min-h-0">
+                    <div class="panel-header">
+                        <span class="panel-title">Alert Queue (3)</span>
+                        <div class="flex gap-2">
+                            <iconify-icon icon="lucide:play" class="text-secondary hover:text-success cursor-pointer"></iconify-icon>
+                            <iconify-icon icon="lucide:trash" class="text-secondary hover:text-danger cursor-pointer"></iconify-icon>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto">
+                        <div class="flex flex-col">
+                            <div class="p-2 border-b border-border flex items-center justify-between bg-accent/5">
+                                <div class="flex items-center gap-2 truncate">
+                                    <iconify-icon icon="lucide:heart" class="text-danger"></iconify-icon>
+                                    <span class="truncate">Sub: GamerGirl99</span>
+                                </div>
+                                <div class="flex gap-1 flex-shrink-0 ml-2">
+                                    <button class="w-5 h-5 rounded hover:bg-border flex items-center justify-center"><iconify-icon icon="lucide:skip-forward"></iconify-icon></button>
+                                    <button class="w-5 h-5 rounded hover:bg-border flex items-center justify-center"><iconify-icon icon="lucide:rotate-ccw"></iconify-icon></button>
+                                </div>
+                            </div>
+                            <div class="p-2 border-b border-border flex items-center justify-between opacity-60">
+                                <div class="flex items-center gap-2">
+                                    <iconify-icon icon="lucide:smile" class="text-warning"></iconify-icon>
+                                    <span class="truncate">Gift: 100 Roses</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Top Gifters Widget -->
+                <section class="panel shrink-0">
+                    <div class="panel-header">
+                        <span class="panel-title">Top Gifters (Session)</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <div class="px-3 py-1.5 border-b border-border flex items-center justify-between hover:bg-hover cursor-default">
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">#1</span>
+                                <iconify-icon icon="simple-icons:kick" class="text-[#53FC18] text-[10px]"></iconify-icon>
+                                <span class="font-bold">Trainwreck</span>
+                            </div>
+                            <span class="mono text-success">$1,250.00</span>
+                        </div>
+                        <div class="px-3 py-1.5 border-b border-border flex items-center justify-between hover:bg-hover cursor-default">
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">#2</span>
+                                <iconify-icon icon="simple-icons:twitch" class="text-[#9146FF] text-[10px]"></iconify-icon>
+                                <span class="font-bold font-semibold">AdinRoss</span>
+                            </div>
+                            <span class="mono text-success">$500.00</span>
+                        </div>
+                        <div class="px-3 py-1.5 flex items-center justify-between hover:bg-hover cursor-default">
+                            <div class="flex items-center gap-2">
+                                <span class="mono text-[10px] text-secondary">#3</span>
+                                <iconify-icon icon="simple-icons:tiktok" class="text-[#FE2C55] text-[10px]"></iconify-icon>
+                                <span class="font-bold">User9911</span>
+                            </div>
+                            <span class="mono text-success">$120.50</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Enhanced Connection Status -->
+                <section class="panel shrink-0">
+                    <div class="panel-header">
+                        <span class="panel-title">Connections</span>
+                        <iconify-icon icon="lucide:refresh-cw" class="text-secondary cursor-pointer hover:text-primary text-[10px]"></iconify-icon>
+                    </div>
+                    <div class="p-2 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between px-1 hover:bg-hover/50 p-1 rounded transition-colors">
+                            <div class="flex items-center gap-2">
+                                <iconify-icon icon="lucide:bot" class="text-secondary"></iconify-icon>
+                                <span>Streamer.bot</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] uppercase font-bold text-success">Connected</span>
+                                <div class="w-2 h-2 rounded-full bg-success shadow-[0_0_3px_rgba(61,214,140,0.5)]"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between px-1 hover:bg-hover/50 p-1 rounded transition-colors">
+                            <div class="flex items-center gap-2">
+                                <iconify-icon icon="lucide:music-2" class="text-secondary"></iconify-icon>
+                                <span>TikFinity</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] uppercase font-bold text-warning">Retrying</span>
+                                <div class="w-2 h-2 rounded-full bg-warning"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between px-1 hover:bg-hover/50 p-1 rounded transition-colors">
+                            <div class="flex items-center gap-2">
+                                <iconify-icon icon="lucide:video" class="text-secondary"></iconify-icon>
+                                <span>OBS WebSocket</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[9px] uppercase font-bold text-danger">Offline</span>
+                                <div class="w-2 h-2 rounded-full bg-danger animate-pulse"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Bottom Status Bar -->
+        <footer class="h-6 bg-[#141518] border-t border-border flex items-center justify-between px-3 flex-shrink-0 text-secondary mono text-[10px]">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:check-circle-2" class="text-success"></iconify-icon>
+                    <span>RECONNECTING...</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:cpu"></iconify-icon>
+                    <span>CPU: <span class="text-primary">12.4%</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <iconify-icon icon="lucide:wifi"></iconify-icon>
+                    <span>6500 KBPS</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-danger uppercase font-bold">Dropped Frames: 0 (0.0%)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span>VERSION: 1.0.4-STABLE</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <div class="w-2 h-2 rounded-full bg-success"></div>
+                    <span class="text-primary">ENCODING</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script id="id-handlers">
+        document.querySelectorAll('button, a').forEach((el, idx) => {
+            if(!el.id) el.id = `action-node-${idx}`;
+        });
+    </script>
+
+</body></html>

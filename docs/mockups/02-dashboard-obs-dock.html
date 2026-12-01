@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-app: #1B1C20;
+            --bg-panel: #24262B;
+            --bg-panel-header: #2C2F35;
+            --bg-hover: #31343B;
+            --border-default: #373A41;
+            --text-primary: #E4E5E7;
+            --text-secondary: #9DA1A9;
+            --accent: #3B82F6;
+            --danger: #E5484D;
+            --success: #3DD68C;
+            --twitch: #9146FF;
+            --kick: #53FC18;
+            --tiktok: #FE2C55;
+            --youtube: #FF0000;
+        }
+        * {
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-default) transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            margin: 0;
+            user-select: none;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: var(--border-default);
+            border-radius: 4px;
+        }
+        .platform-bar-twitch { border-left: 2px solid var(--twitch); }
+        .platform-bar-kick { border-left: 2px solid var(--kick); }
+        .platform-bar-tiktok { border-left: 2px solid var(--tiktok); }
+        .platform-bar-youtube { border-left: 2px solid var(--youtube); }
+        .text-xs-mono { font-size: 11px; letter-spacing: -0.01em; }
+    </style>
+</head>
+<body>
+    <div class="flex flex-col h-[900px] w-[400px] bg-[#1B1C20] border border-[#373A41] overflow-hidden" data-sd-id="1">
+        <!-- Top Bar -->
+        <header class="h-[34px] flex items-center px-2 bg-[#2C2F35] border-b border-[#373A41] shrink-0" data-sd-id="2">
+            <div class="flex items-center gap-2" data-sd-id="3">
+                <span class="font-semibold text-[13px] tracking-tight text-[#E4E5E7] pr-2 border-r border-[#373A41]" data-sd-id="4">HD</span>
+                <div class="flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm bg-[#373A41] cursor-pointer hover:bg-[#31343B]" data-sd-id="5">
+                    <span class="text-[11px] font-semibold text-[#9DA1A9]" data-sd-id="6">Gaming</span>
+                    <iconify-icon icon="lucide:chevron-down" class="text-[10px] text-[#9DA1A9]"></iconify-icon>
+                </div>
+            </div>
+            
+            <div class="flex-1 flex items-center justify-end gap-3" data-sd-id="7">
+                <div class="flex items-center gap-2 font-mono text-[11px]" data-sd-id="8">
+                    <div class="flex items-center gap-0.5 text-[#9146FF]" data-sd-id="9"><iconify-icon icon="fa6-brands:twitch"></iconify-icon><span data-sd-id="10">1.2k</span></div>
+                    <div class="flex items-center gap-0.5 text-[#53FC18]" data-sd-id="11"><iconify-icon icon="fa6-brands:square-kick"></iconify-icon><span data-sd-id="12">452</span></div>
+                    <div class="flex items-center gap-0.5 text-[#FE2C55]" data-sd-id="13"><iconify-icon icon="fa6-brands:tiktok"></iconify-icon><span data-sd-id="14">8.1k</span></div>
+                    <span class="text-[#E4E5E7] font-bold" data-sd-id="15">9.7k</span>
+                </div>
+                <div class="font-mono text-[11px] text-[#3DD68C] px-1.5 border-l border-[#373A41]" data-sd-id="16">02:44:12</div>
+                <div class="flex items-center gap-1" data-sd-id="17">
+                    <button id="nav-edit-btn" class="p-1 text-[#9DA1A9] hover:text-[#E4E5E7] transition-colors" data-sd-id="18"><iconify-icon icon="lucide:layout-template" class="text-[14px]"></iconify-icon></button>
+                    <button id="nav-settings-btn" class="p-1 text-[#9DA1A9] hover:text-[#E4E5E7] transition-colors" data-sd-id="19"><iconify-icon icon="lucide:settings-2" class="text-[14px]"></iconify-icon></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content (Single Column Scrollable Stack) -->
+        <main class="flex-1 overflow-y-auto custom-scrollbar p-1 flex flex-col gap-1" data-sd-id="20">
+            
+            <!-- Alert Queue Panel -->
+            <section class="rounded-[4px] border border-[#373A41] bg-[#24262B] overflow-hidden shrink-0" data-sd-id="21">
+                <header class="h-[26px] bg-[#2C2F35] px-2 flex items-center justify-between border-b border-[#373A41]" data-sd-id="22">
+                    <div class="flex items-center gap-1.5" data-sd-id="23">
+                        <iconify-icon icon="lucide:bell-ring" class="text-[#9DA1A9] text-[12px]"></iconify-icon>
+                        <h2 class="text-[11px] font-semibold text-[#E4E5E7] uppercase tracking-wider" data-sd-id="24">Alert Queue</h2>
+                    </div>
+                    <div class="flex items-center gap-2" data-sd-id="25">
+                        <button id="alert-pause" class="text-[#9DA1A9] hover:text-[#E4E5E7]" data-sd-id="26"><iconify-icon icon="lucide:pause-circle" class="text-[13px]"></iconify-icon></button>
+                        <button id="alert-skip" class="text-[#9DA1A9] hover:text-[#E4E5E7]" data-sd-id="27"><iconify-icon icon="lucide:skip-forward" class="text-[13px]"></iconify-icon></button>
+                    </div>
+                </header>
+                <div class="p-2 flex flex-col gap-1" data-sd-id="28">
+                    <div class="flex items-center justify-between bg-[#31343B] p-1.5 rounded-[3px] border border-[#3B82F6]/30" data-sd-id="29">
+                        <div class="flex items-center gap-2" data-sd-id="30">
+                            <span class="w-1 h-3 rounded-full bg-[#9146FF]" data-sd-id="31"></span>
+                            <span class="text-[11px] text-[#E4E5E7]" data-sd-id="32"><span class="font-semibold" data-sd-id="33">xQc</span> subbed (Tier 3)</span>
+                        </div>
+                        <iconify-icon icon="lucide:play" class="text-[#3B82F6] text-[12px]"></iconify-icon>
+                    </div>
+                    <div class="flex items-center justify-between px-1.5 py-1 text-[#9DA1A9]" data-sd-id="34">
+                        <span class="text-[10px] uppercase tracking-tighter" data-sd-id="35">2 Pending</span>
+                        <span class="text-[10px] font-mono" data-sd-id="36">NEXT: pokimane (Host)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Activity Feed Panel -->
+            <section class="rounded-[4px] border border-[#373A41] bg-[#24262B] overflow-hidden h-[180px] flex flex-col shrink-0" data-sd-id="37">
+                <header class="h-[26px] bg-[#2C2F35] px-2 flex items-center border-b border-[#373A41]" data-sd-id="38">
+                    <iconify-icon icon="lucide:zap" class="text-[#9DA1A9] mr-1.5 text-[12px]"></iconify-icon>
+                    <h2 class="text-[11px] font-semibold text-[#E4E5E7] uppercase tracking-wider flex-1" data-sd-id="39">Activity Feed</h2>
+                    <button id="activity-filter" class="text-[#9DA1A9]" data-sd-id="40"><iconify-icon icon="lucide:filter" class="text-[12px]"></iconify-icon></button>
+                </header>
+                <div class="flex-1 overflow-y-auto custom-scrollbar text-[11px]" data-sd-id="41">
+                    <!-- Feed Row -->
+                    <div class="flex items-center px-2 py-1.5 border-b border-[#373A41]/50 hover:bg-[#31343B]" data-sd-id="42">
+                        <span class="font-mono text-[#9DA1A9] mr-2 text-[10px]" data-sd-id="43">12:38</span>
+                        <iconify-icon icon="fa6-brands:tiktok" class="text-[#FE2C55] mr-2 text-[12px]"></iconify-icon>
+                        <span class="flex-1 text-[#E4E5E7]" data-sd-id="44"><span class="font-semibold" data-sd-id="45">user_44</span> sent <span class="text-[#FE2C55]" data-sd-id="46">1x Rose</span></span>
+                    </div>
+                    <div class="flex items-center px-2 py-1.5 border-b border-[#373A41]/50 hover:bg-[#31343B]" data-sd-id="47">
+                        <span class="font-mono text-[#9DA1A9] mr-2 text-[10px]" data-sd-id="48">12:36</span>
+                        <iconify-icon icon="fa6-brands:square-kick" class="text-[#53FC18] mr-2 text-[12px]"></iconify-icon>
+                        <span class="flex-1 text-[#E4E5E7]" data-sd-id="49"><span class="font-semibold" data-sd-id="50">KickMod</span> followed</span>
+                    </div>
+                    <div class="flex items-center px-2 py-1.5 border-b border-[#373A41]/50 hover:bg-[#31343B]" data-sd-id="51">
+                        <span class="font-mono text-[#9DA1A9] mr-2 text-[10px]" data-sd-id="52">12:35</span>
+                        <iconify-icon icon="fa6-brands:twitch" class="text-[#9146FF] mr-2 text-[12px]"></iconify-icon>
+                        <span class="flex-1 text-[#E4E5E7]" data-sd-id="53"><span class="font-semibold" data-sd-id="54">TheJuicer</span> raided with <span class="font-mono" data-sd-id="55">14,201</span></span>
+                    </div>
+                    <div class="flex items-center px-2 py-1.5 border-b border-[#373A41]/50 hover:bg-[#31343B]" data-sd-id="56">
+                        <span class="font-mono text-[#9DA1A9] mr-2 text-[10px]" data-sd-id="57">12:33</span>
+                        <iconify-icon icon="fa6-brands:youtube" class="text-[#FF0000] mr-2 text-[12px]"></iconify-icon>
+                        <span class="flex-1 text-[#E4E5E7]" data-sd-id="58"><span class="font-semibold" data-sd-id="59">SuperChatter</span> donated <span class="text-[#3DD68C] font-mono" data-sd-id="60">$50.00</span></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Unified Chat Panel -->
+            <section class="flex-1 rounded-[4px] border border-[#373A41] bg-[#24262B] overflow-hidden flex flex-col" data-sd-id="61">
+                <header class="h-[26px] bg-[#2C2F35] px-2 flex items-center border-b border-[#373A41]" data-sd-id="62">
+                    <iconify-icon icon="lucide:message-square" class="text-[#9DA1A9] mr-1.5 text-[12px]"></iconify-icon>
+                    <h2 class="text-[11px] font-semibold text-[#E4E5E7] uppercase tracking-wider flex-1" data-sd-id="63">Unified Chat</h2>
+                    <div class="flex gap-2" data-sd-id="64">
+                        <iconify-icon icon="lucide:users" class="text-[#9DA1A9] text-[12px]"></iconify-icon>
+                        <iconify-icon icon="lucide:more-vertical" class="text-[#9DA1A9] text-[12px]"></iconify-icon>
+                    </div>
+                </header>
+                
+                <!-- Chat Messages -->
+                <div class="flex-1 overflow-y-auto custom-scrollbar p-1 flex flex-col gap-0.5" data-sd-id="65">
+                    <!-- Message -->
+                    <div class="platform-bar-twitch py-1 px-2 text-[12px] bg-[#1B1C20]/40" data-sd-id="66">
+                        <div class="flex items-baseline gap-1.5" data-sd-id="67">
+                            <iconify-icon icon="fa6-brands:twitch" class="text-[#9146FF] text-[10px]"></iconify-icon>
+                            <span class="font-mono text-[9px] text-[#9DA1A9]" data-sd-id="68">12:40</span>
+                            <span class="font-semibold text-[#9146FF]" data-sd-id="69">KaiCenat:</span>
+                            <span class="text-[#E4E5E7]" data-sd-id="70">LETS GOOO CHAT! BIG RAID INCOMING 🔥</span>
+                        </div>
+                    </div>
+                    <!-- Message with Badge -->
+                    <div class="platform-bar-tiktok py-1 px-2 text-[12px]" data-sd-id="71">
+                        <div class="flex items-baseline gap-1.5" data-sd-id="72">
+                            <iconify-icon icon="fa6-brands:tiktok" class="text-[#FE2C55] text-[10px]"></iconify-icon>
+                            <span class="px-1 text-[9px] bg-[#FE2C55]/20 text-[#FE2C55] rounded-[2px] font-bold uppercase tracking-tighter" data-sd-id="73">1st</span>
+                            <span class="font-semibold text-[#FE2C55]" data-sd-id="74">User123:</span>
+                            <span class="text-[#E4E5E7]" data-sd-id="75">Just found the stream, love the vibes!</span>
+                        </div>
+                    </div>
+                    <!-- Message with Mention -->
+                    <div class="platform-bar-kick py-1 px-2 text-[12px] bg-[#3B82F6]/10 border-y border-[#3B82F6]/20" data-sd-id="76">
+                        <div class="flex items-baseline gap-1.5" data-sd-id="77">
+                            <iconify-icon icon="fa6-brands:square-kick" class="text-[#53FC18] text-[10px]"></iconify-icon>
+                            <span class="font-semibold text-[#53FC18]" data-sd-id="78">KickKing:</span>
+                            <span class="text-[#E4E5E7]" data-sd-id="79"><span class="bg-[#3B82F6]/30 text-white px-0.5 rounded" data-sd-id="80">@Broadcaster</span> check the discord for the new overlay files.</span>
+                        </div>
+                    </div>
+                     <div class="platform-bar-youtube py-1 px-2 text-[12px]" data-sd-id="81">
+                        <div class="flex items-baseline gap-1.5" data-sd-id="82">
+                            <iconify-icon icon="fa6-brands:youtube" class="text-[#FF0000] text-[10px]"></iconify-icon>
+                            <span class="font-mono text-[9px] text-[#9DA1A9]" data-sd-id="83">12:42</span>
+                            <span class="font-semibold text-[#FF0000]" data-sd-id="84">Mod_YT:</span>
+                            <span class="text-[#E4E5E7]" data-sd-id="85">Please keep it civil in here, no spamming emotes.</span>
+                        </div>
+                    </div>
+                    <!-- Repeating for density -->
+                    <div class="platform-bar-twitch py-1 px-2 text-[12px]" data-sd-id="86">
+                        <div class="flex items-baseline gap-1.5" data-sd-id="87">
+                            <iconify-icon icon="fa6-brands:twitch" class="text-[#9146FF] text-[10px]"></iconify-icon>
+                            <span class="font-semibold text-[#9146FF]" data-sd-id="88">SubLover:</span>
+                            <span class="text-[#E4E5E7]" data-sd-id="89">PogChamp</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Area -->
+                <div class="p-2 border-t border-[#373A41] bg-[#1B1C20]" data-sd-id="90">
+                    <div class="flex items-center gap-2 mb-2" data-sd-id="91">
+                        <label class="flex items-center gap-1 cursor-pointer" data-sd-id="92">
+                            <input type="checkbox" checked="" class="w-3 h-3 accent-[#9146FF] bg-[#24262B] border-[#373A41]" data-sd-id="93">
+                            <iconify-icon icon="fa6-brands:twitch" class="text-[#9146FF] text-[11px]"></iconify-icon>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer" data-sd-id="94">
+                            <input type="checkbox" checked="" class="w-3 h-3 accent-[#53FC18] bg-[#24262B] border-[#373A41]" data-sd-id="95">
+                            <iconify-icon icon="fa6-brands:square-kick" class="text-[#53FC18] text-[11px]"></iconify-icon>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer" data-sd-id="96">
+                            <input type="checkbox" class="w-3 h-3 accent-[#FE2C55] bg-[#24262B] border-[#373A41]" data-sd-id="97">
+                            <iconify-icon icon="fa6-brands:tiktok" class="text-[#FE2C55] text-[11px]"></iconify-icon>
+                        </label>
+                        <div class="flex-1" data-sd-id="98"></div>
+                        <button id="chat-emoji" class="text-[#9DA1A9]" data-sd-id="99"><iconify-icon icon="lucide:smile" class="text-[14px]"></iconify-icon></button>
+                    </div>
+                    <div class="relative" data-sd-id="100">
+                        <input type="text" placeholder="Send message to all selected..." class="w-full bg-[#24262B] border border-[#373A41] rounded-[3px] py-1.5 pl-2 pr-8 text-[11px] text-[#E4E5E7] focus:border-[#3B82F6] outline-none placeholder-[#9DA1A9]/50" data-sd-id="101">
+                        <button id="chat-send-btn" class="absolute right-1 top-1 p-1 text-[#3B82F6]" data-sd-id="102"><iconify-icon icon="lucide:send" class="text-[14px]"></iconify-icon></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- User Moderation Panel (Collapsed Style) -->
+            <section class="rounded-[4px] border border-[#373A41] bg-[#24262B] overflow-hidden shrink-0" data-sd-id="103">
+                <header class="h-[26px] bg-[#2C2F35] px-2 flex items-center border-b border-[#373A41]" data-sd-id="104">
+                    <iconify-icon icon="lucide:shield" class="text-[#9DA1A9] mr-1.5 text-[12px]"></iconify-icon>
+                    <h2 class="text-[11px] font-semibold text-[#E4E5E7] uppercase tracking-wider flex-1" data-sd-id="105">Selected User</h2>
+                    <iconify-icon icon="lucide:chevron-up" class="text-[#9DA1A9] text-[12px]"></iconify-icon>
+                </header>
+                <div class="p-2 flex items-center gap-3" data-sd-id="106">
+                    <div class="w-8 h-8 rounded bg-[#3B82F6] flex items-center justify-center text-[14px] font-bold" data-sd-id="107">U</div>
+                    <div class="flex-1" data-sd-id="108">
+                        <div class="text-[12px] font-semibold" data-sd-id="109">User_44 <span class="text-[#9DA1A9] text-[10px] font-normal" data-sd-id="110">TikTok</span></div>
+                        <div class="flex gap-1 mt-1" data-sd-id="111">
+                            <button id="mod-timeout" class="px-1.5 py-0.5 bg-[#373A41] text-[10px] rounded-[2px] hover:bg-[#E5484D]/20 hover:text-[#E5484D]" data-sd-id="112">Timeout</button>
+                            <button id="mod-ban" class="px-1.5 py-0.5 bg-[#373A41] text-[10px] rounded-[2px] hover:bg-[#E5484D]" data-sd-id="113">Ban</button>
+                            <button id="mod-shoutout" class="px-1.5 py-0.5 bg-[#373A41] text-[10px] rounded-[2px] text-[#3B82F6] border border-[#3B82F6]/30" data-sd-id="114">!SO</button>
+                        </div>
+                    </div>
+                    <button id="mod-clear" class="text-[#9DA1A9] p-1" data-sd-id="115"><iconify-icon icon="lucide:x" class="text-[12px]"></iconify-icon></button>
+                </div>
+            </section>
+
+            <!-- Connection Status -->
+            <section class="rounded-[4px] border border-[#373A41] bg-[#24262B] overflow-hidden shrink-0" data-sd-id="116">
+                 <header class="h-[26px] bg-[#2C2F35] px-2 flex items-center border-b border-[#373A41]" data-sd-id="117">
+                    <iconify-icon icon="lucide:plug" class="text-[#9DA1A9] mr-1.5 text-[12px]"></iconify-icon>
+                    <h2 class="text-[11px] font-semibold text-[#E4E5E7] uppercase tracking-wider flex-1" data-sd-id="118">Services</h2>
+                </header>
+                <div class="p-2 grid grid-cols-3 gap-2" data-sd-id="119">
+                    <div class="flex flex-col items-center gap-1 p-1 rounded bg-[#1B1C20] border border-[#373A41]" data-sd-id="120">
+                        <span class="text-[9px] text-[#9DA1A9] uppercase" data-sd-id="121">Streamer.bot</span>
+                        <div class="w-2 h-2 rounded-full bg-[#3DD68C] shadow-[0_0_4px_#3DD68C]" data-sd-id="122"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-1 p-1 rounded bg-[#1B1C20] border border-[#373A41]" data-sd-id="123">
+                        <span class="text-[9px] text-[#9DA1A9] uppercase" data-sd-id="124">OBS WebSocket</span>
+                        <div class="w-2 h-2 rounded-full bg-[#3DD68C] shadow-[0_0_4px_#3DD68C]" data-sd-id="125"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-1 p-1 rounded bg-[#1B1C20] border border-[#373A41]" data-sd-id="126">
+                        <span class="text-[9px] text-[#9DA1A9] uppercase" data-sd-id="127">TikFinity</span>
+                        <div class="w-2 h-2 rounded-full bg-[#E5484D] shadow-[0_0_4px_#E5484D]" data-sd-id="128"></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Status Bar -->
+        <footer class="h-[24px] bg-[#1B1C20] border-t border-[#373A41] flex items-center justify-between px-2 shrink-0 font-mono text-[10px] text-[#9DA1A9]" data-sd-id="129">
+            <div class="flex items-center gap-3" data-sd-id="130">
+                <div class="flex items-center gap-1" data-sd-id="131">
+                    <div class="w-1.5 h-1.5 rounded-full bg-[#3DD68C]" data-sd-id="132"></div>
+                    <span data-sd-id="133">LIVE</span>
+                </div>
+                <div class="flex items-center gap-1" data-sd-id="134">
+                    <span class="text-[#E4E5E7]" data-sd-id="135">CPU:</span> 12.4%
+                </div>
+            </div>
+            <div class="flex items-center gap-3" data-sd-id="136">
+                <div class="flex items-center gap-1" data-sd-id="137">
+                    <span class="text-[#E4E5E7]" data-sd-id="138">KB/S:</span> 6000
+                </div>
+                <div class="flex items-center gap-1" data-sd-id="139">
+                    <span class="text-[#E4E5E7]" data-sd-id="140">DROPPED:</span> 0 (0.0%)
+                </div>
+            </div>
+        </footer>
+    </div>
+
+</body></html>
