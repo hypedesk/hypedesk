@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 11 — December 1, 2026 (Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 12 — December 1, 2026 (#21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -135,7 +135,7 @@ type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnect
 
 interface Capabilities {
   readChat: boolean; readEvents: boolean; viewerCount: boolean;
-  sendMessage: boolean; deleteMessage: boolean; timeout: boolean; ban: boolean;
+  sendMessage: boolean; replyMessage: boolean; deleteMessage: boolean; timeout: boolean; ban: boolean;
   updateStreamInfo: boolean; polls: boolean;
 }
 
@@ -202,14 +202,18 @@ interface StreamEvent {
   timestamp: number;
 }
 
-// A message removed by a moderator or the platform (Twitch ChatMessageDeleted, TikTok imDelete).
-// The bus sets `deleted: true` on the matching ChatMessage; widgets hide or strike it through.
-interface MessageDeletion {
-  messageId: string;        // unified id: `${platform}:${nativeId}`
+// Messages removed by a moderator or the platform. The bus sets `deleted: true` on the matching
+// ChatMessage(s); widgets hide or strike them through.
+// - scope 'message': one message (Twitch ChatMessageDeleted).
+// - scope 'user': every message of a user (TikTok imDelete carries only user ids; Twitch ban/timeout).
+type MessageDeletion = {
   platform: Platform; sourceId: string;
   moderator?: UnifiedUser;
   timestamp: number;
-}
+} & (
+  | { scope: 'message'; messageId: string }   // unified id: `${platform}:${nativeId}`
+  | { scope: 'user'; userId: string }         // UnifiedUser.id
+);
 
 interface ViewerStats { platform: Platform; viewers: number; updatedAt: number }
 ```
