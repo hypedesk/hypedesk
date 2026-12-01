@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+// What a widget can see and do. The dashboard implements `WidgetHost` on top of the core's
+// WebSocket (events) and REST (actions) API, and passes it down with <WidgetHostProvider>.
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from "react";
+import type {
+  Capabilities,
+  ChatMessage,
+  ConnectionStatus,
+  MessageDeletion,
+  Platform,
+  SourceKind,
+  StreamEvent,
+  ViewerStats,
+} from "./generated/events.ts";
+
+export type Unsubscribe = () => void;
+
+/** Current value plus change notification. `get` and `subscribe` are called unbound. */
+export interface Store<T> {
+  get(): T;
+  subscribe(onChange: () => void): Unsubscribe;
+}
+
+export interface SourceState {
+  /** e.g. "twitch:streamerbot" */
+  id: string;
+  platform: Platform;
+  kind: SourceKind;
+  status: ConnectionStatus;
+  detail?: string;
+  capabilities: Capabilities;
+}
+
+/**
+ * Actions are addressed by platform; the core picks the source and applies rate limits.
+ * They reject when no connected source on that platform has the capability.
+ */
+export interface WidgetActions {
+  sendMessage(m: { platform: Platform; text: string; replyToId?: string }): Promise<void>;
+  /** Unified id: `<platform>:<nativeId>`. */
+  deleteMessage(messageId: string): Promise<void>;
+  timeout(t: {
+    platform: Platform;
+    userId: string;
+    seconds: number;
+    reason?: string;
+  }): Promise<void>;
+  ban(b: { platform: Platform; userId: string; reason?: string }): Promise<void>;
+  updateStreamInfo(i: { platforms: Platform[]; title?: string; category?: string }): Promise<void>;
+}
+
+export interface WidgetHost {
+  onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
+  onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
+  onDelete(cb: (d: MessageDeletion) => void): Unsubscribe;
+  /** Latest stats, one entry per platform. */
+  stats: Store<readonly ViewerStats[]>;
+  sources: Store<readonly SourceState[]>;
+  actions: WidgetActions;
+}
+
+const HostContext = createContext<WidgetHost | null>(null);
+
+export function WidgetHostProvider({ host, children }: { host: WidgetHost; children?: ReactNode }) {
+  return createElement(HostContext.Provider, { value: host }, children);
+}
+
+function useHost(): WidgetHost {
+  const host = useContext(HostContext);
+  if (!host) throw new Error("HypeDesk widget hooks must be used inside <WidgetHostProvider>");
+  return host;
+}
+
+function useStream<T>(on: (cb: (v: T) => void) => Unsubscribe, cb: (v: T) => void) {
+  const handler = useEffectEvent(cb);
+  useEffect(() => on((v) => handler(v)), [on]);
+}
+
+/** Calls `cb` for every chat message from every source. Filter by platform in the widget. */
+export const useChatMessages = (cb: (m: ChatMessage) => void) => useStream(useHost().onMessage, cb);
+export const useStreamEvents = (cb: (e: StreamEvent) => void) => useStream(useHost().onEvent, cb);
+/** Hide or strike through the matching messages (by message id, or every message of a user). */
+export const useMessageDeletions = (cb: (d: MessageDeletion) => void) =>
+  useStream(useHost().onDelete, cb);
+
+const useStore = <T>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.get);
+export const useViewerStats = () => useStore(useHost().stats);
+export const useSourceStatus = () => useStore(useHost().sources);
+export const useWidgetActions = () => useHost().actions;

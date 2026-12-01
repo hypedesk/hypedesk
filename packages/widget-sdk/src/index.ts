@@ -1,2 +1,4 @@
 // SPDX-License-Identifier: MIT
-export {};
+export * from "./generated/events.ts";
+export * from "./host.ts";
+export * from "./widget.ts";
