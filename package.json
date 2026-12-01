@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "bun run --filter '@hypedesk/core' dev",
     "build": "bun run --filter '*' build",
-    "lint": "biome check .",
+    "lint": "biome check . && bun scripts/check-spdx.ts",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
