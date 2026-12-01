@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Themes — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1B1C20}
+a{color:#9DA1A9}a:hover{color:#E4E5E7}
+.btn{height:28px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 12px Inter,sans-serif;padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.panel{background:#24262B;border:1px solid #373A41;border-radius:4px}
+.ph{height:30px;background:#2C2F35;border-bottom:1px solid #373A41;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#1B1C20;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;display:flex;flex-wrap:wrap">
+
+  <nav style="flex:1 1 200px;max-width:220px;background:#24262B;border-right:1px solid #373A41;padding:16px 10px;display:flex;flex-direction:column;gap:2px" aria-label="Settings">
+    <div style="font-weight:600;padding:0 8px 12px">Settings</div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <a href="#" style="padding:7px 8px;border-radius:3px;text-decoration:none;color:{{n.color}};background:{{n.bg}}">{{n.label}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:240px">
+        <h1 style="margin:0 0 4px;font-size:20px;font-weight:600">Appearance</h1>
+        <p style="margin:0;color:#9DA1A9">Themes are JSON token files. They apply to the app and to OBS overlays.</p>
+      </div>
+      <button class="btn" type="button">Export current theme</button>
+      <button class="btn" type="button">Duplicate and edit</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+      <sc-for list="{{themes}}" as="t" hint-placeholder-count="5">
+        <button type="button" style="text-align:left;border:1px solid {{t.border}};background:#24262B;border-radius:4px;padding:0;overflow:hidden;cursor:pointer;color:#E4E5E7;font:13px Inter,sans-serif">
+          <div style="height:84px;background:{{t.bg}};padding:8px;display:flex;gap:5px;box-sizing:border-box">
+            <div style="flex:1;background:{{t.panel}};border-radius:3px"></div>
+            <div style="flex:2;background:{{t.panel}};border-radius:3px;display:flex;flex-direction:column;gap:4px;padding:6px">
+              <div style="height:4px;width:70%;background:{{t.text}};opacity:.7;border-radius:2px"></div>
+              <div style="height:4px;width:50%;background:{{t.text}};opacity:.5;border-radius:2px"></div>
+              <div style="height:8px;width:36px;background:{{t.accent}};border-radius:2px;margin-top:auto"></div>
+            </div>
+          </div>
+          <div style="padding:8px 10px;display:flex;align-items:center;gap:8px">
+            <span style="flex:1;font-weight:600">{{t.name}}</span>
+            <span style="font-size:10px;color:#9DA1A9">{{t.tag}}</span>
+          </div>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="border:1px dashed #5A5F68;border-radius:4px;padding:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#1F2125">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9DA1A9" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
+      <div style="flex:1;min-width:220px"><div style="font-weight:600">Import theme</div><div style="font-size:12px;color:#9DA1A9">Drop a .json here, paste it from the clipboard or load it from a URL. It is validated and previewed before applying.</div></div>
+      <button class="btn" type="button">Paste</button><button class="btn" type="button">From URL</button>
+    </div>
+
+    <div class="panel" style="overflow:hidden">
+      <div class="ph">theme-neutral.json<span style="flex:1"></span><span style="font-size:11px;color:#3DD68C;font-weight:500">Valid against theme.schema.json</span></div>
+      <pre style="margin:0;padding:12px 14px;font:12px/1.6 'JetBrains Mono',monospace;color:#C9CCD1;overflow-x:auto;white-space:pre">{
+  "$schema": "https://…/schemas/theme.schema.json",
+  "name": "Neutral",
+  "mode": "dark",
+  "tokens": {
+    "bg": { "app": "#1B1C20", "panel": "#24262B", "panelHeader": "#2C2F35" },
+    "text": { "primary": "#E4E5E7", "secondary": "#9DA1A9" },
+    "accent": "#3B82F6",
+    "font": { "ui": "Inter", "mono": "JetBrains Mono", "scale": 1.0 },
+    "radius": { "panel": 4, "control": 3 },
+    "density": "compact"
+  }
+}</pre>
+    </div>
+  </main>
+
+  <aside style="flex:1 1 300px;max-width:360px;border-left:1px solid #373A41;background:#24262B;padding:20px 16px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.4 7.5 20 9 13.6 4 10l6.1-1.2z"></path></svg>
+      <span style="font-weight:600">Customize with AI</span>
+    </div>
+    <p style="margin:0;font-size:12px;color:#9DA1A9;line-height:1.5">Connect Claude or another AI to the app’s MCP server. It can read the schemas and propose themes and layouts; you confirm before anything is applied.</p>
+    <div style="background:#1B1C20;border:1px solid #373A41;border-radius:3px;padding:10px;display:flex;flex-direction:column;gap:6px">
+      <div style="font-size:11px;color:#9DA1A9">MCP server</div>
+      <div style="font:12px 'JetBrains Mono',monospace">http://127.0.0.1:4848/mcp</div>
+      <div style="display:flex;gap:6px;align-items:center;font-size:11px"><span style="width:7px;height:7px;border-radius:50%;background:#3DD68C"></span>Active · token required</div>
+      <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" type="button">Copy config</button><button class="btn" type="button">Regenerate token</button></div>
+    </div>
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">EXPOSED TOOLS</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <sc-for list="{{tools}}" as="x" hint-placeholder-count="6">
+        <span style="font:11px 'JetBrains Mono',monospace;border:1px solid #373A41;border-radius:3px;padding:2px 6px;color:#C9CCD1">{{x}}</span>
+      </sc-for>
+    </div>
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#9DA1A9">EXAMPLE</div>
+    <div style="background:#1B1C20;border:1px solid #373A41;border-radius:3px;padding:10px;font-size:12px;line-height:1.5;color:#C9CCD1">“Make me a dark theme with a purple accent and larger type so I can read chat from across the room, and save it as ‘Night stream’.”</div>
+    <div style="background:#1B1C20;border:1px solid {{accent}};border-radius:3px;padding:10px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px"><span style="font-weight:600">AI-proposed change</span> · theme “Night stream”</div>
+      <div style="display:flex;gap:4px"><span style="width:18px;height:18px;border-radius:3px;background:#17151C"></span><span style="width:18px;height:18px;border-radius:3px;background:#221F2A"></span><span style="width:18px;height:18px;border-radius:3px;background:#8B5CF6"></span><span style="font-size:11px;color:#9DA1A9;margin-left:4px;align-self:center">font.scale 1.15</span></div>
+      <div style="display:flex;gap:6px"><button class="btn" type="button">Discard</button><button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Apply</button></div>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.accent ?? '#3B82F6';
+    const nav = ['General', 'Connections', 'Appearance', 'Layouts', 'Overlays', 'Shortcuts', 'AI & MCP'].map((label) => ({
+      label, color: label === 'Appearance' ? '#E4E5E7' : '#9DA1A9', bg: label === 'Appearance' ? '#31343B' : 'transparent' }));
+    const T = (name, tag, bg, panel, text, accent, active) => ({ name, tag, bg, panel, text, accent, border: active ? a : '#373A41' });
+    return {
+      accent: a, nav,
+      themes: [
+        T('Neutral', 'active · official', '#1B1C20', '#2C2F35', '#E4E5E7', '#3B82F6', true),
+        T('Neutral Light', 'official', '#ECEDEF', '#FFFFFF', '#1B1C20', '#2563EB'),
+        T('High Contrast', 'official', '#000000', '#141414', '#FFFFFF', '#FFD60A'),
+        T('Night stream', 'mine · AI', '#17151C', '#221F2A', '#E9E4F5', '#8B5CF6'),
+        T('Terminal green', 'community', '#0D1110', '#16201C', '#C8F5D8', '#34D399')
+      ],
+      tools: ['get_theme_schema', 'apply_theme', 'save_theme', 'get_layout', 'apply_layout', 'list_widgets', 'update_widget_settings']
+    };
+  }
+}
+</script>
+</body>
+</html>

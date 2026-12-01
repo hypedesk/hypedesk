@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit mode — HypeDesk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1B1C20}
+a{color:#9DA1A9}a:hover{color:#E4E5E7}
+.w{background:#24262B;border:1px dashed #5A5F68;border-radius:4px;display:flex;flex-direction:column;position:relative;min-width:0}
+.wh{height:30px;background:#2C2F35;border-bottom:1px solid #373A41;display:flex;align-items:center;gap:6px;padding:0 6px;font-size:12px;font-weight:600;color:#E4E5E7;cursor:grab}
+.ib{width:24px;height:24px;border:0;border-radius:3px;background:transparent;color:#9DA1A9;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.btn{height:28px;border:1px solid #373A41;border-radius:3px;background:#2C2F35;color:#E4E5E7;font:500 12px Inter,sans-serif;padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.rz{position:absolute;right:2px;bottom:2px;width:10px;height:10px;border-right:2px solid #9DA1A9;border-bottom:2px solid #9DA1A9}
+.seg{height:26px;border:0;background:transparent;color:#9DA1A9;font:500 12px Inter,sans-serif;padding:0 10px;border-radius:3px;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#1B1C20;color:#E4E5E7;font-family:Inter,sans-serif;font-size:13px;display:flex;flex-direction:column">
+
+<header style="min-height:44px;background:#24262B;border-bottom:1px solid {{accent}};display:flex;align-items:center;gap:12px;padding:0 12px;flex-wrap:wrap">
+  <span style="font-size:11px;font-weight:600;letter-spacing:.06em;color:{{accent}}">EDIT MODE</span>
+  <label for="ln" style="font-size:12px;color:#9DA1A9">Layout</label>
+  <input id="ln" value="Gaming" style="height:26px;width:140px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;color:#E4E5E7;padding:0 8px;font:13px Inter,sans-serif">
+  <div style="display:flex;background:#1B1C20;border:1px solid #373A41;border-radius:4px;padding:2px" role="group" aria-label="Screen size">
+    <button class="seg" type="button" style="background:#31343B;color:#E4E5E7">Desktop</button>
+    <button class="seg" type="button">Dock OBS</button>
+    <button class="seg" type="button">Mobile</button>
+  </div>
+  <div style="flex:1"></div>
+  <button class="btn" type="button">Import JSON</button>
+  <button class="btn" type="button">Export</button>
+  <button class="btn" type="button">Cancel</button>
+  <button class="btn" type="button" style="background:{{accent}};border-color:{{accent}};color:#fff">Save layout</button>
+</header>
+
+<div style="flex:1;display:flex;flex-wrap:wrap">
+  <main style="flex:999 1 640px;min-width:0;padding:8px">
+    <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin-bottom:4px">
+      <sc-for list="{{cols}}" as="c" hint-placeholder-count="12"><span style="font:10px 'JetBrains Mono',monospace;color:#6E737C;text-align:center">{{c}}</span></sc-for>
+    </div>
+    <div style="position:relative">
+    <div aria-hidden="true" style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px">
+      <sc-for list="{{cols}}" as="c" hint-placeholder-count="12"><div style="background:#202227;border-left:1px dashed #31343B;border-right:1px dashed #31343B"></div></sc-for>
+    </div>
+    <div style="position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:56px;gap:8px">
+      <sc-for list="{{widgets}}" as="w" hint-placeholder-count="7">
+        <div class="w" style="grid-column:{{w.col}};grid-row:{{w.row}};border-color:{{w.border}}">
+          <div class="wh">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#6E737C" aria-hidden="true"><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="6" r="1.5"></circle><circle cx="9" cy="12" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle><circle cx="9" cy="18" r="1.5"></circle><circle cx="15" cy="18" r="1.5"></circle></svg>
+            <span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{w.name}}</span>
+            <button class="ib" type="button" aria-label="Widget settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg></button>
+            <button class="ib" type="button" aria-label="Remove widget"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+          </div>
+          <div style="flex:1;padding:10px;color:#9DA1A9;font-size:12px;display:flex;flex-direction:column;gap:6px">
+            <span>{{w.desc}}</span>
+            <span class="mono" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#6E737C">{{w.size}}</span>
+          </div>
+          <span class="rz" aria-hidden="true"></span>
+        </div>
+      </sc-for>
+      <div style="grid-column:4 / span 6;grid-row:10 / span 1;border:1px dashed {{accent}};border-radius:4px;background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:center;font-size:12px;gap:10px;color:{{accent}}">Drop here: Polls / predictions<span style="font:10px 'JetBrains Mono',monospace;border:1px solid {{accent}};border-radius:2px;padding:1px 5px">w:6 h:1</span></div>
+    </div>
+    <div aria-hidden="true" style="position:absolute;left:44%;top:520px;width:300px;background:#24262B;border:1px solid {{accent}};border-radius:4px;box-shadow:0 12px 32px rgba(0,0,0,.5);transform:rotate(-1deg)">
+      <div class="wh" style="cursor:grabbing">Polls / predictions<span style="flex:1"></span><span style="font:10px 'JetBrains Mono',monospace;color:#9DA1A9;font-weight:400">dragging</span></div>
+      <div style="padding:8px 10px;font-size:12px;color:#9DA1A9">Who wins the next round? · 2 options</div>
+    </div>
+    </div>
+  </main>
+
+  <aside style="flex:1 1 300px;max-width:340px;background:#24262B;border-left:1px solid #373A41;display:flex;flex-direction:column">
+    <div style="padding:12px;border-bottom:1px solid #373A41;display:flex;flex-direction:column;gap:10px">
+      <div style="font-weight:600">Add widget</div>
+      <label for="q" style="position:absolute;left:-9999px">Search widgets</label>
+      <input id="q" placeholder="Search widgets…" style="height:30px;background:#1B1C20;border:1px solid #373A41;border-radius:3px;color:#E4E5E7;padding:0 10px;font:13px Inter,sans-serif">
+      <div style="display:flex;gap:4px;flex-wrap:wrap">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+          <button type="button" class="btn" style="height:22px;font-size:11px;padding:0 8px;background:{{c.bg}}">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="flex:1;padding:8px;display:flex;flex-direction:column;gap:6px">
+      <sc-for list="{{catalog}}" as="k" hint-placeholder-count="8">
+        <div style="border:1px solid #373A41;border-radius:4px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:#1F2125;cursor:grab">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:600">{{k.name}}</div>
+            <div style="font-size:11px;color:#9DA1A9;margin-top:2px">{{k.desc}}</div>
+          </div>
+          <span style="font-size:10px;color:#9DA1A9;border:1px solid #373A41;border-radius:2px;padding:1px 5px">{{k.src}}</span>
+          <button class="btn" type="button" style="height:24px;background:{{accent}};border-color:{{accent}};color:#fff">Add</button>
+        </div>
+      </sc-for>
+    </div>
+    <div style="padding:10px 12px;border-top:1px solid #373A41;font-size:11px;color:#9DA1A9">Drag a widget onto the grid. You can add the same widget again with different filters (e.g. a TikTok-only chat).</div>
+  </aside>
+</div>
+<footer style="height:24px;background:#24262B;border-top:1px solid #373A41;display:flex;align-items:center;gap:16px;padding:0 12px;font-size:11px;color:#9DA1A9;flex-wrap:wrap">
+  <span style="color:#E4E5E7">Edit mode · drag to move, drag the corner to resize, Esc to exit</span><span style="flex:1"></span>
+  <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#F5A524"></span>Unsaved changes</span>
+  <span style="font-family:'JetBrains Mono',monospace">Snap: 12 cols · desktop</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B82F6","options":["#3B82F6","#8B5CF6","#10B981","#F59E0B"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.accent ?? '#3B82F6';
+    const W = (name, desc, col, row, size, sel) => ({ name, desc, col, row, size, border: sel ? a : '#5A5F68' });
+    return {
+      accent: a,
+      widgets: [
+        W('Viewer metrics', 'Twitch, Kick, TikTok · total · uptime', '1 / span 12', '1 / span 1', '12 × 1'),
+        W('Activity', 'All platforms · minimum amount: none', '1 / span 3', '2 / span 6', '3 × 6'),
+        W('Unified chat', 'TW + KI + TT · highlighted mentions · first message', '4 / span 6', '2 / span 8', '6 × 8', true),
+        W('User / moderation', 'Card for the selected user', '10 / span 3', '2 / span 4', '3 × 4'),
+        W('Alert queue', 'Pause · skip · replay', '10 / span 3', '6 / span 2', '3 × 2'),
+        W('Chat — TikTok only', 'Second chat instance, filter: TikTok', '1 / span 3', '8 / span 3', '3 × 3'),
+        W('OBS scenes', 'Quick scene switching', '10 / span 3', '8 / span 3', '3 × 3')
+      ],
+      cats: [
+        { name: 'All', bg: '#31343B' }, { name: 'Chat', bg: '#2C2F35' }, { name: 'Events', bg: '#2C2F35' },
+        { name: 'Metrics', bg: '#2C2F35' }, { name: 'Moderation', bg: '#2C2F35' }, { name: 'Stream', bg: '#2C2F35' },
+        { name: 'OBS', bg: '#2C2F35' }, { name: 'Utility', bg: '#2C2F35' }
+      ],
+      cols: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+      catalog: [
+        { name: 'Polls / predictions', desc: 'Create and track polls on every platform', src: 'core' },
+        { name: 'Stream info', desc: 'Title and category everywhere at once', src: 'core' },
+        { name: 'Top gifters', desc: 'Session leaderboard by platform', src: 'core' },
+        { name: 'Goals', desc: 'Follow, sub or gift goal bar', src: 'core' },
+        { name: 'Active viewers', desc: 'Who is watching right now', src: 'core' },
+        { name: 'Connection status', desc: 'Streamer.bot, TikFinity, OBS', src: 'core' },
+        { name: 'Quick notes', desc: 'Reminders for the stream', src: 'core' },
+        { name: 'Death counter', desc: 'Community widget', src: 'community' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

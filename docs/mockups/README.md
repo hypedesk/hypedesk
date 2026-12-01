@@ -1,12 +1,33 @@
 # Mockups
 
-Visual reference for HypeDesk's UI. Made with [Superdesign](https://superdesign.dev) on 2026-12-01 from [BRIEF.md](../BRIEF.md) §5 (widgets and layouts) and §6 (visual identity).
+Visual reference for HypeDesk's UI, made on 2026-12-01 from [BRIEF.md](../BRIEF.md) §5 (widgets and layouts) and §6 (visual identity).
 
 **These are reference, not spec.** HypeDesk is fully customizable: users and the community own the layouts. The mockups define the *visual language* (tokens, density, how a widget looks inside) and the default "Gaming" preset. Where a mockup disagrees with BRIEF.md, BRIEF.md wins.
 
-Each screen has a `.png` (quick look) and the generated `.html` (Tailwind CDN + Iconify, open in a browser to inspect spacing/markup). Generation prompt tokens: [design-system.md](design-system.md).
+There are two sets. **Use the Claude Design set first**: its screens share one shell, stepper and component style. The Superdesign set came first, and it is still useful where Claude Design has no screen (OBS dock) or as an alternative.
 
-## Screens
+## Primary: Claude Design canvas (`claude-design/`)
+
+Each screen is a `.png` plus its `.dc.html` source. The canvas lives at https://claude.ai/artifact/3XMjGTRTgpTS7zn6VtaYiL, which is private to its owner. `canvas.json` is the board index.
+
+| Screen | Files | Related issues |
+|---|---|---|
+| Dashboard, "Gaming" preset | [png](claude-design/Main.png) · [src](claude-design/Main.dc.html) | #38 #42 #43 #44 #45 #46 #47 #48 #59 #64 |
+| Edit mode + Add widget panel (12-col guides) | [png](claude-design/EditMode.png) · [src](claude-design/EditMode.dc.html) | #38 #39 |
+| Layouts: mine + community | [png](claude-design/Layouts.png) · [src](claude-design/Layouts.dc.html) | #40 #85 |
+| Import layout: validation + preview | [png](claude-design/ImportLayout.png) · [src](claude-design/ImportLayout.dc.html) | #40 #85 |
+| Welcome tour step 3 — Sources | [png](claude-design/OnboardingSources.png) · [src](claude-design/OnboardingSources.dc.html) | #49 #27 #53 |
+| Welcome tour step 4 — Starting point | [png](claude-design/OnboardingStart.png) · [src](claude-design/OnboardingStart.dc.html) | #49 #40 |
+| Welcome tour step 5 — Widgets | [png](claude-design/Onboarding.png) · [src](claude-design/Onboarding.dc.html) | #49 |
+| Themes: import + customize | [png](claude-design/Themes.png) · [src](claude-design/Themes.dc.html) | #35 #41 |
+
+Sample data (viewer counts, usernames) is placeholder and differs from the Superdesign set.
+
+## Secondary: Superdesign set
+
+Made with [Superdesign](https://superdesign.dev). Each screen has a `.png` and the generated `.html` (Tailwind CDN + Iconify). The generation prompt tokens are in [design-system.md](design-system.md).
+
+### Screens
 
 | # | Screen | Files | Related issues |
 |---|---|---|---|
@@ -21,12 +42,13 @@ Each screen has a `.png` (quick look) and the generated `.html` (Tailwind CDN + 
 | 09 | Onboarding step 4 — Starting point presets | [png](09-onboarding-starting-point.png) · [html](09-onboarding-starting-point.html) | #49 #40 |
 | 10 | Onboarding step 8 — Done + coachmarks | [png](10-onboarding-done-coachmarks.png) · [html](10-onboarding-done-coachmarks.html) | #49 |
 
-## Decisions
+### Decisions
 
+- **Claude Design set is primary** (2026-12-01): its screens are consistent with each other; the Superdesign ones are not.
 - **Dashboard base = 01.** Big informative top bar (total viewers in mono + per-platform row, large live uptime). 03 was rejected because it dropped chat timestamps, the first-time chatter badge, per-platform send checkboxes and half the moderation actions.
 - **"Verified" on community layouts = passed CI schema validation**, not manual review (#85).
 
-## Known gaps — fix in code, not in the mockups
+### Known gaps — fix in code, not in the mockups
 
 The generator is not consistent across screens. When building, follow BRIEF.md §6 tokens over what a PNG shows:
 
