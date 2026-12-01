@@ -36,6 +36,9 @@
     "packages/theme-kit": {
       "name": "@hypedesk/theme-kit",
       "version": "0.0.0",
+      "dependencies": {
+        "zod": "4.6.7",
+      },
     },
     "packages/ui": {
       "name": "@hypedesk/ui",
