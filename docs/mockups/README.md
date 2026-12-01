@@ -6,9 +6,9 @@ Visual reference for HypeDesk's UI, made on 2026-12-01 from [BRIEF.md](../BRIEF.
 
 There are two sets. **Use the Claude Design set first**: its screens share one shell, stepper and component style. The Superdesign set came first, and it is still useful where Claude Design has no screen (OBS dock) or as an alternative.
 
-## Primary: Claude Design canvas (`claude-design/`)
+## Primary: Claude Design (`claude-design/`)
 
-Each screen is a `.png` plus its `.dc.html` source. The canvas lives at https://claude.ai/artifact/3XMjGTRTgpTS7zn6VtaYiL, which is private to its owner. `canvas.json` is the board index.
+Each screen is a `.png` plus its `.dc.html` source. `canvas.json` is the board index.
 
 | Screen | Files | Related issues |
 |---|---|---|
