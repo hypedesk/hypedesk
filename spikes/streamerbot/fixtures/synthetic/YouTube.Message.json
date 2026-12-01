@@ -1,0 +1,40 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "YouTube",
+    "type": "Message"
+  },
+  "data": {
+    "message": "hola desde YouTube",
+    "meta": {
+      "internal": false,
+      "FirstMessage": true,
+      "FirstMessageTimestamp": "2026-12-01T18:30:00.000Z",
+      "ReturningChatter": false
+    },
+    "emotes": [],
+    "parts": [
+      {
+        "type": "text",
+        "text": "hola desde YouTube"
+      }
+    ],
+    "user": {
+      "id": "UCxxxxxxxxxxxxxxxxxxxx1",
+      "login": "yviewer1",
+      "name": "YViewer1",
+      "type": "youtube",
+      "url": null,
+      "profileImageUrl": null,
+      "isOwner": false,
+      "isModerator": false,
+      "isSponsor": false,
+      "isVerified": false
+    },
+    "eventId": "LCC.synthetic",
+    "publishedAt": "2026-12-01T18:30:00.000Z",
+    "broadcast": null,
+    "isTest": false
+  }
+}

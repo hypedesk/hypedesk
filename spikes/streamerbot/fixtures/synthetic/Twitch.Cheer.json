@@ -1,0 +1,72 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "Cheer"
+  },
+  "data": {
+    "user": {
+      "id": "200012",
+      "login": "viewer12",
+      "name": "Viewer12",
+      "type": "twitch",
+      "role": 1,
+      "badges": [],
+      "color": "#1E90FF",
+      "subscribed": false,
+      "subscriptionTier": null,
+      "monthsSubscribed": 0
+    },
+    "messageId": "syn-cheer",
+    "meta": {
+      "isTest": false,
+      "internal": false,
+      "firstMessage": false,
+      "firstMessageTimestamp": "2026-12-01T18:30:00.000Z",
+      "returningChatter": false,
+      "isHighlighted": false,
+      "isMe": false,
+      "isCustomReward": false
+    },
+    "anonymous": false,
+    "text": "Cheer100 gg",
+    "emotes": [],
+    "parts": [
+      {
+        "type": "cheer",
+        "text": "Cheer100"
+      },
+      {
+        "type": "text",
+        "text": " gg"
+      }
+    ],
+    "isReply": false,
+    "reply": null,
+    "sharedChatSource": null,
+    "broadcaster": {
+      "id": "100001",
+      "login": "streamer",
+      "name": "Streamer",
+      "type": "twitch"
+    },
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false,
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false,
+    "bits": 100,
+    "cheerEmotes": [
+      {
+        "Type": "Twitch",
+        "Name": "Cheer",
+        "StartIndex": 0,
+        "EndIndex": 7,
+        "ImageUrl": "https://example.invalid/cheer100.gif",
+        "Bits": 100,
+        "Color": "#9c3ee8"
+      }
+    ]
+  }
+}

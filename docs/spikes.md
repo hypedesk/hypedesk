@@ -7,6 +7,10 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Grid: `react-grid-layout` vs `dockview` | #8 | Done (macOS + Windows OBS dock) | **dockview** (approved 2026-12-01; BRIEF v9) |
 | Key libraries under Bun on Windows | #7 | Done | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
+| Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
+| TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
+| Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
+| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Proposal: drop our own Pusher client from Phase 1 (needs approval) |
 | Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 
 ---
@@ -129,6 +133,174 @@ Notes:
 - [ ] `hello.exe` on a clean Windows machine without Bun, downloaded from the internet so SmartScreen applies. Not blocking: the binary embeds the runtime, and the Linux build ran in WSL with no Bun installed there.
 
 How to run: see `spikes/bun-windows/README.md`.
+
+---
+
+## Streamer.bot: receive chat and events (#2)
+
+**Goal.** Validate Streamer.bot as the Phase 1 source for Twitch, Kick and YouTube: connect with `@streamerbot/client`, receive chat and events, save fixtures, and map them to the unified event model.
+
+**Setup.** `spikes/streamerbot/`, with Streamer.bot **1.0.7** on Windows, `@streamerbot/client` 2.0.2 and Bun 1.4.5. Docs read on 2026-12-01: [WebSocket guide](https://docs.streamer.bot/api/websocket/guide/events), [requests](https://docs.streamer.bot/api/websocket/requests), and the per-event pages under [events](https://docs.streamer.bot/api/websocket/events). The developer's instance had Twitch and Kick connected; YouTube was not connected.
+
+- `record.ts` writes raw events to `recordings/` (gitignored) and prints delivery lag.
+- `fixtures.ts` scrubs the recordings into `fixtures/recorded/`.
+- `synthetic.ts` builds `fixtures/synthetic/` from the documented schemas.
+- `normalize.ts` maps every fixture to the BRIEF §4 model and lists the gaps.
+
+### Results
+
+| What | Result |
+|---|---|
+| Connect + `GetInfo` / `GetBroadcaster` / `GetEvents` | ✅ `GetBroadcaster` reports `connected: [twitch, kick]` and the broadcaster/bot accounts; `GetEvents` lists 139 Twitch, 21 Kick and 31 YouTube event types |
+| Twitch chat (real) | ✅ `messageId`, user id/login/name, color, badges with image URLs, `role` (1 viewer · 2 VIP · 3 mod · 4 broadcaster), sub tier/months, `meta.firstMessage`, `meta.createdAt`, `parts[]` |
+| Kick chat (real) | ✅ `messageId`, user id/login/name, color, **badges** and avatar (`profilePicture`), `role`, `isSubscribed`, `parts[]`. **No platform timestamp**, and no `FirstMessage` field despite the docs |
+| Third-party emotes | ✅ already resolved by Streamer.bot: `parts[]` items have `type: "emote"`, `source` (`Twitch`, `7TVGlobal`, …) and `imageUrl` |
+| Mentions | ❌ no mention part on either platform: `@login` arrives inside a text part. Split it out ourselves |
+| Twitch delivery lag | Streamer.bot → app 1–10 ms. Twitch `createdAt` → app measured ~1 s, but the PC clock was ~0.75 s fast (`w32tm` vs time.windows.com), so the real lag is ~250 ms |
+| Kick delivery lag | Can't be measured from Streamer.bot alone (no platform timestamp). Spike #5 compares it against our own Pusher connection side by side |
+| Follow / sub / resub / gift / cheer / raid / Kicks | ⚠️ **not recorded**: Streamer.bot's "Test Trigger" runs the action but **does not broadcast the event over the WebSocket**. Synthetic fixtures were built from the docs' schemas; real ones need a live stream |
+| YouTube | ⚠️ not connected on this instance; synthetic fixtures only |
+| Normalization | ✅ all 21 fixtures map to `ChatMessage` / `StreamEvent` (the gaps are listed below) |
+
+### Findings that change the design
+
+1. **Never subscribe to `*`.** It includes `Inputs.InputMouseClick`, the streamer's global mouse clicks, plus other non-streaming noise. In `@streamerbot/client`, `client.on('*', …)` *itself* subscribes to everything, because `on()` auto-subscribes to the events its listener names. This was confirmed with four parallel raw sockets: subscriptions are per connection and respected by the server. The source must subscribe to an explicit list per platform and read events through `onData` or specific `on('Twitch.ChatMessage')` listeners.
+2. **The docs' schemas don't match real payloads.** Real Twitch emotes use `id/type/name/startIndex`, while the docs say `Type/Name/StartIndex`. Real Kick chat has `badges` and no `FirstMessage`, while the docs say the opposite. Normalizers must be built and tested against **recorded** fixtures, not the docs.
+3. **"First message" has two meanings.** `meta.firstMessage` on Twitch is the platform's first-ever message in the channel, which is the right source for the first-time chatter badge. `Twitch.FirstWord` / `Kick.FirstWords` are Streamer.bot's first message *per session* and duplicate the chat message. Kick has no first-ever flag.
+4. **Event ids for dedupe.** Many events have no native id (Twitch Follow and Raid; every Kick sub/follow event). The bus needs a synthetic key (platform + type + user + time bucket). Twitch gift bombs also arrive as N individual `GiftSub` events (`fromCommunitySubGift`); group them by `communityGiftId`.
+5. **Kick.KicksGifted has no documented schema.** It must be recorded live before it can be mapped.
+
+### Gaps against the unified model (BRIEF §4)
+
+- `StreamEvent` has no slot for a gift **recipient** (Twitch GiftSub, Kick GiftSubscription). Add an optional `recipient?: UnifiedUser` (or `recipients`).
+- No type for **YouTube gifted memberships**: map them to `membership` with `amount = count`, or add `giftMembership`.
+- Kick sub events carry no tier.
+- Follows, raids and Kick events carry users without badges or roles. That's fine for the feed; the chat already has them.
+- `Twitch.RewardRedemption` (channel points) arrives with EventSub-style snake_case fields and has no `StreamEventType`. Channel-point redemptions are not in the Phase 1 feed, so the decision is deferred.
+
+### Pending (live stream)
+
+- [ ] Real Twitch follow / sub / resub / gift sub / gift bomb / cheer / raid and Kick follow / sub / gift / **KicksGifted**. Leave `bun run record` running during a stream, then run `bun run fixtures`. Tracked in #92.
+- [ ] YouTube chat, Super Chat and membership, if YouTube is connected.
+- [ ] A Twitch and a Kick **reply**, to confirm the `reply` shape.
+
+How to run: see `spikes/streamerbot/README.md`.
+
+---
+
+## TikFinity: TikTok events (#4)
+
+**Goal.** Validate TikFinity Desktop as the Phase 1 TikTok source: endpoint, protocol, events, sending chat, fixtures and mapping.
+
+**Setup.** `spikes/tikfinity/`, with TikFinity Desktop (auto-updating, installed under `%LOCALAPPDATA%\Programs\tikfinity`) and Bun 1.4.5. The only official doc is [tikfinity.zerody.one/tiktok/dapi](https://tikfinity.zerody.one/tiktok/dapi), which confirms "a WebSocket endpoint … to receive all events of your TikTok livestream" but gives no URL or format; the [Streamer.bot TikFinity page](https://docs.streamer.bot/guide/integrations/tikfinity) is a stub. **Constraint:** the developer's TikTok account was banned from LIVE until 2026-12-03, and TikFinity can't connect to another user's live.
+
+### Results
+
+| What | Result |
+|---|---|
+| Endpoint | ✅ **`ws://127.0.0.1:21213/`**: found from the listening socket of `TikFinity.exe`. Plain HTTP answers `426 Upgrade Required` |
+| Auth | None. Loopback only |
+| On connect | `{"event":"state_update","state":{actions_toggle_state, sounds_toggle_state, tts_toggle_state, chatbot_toggle_state}}` and `{"event":"config","data":{"events":[…]}}`, the user's TikFinity event→action rules. Fixtures in `fixtures/tikfinity/` |
+| TikTok events through TikFinity | ⏳ none: they only flow while the developer is live. Pressing "Test" on a TikFinity action runs the action (an OBS scene) but **does not emit an event** on the WebSocket, the same as Streamer.bot's Test Trigger. Tracked in #94 |
+| Real TikTok payloads (workaround) | ✅ `tiktok-live-connector` 2.5.0 connected to a public live (~180 viewers) with **no login and no API key**. In 2 min: 19 chat, 9 gift, 70 like, 99 member (joins), 58 roomUser (viewer count), 2 follow, 1 share, 1 imDelete. Fixtures in `fixtures/tiktok-direct/` (scrubbed) |
+| TikTok → app lag (direct) | ~1.1–2.0 s measured; minus the PC's ~0.75 s clock skew, **≈0.4–1.2 s** |
+| Sending chat | ⏳ not testable without a live. The only documented path is Streamer.bot → TikFinity (`CPH.WebsocketBroadcastJson` with `action: "sendChatbotMessage"`, after enabling "Allow Streamer.bot to push messages to TikFinity"). No direct third-party send endpoint is documented. Tracked in #94 |
+| Normalization | ✅ chat → `ChatMessage`; gift → `tiktokGift`; like, follow, share → `StreamEvent`; roomUser → `ViewerStats`; member, imDelete, liveIntro → dropped (see gaps) |
+
+### Findings that change the design
+
+1. **TikTok gift combos.** Streakable gifts (`gift.type === 1`) arrive once per tick while the combo runs. Only `repeatEnd === 1` is final, with `repeatCount` as the total, so emit only then. Non-streakable gifts are final immediately. Diamonds = `gift.diamondCount × repeatCount`.
+2. **Initial replay on connect.** The first fetch replays recent chat (messages up to ~65 s old arrived first). The source must drop or mark events older than the connect time, or they show up as new.
+3. **Volume.** At ~180 viewers, likes (35/min) and joins (50/min) dwarf chat (10/min). Likes need aggregation in the feed, and joins stay out of the feed (an "active viewers" widget can use them later).
+4. **`user.idStr` is often empty; use `user.id`.** `displayId` is the @handle; `nickname` is the display name. Roles come from `userIdentity` (`isModeratorOfAnchor`, `isSubscriberOfAnchor`, `isAnchor`) and are present only on chat.
+5. **Euler Stream** (the connector's signing service): basic connect works without a key. `enableExtendedGiftInfo` (the gift catalog) fails with "requires a Business plan". This matters for #6, the direct-connector fallback.
+
+### Gaps against the unified model
+
+- TikTok badges have no readable label, only `sceneType` codes and an image. The ids need a mapping table, e.g. 6 = top gifter.
+- Chat `content` has no emote fragments; TikTok emotes come as a separate `emote` event.
+- `imDelete` (a message was removed) needs a delete event in the bus to set `ChatMessage.deleted`.
+- `like` carries per-user `count` and room `total`; `StreamEvent.amount` holds `count`.
+
+### Pending
+
+- [ ] TikFinity's own event format, delivery lag and sending chat during a live (#94, after 2026-12-03).
+
+How to run: see `spikes/tikfinity/README.md`.
+
+---
+
+## Streamer.bot: send and moderate (#3)
+
+**Goal.** Find out what HypeDesk can do through Streamer.bot with direct WebSocket requests, and what needs an imported action. Then build and document an importable action pack.
+
+**Setup.** `spikes/streamerbot-actions/`, Streamer.bot 1.0.7 with Twitch and Kick connected, `@streamerbot/client` 2.0.2. Docs read on 2026-12-01: [requests](https://docs.streamer.bot/api/websocket/requests), [authentication](https://docs.streamer.bot/api/websocket/guide/authentication), [C# methods](https://docs.streamer.bot/api/csharp/methods), [sub-actions](https://docs.streamer.bot/api/sub-actions), [import/export](https://docs.streamer.bot/guide/core/import-export). The developer has no second account, so moderation was tested on the broadcaster's own messages and account.
+
+### Results
+
+| Action | Twitch | Kick | YouTube | How |
+|---|---|---|---|---|
+| Send message | ✅ echo in chat ~100 ms | ✅ echo ~55 ms | — (not connected) | **Direct request** `SendMessage`. **Requires WebSocket Authentication** (without it: `"Authentication required"`) |
+| Reply to a message | ✅ ~300 ms | ✅ ~380 ms | — | **Imported action** (`TwitchReplyToMessage` / `KickReplyToMessage`); no WebSocket request exists |
+| Delete a message | ✅ (own message) | ✅ (own message) | ❌ no CPH method or sub-action found | **Imported action** (`TwitchDeleteChatMessage` / `KickDeleteChatMessage`). Twitch also emits `Twitch.ChatMessageDeleted`; Kick emits nothing |
+| Timeout | ⚠️ path works; self-timeout refused as expected | ⚠️ same | `YouTubeTimeoutUserByName` (untested) | **Imported action** (`TwitchTimeoutUser` / `KickTimeoutUser`) |
+| Ban / unban | ⚠️ untested on a real target (no second account) | ⚠️ same | ban only, no unban | **Imported action** (`*BanUser` / `*UnbanUser`) |
+
+The CPH calls return only `true`/`false`. A refused timeout comes back as `ok: false` with no reason, so the UI can only say "the platform refused".
+
+### The action pack
+
+- `action/HypeDeskBridge.cs` holds one `Execute C# Code` sub-action. It reads `hd_op`, `hd_platform`, `hd_user`, `hd_messageId`, `hd_replyId`, `hd_duration`, `hd_reason`, `hd_bot` and `hd_id` from `DoAction` args (`CPH.TryGetArg`), calls the matching CPH method, and broadcasts `{"hypedesk":"result","id",…,"ok","error"}` back through `CPH.WebsocketBroadcastJson`. Clients receive it as a `General.Custom` event, which gives a request/response pattern on top of the fire-and-forget `DoAction`.
+- **Export format, verified against a real 1.0.7 export:** `base64("SBAE" + gzip(JSON))`. The C# sub-action is `type: 99999` and stores the **C# source** base64-encoded in `byteCode`. `src/pack.ts` generates the import string from the `.cs` with fixed ids, so re-importing overwrites the action. The developer imported the generated file, it compiled, and reply/delete passed again.
+- So HypeDesk can **ship and update its Streamer.bot action pack from source**: the onboarding offers "Copy import string" or "Download .sb", and the app checks that the action exists with `GetActions`.
+- YouTube methods were left out on purpose. An untested CPH call that fails to compile breaks the whole action, and YouTube was not connected.
+
+### Findings that change the design
+
+1. **Authentication is mandatory for sending.** Onboarding must walk the user through enabling WebSocket Authentication and storing the password in the OS keychain (BRIEF §3).
+2. **`@streamerbot/client`'s `connect()` resolves before Hello/Authenticate finish.** The first request fails with "Authentication required". Wait for `client.ready` before sending. This race showed up on Twitch only because Twitch was the first request.
+3. **Capabilities per source** (BRIEF §4 `Capabilities`):
+   - Streamer.bot without the pack: `sendMessage` only.
+   - With the pack: `sendMessage`, `deleteMessage`, `timeout`, `ban` on Twitch and Kick.
+   - YouTube: `sendMessage`, plus `timeout`/`ban` if the pack gains YouTube support later.
+4. Rate-limit sends in the core (BRIEF §10). Streamer.bot doesn't throttle WebSocket `SendMessage`.
+
+### Pending
+
+- [ ] Timeout, ban and unban on a real second account (no alt account available). Folded into #92, the live session.
+- [ ] YouTube send/moderate once YouTube is connected.
+
+How to run: see `spikes/streamerbot-actions/README.md`.
+
+---
+
+## Kick chat via Pusher vs Streamer.bot (#5)
+
+**Goal.** BRIEF §4 plans our own Pusher client for Kick chat, on the assumption that Streamer.bot receives Kick through webhooks and chat can arrive late. Validate the Pusher client and measure it against Streamer.bot.
+
+**Setup.** `spikes/kick-pusher/`. `kick-pusher.ts` is a plain-WebSocket Pusher protocol 7 client marked `// UNOFFICIAL:`. `compare.ts` listens on Pusher and on Streamer.bot 1.0.7 at the same time and matches messages by Kick message id. Sources: the [Pusher WebSocket protocol](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/), the app key from [kick-appid](https://github.com/RealityRipple/kick-appid), and the chatroom id from the unofficial `https://kick.com/api/v2/channels/<slug>`.
+
+### Results
+
+| What | Result |
+|---|---|
+| App key / cluster | `34bf7a0ff419a2a775b9` / `us2` (2026-12-01). **It rotates**: the previously known key now returns 4001. Resolved at runtime from kick-appid (scraped from kick.com every 3 h), with a hardcoded fallback |
+| Chatroom id | `GET kick.com/api/v2/channels/<slug>` → `chatroom.id` in 360–930 ms. No Cloudflare challenge from this PC with Bun's default `fetch` |
+| Channels | Subscribed to `chatrooms.<chatroomId>.v2`, `chatroom_<id>`, `channel.<channelId>`, `channel_<id>`. Chat arrived only on **`chatrooms.<id>.v2`** as `App\Events\ChatMessageEvent` |
+| Payload | `id` (= Streamer.bot `messageId`), `content`, `type`, `created_at` (**second precision**), `sender {id, username, slug, identity {color, badges[], badges_v2[] with image_url}}`, `metadata.message_ref` (sender's client timestamp in ms, only for messages typed on kick.com) |
+| Emotes | Inline in `content` as `[emote:<id>:<name>]`; we must parse them (Streamer.bot hands them over as `parts` already) |
+| **Latency, 60 messages sent through Streamer.bot** | Streamer.bot − Pusher arrival: **median 5 ms, p95 48 ms**, range −98…61 ms. Pusher was first in 31/59 |
+| **Latency, typed on kick.com** (n=4, end-to-end from `message_ref`) | sent → Pusher **640–720 ms**; sent → Streamer.bot **670–690 ms** |
+| Reconnect | A forced close (code 4200) reconnected and resubscribed in ~1 s. **The 1 message sent during the gap was lost** on Pusher (Streamer.bot had it): Pusher does not replay |
+| Not tested | A reply (the developer couldn't send one). Pusher subscription/gift/ban events on the `channel.*` channels: nothing happened on an offline channel |
+
+### Conclusion: the premise didn't hold
+
+With Streamer.bot 1.0.7, **Kick chat through Streamer.bot is as fast as our own Pusher connection**: a few ms apart, sometimes faster. Streamer.bot evidently reads Kick chat over a live socket and not over late webhooks. A second Kick chat path in Phase 1 would add an unofficial dependency (a rotating key, an unofficial channel lookup, manual emote parsing, gap loss on reconnect) for no latency gain.
+
+**Proposal (needs approval, BRIEF §10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
+
+How to run: see `spikes/kick-pusher/README.md`.
 
 ---
 

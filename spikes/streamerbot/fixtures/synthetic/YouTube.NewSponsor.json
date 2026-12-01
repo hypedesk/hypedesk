@@ -1,0 +1,28 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "YouTube",
+    "type": "NewSponsor"
+  },
+  "data": {
+    "user": {
+      "id": "UCxxxxxxxxxxxxxxxxxxxx3",
+      "login": "yviewer3",
+      "name": "YViewer3",
+      "type": "youtube",
+      "url": null,
+      "profileImageUrl": null,
+      "isOwner": false,
+      "isModerator": false,
+      "isSponsor": false,
+      "isVerified": false
+    },
+    "eventId": "LCC.synthetic",
+    "publishedAt": "2026-12-01T18:30:00.000Z",
+    "broadcast": null,
+    "isTest": false,
+    "levelName": "Member",
+    "isUpgrade": false
+  }
+}

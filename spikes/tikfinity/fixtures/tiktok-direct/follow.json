@@ -1,0 +1,333 @@
+{
+  "event": "follow",
+  "data": {
+    "common": {
+      "method": "WebcastSocialMessage",
+      "msgId": "900000000000000038",
+      "roomId": "90000000000000006",
+      "createTime": "1796150418862",
+      "monitor": 0,
+      "isShowMsg": true,
+      "describe": "",
+      "displayText": {
+        "key": "pm_main_follow_message_viewer_2",
+        "defaultPattern": "{0:user} followed the LIVE creator",
+        "defaultFormat": {
+          "color": "#ffffffff",
+          "bold": false,
+          "italic": false,
+          "weight": 400,
+          "italicAngle": 0,
+          "fontSize": 0,
+          "useHeighLightColor": false,
+          "useRemoteClor": false
+        },
+        "pieces": [
+          {
+            "type": 11,
+            "format": {
+              "color": "#ffffffff",
+              "bold": false,
+              "italic": false,
+              "weight": 400,
+              "italicAngle": 0,
+              "fontSize": 0,
+              "useHeighLightColor": false,
+              "useRemoteClor": false
+            },
+            "stringValue": "",
+            "userValue": {
+              "user": {
+                "id": "900000000000000039",
+                "nickname": "Viewer 40",
+                "bioDescription": "",
+                "avatarThumb": {
+                  "urlList": [
+                    "https://example.invalid/avatar.webp"
+                  ]
+                },
+                "verified": false,
+                "status": 0,
+                "createTime": "0",
+                "modifyTime": "0",
+                "secret": 0,
+                "shareQrcodeUri": "",
+                "badgeImageList": [],
+                "followInfo": {
+                  "followingCount": "1437",
+                  "followerCount": "49",
+                  "followStatus": "0",
+                  "pushStatus": "0"
+                },
+                "payGrade": {
+                  "name": "",
+                  "nextName": "",
+                  "level": 0,
+                  "gradeDescribe": "",
+                  "gradeIconList": [],
+                  "screenChatType": "0",
+                  "upgradeNeedConsume": "0",
+                  "nextPrivileges": "",
+                  "score": "0",
+                  "gradeBanner": ""
+                },
+                "specialId": "",
+                "realTimeIcons": [],
+                "newRealTimeIcons": [],
+                "topVipNo": 0,
+                "userAttr": {
+                  "isMuted": false,
+                  "isAdmin": false,
+                  "isSuperAdmin": false,
+                  "muteDuration": "0",
+                  "adminPermissions": {},
+                  "hasVotingFunction": false,
+                  "isChannelAdmin": false
+                },
+                "payScore": "0",
+                "ticketCount": "0",
+                "linkMicStats": 0,
+                "displayId": "viewer_41",
+                "withCommercePermission": false,
+                "withFusionShopEntry": false,
+                "verifiedContent": "",
+                "topFans": [],
+                "secUid": "900000000000000042",
+                "userRole": 0,
+                "mediaBadgeImageList": [],
+                "commerceWebcastConfigIds": [],
+                "borderList": [],
+                "badgeList": [],
+                "mintTypeLabel": [],
+                "allowFindByContacts": false,
+                "allowOthersDownloadVideo": false,
+                "allowOthersDownloadWhenSharingVideo": false,
+                "allowShareShowProfile": false,
+                "allowShowInGossip": false,
+                "allowShowMyAction": false,
+                "allowStrangeComment": false,
+                "allowUnfollowerComment": false,
+                "allowUseLinkmic": false,
+                "bgImgUrl": "",
+                "blockStatus": 0,
+                "commentRestrict": 0,
+                "constellation": "",
+                "disableIchat": 0,
+                "enableIchatImg": "0",
+                "exp": 0,
+                "fanTicketCount": "0",
+                "foldStrangerChat": false,
+                "followStatus": "0",
+                "ichatRestrictType": 0,
+                "idStr": "",
+                "isFollower": false,
+                "isFollowing": false,
+                "needProfileGuide": false,
+                "payScores": "0",
+                "pushCommentStatus": false,
+                "pushDigg": false,
+                "pushFollow": false,
+                "pushFriendAction": false,
+                "pushIchat": false,
+                "pushStatus": false,
+                "pushVideoPost": false,
+                "pushVideoRecommend": false,
+                "verifiedReason": "",
+                "withCarManagementPermission": false,
+                "upcomingEventList": [],
+                "scmLabel": "",
+                "isBlock": false,
+                "isSubscribe": false,
+                "isAnchorMarked": false,
+                "enigmaInfo": {
+                  "isEnigmaMaskOn": false
+                }
+              },
+              "withColon": false
+            }
+          }
+        ]
+      },
+      "foldType": "1",
+      "anchorFoldType": "2",
+      "priorityScore": "100",
+      "logId": "2026120202401808413851A0550E431DCD",
+      "msgProcessFilterK": "",
+      "msgProcessFilterV": "",
+      "fromIdc": "",
+      "toIdc": "",
+      "filterMsgTags": [],
+      "anchorPriorityScore": "1000",
+      "roomMessageHeatLevel": "4",
+      "foldTypeForWeb": "2",
+      "anchorFoldTypeForWeb": "2",
+      "clientSendTime": "0",
+      "dispatchStrategy": 0
+    },
+    "user": {
+      "id": "900000000000000039",
+      "nickname": "Viewer 40",
+      "bioDescription": "",
+      "avatarThumb": {
+        "urlList": [
+          "https://example.invalid/avatar.webp"
+        ]
+      },
+      "verified": false,
+      "status": 0,
+      "createTime": "0",
+      "modifyTime": "0",
+      "secret": 0,
+      "shareQrcodeUri": "",
+      "badgeImageList": [],
+      "followInfo": {
+        "followingCount": "1437",
+        "followerCount": "49",
+        "followStatus": "0",
+        "pushStatus": "0"
+      },
+      "payGrade": {
+        "name": "",
+        "nextName": "",
+        "level": 0,
+        "gradeDescribe": "",
+        "gradeIconList": [],
+        "screenChatType": "0",
+        "upgradeNeedConsume": "0",
+        "nextPrivileges": "",
+        "score": "0",
+        "gradeBanner": ""
+      },
+      "specialId": "",
+      "realTimeIcons": [],
+      "newRealTimeIcons": [],
+      "topVipNo": 0,
+      "userAttr": {
+        "isMuted": false,
+        "isAdmin": false,
+        "isSuperAdmin": false,
+        "muteDuration": "0",
+        "adminPermissions": {},
+        "hasVotingFunction": false,
+        "isChannelAdmin": false
+      },
+      "payScore": "0",
+      "ticketCount": "0",
+      "linkMicStats": 0,
+      "displayId": "viewer_41",
+      "withCommercePermission": false,
+      "withFusionShopEntry": false,
+      "verifiedContent": "",
+      "topFans": [],
+      "secUid": "900000000000000042",
+      "userRole": 0,
+      "mediaBadgeImageList": [],
+      "commerceWebcastConfigIds": [],
+      "borderList": [],
+      "badgeList": [],
+      "mintTypeLabel": [],
+      "allowFindByContacts": false,
+      "allowOthersDownloadVideo": false,
+      "allowOthersDownloadWhenSharingVideo": false,
+      "allowShareShowProfile": false,
+      "allowShowInGossip": false,
+      "allowShowMyAction": false,
+      "allowStrangeComment": false,
+      "allowUnfollowerComment": false,
+      "allowUseLinkmic": false,
+      "bgImgUrl": "",
+      "blockStatus": 0,
+      "commentRestrict": 0,
+      "constellation": "",
+      "disableIchat": 0,
+      "enableIchatImg": "0",
+      "exp": 0,
+      "fanTicketCount": "0",
+      "foldStrangerChat": false,
+      "followStatus": "0",
+      "ichatRestrictType": 0,
+      "idStr": "",
+      "isFollower": false,
+      "isFollowing": false,
+      "needProfileGuide": false,
+      "payScores": "0",
+      "pushCommentStatus": false,
+      "pushDigg": false,
+      "pushFollow": false,
+      "pushFriendAction": false,
+      "pushIchat": false,
+      "pushStatus": false,
+      "pushVideoPost": false,
+      "pushVideoRecommend": false,
+      "verifiedReason": "",
+      "withCarManagementPermission": false,
+      "upcomingEventList": [],
+      "scmLabel": "",
+      "isBlock": false,
+      "isSubscribe": false,
+      "isAnchorMarked": false,
+      "enigmaInfo": {
+        "isEnigmaMaskOn": false
+      }
+    },
+    "shareType": "0",
+    "action": "1",
+    "shareTarget": "90000000000000002",
+    "followCount": "36292",
+    "shareDisplayStyle": "0",
+    "shareCount": 0,
+    "publicAreaMessageCommon": {
+      "scrollGapCount": "1",
+      "anchorScrollGapCount": "0",
+      "releaseToScrollArea": true,
+      "anchorReleaseToScrollArea": false,
+      "isAnchorMarked": false,
+      "portraitInfo": {
+        "userMetrics": [
+          {
+            "type": 1,
+            "metricsValue": "0"
+          },
+          {
+            "type": 2,
+            "metricsValue": "0"
+          },
+          {
+            "type": 3,
+            "metricsValue": "1"
+          },
+          {
+            "type": 4,
+            "metricsValue": "0"
+          },
+          {
+            "type": 5,
+            "metricsValue": "0"
+          }
+        ],
+        "portraitTag": [
+          {
+            "tagId": "7399855526094211858",
+            "priority": "0",
+            "showValue": "ttlive_ls_msgGroups_viewerLabel_nthFollower",
+            "showArgs": "{\"s_num\":\"36293\"}"
+          },
+          {
+            "tagId": "7399855526094310162",
+            "priority": "3",
+            "showValue": "ttlive_ls_msgGroups_viewerLabel_notMember",
+            "showArgs": ""
+          }
+        ]
+      },
+      "adminFoldType": "1",
+      "hideAboveScrollArea": false
+    },
+    "signature": "bf5b969a5d3b366c631df5a2c0a54dad",
+    "signatureVersion": "v1",
+    "showDurationMs": "0",
+    "followType": 0,
+    "targetUserId": "90000000000000002",
+    "scene": ""
+  }
+}

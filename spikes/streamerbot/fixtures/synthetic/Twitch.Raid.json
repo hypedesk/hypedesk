@@ -1,0 +1,22 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "Raid"
+  },
+  "data": {
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false,
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false,
+    "raider": {
+      "id": "200013",
+      "login": "viewer13",
+      "name": "Viewer13",
+      "type": "twitch"
+    },
+    "viewers": 42
+  }
+}
