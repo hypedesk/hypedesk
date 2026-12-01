@@ -1,0 +1,41 @@
+{
+  "channel": "chatrooms.200001.v2",
+  "event": "App\\Events\\ChatMessageEvent",
+  "data": {
+    "id": "16d1b7c0-f167-4194-89ea-1ebec9df4f2d",
+    "chatroom_id": 200001,
+    "content": "hola buenas",
+    "type": "message",
+    "created_at": "2026-12-01T19:19:00+00:00",
+    "sender": {
+      "id": 100001,
+      "username": "Streamer",
+      "slug": "streamer",
+      "identity": {
+        "color": "#BC66FF",
+        "badges": [
+          {
+            "type": "broadcaster",
+            "text": "Broadcaster",
+            "sort_order": 13
+          }
+        ],
+        "badges_v2": [
+          {
+            "name": "level",
+            "badge_type": "global",
+            "image_url": "https://ext.cdn.kick.com/chat/badges/22_f0dcac43-ed99-482b-a0ff-d9048b25475d.png",
+            "metadata": {
+              "level": 22
+            },
+            "selected": false,
+            "sort_order": 1
+          }
+        ]
+      }
+    },
+    "metadata": {
+      "message_ref": "1796152740512"
+    }
+  }
+}

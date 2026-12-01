@@ -1,0 +1,12 @@
+{
+  "name": "spike-kick-pusher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compare": "bun src/compare.ts",
+    "fixtures": "bun src/fixtures.ts"
+  },
+  "dependencies": {
+    "@streamerbot/client": "2.0.2"
+  }
+}
