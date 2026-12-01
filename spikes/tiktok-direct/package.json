@@ -1,0 +1,11 @@
+{
+  "name": "spike-tiktok-direct",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "soak": "bun src/soak.ts"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0"
+  }
+}

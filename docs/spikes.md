@@ -10,7 +10,8 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
 | TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
 | Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
-| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Proposal: drop our own Pusher client from Phase 1 (needs approval) |
+| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Approved: Kick chat via Streamer.bot in Phase 1, Pusher moved to Phase 2 (BRIEF v10) |
+| Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
 | Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 
 ---
@@ -298,9 +299,58 @@ How to run: see `spikes/streamerbot-actions/README.md`.
 
 With Streamer.bot 1.0.7, **Kick chat through Streamer.bot is as fast as our own Pusher connection**: a few ms apart, sometimes faster. Streamer.bot evidently reads Kick chat over a live socket and not over late webhooks. A second Kick chat path in Phase 1 would add an unofficial dependency (a rotating key, an unofficial channel lookup, manual emote parsing, gap loss on reconnect) for no latency gain.
 
-**Proposal (needs approval, BRIEF §10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
+**Decision (approved 2026-12-01, BRIEF v10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
 
 How to run: see `spikes/kick-pusher/README.md`.
+
+---
+
+## Direct TikTok connector (#6)
+
+**Goal.** Validate `tiktok-live-connector` as the fallback for users without TikFinity and as the base of the Phase 2 direct TikTok source: coverage, API key requirements, limits, failure modes, stability.
+
+**Setup.** `spikes/tiktok-direct/` (soak test) and `spikes/tikfinity/` (spike #4: recorder, fixtures, normalizer for this connector's shapes). `tiktok-live-connector` 2.5.0 on Bun 1.4.5 / Windows. A public live of ~180 viewers was used, because the developer's account can't go live until 2026-12-03. Docs read on 2026-12-01: the [README](https://github.com/zerodytrash/TikTok-Live-Connector) and Euler Stream's [pricing](https://www.eulerstream.com/pricing) and [terms](https://www.eulerstream.com/terms) (updated 2026-09-02).
+
+### Results
+
+| What | Result |
+|---|---|
+| Connect without login or API key | ✅ Signing goes through Euler Stream's free community limits. The README gives no numbers for keyless use |
+| Coverage | ✅ chat, gift, like, follow, share, member (join), roomUser (viewer count), imDelete, liveIntro (spike #4). Same event set TikFinity advertises |
+| 10-minute soak | ✅ 1,229 events. Per minute: ~50 joins, ~30 viewer-count updates, 3–51 likes, 1–15 chats, 0–8 gifts |
+| Lag (TikTok `createTime` → us) | median 1.70 s, p95 2.34 s, including the PC's ~0.75 s clock skew → **≈1.0 s median, ≈1.6 s p95** |
+| Connect time | 3.9–4.0 s (room lookup + Euler signing + WebSocket) |
+| Forced reconnect | **First retry after 1 s failed with `DEVICE_BLOCKED`** (TikTok anti-bot). The retry 2 s later worked. Total gap ~11 s |
+| Replay after reconnect | 24 already-seen `msgId`s were replayed and 6 stale events from before the connection arrived → **dedupe by `common.msgId` and drop events older than the connect time** |
+| `enableExtendedGiftInfo` (gift catalog) | ❌ "requires a Business plan" (Euler) |
+| Failure modes | offline → `UserOfflineError`; nonexistent or invalid handle → `InvalidResponseCompositeError` ("Failed to retrieve Room ID from all sources"); anti-bot → `Error … DEVICE_BLOCKED`; paid route → `SignatureMissingTokensError` / `PremiumFeatureError` |
+| Sending chat | Not testable: it needs an API key with "Premium Webcast Routes" (paid add-on on the Business plan) **and** an authenticated TikTok session (cookies) |
+| Comparison with TikFinity | ⏳ needs the developer's live (#94) |
+
+### Euler Stream: keys, limits, terms
+
+- **Free key ($0):** 1.5K requests/day, 100 distinct rooms/day, 25 concurrent WebSockets; "Business TikTok Routes" are not included. Paid plans start at $50/month (10K requests/day, 1K rooms/day). Gift catalog and sending chat are paid add-ons (+$50/month). Euler can change limits "at any time, without notice" (terms 8.1).
+- Pass the key with the `signApiKey` option, or `SignConfig.apiKey`, before the first connection.
+- **Terms 7.3:** an open-source client is allowed "provided that each user … supplies and uses their own API credentials". **Shipping a shared key or relaying it is prohibited** (7.2, 7.5). HypeDesk must therefore let each user paste their own optional key (stored in the OS keychain) and never bundle one.
+
+### License
+
+`tiktok-live-connector` is **AGPL-3.0 with additional permissions** (§18–21 of its LICENSE). Integration into client apps is allowed without adopting the AGPL. That exception is revoked for closed-source or SaaS relays (§19), which then fall under plain AGPL. HypeDesk's core is AGPL-3.0, so it is compatible. It must never be imported from the MIT packages, and a future cloud relay (Phase 3) would have to stay AGPL and open.
+
+### Decision
+
+**Go as the fallback / Phase 2 direct source**, with these rules for the adapter:
+
+- Reconnect with backoff starting at ≥2 s, because an immediate retry hits `DEVICE_BLOCKED`.
+- Dedupe by `msgId`.
+- Drop the initial replay.
+- Treat gift streaks as described in spike #4.
+- Optional per-user Euler key.
+- No gift catalog or chat sending on the free tier: the capability flags say so.
+
+TikFinity remains the Phase 1 default.
+
+How to run: see `spikes/tiktok-direct/README.md`.
 
 ---
 
