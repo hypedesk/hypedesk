@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 10 — December 1, 2026 (Kick chat via Streamer.bot in Phase 1, per spike #5; v9: layouts use dockview, per spike #8).
+> Version 11 — December 1, 2026 (Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -59,7 +59,7 @@ docs/
 - **Core** listens on `127.0.0.1:4848` (configurable). Optional LAN exposure for phones, protected by a token (QR code in settings).
 - Core ↔ UI: **WebSocket** for real-time events + **REST** for actions and configuration.
 - Persistence: **SQLite** (session history, user notes, layouts, installed themes, settings).
-- Secrets (OAuth tokens): OS keychain (`@napi-rs/keyring` or similar); never plain text, never in the repo.
+- Secrets: OS keychain (`@napi-rs/keyring` or similar); never plain text, never in the repo, never in logs. This covers OAuth tokens, the **Streamer.bot WebSocket password**, the **obs-websocket password**, the optional per-user **Euler Stream API key** and the **Streamlabs token** (spikes #3, #6, #12). Stream keys are never stored: they are pushed to OBS and shown only in the explicit copy panel.
 
 ### Stack
 
@@ -94,7 +94,7 @@ Key concept: a **platform** (Twitch, Kick…) can have **multiple sources** (Str
 |---|---|---|---|
 | **Twitch** | Streamer.bot WebSocket (`@streamerbot/client`): chat, follow, sub, resub, gift sub, cheer, raid | EventSub WebSocket + Helix | Direct = full moderation and API; easiest to build |
 | **Kick** | Streamer.bot for chat and events (follows, subs, kicks). Spike #5 measured Kick chat via Streamer.bot 1.0.7 at the same speed as our own Pusher connection (median Δ 5 ms) | Pusher WebSocket for chat (unofficial; client kept from spike #5) + official API `api.kick.com/public/v1` (OAuth 2.1 + PKCE) to send/moderate, for users without Streamer.bot | Keep the unofficial part (Pusher: rotating app key, unofficial chatroom lookup, no replay after reconnect) isolated behind the adapter |
-| **TikTok** | **TikFinity Desktop** (local events: chat, gift, like, follow, share, viewers; confirm endpoint/port in Phase 0) | `tiktok-live-connector` v2.x with an Euler Stream or tik.tools API key | No official LIVE API. Send chat via TikFinity. Moderation unavailable → disabled |
+| **TikTok** | **TikFinity Desktop**, local WebSocket `ws://127.0.0.1:21213` (no auth; spike #4): chat, gift, like, follow, share, viewers | `tiktok-live-connector` v2.x (AGPL with exceptions: never in the MIT packages). Reads without a key; optional **per-user** Euler Stream key, never a shared or bundled one (Euler terms 7.2–7.5; spike #6) | No official LIVE API. Send chat via TikFinity. Moderation unavailable → disabled. See the TikTok rules below |
 | **YouTube** | Streamer.bot | `liveChatMessages.streamList` + Data API | Mind the quota (10,000 units/day by default) |
 | **Donations** (StreamElements, Streamlabs, Ko-fi…) | Streamer.bot | Direct only if the app goes public | |
 | **OBS** (Phase 2) | obs-websocket v5 direct | — | Scenes, stats, clip marker |
@@ -150,6 +150,7 @@ interface DataSource {
   onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
   onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
   onStats(cb: (s: ViewerStats) => void): Unsubscribe;
+  onDelete?(cb: (d: MessageDeletion) => void): Unsubscribe;
   sendMessage?(text: string, replyToId?: string): Promise<void>;
   deleteMessage?(messageId: string): Promise<void>;
   timeout?(userId: string, seconds: number, reason?: string): Promise<void>;
@@ -189,21 +190,47 @@ interface ChatMessage {
 
 type StreamEventType =
   | 'follow' | 'sub' | 'resub' | 'giftSub' | 'cheer' | 'raid'
-  | 'tiktokGift' | 'like' | 'share' | 'superChat' | 'membership' | 'kicksGift' | 'donation';
+  | 'tiktokGift' | 'like' | 'share' | 'superChat' | 'membership' | 'giftMembership' | 'kicksGift' | 'donation';
 
 interface StreamEvent {
   id: string; platform: Platform; sourceId: string;
   type: StreamEventType;
-  user?: UnifiedUser;
-  amount?: number;          // bits, diamonds, sub count, raid viewers, amount…
+  user?: UnifiedUser;       // the actor (gifter, cheerer, raider…); absent for anonymous gifts
+  recipient?: UnifiedUser;  // single gift recipient (Twitch GiftSub, Kick GiftSubscription)
+  amount?: number;          // bits, diamonds, sub/gift count, raid viewers, months, likes, money…
   currency?: string; message?: string; giftName?: string; giftImageUrl?: string;
+  timestamp: number;
+}
+
+// A message removed by a moderator or the platform (Twitch ChatMessageDeleted, TikTok imDelete).
+// The bus sets `deleted: true` on the matching ChatMessage; widgets hide or strike it through.
+interface MessageDeletion {
+  messageId: string;        // unified id: `${platform}:${nativeId}`
+  platform: Platform; sourceId: string;
+  moderator?: UnifiedUser;
   timestamp: number;
 }
 
 interface ViewerStats { platform: Platform; viewers: number; updatedAt: number }
 ```
 
-Store the raw payload (`raw`) only in debug mode, to record fixtures.
+`onDelete` is implemented by sources that report deletions (spikes #2, #3, #4).
+
+Mapping notes from the Phase 0 spikes:
+
+- **Gift bombs:** a Twitch community gift arrives as one `GiftBomb` plus N `GiftSub` events (`fromCommunitySubGift`); emit one `giftSub` with `amount = total` and drop the individual ones (group by `communityGiftId`). Kick `MassGiftSubscription` → one `giftSub` with `amount = recipients.length`.
+- **YouTube gifted memberships** → `giftMembership` with `amount = count`; a new member → `membership`.
+- **First-time chatter:** `isFirstMessage` comes only from a platform's first-ever flag (Twitch `meta.firstMessage`). Streamer.bot's per-session `FirstWord(s)` events duplicate the chat message and are dropped.
+
+Store the raw payload (`raw`) only in debug mode, to record fixtures. Normalizers are written and tested against **recorded** fixtures: upstream documented schemas proved inaccurate (spike #2).
+
+### TikTok rules (spikes #4, #6)
+
+- **Gift streaks:** streakable gifts (`gift.type === 1`) repeat while a combo runs. Emit one `tiktokGift` only when the streak ends (`repeatEnd`), with `amount = diamondCount × repeatCount`. Non-streakable gifts are final immediately.
+- **Likes:** aggregate per user (one feed entry per user per 30 s window, configurable); `amount` = likes in the window.
+- **Viewer joins** (`member`, ~50/min at ~180 viewers) never enter the feed or the alert queue. They feed the "Active viewers" widget (#63) only.
+- **Connection hygiene:** drop the initial replay (events created before the connection opened), dedupe by `msgId` after a reconnect, and reconnect with backoff starting at **≥ 2 s** (an immediate retry hits `DEVICE_BLOCKED`).
+- `user.idStr` is often empty: use `user.id`. `displayId` is the @handle, `nickname` the display name.
 
 ---
 
@@ -291,7 +318,9 @@ Full-screen wizard, skippable and re-runnable from Settings:
 
 1. **Welcome** — what the app does, in one screen.
 2. **Platforms** — where you stream (Twitch, Kick, TikTok, YouTube).
-3. **Sources** — auto-detect Streamer.bot and TikFinity; if missing, offer direct OAuth connections.
+3. **Sources** — auto-detect Streamer.bot (`127.0.0.1:8080`) and TikFinity (`127.0.0.1:21213`); if missing, offer direct OAuth connections. For Streamer.bot, two guided sub-steps (spike #3):
+   - **Enable WebSocket authentication** (Servers/Clients → WebSocket Server → Authentication + password) and enter the password (stored in the keychain). Sending chat is refused without it.
+   - **Import the HypeDesk Bridge action pack** in one click: "Copy import string" or "Download .sb", then Streamer.bot → Import. The app verifies the action exists (`GetActions`) and only then enables reply, delete, timeout and ban. The pack is generated from source by the core build, so it updates with the app.
 4. **Starting point** — pick a preset: *Streamer* (chat + activity + metrics), *Moderator* (chat + user card + queue), *Compact OBS dock*, *Mobile*, or *Blank*.
 5. **Widgets** — checklist of what you want to see (cards with previews).
 6. **Arrangement** — preview of the resulting layout, editable in place by dragging.
@@ -378,6 +407,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - `README` with screenshots, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, `good first issue` labels.
 - Dedicated guides: "Building a widget", "Building a theme", "Adding a data source".
 - CI: lint, typecheck, tests, builds on Windows/macOS/Linux; automated releases with binaries.
+- **Code scanning (CodeQL):** some protocols mandate a fast hash in their auth challenge-response (obs-websocket v5 and Streamer.bot use SHA-256 over password + salt + challenge), which trips `js/insufficient-password-hash`. These are not password storage. Handle each alert individually: a code comment that cites the protocol, and a maintainer dismisses the alert as a false positive with that justification. Never disable the rule or exclude paths globally (spike #12).
 - i18n with translation files (English default, Spanish included).
 
 ---

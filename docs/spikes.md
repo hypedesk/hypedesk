@@ -19,7 +19,7 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 | Stream key → OBS | Three auto-detected targets: main output (`SetStreamServiceSettings`, with backup/restore), **Aitum Vertical** output (vendor `update_stream_server`/`update_stream_key`), or clipboard. Fetching the key from Streamlabs is still pending (#11) | #12, #13 |
 | Normalizers | Built and tested against **recorded** fixtures, not docs: Streamer.bot's documented schemas don't match its payloads | #2 |
 
-## Proposed brief changes (not applied, need approval per §10)
+## Brief changes from the report (approved and applied in BRIEF v11)
 
 1. **§4 Unified event model:**
    - Add `recipient?: UnifiedUser` to `StreamEvent` (gift subs on Twitch and Kick) (#2).
