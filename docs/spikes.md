@@ -10,8 +10,9 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
 | TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
 | Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
-| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Proposal: drop our own Pusher client from Phase 1 (needs approval) |
+| Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Approved: Kick chat via Streamer.bot in Phase 1, Pusher moved to Phase 2 (BRIEF v10) |
 | Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
+| Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 
 ---
 
@@ -298,7 +299,7 @@ How to run: see `spikes/streamerbot-actions/README.md`.
 
 With Streamer.bot 1.0.7, **Kick chat through Streamer.bot is as fast as our own Pusher connection**: a few ms apart, sometimes faster. Streamer.bot evidently reads Kick chat over a live socket and not over late webhooks. A second Kick chat path in Phase 1 would add an unofficial dependency (a rotating key, an unofficial channel lookup, manual emote parsing, gap loss on reconnect) for no latency gain.
 
-**Proposal (needs approval, BRIEF §10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
+**Decision (approved 2026-12-01, BRIEF v10):** change the BRIEF §4 source matrix for Kick, Phase 1, from "Streamer.bot for events + our own Pusher WebSocket for chat" to **"Streamer.bot for chat and events"**. Move the Pusher client to Phase 2 as part of the direct Kick source for users without Streamer.bot, keeping the adapter code from this spike. The bus's Kick dedupe by native id stays valid, because the Pusher `id` equals Streamer.bot's `messageId`.
 
 How to run: see `spikes/kick-pusher/README.md`.
 
@@ -350,3 +351,57 @@ How to run: see `spikes/kick-pusher/README.md`.
 TikFinity remains the Phase 1 default.
 
 How to run: see `spikes/tiktok-direct/README.md`.
+
+---
+
+## Minimal MCP server (#10)
+
+**Goal.** Validate `@modelcontextprotocol/sdk` under Bun with the two transports the brief asks for (streamable HTTP on `127.0.0.1` with a token, and stdio), and connect it from Claude.
+
+**Setup.** `spikes/mcp-minimal/`. `src/server.ts` registers one tool, `get_connection_status` (stub data, zod `outputSchema`, `readOnlyHint`), and serves it two ways:
+
+- **HTTP:** Hono route `/mcp` on `Bun.serve`, `127.0.0.1:4848`. Each request gets a fresh `McpServer` + `WebStandardStreamableHTTPServerTransport` (stateless, JSON responses). `Authorization: Bearer <token>` compared in constant time; the SDK's DNS-rebinding protection allows only `127.0.0.1:4848` / `localhost:4848` as `Host`.
+- **stdio:** `--stdio` flag; logs go to stderr only.
+
+`src/check.ts` drives it with the official SDK client. Then Claude Code connected with `claude -p --mcp-config <file> --strict-mcp-config` (no change to the user's global config). Versions: SDK 1.32.2, Hono 4.13.23, zod 4.6.7, macOS 27.2.1 (arm64).
+
+### Results
+
+| Check | Result |
+|---|---|
+| SDK client over HTTP: initialize → list tools → call tool | ✅ 22–26 ms round trip |
+| No token / wrong token | ✅ `401` + `WWW-Authenticate: Bearer` |
+| Valid token, foreign `Host` header (DNS rebinding) | ✅ `403` from the SDK |
+| Reachable on the LAN IP | ✅ not reachable (bound to `127.0.0.1`) |
+| SDK client over stdio (`bun src/server.ts --stdio`) | ✅ ~50 ms incl. spawn |
+| SDK client over stdio (compiled binary) | ✅ ~40 ms warm, ~0.7 s first launch |
+| **Claude Code** over HTTP and over stdio (compiled binary) | ✅ called the tool and listed the three sources |
+| `tsc --strict` | ✅ |
+
+Client config used (Claude Code `--mcp-config`; Claude Desktop uses the same `mcpServers` shape for stdio):
+
+```json
+{ "mcpServers": {
+  "hypedesk":       { "type": "http",  "url": "http://127.0.0.1:4848/mcp", "headers": { "Authorization": "Bearer <token>" } },
+  "hypedesk-stdio": { "type": "stdio", "command": "/path/to/hypedesk", "args": ["--stdio"] }
+} }
+```
+
+### Findings
+
+- **The SDK fits our stack with no adapter.** `WebStandardStreamableHTTPServerTransport` takes a web `Request` and returns a `Response`, so it plugs straight into a Hono route on Bun or Node. The Express-based transport isn't needed.
+- **Stateless mode is enough for Phase 2.** Every tool in brief §7 is request/response. Sessions and SSE are only needed for server-initiated notifications (e.g. pushing "layout changed"); revisit then.
+- **Bun 1.4.0 compiled binaries are SIGKILL'd on macOS 27** (exit 137, invalid ad-hoc signature — even hello world). Upstream: [oven-sh/bun#39764](https://github.com/oven-sh/bun/issues/39764), fixed. **Bun 1.4.5 produces valid signatures**; `codesign --force --sign -` also works around it. Windows (#9) used 1.4.5 and wasn't affected.
+- macOS arm64 binary: 62 MB (Windows x64 was ~110 MB).
+
+### Decisions for Phase 1/2
+
+1. MCP lives in the core as a Hono route (`/mcp`) on the same local server, stateless, with its own token (separate from the LAN/mobile token).
+2. Pin **Bun ≥ 1.4.5** (`packageManager` / CI `setup-bun`), and add a `codesign -v` step to the macOS release build.
+3. Tools declare `outputSchema` + `structuredContent` (zod → JSON Schema), which gives the AI typed results for free.
+
+### Not verified
+
+- [ ] Claude Desktop (not installed on the test machine); the config shape is the same as above.
+
+How to run: see `spikes/mcp-minimal/README.md`.

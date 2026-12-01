@@ -388,11 +388,11 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [x] Streamer.bot client: receive chat and events from Twitch, Kick and YouTube; test sending messages and moderation over WebSocket. Document what requires imported actions. → #2, #3 (live capture of non-chat events: #92)
 - [x] TikFinity: receive chat, gifts, likes, follows, viewers. Document endpoint/port and payload format. → #4 (`ws://127.0.0.1:21213`; TikFinity's event format during a live: #94)
 - [x] Kick: chat via Pusher; compare latency against Streamer.bot. → #5 (same speed; Pusher moved to Phase 2)
-- [ ] Direct TikTok connector (`tiktok-live-connector`) as a fallback.
+- [x] Direct TikTok connector (`tiktok-live-connector`) as a fallback. → #6 (go as fallback; per-user Euler key)
 - [x] Run `tiktok-live-connector`, `@streamerbot/client`, the Kick Pusher client, Hono and `node:sqlite` under Bun on Windows. If anything fails, document it and evaluate falling back to Node. → #7 (go for Bun)
 - [x] Compare `react-grid-layout` vs `dockview` for the modular system → **dockview** (#8). Mobile touch and pop-out from an OBS dock follow in #88.
 - [x] "Hello world" packaged with `bun build --compile` to `.exe`. → #9
-- [ ] Minimal MCP server exposing one tool, connected from Claude.
+- [x] Minimal MCP server exposing one tool, connected from Claude. → #10
 - [ ] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated.
 - [ ] Report in `docs/spikes.md`.
 
