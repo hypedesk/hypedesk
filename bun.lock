@@ -14,6 +14,9 @@
     "apps/core": {
       "name": "@hypedesk/core",
       "version": "0.0.0",
+      "dependencies": {
+        "@hypedesk/shared": "workspace:*",
+      },
     },
     "apps/dashboard": {
       "name": "@hypedesk/dashboard",
