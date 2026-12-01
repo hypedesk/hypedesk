@@ -1,0 +1,75 @@
+{
+  "timeStamp": "2026-12-01T18:08:29.247Z",
+  "event": {
+    "source": "Twitch",
+    "type": "FirstWord"
+  },
+  "data": {
+    "user": {
+      "role": 4,
+      "badges": [
+        {
+          "name": "broadcaster",
+          "version": "1",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85cc1/3",
+          "info": ""
+        },
+        {
+          "name": "subscriber",
+          "version": "0",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/5d9f2208-5dd8-11e7-8513-2ff4adfae661/3",
+          "info": "13"
+        },
+        {
+          "name": "golden-iguana",
+          "version": "1",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/62c3816a-87d6-4ca0-bce0-fca6bcfa719f/3",
+          "info": ""
+        }
+      ],
+      "color": "#8A2BE2",
+      "subscribed": true,
+      "monthsSubscribed": 13,
+      "id": "100018",
+      "login": "user19",
+      "name": "User19",
+      "type": "twitch"
+    },
+    "messageId": "e708d644-5a86-40ad-9d28-fbe0abb111ae",
+    "meta": {
+      "internal": false,
+      "firstMessage": false,
+      "firstMessageTimestamp": "2026-09-23T08:18:22.7884066-03:00",
+      "returningChatter": false,
+      "isHighlighted": false,
+      "isMe": false,
+      "isCustomReward": false,
+      "isInSharedChat": false,
+      "isSharedChatHost": false,
+      "isFromSharedChatGuest": false,
+      "createdAt": "2026-12-01T18:08:28.20587Z",
+      "isTest": false
+    },
+    "anonymous": false,
+    "text": "holaaaa",
+    "emotes": [],
+    "parts": [
+      {
+        "type": "text",
+        "text": "holaaaa"
+      }
+    ],
+    "isReply": false,
+    "broadcaster": {
+      "id": "100018",
+      "login": "user19",
+      "name": "User19",
+      "type": "twitch"
+    },
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false,
+    "createdAt": "2026-12-01T18:08:28.20587Z",
+    "isTest": false
+  }
+}

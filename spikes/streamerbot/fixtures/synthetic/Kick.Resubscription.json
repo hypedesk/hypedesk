@@ -1,0 +1,23 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "Resubscription"
+  },
+  "data": {
+    "user": {
+      "id": "300003",
+      "login": "kviewer3",
+      "name": "KViewer3",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "duration": 4,
+    "subscribedAt": "2026-12-01T18:30:00.000Z",
+    "expiresAt": "2027-01-01T18:30:00.000Z",
+    "isTest": false
+  }
+}
