@@ -4,7 +4,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 
 | Spike | Issue | Status | Decision |
 |---|---|---|---|
-| Grid: `react-grid-layout` vs `dockview` | #8 | Done on macOS; OBS dock check pending on Windows | **dockview** (proposed; changes the layout schema in brief §5) |
+| Grid: `react-grid-layout` vs `dockview` | #8 | Done (macOS + Windows OBS dock) | **dockview** (approved 2026-12-01; brief §5 layout schema to be updated) |
 
 ---
 
@@ -59,9 +59,16 @@ What this changes in the brief (needs approval before Phase 1, per §10):
 
 Fallback if dockview fails the OBS check below: `react-grid-layout`, which matches the current brief without changes.
 
-### Still to verify (Windows session)
+### Windows check (OBS custom browser dock)
 
-- [ ] Run both prototypes inside an **OBS custom browser dock** (CEF): HTML5 drag-and-drop in dockview (it doesn't use pointer events like RGL), pop-out behavior (`window.open` from a dock), focus/keyboard, and FPS.
-- [ ] Same check on the phone (Safari on iPhone) for touch drag.
+Windows 11, Bun 1.4.5: `bun install`, `bun run build` and `bunx vite preview` all worked with no Node installed. The developer added both prototypes as OBS **Custom Browser Docks** (CEF) at ~350 px and tested them:
+
+- **dockview** works inside the OBS dock. HTML5 drag-and-drop in edit mode works, and keyboard navigation between tabs works. Editing felt more intuitive than in react-grid-layout, and dockview looked better.
+- The FPS counter showed ~360 fps in the dock. It counts `requestAnimationFrame`, so it follows the monitor refresh rate; no drops were seen.
+- Not checked yet: pop-out from inside a dock, and touch drag on the iPhone. These become Phase 1 checks and do not block the choice.
+
+### Decision
+
+**dockview**, approved by the developer on 2026-12-01. The brief changes listed above still have to be written into BRIEF.md §5 before Phase 1: the layout JSON becomes a dockview tree per context, and contexts replace width breakpoints.
 
 How to run: see `spikes/grid-comparison/README.md`.
