@@ -22,6 +22,7 @@ export const Capabilities = z.object({
   readEvents: z.boolean(),
   viewerCount: z.boolean(),
   sendMessage: z.boolean(),
+  replyMessage: z.boolean(),
   deleteMessage: z.boolean(),
   timeout: z.boolean(),
   ban: z.boolean(),
@@ -124,14 +125,26 @@ export const StreamEvent = z.object({
 });
 export type StreamEvent = z.infer<typeof StreamEvent>;
 
-// A message removed by a moderator or the platform. The bus sets `deleted: true` on the matching ChatMessage.
-export const MessageDeletion = z.object({
-  messageId: z.string().meta({ description: "Unified id: `<platform>:<nativeId>`" }),
+// Messages removed by a moderator or the platform. The bus sets `deleted: true` on the matching
+// ChatMessage(s): one message, or every message of a user (TikTok imDelete, Twitch ban/timeout).
+const deletion = {
   platform: Platform,
   sourceId: z.string(),
   moderator: UnifiedUser.optional(),
   timestamp,
-});
+};
+export const MessageDeletion = z.discriminatedUnion("scope", [
+  z.object({
+    scope: z.literal("message"),
+    messageId: z.string().meta({ description: "Unified id: `<platform>:<nativeId>`" }),
+    ...deletion,
+  }),
+  z.object({
+    scope: z.literal("user"),
+    userId: z.string().meta({ description: "UnifiedUser.id" }),
+    ...deletion,
+  }),
+]);
 export type MessageDeletion = z.infer<typeof MessageDeletion>;
 
 export const ViewerStats = z.object({

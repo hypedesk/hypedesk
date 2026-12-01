@@ -171,16 +171,39 @@ describe("StreamEvent", () => {
   });
 });
 
-test("MessageDeletion, ViewerStats (recorded TikTok)", () => {
-  const del = fixture("tikfinity/fixtures/tiktok-direct/imDelete.json").data;
-  expect(
-    MessageDeletion.safeParse({
-      messageId: "tiktok:1",
+describe("MessageDeletion", () => {
+  const base = { platform: "tiktok", sourceId: "tiktok:tikfinity", timestamp: 1 };
+
+  test("TikTok imDelete (recorded) carries only user ids: scope 'user'", () => {
+    const { data } = fixture("tikfinity/fixtures/tiktok-direct/imDelete.json");
+    expect(data.deleteMsgIds).toEqual([]);
+    const del = MessageDeletion.parse({
+      scope: "user",
+      userId: data.deleteUserIds[0],
       platform: "tiktok",
       sourceId: "tiktok:tikfinity",
-      timestamp: Number(del.common.createTime),
-    }).success,
-  ).toBe(true);
+      timestamp: Number(data.common.createTime),
+    });
+    expect(del).toMatchObject({ scope: "user", userId: data.deleteUserIds[0] });
+  });
+
+  test("one message: scope 'message'", () => {
+    const del = { ...base, platform: "twitch", scope: "message", messageId: "twitch:abc" };
+    expect(MessageDeletion.parse(del)).toEqual(del);
+  });
+
+  test("scope must match its id field", () => {
+    expect(MessageDeletion.safeParse({ ...base, scope: "user", messageId: "x" }).success).toBe(
+      false,
+    );
+    expect(MessageDeletion.safeParse({ ...base, scope: "message", userId: "x" }).success).toBe(
+      false,
+    );
+    expect(MessageDeletion.safeParse({ ...base, messageId: "x" }).success).toBe(false);
+  });
+});
+
+test("ViewerStats (recorded TikTok roomUser)", () => {
   const room = fixture("tikfinity/fixtures/tiktok-direct/roomUser.json").data;
   const stats = ViewerStats.parse({
     platform: "tiktok",
@@ -197,6 +220,7 @@ test("Capabilities and ConnectionStatus", () => {
     readEvents: true,
     viewerCount: false,
     sendMessage: true,
+    replyMessage: false,
     deleteMessage: false,
     timeout: false,
     ban: false,
