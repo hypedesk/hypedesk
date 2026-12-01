@@ -8,6 +8,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Key libraries under Bun on Windows | #7 | Done | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
+| TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
 
 ---
 
@@ -181,3 +182,45 @@ How to run: see `spikes/bun-windows/README.md`.
 - [ ] A Twitch and a Kick **reply**, to confirm the `reply` shape.
 
 How to run: see `spikes/streamerbot/README.md`.
+
+---
+
+## TikFinity: TikTok events (#4)
+
+**Goal.** Validate TikFinity Desktop as the Phase 1 TikTok source: endpoint, protocol, events, sending chat, fixtures and mapping.
+
+**Setup.** `spikes/tikfinity/`, with TikFinity Desktop (auto-updating, installed under `%LOCALAPPDATA%\Programs\tikfinity`) and Bun 1.4.5. The only official doc is [tikfinity.zerody.one/tiktok/dapi](https://tikfinity.zerody.one/tiktok/dapi), which confirms "a WebSocket endpoint … to receive all events of your TikTok livestream" but gives no URL or format; the [Streamer.bot TikFinity page](https://docs.streamer.bot/guide/integrations/tikfinity) is a stub. **Constraint:** the developer's TikTok account was banned from LIVE until 2026-12-03, and TikFinity can't connect to another user's live.
+
+### Results
+
+| What | Result |
+|---|---|
+| Endpoint | ✅ **`ws://127.0.0.1:21213/`**: found from the listening socket of `TikFinity.exe`. Plain HTTP answers `426 Upgrade Required` |
+| Auth | None. Loopback only |
+| On connect | `{"event":"state_update","state":{actions_toggle_state, sounds_toggle_state, tts_toggle_state, chatbot_toggle_state}}` and `{"event":"config","data":{"events":[…]}}`, the user's TikFinity event→action rules. Fixtures in `fixtures/tikfinity/` |
+| TikTok events through TikFinity | ⏳ none: they only flow while the developer is live. Pressing "Test" on a TikFinity action runs the action (an OBS scene) but **does not emit an event** on the WebSocket, the same as Streamer.bot's Test Trigger. Tracked in #94 |
+| Real TikTok payloads (workaround) | ✅ `tiktok-live-connector` 2.5.0 connected to a public live (~180 viewers) with **no login and no API key**. In 2 min: 19 chat, 9 gift, 70 like, 99 member (joins), 58 roomUser (viewer count), 2 follow, 1 share, 1 imDelete. Fixtures in `fixtures/tiktok-direct/` (scrubbed) |
+| TikTok → app lag (direct) | ~1.1–2.0 s measured; minus the PC's ~0.75 s clock skew, **≈0.4–1.2 s** |
+| Sending chat | ⏳ not testable without a live. The only documented path is Streamer.bot → TikFinity (`CPH.WebsocketBroadcastJson` with `action: "sendChatbotMessage"`, after enabling "Allow Streamer.bot to push messages to TikFinity"). No direct third-party send endpoint is documented. Tracked in #94 |
+| Normalization | ✅ chat → `ChatMessage`; gift → `tiktokGift`; like, follow, share → `StreamEvent`; roomUser → `ViewerStats`; member, imDelete, liveIntro → dropped (see gaps) |
+
+### Findings that change the design
+
+1. **TikTok gift combos.** Streakable gifts (`gift.type === 1`) arrive once per tick while the combo runs. Only `repeatEnd === 1` is final, with `repeatCount` as the total, so emit only then. Non-streakable gifts are final immediately. Diamonds = `gift.diamondCount × repeatCount`.
+2. **Initial replay on connect.** The first fetch replays recent chat (messages up to ~65 s old arrived first). The source must drop or mark events older than the connect time, or they show up as new.
+3. **Volume.** At ~180 viewers, likes (35/min) and joins (50/min) dwarf chat (10/min). Likes need aggregation in the feed, and joins stay out of the feed (an "active viewers" widget can use them later).
+4. **`user.idStr` is often empty; use `user.id`.** `displayId` is the @handle; `nickname` is the display name. Roles come from `userIdentity` (`isModeratorOfAnchor`, `isSubscriberOfAnchor`, `isAnchor`) and are present only on chat.
+5. **Euler Stream** (the connector's signing service): basic connect works without a key. `enableExtendedGiftInfo` (the gift catalog) fails with "requires a Business plan". This matters for #6, the direct-connector fallback.
+
+### Gaps against the unified model
+
+- TikTok badges have no readable label, only `sceneType` codes and an image. The ids need a mapping table, e.g. 6 = top gifter.
+- Chat `content` has no emote fragments; TikTok emotes come as a separate `emote` event.
+- `imDelete` (a message was removed) needs a delete event in the bus to set `ChatMessage.deleted`.
+- `like` carries per-user `count` and room `total`; `StreamEvent.amount` holds `count`.
+
+### Pending
+
+- [ ] TikFinity's own event format, delivery lag and sending chat during a live (#94, after 2026-12-03).
+
+How to run: see `spikes/tikfinity/README.md`.
