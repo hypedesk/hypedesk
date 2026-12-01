@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type {
+  Capabilities,
+  ChatMessage,
+  ConnectionStatus,
+  DataSource,
+  MessageDeletion,
+  ViewerStats,
+} from "@hypedesk/shared";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { type ApiServer, startApi } from "../../src/api/index.ts";
+import { type Bus, createBus } from "../../src/bus/index.ts";
+import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
+
+const SECRET = "hunter2-very-secret";
+
+const caps = (over: Partial<Capabilities> = {}): Capabilities => ({
+  readChat: true,
+  readEvents: true,
+  viewerCount: true,
+  sendMessage: true,
+  replyMessage: false,
+  deleteMessage: true,
+  timeout: true,
+  ban: false,
+  updateStreamInfo: false,
+  polls: false,
+  ...over,
+});
+
+function fakeSource(id = "twitch:streamerbot", capabilities = caps()) {
+  const subs = {
+    status: new Set<(s: ConnectionStatus, d?: string) => void>(),
+    message: new Set<(m: ChatMessage) => void>(),
+    stats: new Set<(s: ViewerStats) => void>(),
+    del: new Set<(d: MessageDeletion) => void>(),
+  };
+  const on =
+    <T>(set: Set<T>) =>
+    (cb: T) => {
+      set.add(cb);
+      return () => void set.delete(cb);
+    };
+  const calls: string[] = [];
+  const source = {
+    id,
+    platform: "twitch",
+    kind: "streamerbot",
+    capabilities,
+    connect: vi.fn(async () => void calls.push("connect")),
+    disconnect: vi.fn(async () => void calls.push("disconnect")),
+    onStatus: on(subs.status),
+    onMessage: on(subs.message),
+    onEvent: () => () => {},
+    onStats: on(subs.stats),
+    onDelete: on(subs.del),
+    sendMessage: vi.fn(async () => {}),
+    deleteMessage: vi.fn(async () => {}),
+    timeout: vi.fn(async () => {
+      throw new Error("Authentication required");
+    }),
+    ban: vi.fn(async () => {}),
+  } satisfies DataSource;
+  const emit = <T extends unknown[]>(set: Set<(...a: T) => void>, ...a: T) => {
+    for (const cb of set) cb(...a);
+  };
+  return { source, subs, calls, emit };
+}
+
+const message: ChatMessage = {
+  id: "twitch:m1",
+  platform: "twitch",
+  sourceId: "twitch:streamerbot",
+  user: { platform: "twitch", id: "u1", login: "user1", displayName: "User 1", badges: [] },
+  text: "hi",
+  fragments: [{ type: "text", text: "hi" }],
+  timestamp: 1,
+} as unknown as ChatMessage;
+
+function memoryBackend(): SecretBackend {
+  const data = new Map<string, string>();
+  return {
+    get: async (n) => data.get(n) ?? null,
+    set: async (n, v) => void data.set(n, v),
+    delete: async (n) => data.delete(n),
+  };
+}
+
+let bus: Bus;
+let api: ApiServer;
+let base: string;
+let fake: ReturnType<typeof fakeSource>;
+
+beforeEach(async () => {
+  bus = createBus();
+  fake = fakeSource();
+  api = await startApi({ bus, secrets: new SecretStore(memoryBackend()), port: 0 });
+  base = `http://127.0.0.1:${api.port}`;
+  bus.addSource(fake.source);
+  api.addSource(fake.source);
+});
+afterEach(() => api.close());
+
+const json = (path: string, body: unknown, method = "POST", headers: Record<string, string> = {}) =>
+  fetch(base + path, {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+
+describe("binding and hardening", () => {
+  test("listens on 127.0.0.1 only", () => {
+    expect(api.address).toBe("127.0.0.1");
+  });
+
+  test("rejects a foreign Host header (DNS rebinding)", async () => {
+    const { request } = await import("node:http");
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      request(`${base}/api/sources`, { headers: { host: `evil.example:${api.port}` } }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      })
+        .on("error", reject)
+        .end();
+    });
+    expect(status).toBe(403);
+  });
+
+  test("rejects a cross-site Origin and Origin: null", async () => {
+    for (const origin of ["https://evil.example", "null", "http://localhost:1"]) {
+      const res = await json("/api/actions/twitch/send", { text: "x" }, "POST", { origin });
+      expect(res.status).toBe(403);
+    }
+    expect(fake.source.sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("accepts same-origin and explicitly allowed origins", async () => {
+    const res = await json("/api/actions/twitch/send", { text: "x" }, "POST", { origin: base });
+    expect(res.status).toBe(204);
+  });
+
+  test("mutations require a JSON content type", async () => {
+    const res = await fetch(`${base}/api/actions/twitch/send`, {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ text: "x" }),
+    });
+    expect(res.status).toBe(415);
+    expect(fake.source.sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("actions", () => {
+  test("send goes to the bus action source", async () => {
+    expect((await json("/api/actions/twitch/send", { text: "hello" })).status).toBe(204);
+    expect(fake.source.sendMessage).toHaveBeenCalledWith("hello", undefined);
+  });
+
+  test("delete, timeout and ban map to the source methods", async () => {
+    await json("/api/actions/twitch/delete", { messageId: "twitch:m1" });
+    expect(fake.source.deleteMessage).toHaveBeenCalledWith("twitch:m1");
+    const t = await json("/api/actions/twitch/timeout", { userId: "u1", seconds: 60 });
+    expect(t.status).toBe(502);
+    expect(await t.json()).toEqual({ error: "source_error", message: "Authentication required" });
+    expect(fake.source.timeout).toHaveBeenCalledWith("u1", 60, undefined);
+  });
+
+  test("400 on an invalid body, unknown platform or unknown action", async () => {
+    expect((await json("/api/actions/twitch/send", { text: "" })).status).toBe(400);
+    expect((await json("/api/actions/twitch/timeout", { userId: "u1", seconds: -1 })).status).toBe(
+      400,
+    );
+    expect((await json("/api/actions/myspace/send", { text: "x" })).status).toBe(400);
+    expect((await json("/api/actions/twitch/explode", {})).status).toBe(404);
+    expect(fake.source.sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("501 when the source lacks the capability, 404 when no source", async () => {
+    expect((await json("/api/actions/twitch/ban", { userId: "u1" })).status).toBe(501);
+    expect((await json("/api/actions/twitch/send", { text: "x", replyToId: "m" })).status).toBe(
+      501,
+    );
+    expect(fake.source.ban).not.toHaveBeenCalled();
+    expect((await json("/api/actions/kick/send", { text: "x" })).status).toBe(404);
+  });
+});
+
+describe("sources", () => {
+  test("lists sources with their last status", async () => {
+    fake.emit(fake.subs.status, "error", "auth failed");
+    const list = await (await fetch(`${base}/api/sources`)).json();
+    expect(list).toEqual([
+      {
+        id: "twitch:streamerbot",
+        platform: "twitch",
+        kind: "streamerbot",
+        capabilities: caps(),
+        status: "error",
+        detail: "auth failed",
+      },
+    ]);
+  });
+
+  test("manual reconnect = disconnect() then connect()", async () => {
+    expect((await json("/api/sources/twitch:streamerbot/reconnect", {})).status).toBe(204);
+    expect(fake.calls).toEqual(["disconnect", "connect"]);
+    expect((await json("/api/sources/nope/reconnect", {})).status).toBe(404);
+  });
+});
+
+describe("config and secrets", () => {
+  test("read/action source selection goes to the bus and is reported back", async () => {
+    const spy = vi.spyOn(bus, "setActionSource");
+    const res = await json("/api/config/sources/twitch", { action: "twitch:streamerbot" }, "PUT");
+    expect(res.status).toBe(204);
+    expect(spy).toHaveBeenCalledWith("twitch", "twitch:streamerbot");
+    const config = async () =>
+      ((await (await fetch(`${base}/api/config`)).json()) as { sources: unknown }).sources;
+    expect(await config()).toEqual({ twitch: { action: "twitch:streamerbot" } });
+    await json("/api/config/sources/twitch", { action: null }, "PUT");
+    expect(spy).toHaveBeenLastCalledWith("twitch", undefined);
+    expect(await config()).toEqual({});
+  });
+
+  test("secrets are write-only: only set / not set is ever returned", async () => {
+    expect((await json("/api/secrets/obs.password", { value: SECRET }, "PUT")).status).toBe(204);
+    const text = await (await fetch(`${base}/api/config`)).text();
+    expect(text).not.toContain(SECRET);
+    expect(JSON.parse(text).secrets).toEqual({
+      persistent: true,
+      status: { "streamerbot.password": "not set", "obs.password": "set" },
+    });
+    expect((await json("/api/secrets/obs.password", {}, "DELETE")).status).toBe(204);
+    expect((await json("/api/secrets/aws.key", { value: "x" }, "PUT")).status).toBe(400);
+    expect((await json("/api/secrets/obs.password", { value: "" }, "PUT")).status).toBe(400);
+  });
+});
+
+describe("websocket", () => {
+  const open = async (headers?: Record<string, string>) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`, { headers } as never);
+    const frames: { type: string; data: unknown }[] = [];
+    ws.onmessage = (e) => frames.push(JSON.parse(String(e.data)));
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = reject;
+    });
+    return { ws, frames };
+  };
+
+  test("sends statuses on connect, then streams bus output", async () => {
+    const { ws, frames } = await open();
+    fake.emit(fake.subs.status, "connected");
+    fake.emit(fake.subs.message, message);
+    fake.emit(fake.subs.stats, { platform: "twitch", viewers: 3, updatedAt: 1 });
+    fake.emit(fake.subs.del, {
+      scope: "message",
+      messageId: "twitch:m1",
+      platform: "twitch",
+      sourceId: "twitch:streamerbot",
+      timestamp: 2,
+    });
+    await vi.waitFor(() => expect(frames).toHaveLength(5));
+    expect(frames.map((f) => f.type)).toEqual(["status", "status", "message", "stats", "delete"]);
+    expect(frames[0]?.data).toEqual({ sourceId: "twitch:streamerbot", status: "disconnected" });
+    const del = frames[4]?.data as { affected: ChatMessage[] } | undefined;
+    expect(del?.affected[0]?.deleted).toBe(true);
+    ws.close();
+  });
+});
+
+test("rejects a cross-site WebSocket handshake", async () => {
+  const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`, {
+    headers: { origin: "https://evil.example" },
+  } as never);
+  const outcome = await new Promise((resolve) => {
+    ws.onopen = () => resolve("open");
+    ws.onerror = () => resolve("error");
+  });
+  expect(outcome).toBe("error");
+});

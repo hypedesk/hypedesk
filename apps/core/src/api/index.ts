@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Local API (BRIEF §3, #22): WebSocket stream of bus output + REST for actions and configuration.
+// Runs on @hono/node-server, which works under Bun and Node (spike #9), so no `Bun.*` here.
+import type { AddressInfo } from "node:net";
+import { serve } from "@hono/node-server";
+import { createNodeWebSocket } from "@hono/node-ws";
+import {
+  type ConnectionStatus,
+  type DataSource,
+  Platform,
+  type Unsubscribe,
+} from "@hypedesk/shared";
+import { Hono } from "hono";
+import { z } from "zod";
+import type { Bus } from "../bus/index.ts";
+import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+
+export interface ApiOptions {
+  bus: Bus;
+  secrets: SecretStore;
+  /** 0 picks a free port (tests). */
+  port: number;
+  /** Extra browser origins allowed besides the core's own (e.g. the Vite dev server). */
+  allowedOrigins?: string[];
+}
+
+export interface ApiServer {
+  port: number;
+  address: string;
+  /** Tracks status for `GET /api/sources`, the WebSocket and manual reconnect. Bus wiring is separate. */
+  addSource(source: DataSource): Unsubscribe;
+  close(): Promise<void>;
+}
+
+const HOST = "127.0.0.1";
+const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
+
+const hostname = (host: string) => {
+  try {
+    return new URL(`http://${host}`).hostname;
+  } catch {
+    return "";
+  }
+};
+
+type Action = {
+  body: z.ZodType;
+  allowed: (s: DataSource, b: never) => boolean;
+  run: (s: DataSource, b: never) => Promise<void> | undefined;
+};
+const action = <S extends z.ZodType>(
+  body: S,
+  allowed: (s: DataSource, b: z.infer<S>) => boolean,
+  run: (s: DataSource, b: z.infer<S>) => Promise<void> | undefined,
+): Action => ({ body, allowed, run }) as Action;
+
+const reason = z.string().max(500).optional();
+const ACTIONS: Record<string, Action> = {
+  send: action(
+    z.object({ text: z.string().min(1).max(2000), replyToId: z.string().min(1).optional() }),
+    (s, b) =>
+      !!s.sendMessage && (b.replyToId ? s.capabilities.replyMessage : s.capabilities.sendMessage),
+    (s, b) => s.sendMessage?.(b.text, b.replyToId),
+  ),
+  delete: action(
+    z.object({ messageId: z.string().min(1) }),
+    (s) => !!s.deleteMessage && s.capabilities.deleteMessage,
+    (s, b) => s.deleteMessage?.(b.messageId),
+  ),
+  timeout: action(
+    z.object({ userId: z.string().min(1), seconds: z.number().int().positive(), reason }),
+    (s) => !!s.timeout && s.capabilities.timeout,
+    (s, b) => s.timeout?.(b.userId, b.seconds, b.reason),
+  ),
+  ban: action(
+    z.object({ userId: z.string().min(1), reason }),
+    (s) => !!s.ban && s.capabilities.ban,
+    (s, b) => s.ban?.(b.userId, b.reason),
+  ),
+};
+
+const SourceSelection = z.object({
+  read: z.string().min(1).nullable().optional(),
+  action: z.string().min(1).nullable().optional(),
+});
+const SecretName = z.enum(SECRET_NAMES);
+const SecretValue = z.object({ value: z.string().min(1) });
+
+export async function startApi({
+  bus,
+  secrets,
+  port,
+  allowedOrigins = [],
+}: ApiOptions): Promise<ApiServer> {
+  const app = new Hono();
+  const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+
+  const sources = new Map<
+    string,
+    { source: DataSource; status: ConnectionStatus; detail?: string }
+  >();
+  const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
+  const clients = new Set<(frame: string) => void>();
+  const broadcast = (type: string, data: unknown) => {
+    const frame = JSON.stringify({ type, data });
+    for (const send of clients) send(frame);
+  };
+  const statusFrame = (id: string) => {
+    const e = sources.get(id);
+    return e && { sourceId: id, status: e.status, ...(e.detail ? { detail: e.detail } : {}) };
+  };
+
+  const offs = [
+    bus.onMessage((m) => broadcast("message", m)),
+    bus.onEvent((e) => broadcast("event", e)),
+    bus.onStats((s) => broadcast("stats", s)),
+    bus.onDelete((deletion, affected) => broadcast("delete", { deletion, affected })),
+  ];
+
+  // DNS rebinding: a rebound page sends its own domain as Host. CSRF / cross-site WebSocket:
+  // browsers send Origin on cross-origin writes and on every WebSocket handshake.
+  app.use("*", async (c, next) => {
+    const host = c.req.header("host") ?? "";
+    if (!LOOPBACK_NAMES.has(hostname(host))) return c.json({ error: "forbidden_host" }, 403);
+    const origin = c.req.header("origin");
+    if (origin !== undefined && origin !== `http://${host}` && !allowedOrigins.includes(origin))
+      return c.json({ error: "forbidden_origin" }, 403);
+    // Forces a CORS preflight (never answered) for any cross-site write.
+    if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json"))
+      return c.json({ error: "json_required" }, 415);
+    await next();
+  });
+
+  const body = async <S extends z.ZodType>(req: Request, schema: S) =>
+    schema.safeParse(await req.json().catch(() => undefined));
+
+  app.get(
+    "/api/ws",
+    upgradeWebSocket(() => {
+      let send: ((frame: string) => void) | undefined;
+      return {
+        onOpen: (_e, ws) => {
+          send = (frame) => ws.send(frame);
+          clients.add(send);
+          for (const id of sources.keys())
+            ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
+        },
+        onClose: () => {
+          if (send) clients.delete(send);
+        },
+      };
+    }),
+  );
+
+  app.get("/api/sources", (c) =>
+    c.json(
+      [...sources.values()].map(({ source: s, status, detail }) => ({
+        id: s.id,
+        platform: s.platform,
+        kind: s.kind,
+        capabilities: s.capabilities,
+        status,
+        ...(detail ? { detail } : {}),
+      })),
+    ),
+  );
+
+  app.post("/api/sources/:id/reconnect", async (c) => {
+    const entry = sources.get(c.req.param("id"));
+    if (!entry) return c.json({ error: "unknown_source" }, 404);
+    try {
+      await entry.source.disconnect();
+      await entry.source.connect();
+    } catch (error) {
+      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+    }
+    return c.body(null, 204);
+  });
+
+  app.post("/api/actions/:platform/:action", async (c) => {
+    const act = ACTIONS[c.req.param("action")];
+    if (!act) return c.json({ error: "unknown_action" }, 404);
+    const platform = Platform.safeParse(c.req.param("platform"));
+    const parsed = await body(c.req.raw, act.body);
+    if (!platform.success) return c.json({ error: "invalid_platform" }, 400);
+    if (!parsed.success) return c.json({ error: "invalid_body", issues: parsed.error.issues }, 400);
+    const source = bus.actionSource(platform.data);
+    if (!source) return c.json({ error: "no_action_source" }, 404);
+    if (!act.allowed(source, parsed.data as never)) return c.json({ error: "unsupported" }, 501);
+    try {
+      await act.run(source, parsed.data as never);
+    } catch (error) {
+      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+    }
+    return c.body(null, 204);
+  });
+
+  app.get("/api/config", async (c) => {
+    const status: Record<string, "set" | "not set"> = {};
+    for (const name of SECRET_NAMES) status[name] = await secrets.status(name);
+    return c.json({ sources: selection, secrets: { persistent: secrets.persistent, status } });
+  });
+
+  app.put("/api/config/sources/:platform", async (c) => {
+    const platform = Platform.safeParse(c.req.param("platform"));
+    const parsed = await body(c.req.raw, SourceSelection);
+    if (!platform.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    const p = platform.data;
+    const current = { ...selection[p] };
+    for (const key of ["read", "action"] as const) {
+      const value = parsed.data[key];
+      if (value === undefined) continue;
+      (key === "read" ? bus.setReadSource : bus.setActionSource)(p, value ?? undefined);
+      if (value === null) delete current[key];
+      else current[key] = value;
+    }
+    if (Object.keys(current).length) selection[p] = current;
+    else delete selection[p];
+    return c.body(null, 204);
+  });
+
+  // Write-only: no route ever returns a secret value.
+  app.put("/api/secrets/:name", async (c) => {
+    const name = SecretName.safeParse(c.req.param("name"));
+    const parsed = await body(c.req.raw, SecretValue);
+    if (!name.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    await secrets.set(name.data, parsed.data.value);
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/secrets/:name", async (c) => {
+    const name = SecretName.safeParse(c.req.param("name"));
+    if (!name.success) return c.json({ error: "invalid_request" }, 400);
+    await secrets.delete(name.data);
+    return c.body(null, 204);
+  });
+
+  const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
+    const s = serve({ fetch: app.fetch, port, hostname: HOST }, () => resolve(s));
+    s.once("error", reject);
+  });
+  injectWebSocket(server);
+  const address = server.address() as AddressInfo;
+
+  return {
+    port: address.port,
+    address: address.address,
+    addSource(source) {
+      sources.set(source.id, { source, status: "disconnected" });
+      const off = source.onStatus((status, detail) => {
+        sources.set(source.id, { source, status, ...(detail ? { detail } : {}) });
+        broadcast("status", statusFrame(source.id));
+      });
+      return () => {
+        off();
+        if (sources.get(source.id)?.source === source) sources.delete(source.id);
+      };
+    },
+    close: () =>
+      new Promise<void>((resolve) => {
+        for (const off of offs) off();
+        clients.clear();
+        server.close(() => resolve());
+        (server as { closeAllConnections?: () => void }).closeAllConnections?.();
+      }),
+  };
+}
