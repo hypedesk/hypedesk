@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Unified event model (BRIEF §4). Every source normalizes into these shapes.
+import { z } from "zod";
+
+export const Platform = z.enum(["twitch", "kick", "tiktok", "youtube", "donations"]);
+export type Platform = z.infer<typeof Platform>;
+
+export const SourceKind = z.enum(["streamerbot", "tikfinity", "direct"]);
+export type SourceKind = z.infer<typeof SourceKind>;
+
+export const ConnectionStatus = z.enum([
+  "disconnected",
+  "connecting",
+  "connected",
+  "reconnecting",
+  "error",
+]);
+export type ConnectionStatus = z.infer<typeof ConnectionStatus>;
+
+export const Capabilities = z.object({
+  readChat: z.boolean(),
+  readEvents: z.boolean(),
+  viewerCount: z.boolean(),
+  sendMessage: z.boolean(),
+  deleteMessage: z.boolean(),
+  timeout: z.boolean(),
+  ban: z.boolean(),
+  updateStreamInfo: z.boolean(),
+  polls: z.boolean(),
+});
+export type Capabilities = z.infer<typeof Capabilities>;
+
+const timestamp = z.number().int().nonnegative().meta({
+  description:
+    "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none).",
+});
+
+// Raw upstream payload, kept only in debug mode to record fixtures.
+const raw = z.unknown().optional();
+
+export const UnifiedUser = z.object({
+  platform: Platform,
+  id: z.string(),
+  login: z.string(),
+  displayName: z.string(),
+  avatarUrl: z.string().optional(),
+  color: z.string().optional(),
+  badges: z.array(z.object({ id: z.string(), imageUrl: z.string().optional(), label: z.string() })),
+  roles: z.object({
+    broadcaster: z.boolean(),
+    mod: z.boolean(),
+    vip: z.boolean(),
+    subscriber: z.boolean(),
+  }),
+});
+export type UnifiedUser = z.infer<typeof UnifiedUser>;
+
+export const MessageFragment = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: z.string() }),
+  z.object({
+    type: z.literal("emote"),
+    name: z.string(),
+    imageUrl: z.string(),
+    provider: z.enum(["native", "7tv", "bttv", "ffz"]),
+  }),
+  z.object({ type: z.literal("mention"), login: z.string() }),
+]);
+export type MessageFragment = z.infer<typeof MessageFragment>;
+
+export const ChatMessage = z.object({
+  id: z.string().meta({ description: "`<platform>:<nativeId>`" }),
+  platform: Platform,
+  sourceId: z.string(),
+  user: UnifiedUser,
+  text: z.string(),
+  fragments: z.array(MessageFragment),
+  timestamp,
+  isFirstMessage: z.boolean().optional(),
+  isHighlighted: z.boolean().optional(),
+  replyTo: z.object({ id: z.string(), login: z.string(), text: z.string() }).optional(),
+  deleted: z.boolean().optional(),
+  raw,
+});
+export type ChatMessage = z.infer<typeof ChatMessage>;
+
+export const StreamEventType = z.enum([
+  "follow",
+  "sub",
+  "resub",
+  "giftSub",
+  "cheer",
+  "raid",
+  "tiktokGift",
+  "like",
+  "share",
+  "superChat",
+  "membership",
+  "giftMembership",
+  "kicksGift",
+  "donation",
+]);
+export type StreamEventType = z.infer<typeof StreamEventType>;
+
+export const StreamEvent = z.object({
+  id: z.string(),
+  platform: Platform,
+  sourceId: z.string(),
+  type: StreamEventType,
+  user: UnifiedUser.optional().meta({
+    description: "The actor (gifter, cheerer, raider…); absent for anonymous gifts.",
+  }),
+  recipient: UnifiedUser.optional().meta({
+    description: "Single gift recipient (Twitch GiftSub, Kick GiftSubscription).",
+  }),
+  amount: z.number().optional().meta({
+    description: "Bits, diamonds, sub/gift count, raid viewers, months, likes, money…",
+  }),
+  currency: z.string().optional(),
+  message: z.string().optional(),
+  giftName: z.string().optional(),
+  giftImageUrl: z.string().optional(),
+  timestamp,
+  raw,
+});
+export type StreamEvent = z.infer<typeof StreamEvent>;
+
+// A message removed by a moderator or the platform. The bus sets `deleted: true` on the matching ChatMessage.
+export const MessageDeletion = z.object({
+  messageId: z.string().meta({ description: "Unified id: `<platform>:<nativeId>`" }),
+  platform: Platform,
+  sourceId: z.string(),
+  moderator: UnifiedUser.optional(),
+  timestamp,
+});
+export type MessageDeletion = z.infer<typeof MessageDeletion>;
+
+export const ViewerStats = z.object({
+  platform: Platform,
+  viewers: z.number().int().nonnegative(),
+  updatedAt: timestamp,
+});
+export type ViewerStats = z.infer<typeof ViewerStats>;
