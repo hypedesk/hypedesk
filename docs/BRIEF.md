@@ -1,0 +1,423 @@
+# BRIEF — HypeDesk
+
+> **HypeDesk** — *Hub for Your Platforms & Events*
+
+> Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
+> Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
+> Version 8 — December 1, 2026.
+> Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
+> Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
+
+---
+
+## 1. What we are building
+
+An **open source control room for multistreamers** (Twitch, Kick, TikTok, YouTube). One app that brings together:
+
+- Chat from every platform, with replies and moderation from a single place.
+- An interaction feed: follows, subs, gift subs, bits, raids, TikTok gifts/likes/shares, Kick kicks, Super Chats, memberships and donations (StreamElements, Streamlabs, Ko-fi, etc.).
+- Live metrics (viewers per platform and total, uptime).
+- An alert queue and OBS overlays.
+
+UX reference: **StreamElements Ground Control**, but with every platform treated equally and **fully modular**: each user decides which widgets to show, where, and how they look.
+
+**First user:** the developer. Streams to Twitch + Kick + TikTok with OBS (Aitum Multistream + Aitum Vertical), uses TikFinity, Streamer.bot and Nightbot, Windows PC, iPhone as a second screen.
+
+---
+
+## 2. Principles
+
+1. **Open source and community-driven.** Public repo from day one, easy to contribute to: widgets, themes and data sources are added without touching the core.
+2. **Local-first.** Everything runs on the streamer's PC. No cloud backend in the MVP.
+3. **Lightweight.** The streamer is gaming while this runs. No Electron. The UI is rendered by an OBS dock, a browser or a phone.
+4. **Modular end to end.** Layouts, widgets, themes and data sources are swappable pieces defined by schemas (JSON Schema). Nothing a user might want to change is hardcoded.
+5. **AI-customizable.** Everything configurable (themes, layouts, widget settings) is described by public schemas and exposed through an **MCP server**, so users can ask Claude or another AI to "make me a theme like this" or "build me a gaming layout" and have it applied.
+6. **Sober, OBS-like identity.** A neutral, professional tool that never competes with the stream's content. Users bring the personality through themes.
+7. **Honest capabilities.** If a platform or source can't perform an action (e.g. banning on TikTok), the UI shows it disabled with a tooltip explaining why; it never fails silently.
+8. **Connection status always visible.** Every source shows connected / reconnecting / error.
+
+---
+
+## 3. Architecture
+
+```
+apps/
+  core/          TypeScript service on Bun (tray app). Data sources, event bus, local API, MCP server.
+  dashboard/     React SPA. Modular control panel (OBS dock / browser / mobile).
+  overlays/      Lightweight pages for OBS Browser Sources (chat, alerts, goals).
+packages/
+  shared/        Unified event model, zod schemas → JSON Schema (events, layout, theme, widgets).
+  widget-sdk/    API for building widgets (registration, settings, access to events and actions).
+  theme-kit/     Tokens, default theme, validator, theme import/export.
+  ui/            Base components (chat message, platform badge, panel, etc.).
+themes/          Official and community themes (JSON).
+docs/
+  BRIEF.md
+  CONTRIBUTING.md
+```
+
+- **Core** listens on `127.0.0.1:4848` (configurable). Optional LAN exposure for phones, protected by a token (QR code in settings).
+- Core ↔ UI: **WebSocket** for real-time events + **REST** for actions and configuration.
+- Persistence: **SQLite** (session history, user notes, layouts, installed themes, settings).
+- Secrets (OAuth tokens): OS keychain (`@napi-rs/keyring` or similar); never plain text, never in the repo.
+
+### Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | Strict TypeScript across the repo | One language for core, UI, SDKs and contributors. The key libraries (TikTok connector, Streamer.bot client, MCP SDK) are JS/TS; the bottleneck is external APIs, not CPU, so Rust/Go would add cost without benefit |
+| Runtime + package manager | **Bun** (workspaces, `bun install`, `bun build --compile`). Code stays **Node-compatible**: only `node:*` APIs, no `Bun.*` in the core unless behind an adapter | Single cross-platform executable; Node is plan B if a library breaks on Bun (validate in Phase 0) |
+| HTTP/WS server | **Hono** (runs the same on Bun and Node) | Lightweight, not tied to a runtime |
+| Database | SQLite via `node:sqlite` (built into Bun and Node) + Drizzle if it supports the driver, otherwise Kysely | No native modules to compile on Windows |
+| Schemas | **Zod 4** (native `z.toJSONSchema()`) | Internal validation and public schemas for AI/MCP |
+| Dashboard | React + Vite + Tailwind v4 (CSS variables from theme tokens) + Radix/shadcn | Ecosystem for grids/docking, accessible components, contributor pool. Astro is for content sites, not a real-time app; Solid is plan B if chat performance falls short |
+| Modular grid | `dockview` (OBS-like panels: tabs, floating, pop-out) vs `react-grid-layout` (free grid like Ground Control) — decide in Phase 0 | Draggable, resizable widgets |
+| UI state | Zustand with selectors + `@tanstack/react-virtual` | Avoid re-renders with high-volume chat |
+| Onboarding tour | Custom wizard + coachmarks (`driver.js` or similar) | Guided setup |
+| MCP | `@modelcontextprotocol/sdk` (streamable HTTP on localhost + stdio) | Reference MCP SDK |
+| Tests | Vitest; fixtures with real recorded events per source | Detect upstream API changes |
+| Packaging | `bun build --compile` to `.exe`/binary; optional native window and tray via **Tauri v2** (Phase 2) | No Electron (hundreds of MB of RAM while gaming) |
+
+If a choice doesn't hold up during the spikes, propose an alternative and justify it before switching.
+
+---
+
+## 4. Data sources: hybrid approach
+
+**Decision:** in Phase 1 the app **connects to Streamer.bot and TikFinity** (which the user already runs) as primary sources. **Direct integrations** are written only where those bridges fall short, and later for users who don't run those tools.
+
+Key concept: a **platform** (Twitch, Kick…) can have **multiple sources** (Streamer.bot, direct, TikFinity…). The user picks which one to use for reading and which for actions. All sources implement the same interface and emit the same event model, so switching sources doesn't affect the rest of the app.
+
+### Source matrix
+
+| Platform | Phase 1 (default) | Phase 2+ (direct) | Notes |
+|---|---|---|---|
+| **Twitch** | Streamer.bot WebSocket (`@streamerbot/client`): chat, follow, sub, resub, gift sub, cheer, raid | EventSub WebSocket + Helix | Direct = full moderation and API; easiest to build |
+| **Kick** | Streamer.bot for events (follows, subs, kicks) **+ our own Pusher WebSocket for chat** (Streamer.bot receives Kick via webhooks and chat can arrive late) | Official API `api.kick.com/public/v1` (OAuth 2.1 + PKCE) to send/moderate | Keep the unofficial part (Pusher) isolated behind the adapter |
+| **TikTok** | **TikFinity Desktop** (local events: chat, gift, like, follow, share, viewers; confirm endpoint/port in Phase 0) | `tiktok-live-connector` v2.x with an Euler Stream or tik.tools API key | No official LIVE API. Send chat via TikFinity. Moderation unavailable → disabled |
+| **YouTube** | Streamer.bot | `liveChatMessages.streamList` + Data API | Mind the quota (10,000 units/day by default) |
+| **Donations** (StreamElements, Streamlabs, Ko-fi…) | Streamer.bot | Direct only if the app goes public | |
+| **OBS** (Phase 2) | obs-websocket v5 direct | — | Scenes, stats, clip marker |
+
+- **Auto-detection:** on startup, the core probes localhost for Streamer.bot (local WebSocket, default port 8080) and TikFinity, and offers to connect them during onboarding.
+- **Actions through Streamer.bot:** sending messages and moderating through Streamer.bot depends on actions configured there. Verify in Phase 0 what works with direct WebSocket requests and what requires imported actions; if needed, generate an importable action pack from the app.
+### TikTok Go Live module (stream key)
+
+TikTok issues a **new RTMP server URL + stream key for every LIVE session**, and the official way to get one (LIVE Center → Producer) is region- and account-limited. Today the developer uses the third-party tool *StreamLabsTikTokStreamKeyGenerator*, which obtains the key through the Streamlabs TikTok integration, to avoid the heavy TikTok LIVE Studio. HypeDesk brings this into the app as an **optional, opt-in module**.
+
+**Flow ("Go live on TikTok" button):**
+1. User picks title and category (saved presets).
+2. HypeDesk starts the TikTok LIVE session through the Streamlabs API using the user's Streamlabs token (requires Streamlabs TikTok LIVE access, granted by Streamlabs).
+3. HypeDesk receives the RTMP server URL + stream key and **pushes them into OBS via obs-websocket**:
+   - If TikTok is OBS's main output → set stream service settings directly.
+   - If TikTok goes through an **Aitum Multistream** output → update that output's server/key if Aitum exposes a way to do it (vendor requests or config), validated in Phase 0.
+   - **Fallback:** copy URL and key to the clipboard with one click and show them in a copyable panel.
+4. Optionally start streaming; on stop, end the TikTok LIVE session.
+
+**Token:** "Load from PC" (read the token from a local Streamlabs Desktop install where the user is logged in with TikTok) or "Log in from web". Stored in the OS keychain.
+
+**Official path:** a "Manual" provider that opens LIVE Center → Producer in the browser and lets the user paste URL + key; HypeDesk then pushes them to OBS the same way.
+
+**Constraints:**
+- **Own implementation preferred.** The reference tool is GPL-3.0, which is compatible with our AGPL-3.0 core, so reusing parts is legally possible with attribution and license notices. Still prefer writing our own implementation (study behavior and requests) for code quality and maintainability; if any code is reused, keep its copyright notice and document it in `THIRD_PARTY_NOTICES.md`. Never place GPL-derived code in the MIT packages.
+- Lives behind a `StreamKeyProvider` interface (`streamlabs`, `manual`) and is marked `// UNOFFICIAL:`; disabled by default, with a clear warning that it relies on an unofficial API that can break or be blocked.
+- **No device spoofing / fake-device approaches.** Out of scope: high risk of account suspension.
+- Never log or display the stream key in plain text except in the explicit copy panel.
+
+- **Speaker.bot:** not integrated as a source. TTS is handled in Phase 2 (built-in, or by triggering Speaker.bot/Streamer.bot).
+
+### Common source interface
+
+```ts
+type Platform = 'twitch' | 'kick' | 'tiktok' | 'youtube' | 'donations';
+type SourceKind = 'streamerbot' | 'tikfinity' | 'direct';
+type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error';
+
+interface Capabilities {
+  readChat: boolean; readEvents: boolean; viewerCount: boolean;
+  sendMessage: boolean; deleteMessage: boolean; timeout: boolean; ban: boolean;
+  updateStreamInfo: boolean; polls: boolean;
+}
+
+interface DataSource {
+  readonly id: string;                 // e.g. "twitch:streamerbot"
+  readonly platform: Platform;
+  readonly kind: SourceKind;
+  readonly capabilities: Capabilities;
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;
+  onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
+  onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
+  onStats(cb: (s: ViewerStats) => void): Unsubscribe;
+  sendMessage?(text: string, replyToId?: string): Promise<void>;
+  deleteMessage?(messageId: string): Promise<void>;
+  timeout?(userId: string, seconds: number, reason?: string): Promise<void>;
+  ban?(userId: string, reason?: string): Promise<void>;
+  updateStreamInfo?(info: { title?: string; category?: string }): Promise<void>;
+}
+```
+
+If two sources for the same platform are active (e.g. Kick chat via Pusher and via Streamer.bot), the bus **deduplicates** by native id + time window.
+
+### Unified event model (`packages/shared`)
+
+```ts
+interface UnifiedUser {
+  platform: Platform;
+  id: string; login: string; displayName: string;
+  avatarUrl?: string; color?: string;
+  badges: { id: string; imageUrl?: string; label: string }[];
+  roles: { broadcaster: boolean; mod: boolean; vip: boolean; subscriber: boolean };
+}
+
+type MessageFragment =
+  | { type: 'text'; text: string }
+  | { type: 'emote'; name: string; imageUrl: string; provider: 'native' | '7tv' | 'bttv' | 'ffz' }
+  | { type: 'mention'; login: string };
+
+interface ChatMessage {
+  id: string;               // `${platform}:${nativeId}`
+  platform: Platform; sourceId: string;
+  user: UnifiedUser;
+  text: string; fragments: MessageFragment[];
+  timestamp: number;
+  isFirstMessage?: boolean; isHighlighted?: boolean;
+  replyTo?: { id: string; login: string; text: string };
+  deleted?: boolean;
+}
+
+type StreamEventType =
+  | 'follow' | 'sub' | 'resub' | 'giftSub' | 'cheer' | 'raid'
+  | 'tiktokGift' | 'like' | 'share' | 'superChat' | 'membership' | 'kicksGift' | 'donation';
+
+interface StreamEvent {
+  id: string; platform: Platform; sourceId: string;
+  type: StreamEventType;
+  user?: UnifiedUser;
+  amount?: number;          // bits, diamonds, sub count, raid viewers, amount…
+  currency?: string; message?: string; giftName?: string; giftImageUrl?: string;
+  timestamp: number;
+}
+
+interface ViewerStats { platform: Platform; viewers: number; updatedAt: number }
+```
+
+Store the raw payload (`raw`) only in debug mode, to record fixtures.
+
+---
+
+## 5. Modular widgets and layouts
+
+### Widgets
+
+Everything on the dashboard is a **widget** registered through the `widget-sdk`:
+
+```ts
+interface WidgetDefinition<S> {
+  id: string;                    // "core.chat", "community.goal-bar"
+  name: string; description: string; icon: string;
+  category: 'chat' | 'events' | 'metrics' | 'moderation' | 'stream' | 'obs' | 'utility';
+  defaultSize: { w: number; h: number }; minSize: { w: number; h: number };
+  settingsSchema: ZodType<S>;    // published as JSON Schema → auto-generated settings form + AI
+  defaultSettings: S;
+  component: React.ComponentType<WidgetProps<S>>;
+}
+```
+
+A widget can be added **multiple times** with different settings (e.g. a TikTok-only chat next to a Twitch + Kick chat).
+
+**Built-in catalog:**
+
+| Widget | Phase |
+|---|---|
+| Unified chat (per-platform filters, mentions, first-time chatter) | 1 |
+| Activity feed (filters by type and platform, minimum amount) | 1 |
+| Viewer metrics (per platform + total + uptime) | 1 |
+| User card / moderation panel | 1 |
+| Send message (target platform selector) | 1 |
+| Connection status | 1 |
+| Top gifters / session leaderboard | 1 |
+| Alert queue (pause, skip, replay) | 2 |
+| Stream info (title/category on every platform at once) | 2 |
+| Polls / predictions | 2 |
+| OBS scenes and stats, clip marker | 2 |
+| Active viewers | 2 |
+| Goals (follows, subs, gifts) | 2 |
+| Quick notes, clock | 2 |
+| Go live on TikTok (stream key → OBS/Aitum or clipboard) | 2 |
+
+### Layouts
+
+- 12-column grid with breakpoints (desktop, narrow OBS dock ≈ 350 px, mobile < 500 px). Each breakpoint keeps its own arrangement.
+- **Edit mode**: "Edit layout" button → widgets show drag/resize handles, a settings button and remove; a side panel "Add widget" with catalog and search.
+- Multiple named layouts ("Gaming", "Just Chatting", "Mod") with quick switching from the top bar or a shortcut.
+- A layout is schema-validated JSON, exportable/importable:
+
+```json
+{
+  "$schema": "https://<repo>/schemas/layout.schema.json",
+  "name": "Gaming",
+  "breakpoints": {
+    "desktop": [
+      { "i": "chat-1", "widget": "core.chat", "x": 3, "y": 0, "w": 6, "h": 12,
+        "settings": { "platforms": ["twitch", "kick", "tiktok"], "showTimestamps": false } }
+    ]
+  }
+}
+```
+
+### Onboarding tour (first launch)
+
+Full-screen wizard, skippable and re-runnable from Settings:
+
+1. **Welcome** — what the app does, in one screen.
+2. **Platforms** — where you stream (Twitch, Kick, TikTok, YouTube).
+3. **Sources** — auto-detect Streamer.bot and TikFinity; if missing, offer direct OAuth connections.
+4. **Starting point** — pick a preset: *Streamer* (chat + activity + metrics), *Moderator* (chat + user card + queue), *Compact OBS dock*, *Mobile*, or *Blank*.
+5. **Widgets** — checklist of what you want to see (cards with previews).
+6. **Arrangement** — preview of the resulting layout, editable in place by dragging.
+7. **Theme** — pick an installed theme with live preview, or import one.
+8. **Done** — coachmarks on the real UI: edit mode, add widget, switch layout, moderation menu.
+
+---
+
+## 6. Visual identity and theme system
+
+### Default identity ("Neutral")
+
+Inspired by OBS: sober, neutral, professional, dense. Cool grays, a single muted blue accent, no gradients or decoration.
+
+| Token | Value |
+|---|---|
+| `bg.app` | `#1B1C20` |
+| `bg.panel` | `#24262B` |
+| `bg.panelHeader` | `#2C2F35` |
+| `bg.hover` | `#31343B` |
+| `border.default` | `#373A41` |
+| `text.primary` | `#E4E5E7` |
+| `text.secondary` | `#9DA1A9` |
+| `accent` | `#3B82F6` (muted blue; active states and focus) |
+| `danger` / `warning` / `success` | `#E5484D` / `#F5A524` / `#3DD68C` |
+| Typography | Inter (UI), JetBrains Mono (timestamps, numbers) |
+| Radius | 4 px (panels), 3 px (controls) |
+
+Platform colors are **accents only** (thin bar on the left of a message + icon): Twitch `#9146FF`, Kick `#53FC18`, TikTok `#FE2C55`, YouTube `#FF0000`. Never rely on color alone: the icon is always shown.
+
+### Themes
+
+- A theme is a **JSON file of tokens** validated by `theme.schema.json` (colors, typography, radii, spacing/density, platform colors, chat message and feed styles). Optionally a `customCss` block scoped to the app.
+- Tokens are applied as **CSS variables**; widgets only use tokens, never hardcoded colors (lint rule).
+- **Import/export**: drag in a `.json`, paste from clipboard, or load from a URL. Preview before applying. Clear validation errors.
+- Official themes: *Neutral* (default), *Neutral Light*, *High Contrast*. The `themes/` folder accepts community PRs.
+- OBS **overlays** have their own token set (`overlay.*`) inside the same theme.
+
+```json
+{
+  "$schema": "https://<repo>/schemas/theme.schema.json",
+  "name": "My theme",
+  "author": "marcos",
+  "mode": "dark",
+  "tokens": {
+    "bg": { "app": "#1B1C20", "panel": "#24262B" },
+    "accent": "#3B82F6",
+    "font": { "ui": "Inter", "mono": "JetBrains Mono", "scale": 1.0 },
+    "radius": { "panel": 4 },
+    "density": "compact"
+  }
+}
+```
+
+---
+
+## 7. MCP server (AI customization)
+
+The core exposes a local **MCP server** (streamable HTTP on `127.0.0.1`, token-protected; stdio for desktop clients too). It lets Claude or another AI configure the app:
+
+| MCP tool | What it does |
+|---|---|
+| `get_theme_schema` / `get_layout_schema` / `list_widgets` | Returns schemas and the widget catalog so the AI can generate valid configs |
+| `get_current_theme` / `apply_theme` / `save_theme` | Read, preview/apply and save themes |
+| `get_layout` / `apply_layout` / `save_layout` | Read and modify layouts |
+| `update_widget_settings` | Change a widget's settings |
+| `get_connection_status` | Source status |
+| `get_recent_chat` / `get_session_summary_data` | Session data (read-only) for summaries |
+
+Rules: configuration changes are applied as a **preview** first and the user confirms in the UI. Stream actions (sending messages, banning) are **not** exposed via MCP in Phase 2. Document in `docs/mcp.md` with example prompts ("make me a theme inspired by Persona 5", "a gaming layout with a large chat on the right").
+
+---
+
+## 8. Open source
+
+- Public GitHub repo from the start.
+- **Licensing (decided):**
+  - **Core apps** (`apps/core`, `apps/dashboard`, `apps/overlays`, `packages/shared`, `packages/ui`): **AGPL-3.0-only**. Anyone can use, modify and contribute; anyone who distributes a modified version *or offers it as a network service* must publish their source under the AGPL. This prevents closed commercial forks and covers the future cloud relay.
+  - **Ecosystem packages** (`packages/widget-sdk`, `packages/theme-kit`, `schemas/`, `themes/`): **MIT**, so community widgets and themes can use any license without friction.
+  - Each package declares its license in `package.json` and has its own `LICENSE` file; the root `LICENSE` is AGPL-3.0 and the README explains the split.
+  - Every source file starts with an SPDX header (`// SPDX-License-Identifier: AGPL-3.0-only` or `MIT`).
+- **Contributions:** **DCO** (Developer Certificate of Origin) — every commit carries `Signed-off-by:`; enforce with a DCO check in CI. Note: DCO does not allow relicensing contributed code later. If dual licensing (selling commercial licenses) is ever wanted, switch to a CLA **before accepting the first external contribution**.
+- **Trademark:** the "HypeDesk" name is not registered yet (author's decision, to revisit later). Add a short `TRADEMARK.md` stating that forks must use a different name and logo.
+- `README` with screenshots, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, `good first issue` labels.
+- Dedicated guides: "Building a widget", "Building a theme", "Adding a data source".
+- CI: lint, typecheck, tests, builds on Windows/macOS/Linux; automated releases with binaries.
+- i18n with translation files (English default, Spanish included).
+
+---
+
+## 9. Phases and acceptance criteria
+
+### Phase 0 — Spikes (throwaway code in `spikes/`)
+- [ ] Streamer.bot client: receive chat and events from Twitch, Kick and YouTube; test sending messages and moderation over WebSocket. Document what requires imported actions.
+- [ ] TikFinity: receive chat, gifts, likes, follows, viewers. Document endpoint/port and payload format.
+- [ ] Kick: chat via Pusher; compare latency against Streamer.bot.
+- [ ] Direct TikTok connector (`tiktok-live-connector`) as a fallback.
+- [ ] Run `tiktok-live-connector`, `@streamerbot/client`, the Kick Pusher client, Hono and `node:sqlite` under Bun on Windows. If anything fails, document it and evaluate falling back to Node.
+- [ ] Compare `react-grid-layout` vs `dockview` for the modular system.
+- [ ] "Hello world" packaged with `bun build --compile` to `.exe`.
+- [ ] Minimal MCP server exposing one tool, connected from Claude.
+- [ ] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated.
+- [ ] Report in `docs/spikes.md`.
+
+### Phase 1 — MVP
+- [ ] Monorepo with `core`, `dashboard`, `overlays`, `shared`, `widget-sdk`, `theme-kit`, `ui`.
+- [ ] Sources: Streamer.bot (Twitch, Kick events, YouTube, donations), Kick Pusher (chat), TikFinity (TikTok). Deduplication in the bus.
+- [ ] Phase 1 widgets from the catalog.
+- [ ] Modular grid with edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts.
+- [ ] Complete onboarding tour with Streamer.bot and TikFinity auto-detection.
+- [ ] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
+- [ ] OBS chat overlay using the theme.
+- [ ] Automatic reconnection with backoff and visible status.
+- [ ] Normalization tests with fixtures per source.
+- [ ] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
+
+### Phase 2 — v1
+- [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
+- [ ] Full MCP server (section 7) + `docs/mcp.md`.
+- [ ] Direct sources: Twitch (EventSub + Helix), Kick official API for actions, direct TikTok connector.
+- [ ] Mobile view over LAN with token/QR.
+- [ ] TTS, keyboard shortcuts and Stream Deck endpoints.
+- [ ] Additional official themes and theming guide.
+- [ ] Optional Tauri v2 shell (native window + tray).
+- [ ] **TikTok Go Live module** (section 4): Streamlabs and Manual providers, title/category presets, auto-push to OBS / Aitum or clipboard fallback, end-session handling, "Go live on TikTok" widget.
+
+### Phase 3 — Community and product (do not start without an explicit decision)
+Theme/widget gallery, cloud relay for remote mods, signed installer, built-in AI (summaries/translation/moderation), analytics.
+
+---
+
+## 10. Rules for Claude Code
+
+- Work phase by phase; don't pull in features from future phases.
+- Before implementing a source, read the current documentation (Streamer.bot, TikFinity, Kick, Twitch, YouTube): APIs change; don't rely on memory.
+- Every unofficial API call lives in a file marked `// UNOFFICIAL:` with a link to its source.
+- Widgets only use theme tokens; hardcoded colors are forbidden (add a lint rule).
+- Everything configurable is defined with zod and exported as JSON Schema under `schemas/`.
+- Rate-limit all chat sends (especially TikTok: account suspension risk).
+- Respect the license split: no GPL/AGPL-derived code in the MIT packages (`widget-sdk`, `theme-kit`, `schemas`, `themes`). Any reused third-party code keeps its notices and is listed in `THIRD_PARTY_NOTICES.md`.
+- Add SPDX license headers to every new file and `Signed-off-by` to every commit (DCO).
+- Never commit tokens, `client_secret` or `.env`. Include `.env.example`.
+- Small, descriptive commits.
+- Everything in English: code, comments, docs, commit messages, issues, UI strings (through i18n).
+- If a decision in this brief turns out to be unworkable, stop and propose an alternative before changing it.
+
+**Visual reference:** dashboard mockup in the Claude project (artifact "HypeDesk — Dashboard mockup").
