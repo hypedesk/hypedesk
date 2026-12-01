@@ -14,6 +14,7 @@ Findings from the Phase 0 spikes ([tracking issue #1](https://github.com/hypedes
 | Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
 | Minimal MCP server | #10 | Done (macOS) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 | OBS: set the main output stream key | #12 | Done | **Go**: `SetStreamServiceSettings` applies live (6 ms); back up and restore the full settings |
+| Aitum: update the TikTok output | #13 | Done | **Go**: Aitum Vertical vendor `update_stream_server`/`update_stream_key` (live in UI); Multistream has no key API → clipboard |
 
 ---
 
@@ -431,5 +432,44 @@ How to run: see `spikes/mcp-minimal/README.md`.
 1. **Back up the full `streamServiceSettings` object before overwriting it, and offer "restore previous"**. Switching `rtmp_common` (Twitch) to `rtmp_custom` drops the service-specific fields, so a naive swap loses the user's Twitch setup.
 2. **Refuse while streaming** (`GetStreamStatus.outputActive`), or ask first.
 3. No library is needed: the obs-websocket client is small enough to own in the core (`node:*` only), which also covers #13's `CallVendorRequest`.
+
+How to run: see `spikes/obs-stream-key/README.md`.
+
+---
+
+## Aitum: update the TikTok output programmatically (#13)
+
+**Goal.** The developer streams TikTok through an Aitum output. Find out whether HypeDesk can set that output's server and key; otherwise fall back to the clipboard.
+
+**Setup.** `spikes/obs-stream-key/src/aitum-vertical.ts`, which reuses the obs-websocket client from #12. Aitum Vertical **1.6.4** and Aitum Multistream ran on OBS 33.0.3. Source read: [obs-vertical-canvas `vertical-canvas.cpp`](https://github.com/Aitum/obs-vertical-canvas) and [obs-aitum-multistream `multistream.cpp`](https://github.com/Aitum/obs-aitum-multistream). The README documents no WebSocket API.
+
+### Where TikTok lives
+
+On this PC, TikTok is **not** an Aitum *Multistream* output: that plugin only has Kick. TikTok is a `stream_outputs` entry of the **Aitum Vertical** canvas (1080×1920, output #0 "TikTok", `rtmps://push-rtmp-…tiktokcdn.com:443/game`, 226-char key) in `%APPDATA%\obs-studio\plugin_config\vertical-canvas\config.json`.
+
+### Results
+
+| What | Result |
+|---|---|
+| Vendor | ✅ `aitum-vertical-canvas` via `CallVendorRequest` (`aitum-vertical` and `vertical-canvas` → 600 "No vendor was found") |
+| Requests | `version`, `status`, `get_scenes`, `switch_scene`, `current_scene`, `start/stop/toggle_streaming`, recording, backtrack and virtual-camera requests, `add_chapter`, **`update_stream_server`**, **`update_stream_key`** |
+| `update_stream_server` / `update_stream_key` `{stream_server\|stream_key, width, height, index}` | ✅ `{"success":true}` in under 1 ms. **The developer saw the test server and key in Aitum Vertical's settings immediately**, with no restart |
+| Selecting the output | By **`index`** in `stream_outputs` (not by name); the canvas is selected by `width`/`height` (0 = any) |
+| Error cases | empty key → `{"success":false,"error":"'stream_key' not set"}`; no matching canvas → `{"success":false}` with no reason |
+| Reading current values | ❌ No vendor request. The only source is `config.json`, which Aitum writes on OBS exit or when its settings dialog is confirmed. The in-memory value can differ until then |
+| Persistence | Updates are in memory; the file on disk kept its 14:28 timestamp. They persist only when Aitum next saves |
+| Restore | ✅ Original server/key set back from `config.json` values |
+| Start/stop | `start_streaming` / `stop_streaming` / `status` exist on the vendor (not exercised: a fake server would fail loudly) |
+| Aitum **Multistream** | Vendor `aitum-multistream` has only `version`, `get_outputs`, `start_output`, `stop_output` (by `name`), with **no server/key requests**. Its outputs can only be edited by the user (or by editing `config.json` while OBS is closed) |
+
+### Decisions for the Go Live module
+
+1. **Three OBS targets, auto-detected:**
+   - main output: `SetStreamServiceSettings`, #12;
+   - **Aitum Vertical output:** `update_stream_server` + `update_stream_key`, choosing the output index from `config.json` by name;
+   - **clipboard + copyable panel** for everything else, including Aitum Multistream outputs.
+2. Resolve the Aitum Vertical output index by reading `config.json` (match `name` ~ /tiktok/i, let the user pick otherwise). Because the file can be stale, set **both** server and key on every session instead of diffing.
+3. Optionally start the vertical stream with `start_streaming` and stop it with `stop_streaming`, guarded by `status.streaming`.
+4. The clipboard fallback stays mandatory. The vendor API is undocumented and versioned only by the plugin (1.6.4 here), so detect it with `version` and fall back if a request returns 600 or 602.
 
 How to run: see `spikes/obs-stream-key/README.md`.
