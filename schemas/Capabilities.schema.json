@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "readChat": {
+      "type": "boolean"
+    },
+    "readEvents": {
+      "type": "boolean"
+    },
+    "viewerCount": {
+      "type": "boolean"
+    },
+    "sendMessage": {
+      "type": "boolean"
+    },
+    "deleteMessage": {
+      "type": "boolean"
+    },
+    "timeout": {
+      "type": "boolean"
+    },
+    "ban": {
+      "type": "boolean"
+    },
+    "updateStreamInfo": {
+      "type": "boolean"
+    },
+    "polls": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "readChat",
+    "readEvents",
+    "viewerCount",
+    "sendMessage",
+    "deleteMessage",
+    "timeout",
+    "ban",
+    "updateStreamInfo",
+    "polls"
+  ],
+  "additionalProperties": false
+}

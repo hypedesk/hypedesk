@@ -1,0 +1,8 @@
+{
+  "name": "@hypedesk/schemas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "JSON Schemas of the HypeDesk event model. Generated from packages/shared: run `bun run --filter @hypedesk/shared schemas`.",
+  "license": "MIT",
+  "files": ["*.schema.json"]
+}
