@@ -54,3 +54,28 @@ If the check says the sign-off does not match the author, fix the author too:
 git rebase --exec 'git commit --amend --no-edit --reset-author -s' origin/main
 git push --force-with-lease
 ```
+
+## No hardcoded colors in widgets
+
+Widgets only use theme tokens, never hardcoded colors ([BRIEF §6](docs/BRIEF.md#themes)), so every theme, including community ones, restyles them completely. `bun run lint` runs `scripts/check-colors.ts`, which CI enforces on widget code and styles:
+
+- `apps/dashboard/src/widgets/**`
+- `apps/overlays/src/**`
+- `packages/widget-sdk/examples/**`
+
+(`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.css` and `.html` files). `packages/theme-kit` is out of scope because it defines the tokens.
+
+It flags:
+
+- Hex colors: `#fff`, `#3B82F6`, `#3b82f680`, also inside Tailwind arbitrary values like `bg-[#fff]`.
+- Color functions: `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`.
+- Named colors used as a color value: `color: red`, `border: 1px solid black`, `fill="white"`, `backgroundColor: "blue"`.
+- Tailwind palette classes: `bg-red-500`, `text-white`, `border-slate-700`.
+
+Use the theme's CSS variables instead (`color: var(--text-primary)`, or the Tailwind classes mapped to them). `currentColor`, `transparent`, `inherit` and `none` are fine.
+
+For a genuine false positive, add a `hardcoded-color-ok` comment on the same line and explain why in the PR:
+
+```css
+content: "#fade"; /* hardcoded-color-ok: text, not a color */
+```
