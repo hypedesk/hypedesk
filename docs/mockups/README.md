@@ -46,6 +46,7 @@ Made with [Superdesign](https://superdesign.dev). Each screen has a `.png` and t
 
 - **Claude Design set is primary** (2026-12-01): its screens are consistent with each other; the Superdesign ones are not.
 - **Dashboard base = 01.** Big informative top bar (total viewers in mono + per-platform row, large live uptime). 03 was rejected because it dropped chat timestamps, the first-time chatter badge, per-platform send checkboxes and half the moderation actions.
+- **Layouts use dockview, not a 12-column grid** (2026-12-01, spike #8). The 12-col guides in the edit-mode mockups are outdated: edit mode shows drop zones for splitting and stacking tabs instead. The look of each widget is unchanged.
 - **"Verified" on community layouts = passed CI schema validation**, not manual review (#85).
 
 ### Known gaps — fix in code, not in the mockups
@@ -53,7 +54,6 @@ Made with [Superdesign](https://superdesign.dev). Each screen has a `.png` and t
 The generator is not consistent across screens. When building, follow BRIEF.md §6 tokens over what a PNG shows:
 
 - Primary actions must use the accent `#3B82F6` (Install / Continue are plain text in 05 and 07).
-- 12-column grid guides are missing in edit mode (04).
 - Onboarding stepper differs per screen; the real one has 8 steps: Welcome, Platforms, Sources, Starting point, Widgets, Arrangement, Theme, Done (09 shows wrong step names).
 - 04: chat send box sits at the top and Connections lists platforms instead of Streamer.bot / TikFinity / OBS.
 - 10: coachmark markers 2 and 4 float in empty space; the dashboard behind is underpopulated.

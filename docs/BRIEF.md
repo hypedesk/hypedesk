@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 8 — December 1, 2026.
+> Version 9 — December 1, 2026 (layouts use dockview, per spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -71,7 +71,7 @@ docs/
 | Database | SQLite via `node:sqlite` (built into Bun and Node) + Drizzle if it supports the driver, otherwise Kysely | No native modules to compile on Windows |
 | Schemas | **Zod 4** (native `z.toJSONSchema()`) | Internal validation and public schemas for AI/MCP |
 | Dashboard | React + Vite + Tailwind v4 (CSS variables from theme tokens) + Radix/shadcn | Ecosystem for grids/docking, accessible components, contributor pool. Astro is for content sites, not a real-time app; Solid is plan B if chat performance falls short |
-| Modular grid | `dockview` (OBS-like panels: tabs, floating, pop-out) vs `react-grid-layout` (free grid like Ground Control) — decide in Phase 0 | Draggable, resizable widgets |
+| Modular layout | **`dockview-react`** (OBS-like docking: splits, tabs, floating and pop-out panels). Chosen in spike #8 over `react-grid-layout`; see `docs/spikes.md` | Fills a narrow OBS dock by stacking widgets in tabs, has keyboard/ARIA support, and works inside OBS custom browser docks |
 | UI state | Zustand with selectors + `@tanstack/react-virtual` | Avoid re-renders with high-volume chat |
 | Onboarding tour | Custom wizard + coachmarks (`driver.js` or similar) | Guided setup |
 | MCP | `@modelcontextprotocol/sdk` (streamable HTTP on localhost + stdio) | Reference MCP SDK |
@@ -218,7 +218,7 @@ interface WidgetDefinition<S> {
   id: string;                    // "core.chat", "community.goal-bar"
   name: string; description: string; icon: string;
   category: 'chat' | 'events' | 'metrics' | 'moderation' | 'stream' | 'obs' | 'utility';
-  defaultSize: { w: number; h: number }; minSize: { w: number; h: number };
+  minSize?: { width: number; height: number };   // px; applied as dockview panel constraints
   settingsSchema: ZodType<S>;    // published as JSON Schema → auto-generated settings form + AI
   defaultSettings: S;
   component: React.ComponentType<WidgetProps<S>>;
@@ -249,23 +249,41 @@ A widget can be added **multiple times** with different settings (e.g. a TikTok-
 
 ### Layouts
 
-- 12-column grid with breakpoints (desktop, narrow OBS dock ≈ 350 px, mobile < 500 px). Each breakpoint keeps its own arrangement.
-- **Edit mode**: "Edit layout" button → widgets show drag/resize handles, a settings button and remove; a side panel "Add widget" with catalog and search.
+- **Docking layout** built on `dockview-react`. Widgets live in groups that can be split, stacked as tabs, resized with sashes, floated, or popped out to their own window (for example, chat on a second monitor).
+- **Contexts, not width breakpoints**: `desktop`, `dock` (narrow OBS dock ≈ 350 px) and `mobile` (phone over LAN). Each context keeps its own arrangement. The context is chosen explicitly: the OBS dock URL carries `?view=dock`, and the LAN mobile entry point opens `mobile`. Width is only a fallback, because a dock and a phone have about the same width.
+- **Edit mode**: the "Edit layout" button unlocks the layout. Tabs and headers can then be dragged to split or stack, sashes resize, and each widget shows a settings button and remove. A side panel, "Add widget", offers the catalog and search. Outside edit mode the layout is locked: no drag, no sash resize, no tab close (a custom tab component plus locked groups).
 - Multiple named layouts ("Gaming", "Just Chatting", "Mod") with quick switching from the top bar or a shortcut.
-- A layout is schema-validated JSON, exportable/importable:
+- A layout is schema-validated JSON, exportable/importable. It uses **our own format, not dockview's raw `toJSON()`**: the core converts it to and from dockview, so the public schema stays readable for people and AI/MCP and survives dockview upgrades. Widget instances live in a flat `widgets` map. Each context is a tree of splits and tab groups that reference those instances by id. Sizes are fractions of the parent, so a layout fits any window size.
 
 ```json
 {
   "$schema": "https://<repo>/schemas/layout.schema.json",
   "name": "Gaming",
-  "breakpoints": {
-    "desktop": [
-      { "i": "chat-1", "widget": "core.chat", "x": 3, "y": 0, "w": 6, "h": 12,
-        "settings": { "platforms": ["twitch", "kick", "tiktok"], "showTimestamps": false } }
-    ]
+  "widgets": {
+    "chat-1":    { "widget": "core.chat", "settings": { "platforms": ["twitch", "kick", "tiktok"], "showTimestamps": false } },
+    "feed-1":    { "widget": "core.activity-feed", "settings": {} },
+    "metrics-1": { "widget": "core.viewer-metrics", "settings": {} }
+  },
+  "contexts": {
+    "desktop": {
+      "root": { "split": "row", "children": [
+        { "size": 0.25, "tabs": ["metrics-1"] },
+        { "size": 0.5,  "tabs": ["chat-1"] },
+        { "size": 0.25, "tabs": ["feed-1"] }
+      ] },
+      "floating": []
+    },
+    "dock": {
+      "root": { "split": "column", "children": [
+        { "size": 0.15, "tabs": ["metrics-1"] },
+        { "size": 0.85, "tabs": ["chat-1", "feed-1"], "active": "chat-1" }
+      ] }
+    }
   }
 }
 ```
+
+A context that is missing falls back to `desktop`, which is required. A widget instance can appear in some contexts and not in others. Pop-out windows are not saved; they are reopened as floating groups.
 
 ### Onboarding tour (first launch)
 
@@ -372,7 +390,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Kick: chat via Pusher; compare latency against Streamer.bot.
 - [ ] Direct TikTok connector (`tiktok-live-connector`) as a fallback.
 - [ ] Run `tiktok-live-connector`, `@streamerbot/client`, the Kick Pusher client, Hono and `node:sqlite` under Bun on Windows. If anything fails, document it and evaluate falling back to Node.
-- [ ] Compare `react-grid-layout` vs `dockview` for the modular system.
+- [x] Compare `react-grid-layout` vs `dockview` for the modular system → **dockview** (#8). Mobile touch and pop-out from an OBS dock follow in #88.
 - [ ] "Hello world" packaged with `bun build --compile` to `.exe`.
 - [ ] Minimal MCP server exposing one tool, connected from Claude.
 - [ ] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated.
@@ -382,7 +400,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Monorepo with `core`, `dashboard`, `overlays`, `shared`, `widget-sdk`, `theme-kit`, `ui`.
 - [ ] Sources: Streamer.bot (Twitch, Kick events, YouTube, donations), Kick Pusher (chat), TikFinity (TikTok). Deduplication in the bus.
 - [ ] Phase 1 widgets from the catalog.
-- [ ] Modular grid with edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts.
+- [ ] Modular docking layout (dockview) with `desktop` / `dock` / `mobile` contexts, edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts.
 - [ ] Complete onboarding tour with Streamer.bot and TikFinity auto-detection.
 - [ ] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
 - [ ] OBS chat overlay using the theme.
