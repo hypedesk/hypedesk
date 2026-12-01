@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 9 — December 1, 2026 (layouts use dockview, per spike #8).
+> Version 10 — December 1, 2026 (Kick chat via Streamer.bot in Phase 1, per spike #5; v9: layouts use dockview, per spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -93,7 +93,7 @@ Key concept: a **platform** (Twitch, Kick…) can have **multiple sources** (Str
 | Platform | Phase 1 (default) | Phase 2+ (direct) | Notes |
 |---|---|---|---|
 | **Twitch** | Streamer.bot WebSocket (`@streamerbot/client`): chat, follow, sub, resub, gift sub, cheer, raid | EventSub WebSocket + Helix | Direct = full moderation and API; easiest to build |
-| **Kick** | Streamer.bot for events (follows, subs, kicks) **+ our own Pusher WebSocket for chat** (Streamer.bot receives Kick via webhooks and chat can arrive late) | Official API `api.kick.com/public/v1` (OAuth 2.1 + PKCE) to send/moderate | Keep the unofficial part (Pusher) isolated behind the adapter |
+| **Kick** | Streamer.bot for chat and events (follows, subs, kicks). Spike #5 measured Kick chat via Streamer.bot 1.0.7 at the same speed as our own Pusher connection (median Δ 5 ms) | Pusher WebSocket for chat (unofficial; client kept from spike #5) + official API `api.kick.com/public/v1` (OAuth 2.1 + PKCE) to send/moderate, for users without Streamer.bot | Keep the unofficial part (Pusher: rotating app key, unofficial chatroom lookup, no replay after reconnect) isolated behind the adapter |
 | **TikTok** | **TikFinity Desktop** (local events: chat, gift, like, follow, share, viewers; confirm endpoint/port in Phase 0) | `tiktok-live-connector` v2.x with an Euler Stream or tik.tools API key | No official LIVE API. Send chat via TikFinity. Moderation unavailable → disabled |
 | **YouTube** | Streamer.bot | `liveChatMessages.streamList` + Data API | Mind the quota (10,000 units/day by default) |
 | **Donations** (StreamElements, Streamlabs, Ko-fi…) | Streamer.bot | Direct only if the app goes public | |
@@ -158,7 +158,7 @@ interface DataSource {
 }
 ```
 
-If two sources for the same platform are active (e.g. Kick chat via Pusher and via Streamer.bot), the bus **deduplicates** by native id + time window.
+If two sources for the same platform are active (e.g. Kick chat via Pusher and via Streamer.bot, whose message ids are identical), the bus **deduplicates** by native id + time window. Events without a native id (several Twitch and Kick events, per spike #2) use a synthetic key: platform + type + user + time bucket.
 
 ### Unified event model (`packages/shared`)
 
@@ -385,20 +385,20 @@ Rules: configuration changes are applied as a **preview** first and the user con
 ## 9. Phases and acceptance criteria
 
 ### Phase 0 — Spikes (throwaway code in `spikes/`)
-- [ ] Streamer.bot client: receive chat and events from Twitch, Kick and YouTube; test sending messages and moderation over WebSocket. Document what requires imported actions.
-- [ ] TikFinity: receive chat, gifts, likes, follows, viewers. Document endpoint/port and payload format.
-- [ ] Kick: chat via Pusher; compare latency against Streamer.bot.
+- [x] Streamer.bot client: receive chat and events from Twitch, Kick and YouTube; test sending messages and moderation over WebSocket. Document what requires imported actions. → #2, #3 (live capture of non-chat events: #92)
+- [x] TikFinity: receive chat, gifts, likes, follows, viewers. Document endpoint/port and payload format. → #4 (`ws://127.0.0.1:21213`; TikFinity's event format during a live: #94)
+- [x] Kick: chat via Pusher; compare latency against Streamer.bot. → #5 (same speed; Pusher moved to Phase 2)
 - [ ] Direct TikTok connector (`tiktok-live-connector`) as a fallback.
-- [ ] Run `tiktok-live-connector`, `@streamerbot/client`, the Kick Pusher client, Hono and `node:sqlite` under Bun on Windows. If anything fails, document it and evaluate falling back to Node.
+- [x] Run `tiktok-live-connector`, `@streamerbot/client`, the Kick Pusher client, Hono and `node:sqlite` under Bun on Windows. If anything fails, document it and evaluate falling back to Node. → #7 (go for Bun)
 - [x] Compare `react-grid-layout` vs `dockview` for the modular system → **dockview** (#8). Mobile touch and pop-out from an OBS dock follow in #88.
-- [ ] "Hello world" packaged with `bun build --compile` to `.exe`.
+- [x] "Hello world" packaged with `bun build --compile` to `.exe`. → #9
 - [ ] Minimal MCP server exposing one tool, connected from Claude.
 - [ ] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated.
 - [ ] Report in `docs/spikes.md`.
 
 ### Phase 1 — MVP
 - [ ] Monorepo with `core`, `dashboard`, `overlays`, `shared`, `widget-sdk`, `theme-kit`, `ui`.
-- [ ] Sources: Streamer.bot (Twitch, Kick events, YouTube, donations), Kick Pusher (chat), TikFinity (TikTok). Deduplication in the bus.
+- [ ] Sources: Streamer.bot (Twitch, Kick chat + events, YouTube, donations), TikFinity (TikTok). Deduplication in the bus.
 - [ ] Phase 1 widgets from the catalog.
 - [ ] Modular docking layout (dockview) with `desktop` / `dock` / `mobile` contexts, edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts.
 - [ ] Complete onboarding tour with Streamer.bot and TikFinity auto-detection.
@@ -411,7 +411,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 ### Phase 2 — v1
 - [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
 - [ ] Full MCP server (section 7) + `docs/mcp.md`.
-- [ ] Direct sources: Twitch (EventSub + Helix), Kick official API for actions, direct TikTok connector.
+- [ ] Direct sources: Twitch (EventSub + Helix), Kick (Pusher chat + official API for actions), direct TikTok connector.
 - [ ] Mobile view over LAN with token/QR.
 - [ ] TTS, keyboard shortcuts and Stream Deck endpoints.
 - [ ] Additional official themes and theming guide.
