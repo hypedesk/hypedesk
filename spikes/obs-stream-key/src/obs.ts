@@ -3,6 +3,9 @@
 // Plain WHATWG WebSocket + node:crypto, no Bun.* APIs. Ops: 0 Hello, 1 Identify, 2 Identified, 5 Event, 6 Request, 7 RequestResponse.
 import { createHash, randomUUID } from "node:crypto";
 
+// Not password storage: obs-websocket v5 mandates this exact challenge-response
+// (base64(sha256(base64(sha256(password + salt)) + challenge))), see the protocol doc above.
+// A slow hash (bcrypt/argon2) would break the handshake. CodeQL js/insufficient-password-hash flags it.
 const sha256b64 = (s: string) => createHash("sha256").update(s).digest("base64");
 
 export type Obs = {
