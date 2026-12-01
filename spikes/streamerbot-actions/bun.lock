@@ -1,0 +1,17 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "spike-streamerbot-actions",
+      "dependencies": {
+        "@streamerbot/client": "2.0.2",
+      },
+    },
+  },
+  "packages": {
+    "@streamerbot/client": ["@streamerbot/client@2.0.2", "", { "dependencies": { "uncrypto": "^0.1.3" } }, "sha512-oBlO6zQJ5Q+MYqEJa4GGoLSo/za21+KRWnNJA8aggG6q3FutAOSX+PlsxfHK/KOWjNkcxQNY2Epqmr79eoiBtg=="],
+
+    "uncrypto": ["uncrypto@0.1.3", "", {}, "sha512-Ql87qFHB3s/De2ClA9e0gsnS6zXG27SkTiSJwjCc9MebbfapQfuPzumMIUMi38ezPZVNFcHI9sUIepeQfw8J8Q=="],
+  }
+}
