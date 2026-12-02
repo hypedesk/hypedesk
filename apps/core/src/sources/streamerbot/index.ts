@@ -4,7 +4,6 @@
 // Protocol (read 2026-12-02): https://docs.streamer.bot/api/websocket/guide/authentication
 // and https://docs.streamer.bot/api/websocket/requests. Plain WebSocket, no client library: the
 // protocol is a handful of JSON frames, and @streamerbot/client resolves connect() before auth (spike #3).
-import { createHash } from "node:crypto";
 import {
   type Capabilities,
   type ChatMessage,
@@ -17,6 +16,7 @@ import {
   withRaw,
 } from "@hypedesk/shared";
 import type { SecretStore } from "../../secrets/index.ts";
+import { challengeResponse } from "../protocol-auth.ts";
 import { createReconnector, FatalConnectionError, type Timers } from "../reconnect.ts";
 import { EVENTS, type Normalized, normalize, type StreamerbotPlatform } from "./normalize.ts";
 
@@ -48,11 +48,6 @@ type Action = keyof Capabilities;
 
 // biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
 type Frame = any;
-
-// Streamer.bot's protocol mandates this challenge-response (BRIEF §8):
-// secret = base64(sha256(password + salt)); auth = base64(sha256(secret + challenge)).
-// CodeQL flags it as js/insufficient-password-hash; that is a known false positive the developer dismisses.
-const sha256 = (s: string) => createHash("sha256").update(s).digest("base64");
 
 const listeners = <T extends unknown[]>() => {
   const set = new Set<(...a: T) => void>();
@@ -209,7 +204,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         const { salt, challenge } = h.authentication;
         const r = await request(sock, {
           request: "Authenticate",
-          authentication: sha256(sha256(password + salt) + challenge),
+          authentication: challengeResponse(password, salt, challenge),
         }).catch(() => ({ status: "error" }));
         // ponytail: any failed Authenticate is fatal (the server's bad-password reply is undocumented).
         if (r.status !== "ok")

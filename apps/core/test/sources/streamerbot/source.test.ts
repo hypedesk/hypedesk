@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Streamer.bot source against a fake WebSocket server that speaks the documented protocol
 // (https://docs.streamer.bot/api/websocket/guide/authentication, .../api/websocket/requests).
-import { createHash } from "node:crypto";
 import type { ChatMessage, ConnectionStatus, DataSource, MessageDeletion } from "@hypedesk/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -13,10 +12,8 @@ import {
 const PASSWORD = "hunter2-test";
 const SALT = "c2FsdA==";
 const CHALLENGE = "Y2hhbGxlbmdl";
-// The protocol-mandated challenge-response (BRIEF §8), recomputed independently: a CodeQL
-// js/insufficient-password-hash false positive, dismissed by the developer.
-const sha = (s: string) => createHash("sha256").update(s).digest("base64");
-const EXPECTED_AUTH = sha(sha(PASSWORD + SALT) + CHALLENGE);
+// challengeResponse(PASSWORD, SALT, CHALLENGE), computed with OpenSSL (see protocol-auth.test.ts).
+const EXPECTED_AUTH = "5zDzEe0ctpD/rjJko1vDVFjXK+VoeBe2v+C4+FzXDvs=";
 
 interface Server {
   auth: boolean;
