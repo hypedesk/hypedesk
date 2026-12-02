@@ -54,3 +54,42 @@ If the check says the sign-off does not match the author, fix the author too:
 git rebase --exec 'git commit --amend --no-edit --reset-author -s' origin/main
 git push --force-with-lease
 ```
+
+## No hardcoded colors in widgets
+
+Widgets only use theme tokens, never hardcoded colors ([BRIEF §6](docs/BRIEF.md#themes)), so every theme, including community ones, restyles them completely. `bun run lint` runs `scripts/check-colors.ts`, which CI enforces on widget code and styles:
+
+- `apps/dashboard/src/widgets/**`
+- `apps/overlays/src/**`
+- `packages/widget-sdk/examples/**`
+
+(`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.css` and `.html` files). `packages/theme-kit` is out of scope because it defines the tokens.
+
+It flags:
+
+- Hex colors: `#fff`, `#3B82F6`, `#3b82f680`, also inside Tailwind arbitrary values like `bg-[#fff]`.
+- Color functions: `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`.
+- Named colors used as a color value: `color: red`, `border: 1px solid black`, `fill="white"`, `backgroundColor: "blue"`.
+- Tailwind palette classes: `bg-red-500`, `text-white`, `border-slate-700`.
+
+Use the theme's CSS variables instead (`color: var(--text-primary)`, or the Tailwind classes mapped to them). `currentColor`, `transparent`, `inherit` and `none` are fine.
+
+Some colors are not ours to theme, such as an official third-party logo or an external SVG that must keep its brand colors. Mark those lines with a `hardcoded-color-ok: <reason>` comment on the same line. The reason is required: a bare `hardcoded-color-ok` (or one with an empty reason) fails lint.
+
+```css
+.twitch-logo {
+  fill: #9146ff; /* hardcoded-color-ok: official Twitch logo */
+}
+```
+
+```html
+<path fill="#FE2C55" d="…" /> <!-- hardcoded-color-ok: external TikTok SVG, brand colors -->
+```
+
+Not valid:
+
+```css
+.badge {
+  color: #fff; /* hardcoded-color-ok */
+}
+```
