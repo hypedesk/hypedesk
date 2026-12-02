@@ -2,7 +2,7 @@
 // The Streamer.bot source against a fake WebSocket server that speaks the documented protocol
 // (https://docs.streamer.bot/api/websocket/guide/authentication, .../api/websocket/requests).
 import { createHash } from "node:crypto";
-import type { ChatMessage, ConnectionStatus, MessageDeletion } from "@hypedesk/shared";
+import type { ChatMessage, ConnectionStatus, DataSource, MessageDeletion } from "@hypedesk/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BRIDGE_ACTION,
@@ -104,7 +104,8 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 function setup(server: Partial<Server> = {}, opts: Partial<StreamerbotOptions> = {}) {
   FakeWS.sockets = [];
   FakeWS.server = { auth: true, bridge: true, bridgeResult: { ok: true }, ...server };
-  const source = createStreamerbotSource({
+  // Typed as the common interface: `unsupported` comes from DataSource (BRIEF §4), not a source-specific type.
+  const source: DataSource = createStreamerbotSource({
     secrets: { get: async () => (server.auth === false ? null : PASSWORD) },
     WebSocket: FakeWS as never,
     sendIntervalMs: 0,
@@ -234,7 +235,7 @@ describe("streamerbot source: actions", () => {
       timeout: true,
       ban: true,
     });
-    expect(source.unsupported.sendMessage).toBeUndefined();
+    expect(source.unsupported?.sendMessage).toBeUndefined();
   });
 
   it("sends with SendMessage", async () => {
@@ -293,7 +294,7 @@ describe("streamerbot source: actions", () => {
       timeout: false,
       ban: false,
     });
-    expect(source.unsupported.ban).toMatch(/HypeDesk Bridge/);
+    expect(source.unsupported?.ban).toMatch(/HypeDesk Bridge/);
     await expect(source.ban?.("200021")).rejects.toThrow(/HypeDesk Bridge/);
   });
 
@@ -301,13 +302,13 @@ describe("streamerbot source: actions", () => {
     const { source, statuses } = await connected({ auth: false });
     expect(statuses.at(-1)?.[0]).toBe("connected");
     expect(source.capabilities.sendMessage).toBe(false);
-    expect(source.unsupported.sendMessage).toMatch(/authentication/i);
+    expect(source.unsupported?.sendMessage).toMatch(/authentication/i);
   });
 
   it("before connecting, actions are disabled", () => {
     const { source } = setup();
     expect(source.capabilities.sendMessage).toBe(false);
-    expect(source.unsupported.sendMessage).toMatch(/not connected/i);
+    expect(source.unsupported?.sendMessage).toMatch(/not connected/i);
   });
 
   it("rate-limits sends", async () => {

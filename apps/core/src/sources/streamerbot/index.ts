@@ -46,11 +46,6 @@ export interface StreamerbotOptions {
 
 type Action = keyof Capabilities;
 
-export interface StreamerbotSource extends DataSource {
-  /** Why each disabled capability is off, for the UI. */
-  readonly unsupported: Partial<Record<Action, string>>;
-}
-
 // biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
 type Frame = any;
 
@@ -78,7 +73,7 @@ const NO_AUTH =
 const NO_BRIDGE = `Import the "${BRIDGE_ACTION}" action pack into Streamer.bot to reply and moderate.`;
 const NOT_YET = "Not available from Streamer.bot yet.";
 
-export function createStreamerbotSource(opts: StreamerbotOptions): StreamerbotSource {
+export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const platform = opts.platform ?? "twitch";
   const url = opts.url ?? "ws://127.0.0.1:8080/";
   const WS = opts.WebSocket ?? (globalThis.WebSocket as unknown as new (url: string) => Socket);
