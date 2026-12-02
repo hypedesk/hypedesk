@@ -8,6 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 const WIDGETS =
   /^(apps\/dashboard\/src\/widgets|apps\/overlays\/src|packages\/widget-sdk\/examples)\/.*\.(tsx?|jsx?|mjs|css|html)$/;
 const IGNORE = "hardcoded-color-ok";
+// The exception must say why: "hardcoded-color-ok: official Twitch logo".
+const IGNORE_WITH_REASON = /hardcoded-color-ok:\s*\w/;
 
 const NAMED =
   "black|white|red|green|blue|yellow|orange|purple|pink|brown|gray|grey|silver|gold|maroon|olive|lime|aqua|teal|navy|fuchsia|cyan|magenta|indigo|violet";
@@ -34,7 +36,10 @@ export const isWidgetFile = (path: string): boolean => WIDGETS.test(path);
 export function findColors(text: string): { line: number; match: string }[] {
   const found: { line: number; match: string }[] = [];
   text.split("\n").forEach((content, i) => {
-    if (content.includes(IGNORE)) return;
+    if (content.includes(IGNORE)) {
+      if (!IGNORE_WITH_REASON.test(content)) found.push({ line: i + 1, match: IGNORE });
+      return;
+    }
     for (const pattern of PATTERNS) {
       for (const m of content.matchAll(pattern)) found.push({ line: i + 1, match: m[1] ?? m[0] });
     }
@@ -46,9 +51,10 @@ export function checkFiles(paths: string[], read: (path: string) => string): str
   return paths
     .filter(isWidgetFile)
     .flatMap((path) =>
-      findColors(read(path)).map(
-        ({ line, match }) =>
-          `${path}:${line}: hardcoded color "${match}"; use a theme token (var(--…))`,
+      findColors(read(path)).map(({ line, match }) =>
+        match === IGNORE
+          ? `${path}:${line}: "${IGNORE}" needs a reason: "${IGNORE}: <why>"`
+          : `${path}:${line}: hardcoded color "${match}"; use a theme token (var(--…))`,
       ),
     );
 }

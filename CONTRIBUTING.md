@@ -74,8 +74,22 @@ It flags:
 
 Use the theme's CSS variables instead (`color: var(--text-primary)`, or the Tailwind classes mapped to them). `currentColor`, `transparent`, `inherit` and `none` are fine.
 
-For a genuine false positive, add a `hardcoded-color-ok` comment on the same line and explain why in the PR:
+Some colors are not ours to theme, such as an official third-party logo or an external SVG that must keep its brand colors. Mark those lines with a `hardcoded-color-ok: <reason>` comment on the same line. The reason is required: a bare `hardcoded-color-ok` (or one with an empty reason) fails lint.
 
 ```css
-content: "#fade"; /* hardcoded-color-ok: text, not a color */
+.twitch-logo {
+  fill: #9146ff; /* hardcoded-color-ok: official Twitch logo */
+}
+```
+
+```html
+<path fill="#FE2C55" d="…" /> <!-- hardcoded-color-ok: external TikTok SVG, brand colors -->
+```
+
+Not valid:
+
+```css
+.badge {
+  color: #fff; /* hardcoded-color-ok */
+}
 ```

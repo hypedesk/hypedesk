@@ -69,11 +69,21 @@ describe("findColors", () => {
     "const red = theme.platform.tiktok;",
     "const label = 'Black Friday';",
     "export function rgbToHex() {}",
-    "color: var(--accent); /* was #fff */ /* hardcoded-color-ok */",
+    "fill: #9146FF; /* hardcoded-color-ok: official Twitch logo */",
+    '<path fill="#FE2C55" d="M0 0" /> <!-- hardcoded-color-ok: external TikTok SVG -->',
     "<div className='text-sm bg-panel text-primary'>",
     "<div className='border-accent'>",
   ])("allows %s", (line) => {
     expect(findColors(line)).toEqual([]);
+  });
+
+  it.each([
+    "color: #fff; /* hardcoded-color-ok */",
+    "color: #fff; /* hardcoded-color-ok: */",
+    "color: #fff; // hardcoded-color-ok:   ",
+    "color: var(--accent); /* hardcoded-color-ok */",
+  ])("rejects an exception without a reason: %s", (line) => {
+    expect(findColors(line)).toEqual([{ line: 1, match: "hardcoded-color-ok" }]);
   });
 
   it("reports every color with its line number", () => {
@@ -95,6 +105,15 @@ describe("checkFiles", () => {
     };
     expect(checkFiles(Object.keys(files), read(files))).toEqual([
       'apps/overlays/src/chat.css:2: hardcoded color "#E4E5E7"; use a theme token (var(--…))',
+    ]);
+  });
+
+  it("explains how to fix an exception without a reason", () => {
+    const files = {
+      "apps/overlays/src/logo.css": ".logo { fill: #fff; } /* hardcoded-color-ok */\n",
+    };
+    expect(checkFiles(Object.keys(files), read(files))).toEqual([
+      'apps/overlays/src/logo.css:1: "hardcoded-color-ok" needs a reason: "hardcoded-color-ok: <why>"',
     ]);
   });
 });
