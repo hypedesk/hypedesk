@@ -1,0 +1,22 @@
+[
+  {
+    "scope": "message",
+    "messageId": "twitch:syn-deleted-msg",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "moderator": {
+      "platform": "twitch",
+      "id": "200020",
+      "login": "mod1",
+      "displayName": "Mod1",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000
+  }
+]

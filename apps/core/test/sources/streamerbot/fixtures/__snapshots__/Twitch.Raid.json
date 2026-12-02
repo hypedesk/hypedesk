@@ -1,0 +1,23 @@
+[
+  {
+    "id": "twitch:raid-200013-1796149800000",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "raid",
+    "user": {
+      "platform": "twitch",
+      "id": "200013",
+      "login": "viewer13",
+      "displayName": "Viewer13",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 42
+  }
+]

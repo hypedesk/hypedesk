@@ -1,0 +1,34 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "UserBanned"
+  },
+  "data": {
+    "broadcaster": {
+      "id": "100001",
+      "login": "streamer",
+      "name": "Streamer",
+      "type": "twitch"
+    },
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false,
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false,
+    "moderator": {
+      "id": "200020",
+      "login": "mod1",
+      "name": "Mod1",
+      "type": "twitch"
+    },
+    "targetUser": {
+      "id": "200021",
+      "login": "viewer21",
+      "name": "Viewer21",
+      "type": "twitch"
+    },
+    "reason": "spam"
+  }
+}
