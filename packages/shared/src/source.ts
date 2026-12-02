@@ -19,6 +19,8 @@ export interface DataSource {
   readonly platform: Platform;
   readonly kind: SourceKind;
   readonly capabilities: Capabilities;
+  /** Readable reason for each disabled capability, for the UI. */
+  readonly unsupported?: Partial<Record<keyof Capabilities, string>>;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;

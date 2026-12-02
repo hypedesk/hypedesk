@@ -12,7 +12,7 @@ packages/<source>/test/
   <source>.test.ts
 ```
 
-`<Name>` identifies the payload type. Streamer.bot: `<event.source>.<event.type>` (`Twitch.ChatMessage.json`). TikFinity: `<event>`. Until a source has its own package, its fixtures live in `packages/shared/test/fixtures/<source>/` (Streamer.bot does, until #27).
+`<Name>` identifies the payload type. Streamer.bot: `<event.source>.<event.type>` (`Twitch.ChatMessage.json`). TikFinity: `<event>`. A source that lives in the core keeps them in `apps/core/test/sources/<source>/fixtures/` (Streamer.bot). Payloads not yet recorded live are built from the docs and marked `"_synthetic": true` until a recording replaces them (#92).
 
 ## Test
 

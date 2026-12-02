@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Streamer.bot event payloads → unified model (BRIEF §4). Built against recorded payloads, not the docs,
+// which don't match them (spike #2). Kick and YouTube (#28–#30) add their entries to EVENTS and MAPPERS.
+import type {
+  ChatMessage,
+  MessageDeletion,
+  MessageFragment,
+  Platform,
+  StreamEvent,
+  StreamEventType,
+  UnifiedUser,
+} from "@hypedesk/shared";
+
+/** Explicit subscriptions per platform. Never "*": it includes global mouse input (spike #2). */
+export const EVENTS = {
+  twitch: {
+    Twitch: [
+      "ChatMessage",
+      "Follow",
+      "Sub",
+      "ReSub",
+      "GiftSub",
+      "GiftBomb",
+      "Cheer",
+      "Raid",
+      "ChatMessageDeleted",
+      "UserBanned",
+      "UserTimedOut",
+    ],
+  },
+} as const satisfies Partial<Record<Platform, Record<string, readonly string[]>>>;
+export type StreamerbotPlatform = keyof typeof EVENTS;
+
+export type Normalized = ChatMessage | StreamEvent | MessageDeletion;
+
+// biome-ignore lint/suspicious/noExplicitAny: upstream payloads are untyped by nature
+type Any = any;
+
+const sourceId = (p: Platform) => `${p}:streamerbot`;
+
+const time = (...candidates: unknown[]) => {
+  for (const c of candidates) {
+    const t = typeof c === "string" ? Date.parse(c) : Number.NaN;
+    if (!Number.isNaN(t)) return t;
+  }
+  return Date.now();
+};
+
+const PROVIDERS = [
+  [/7tv/i, "7tv"],
+  [/bttv|betterttv/i, "bttv"],
+  [/ffz|frankerfacez/i, "ffz"],
+] as const;
+const provider = (source = "") => PROVIDERS.find(([re]) => re.test(source))?.[1] ?? "native";
+
+// Streamer.bot role: 1 viewer, 2 VIP, 3 moderator, 4 broadcaster (Twitch and Kick alike).
+function user(platform: Platform, u: Any): UnifiedUser {
+  const role = Number(u.role ?? 1);
+  return {
+    platform,
+    id: String(u.id),
+    login: String(u.login ?? "").toLowerCase(),
+    displayName: u.name ?? u.login,
+    ...(u.profilePicture ? { avatarUrl: u.profilePicture } : {}),
+    ...(u.color ? { color: u.color } : {}),
+    badges: (u.badges ?? []).map((b: Any) => ({
+      id: b.id ?? `${b.name}/${b.version}`,
+      imageUrl: b.imageUrl,
+      label: b.name,
+    })),
+    roles: {
+      broadcaster: role === 4,
+      mod: role >= 3,
+      vip: role === 2,
+      subscriber: !!(u.subscribed ?? u.isSubscribed),
+    },
+  };
+}
+
+// No platform sends mention parts through Streamer.bot: split @login out of text ourselves (spike #2).
+function fragments(parts: Any[] = []): MessageFragment[] {
+  return parts.flatMap((p): MessageFragment[] => {
+    if (p.type === "emote")
+      return [{ type: "emote", name: p.text, imageUrl: p.imageUrl, provider: provider(p.source) }];
+    return String(p.text ?? "")
+      .split(/(@\w+)/)
+      .filter(Boolean)
+      .map((t) =>
+        t.startsWith("@")
+          ? { type: "mention", login: t.slice(1).toLowerCase() }
+          : { type: "text", text: t },
+      );
+  });
+}
+
+function event(
+  platform: Platform,
+  type: StreamEventType,
+  d: Any,
+  env: Any,
+  actor: Any,
+  rest: Partial<StreamEvent> = {},
+): StreamEvent {
+  const timestamp = time(d.createdAt, env.timeStamp);
+  const u = actor ? user(platform, actor) : undefined;
+  // Follow and Raid have no native id (spike #4): synthesize one from type + user + time.
+  const native = d.messageId ?? d.id ?? `${type}-${u?.id ?? "anon"}-${timestamp}`;
+  return {
+    id: `${platform}:${native}`,
+    platform,
+    sourceId: sourceId(platform),
+    type,
+    ...(u ? { user: u } : {}),
+    timestamp,
+    ...rest,
+  };
+}
+
+function deletion(platform: Platform, d: Any, env: Any): MessageDeletion {
+  const base = {
+    platform,
+    sourceId: sourceId(platform),
+    ...(d.moderator ? { moderator: user(platform, d.moderator) } : {}),
+    timestamp: time(d.createdAt, env.timeStamp),
+  };
+  return d.messageId
+    ? { scope: "message", messageId: `${platform}:${d.messageId}`, ...base }
+    : { scope: "user", userId: String(d.targetUser.id), ...base };
+}
+
+type Mapper = (d: Any, env: Any) => Normalized | undefined;
+
+const MAPPERS: Record<string, Mapper> = {
+  "Twitch.ChatMessage": (d, env) => ({
+    id: `twitch:${d.messageId}`,
+    platform: "twitch",
+    sourceId: sourceId("twitch"),
+    user: user("twitch", d.user),
+    text: d.text,
+    fragments: fragments(d.parts),
+    timestamp: time(d.meta?.createdAt, d.createdAt, env.timeStamp),
+    isFirstMessage: !!d.meta?.firstMessage,
+    isHighlighted: !!d.meta?.isHighlighted,
+    ...(d.isReply && d.reply
+      ? {
+          replyTo: {
+            id: `twitch:${d.reply.msgId}`,
+            login: d.reply.userLogin,
+            text: d.reply.msgBody,
+          },
+        }
+      : {}),
+  }),
+  "Twitch.Follow": (d, env) => event("twitch", "follow", d, env, d.targetUser ?? d.user),
+  "Twitch.Sub": (d, env) => event("twitch", "sub", d, env, d.user, { amount: 1 }),
+  "Twitch.ReSub": (d, env) =>
+    event("twitch", "resub", d, env, d.user, {
+      amount: d.cumulativeMonths,
+      ...(d.text ? { message: d.text } : {}),
+    }),
+  // A gift bomb also arrives as one GiftSub per recipient: count the bomb, drop the parts.
+  "Twitch.GiftSub": (d, env) =>
+    d.fromCommunitySubGift
+      ? undefined
+      : event("twitch", "giftSub", d, env, d.anonymous ? undefined : d.user, {
+          amount: 1,
+          ...(d.recipient ? { recipient: user("twitch", d.recipient) } : {}),
+        }),
+  "Twitch.GiftBomb": (d, env) =>
+    event("twitch", "giftSub", d, env, d.anonymous ? undefined : d.user, { amount: d.total }),
+  "Twitch.Cheer": (d, env) =>
+    event("twitch", "cheer", d, env, d.anonymous ? undefined : d.user, {
+      amount: d.bits,
+      ...(d.text ? { message: d.text } : {}),
+    }),
+  "Twitch.Raid": (d, env) => event("twitch", "raid", d, env, d.raider, { amount: d.viewers }),
+  "Twitch.ChatMessageDeleted": (d, env) => deletion("twitch", d, env),
+  "Twitch.UserBanned": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
+  "Twitch.UserTimedOut": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
+  // Not mapped: Twitch.FirstWord duplicates the chat message; other events wait for their issue.
+};
+
+/** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */
+export function normalize(payload: unknown): Normalized[] {
+  const env = payload as Any;
+  const key = `${env?.event?.source}.${env?.event?.type}`;
+  // Own keys only: the frame is untrusted, so "constructor" and friends must not resolve.
+  const out = Object.hasOwn(MAPPERS, key) ? MAPPERS[key]?.(env.data ?? {}, env) : undefined;
+  return out ? [out] : [];
+}
