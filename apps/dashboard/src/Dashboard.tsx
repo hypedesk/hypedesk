@@ -10,6 +10,7 @@ import {
   type IDockviewPanelProps,
 } from "dockview-react";
 import { createContext, useContext, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
 import "./dashboard.css";
 import {
@@ -19,7 +20,7 @@ import {
   type Layout,
   toDockview,
 } from "./layout.ts";
-import { strings } from "./strings.ts";
+import "./i18n.ts";
 
 export interface DashboardProps {
   layout: Layout;
@@ -41,18 +42,21 @@ const useShared = () => {
 
 function WidgetPanel({ api }: IDockviewPanelProps) {
   const { layout, registry } = useShared();
+  const { t } = useTranslation();
   const instance = layout.widgets[api.id];
   const def = instance && registry.get(instance.widget);
   if (!instance || !def) {
     return (
-      <div className="hd-panel-message">{strings.unknownWidget(instance?.widget ?? api.id)}</div>
+      <div className="hd-panel-message">
+        {t("unknownWidget", { id: instance?.widget ?? api.id })}
+      </div>
     );
   }
   let settings: unknown;
   try {
     settings = resolveSettings(def, instance.settings);
   } catch {
-    return <div className="hd-panel-message">{strings.invalidSettings(def.name)}</div>;
+    return <div className="hd-panel-message">{t("invalidSettings", { name: def.name })}</div>;
   }
   const Widget = def.component;
   return <Widget instanceId={api.id} settings={settings} />;
@@ -61,6 +65,8 @@ function WidgetPanel({ api }: IDockviewPanelProps) {
 /** Tab without a close button; settings and remove appear only in edit mode. */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   const { editMode, onOpenSettings } = useShared();
+  const { t } = useTranslation();
+  const title = api.title ?? api.id;
   return (
     <div className="hd-tab">
       <span className="hd-tab-title">{api.title}</span>
@@ -70,8 +76,8 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
             <button
               type="button"
               className="hd-tab-action"
-              aria-label={strings.settings(api.title ?? api.id)}
-              title={strings.settings(api.title ?? api.id)}
+              aria-label={t("widgetSettings", { title })}
+              title={t("widgetSettings", { title })}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenSettings(api.id);
@@ -83,8 +89,8 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
           <button
             type="button"
             className="hd-tab-action"
-            aria-label={strings.remove(api.title ?? api.id)}
-            title={strings.remove(api.title ?? api.id)}
+            aria-label={t("removeWidget", { title })}
+            title={t("removeWidget", { title })}
             onClick={(e) => {
               e.stopPropagation();
               api.close();
@@ -101,6 +107,7 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
 /** Group actions in edit mode: float the group, or pop it out to its own window. */
 function GroupActions({ containerApi, group }: IDockviewHeaderActionsProps) {
   const { editMode } = useShared();
+  const { t } = useTranslation();
   if (!editMode) return null;
   const floating = group.api.location.type === "floating";
   return (
@@ -109,8 +116,8 @@ function GroupActions({ containerApi, group }: IDockviewHeaderActionsProps) {
         <button
           type="button"
           className="hd-tab-action"
-          title={strings.float}
-          aria-label={strings.float}
+          title={t("float")}
+          aria-label={t("float")}
           onClick={() => containerApi.addFloatingGroup(group)}
         >
           ⧉
@@ -119,8 +126,8 @@ function GroupActions({ containerApi, group }: IDockviewHeaderActionsProps) {
       <button
         type="button"
         className="hd-tab-action"
-        title={strings.popOut}
-        aria-label={strings.popOut}
+        title={t("popOut")}
+        aria-label={t("popOut")}
         onClick={() => containerApi.addPopoutGroup(group)}
       >
         ↗

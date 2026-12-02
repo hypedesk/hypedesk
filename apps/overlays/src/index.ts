@@ -1,2 +1,2 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export {};
+export * from "./i18n.ts";
