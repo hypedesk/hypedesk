@@ -139,6 +139,25 @@ describe("createReconnector", () => {
     expect(r.status).toBe("connected");
   });
 
+  test("onClose fired before open rejects (WebSocket error → close) schedules one retry", async () => {
+    const timers = fakeTimers();
+    let late: ((reason?: string) => void) | undefined;
+    const r = createReconnector({
+      timers,
+      random: () => 0,
+      async open(onClose) {
+        late = onClose;
+        onClose("closed during open");
+        throw new Error("ECONNREFUSED");
+      },
+    });
+    await expect(r.connect()).resolves.toBeUndefined();
+    late?.("close after reject");
+    await flush();
+    expect(r.status).toBe("reconnecting");
+    expect(timers.pending()).toEqual([2000]);
+  });
+
   test("a fatal error stops retrying and reports error with its message", async () => {
     const { r, log, timers } = setup([new FatalConnectionError("Authentication failed")]);
     await r.connect();

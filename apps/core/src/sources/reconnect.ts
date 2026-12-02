@@ -80,9 +80,12 @@ export function createReconnector(opts: ReconnectorOptions): Reconnector {
   const tryOpen = (): Promise<void> => {
     const mine = session;
     inFlight = (async () => {
+      // Set only once open() resolves: a close fired during open() or after it
+      // rejects (WebSocket "error" then "close") is ignored; the catch retries.
+      let closeFn: (() => void | Promise<void>) | undefined;
       try {
-        const closeFn = await opts.open((reason) => {
-          if (mine !== session || close !== closeFn) return;
+        closeFn = await opts.open((reason) => {
+          if (mine !== session || !closeFn || close !== closeFn) return;
           close = undefined;
           scheduleRetry(reason, mine);
         });
