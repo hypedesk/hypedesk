@@ -183,7 +183,8 @@ const MAPPERS: Record<string, Mapper> = {
 /** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */
 export function normalize(payload: unknown): Normalized[] {
   const env = payload as Any;
-  const map = env?.event && MAPPERS[`${env.event.source}.${env.event.type}`];
-  const out = map ? map(env.data ?? {}, env) : undefined;
+  const key = `${env?.event?.source}.${env?.event?.type}`;
+  // Own keys only: the frame is untrusted, so "constructor" and friends must not resolve.
+  const out = Object.hasOwn(MAPPERS, key) ? MAPPERS[key]?.(env.data ?? {}, env) : undefined;
   return out ? [out] : [];
 }

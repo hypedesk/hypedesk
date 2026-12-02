@@ -13,6 +13,8 @@ import {
 const PASSWORD = "hunter2-test";
 const SALT = "c2FsdA==";
 const CHALLENGE = "Y2hhbGxlbmdl";
+// The protocol-mandated challenge-response (BRIEF §8), recomputed independently: a CodeQL
+// js/insufficient-password-hash false positive, dismissed by the developer.
 const sha = (s: string) => createHash("sha256").update(s).digest("base64");
 const EXPECTED_AUTH = sha(sha(PASSWORD + SALT) + CHALLENGE);
 

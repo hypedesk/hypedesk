@@ -159,8 +159,11 @@ export function createStreamerbotSource(opts: StreamerbotOptions): StreamerbotSo
       return;
     }
     if (frame?.id !== undefined && pending.has(frame.id)) return pending.get(frame.id)?.(frame);
-    if (frame?.event?.source === "General" && frame.data?.hypedesk === "result")
-      return pending.get(`bridge:${frame.data.id}`)?.(frame.data);
+    if (frame?.event?.source === "General" && frame.data?.hypedesk === "result") {
+      const key = `bridge:${frame.data.id}`;
+      if (pending.has(key)) pending.get(key)?.(frame.data);
+      return;
+    }
     for (const item of normalize(frame)) emit(item, frame);
   };
 
