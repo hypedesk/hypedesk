@@ -373,3 +373,39 @@ describe("streamerbot source: kick", () => {
     await expect(ban).rejects.toThrow(/No answer/);
   });
 });
+
+describe("streamerbot source: youtube", () => {
+  it("is its own instance with an explicit YouTube subscription and viewer count", async () => {
+    const { source, sent } = await connected({}, { platform: "youtube" });
+    expect(source.id).toBe("youtube:streamerbot");
+    const [sub] = sent("Subscribe");
+    expect(Object.keys(sub.events).sort()).toEqual(["General", "YouTube"]);
+    expect(sub.events.YouTube).toEqual(
+      expect.arrayContaining(["Message", "SuperChat", "NewSponsor", "MembershipGift"]),
+    );
+    expect(JSON.stringify(sub.events)).not.toContain("*");
+    expect(source.capabilities).toMatchObject({ viewerCount: true, sendMessage: true });
+  });
+
+  it("emits viewer stats", async () => {
+    const { source, ws } = await connected({}, { platform: "youtube" });
+    const got: unknown[] = [];
+    source.onStats(got.push.bind(got));
+    ws().recv({
+      event: { source: "YouTube", type: "StatisticsUpdated" },
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      data: { concurrentViewers: 42 },
+    });
+    await tick();
+    expect(got).toEqual([expect.objectContaining({ platform: "youtube", viewers: 42 })]);
+  });
+
+  it("disables bridge actions: the pack has no YouTube calls yet", async () => {
+    const { source } = await connected({}, { platform: "youtube" });
+    for (const a of ["replyMessage", "deleteMessage", "timeout", "ban"] as const) {
+      expect(source.capabilities[a]).toBe(false);
+      expect(source.unsupported?.[a]).toMatch(/youtube/i);
+    }
+    await expect(source.ban?.("UC1")).rejects.toThrow(/youtube/i);
+  });
+});

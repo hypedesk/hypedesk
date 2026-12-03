@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Streamer.bot event payloads → unified model (BRIEF §4). Built against recorded payloads, not the docs,
-// which don't match them (spike #2). YouTube (#29–#30) adds its entries to EVENTS and MAPPERS.
+// which don't match them (spike #2).
 // Kick (#28): chat is recorded; events are synthetic until #92, and KicksGifted has no documented schema.
+// YouTube (#29): all synthetic until #92, from https://docs.streamer.bot/api/websocket/events/youtube
+// (read 2026-12-03; field names only, the examples are placeholders).
 import type {
   ChatMessage,
   MessageDeletion,
@@ -10,6 +12,7 @@ import type {
   StreamEvent,
   StreamEventType,
   UnifiedUser,
+  ViewerStats,
 } from "@hypedesk/shared";
 
 /** Explicit subscriptions per platform. Never "*": it includes global mouse input (spike #2). */
@@ -41,10 +44,15 @@ export const EVENTS = {
       "KicksGifted",
     ],
   },
+  // Not GiftMembershipReceived (one per recipient: MembershipGift counts them) nor FirstWords (spike #2).
+  // Not MessageDeleted: no documented schema. UserBanned/UserTimedout, SuperSticker: their own issue.
+  youtube: {
+    YouTube: ["Message", "SuperChat", "NewSponsor", "MembershipGift", "StatisticsUpdated"],
+  },
 } as const satisfies Partial<Record<Platform, Record<string, readonly string[]>>>;
 export type StreamerbotPlatform = keyof typeof EVENTS;
 
-export type Normalized = ChatMessage | StreamEvent | MessageDeletion;
+export type Normalized = ChatMessage | StreamEvent | MessageDeletion | ViewerStats;
 
 // biome-ignore lint/suspicious/noExplicitAny: upstream payloads are untyped by nature
 type Any = any;
@@ -66,8 +74,27 @@ const PROVIDERS = [
 ] as const;
 const provider = (source = "") => PROVIDERS.find(([re]) => re.test(source))?.[1] ?? "native";
 
+// YouTube users carry flags instead of a role; logins are @handles.
+const youtubeUser = (u: Any): UnifiedUser => ({
+  platform: "youtube",
+  id: String(u.id),
+  login: String(u.login ?? "")
+    .replace(/^@/, "")
+    .toLowerCase(),
+  displayName: u.name ?? u.login,
+  ...(u.profileImageUrl ? { avatarUrl: u.profileImageUrl } : {}),
+  badges: [],
+  roles: {
+    broadcaster: !!u.isOwner,
+    mod: !!(u.isOwner || u.isModerator),
+    vip: false,
+    subscriber: !!u.isSponsor,
+  },
+});
+
 // Streamer.bot role: 1 viewer, 2 VIP, 3 moderator, 4 broadcaster (Twitch and Kick alike).
 function user(platform: Platform, u: Any): UnifiedUser {
+  if (platform === "youtube") return youtubeUser(u);
   const role = Number(u.role ?? 1);
   return {
     platform,
@@ -143,6 +170,23 @@ function deletion(platform: Platform, d: Any, env: Any): MessageDeletion {
 }
 
 type Mapper = (d: Any, env: Any) => Normalized | undefined;
+
+// YouTube ids and times live in `eventId` and `publishedAt`.
+const youtube = (
+  type: StreamEventType,
+  d: Any,
+  env: Any,
+  actor: Any,
+  rest?: Partial<StreamEvent>,
+) =>
+  event(
+    "youtube",
+    type,
+    { ...d, messageId: d.eventId, createdAt: d.publishedAt },
+    env,
+    actor,
+    rest,
+  );
 
 const MAPPERS: Record<string, Mapper> = {
   "Twitch.ChatMessage": (d, env) => ({
@@ -227,6 +271,34 @@ const MAPPERS: Record<string, Mapper> = {
       ...(giftName ? { giftName } : {}),
     });
   },
+
+  // Not isFirstMessage: meta.FirstMessage is Streamer.bot's own tracking, not a platform flag.
+  "YouTube.Message": (d, env) => ({
+    // eventId is documented as nullable: fall back to user + time like id-less events.
+    id: `youtube:${d.eventId ?? `msg-${d.user?.id}-${time(d.publishedAt, env.timeStamp)}`}`,
+    platform: "youtube",
+    sourceId: sourceId("youtube"),
+    user: user("youtube", d.user),
+    text: d.message ?? "",
+    fragments: d.parts?.length ? fragments(d.parts) : fragments([{ text: d.message }]),
+    timestamp: time(d.publishedAt, env.timeStamp),
+  }),
+  "YouTube.SuperChat": (d, env) => {
+    // No amount fields → omit `amount`: NaN would make zod reject the whole event.
+    const amount = Number(d.decimalAmount ?? d.microAmount / 1e6);
+    return youtube("superChat", d, env, d.user, {
+      ...(Number.isFinite(amount) ? { amount } : {}),
+      ...(d.currencyCode ? { currency: d.currencyCode } : {}),
+      ...(d.message ? { message: d.message } : {}),
+    });
+  },
+  "YouTube.NewSponsor": (d, env) => youtube("membership", d, env, d.user, { amount: 1 }),
+  "YouTube.MembershipGift": (d, env) =>
+    youtube("giftMembership", d, env, d.user, { amount: d.count }),
+  "YouTube.StatisticsUpdated": (d, env) =>
+    Number.isInteger(d.concurrentViewers)
+      ? { platform: "youtube", viewers: d.concurrentViewers, updatedAt: time(env.timeStamp) }
+      : undefined,
 };
 
 /** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */

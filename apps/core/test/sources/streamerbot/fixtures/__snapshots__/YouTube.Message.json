@@ -1,0 +1,43 @@
+[
+  {
+    "id": "youtube:ytmsg0001",
+    "platform": "youtube",
+    "sourceId": "youtube:streamerbot",
+    "user": {
+      "platform": "youtube",
+      "id": "UC0000000000000000000002",
+      "login": "viewer2",
+      "displayName": "Viewer2",
+      "avatarUrl": "https://example.invalid/avatar.png",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": true
+      }
+    },
+    "text": "xxxx @Viewer3 :hand-pink-waving:",
+    "fragments": [
+      {
+        "type": "text",
+        "text": "xxxx "
+      },
+      {
+        "type": "mention",
+        "login": "viewer3"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "emote",
+        "name": ":hand-pink-waving:",
+        "imageUrl": "https://example.invalid/emote.png",
+        "provider": "native"
+      }
+    ],
+    "timestamp": 1796149799000
+  }
+]
