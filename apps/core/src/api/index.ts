@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+import { detectSources } from "../sources/detect/index.ts";
 import { overlayRoutes } from "./overlay.ts";
 
 export interface ApiOptions {
@@ -23,6 +24,8 @@ export interface ApiOptions {
   port: number;
   /** Extra browser origins allowed besides the core's own (e.g. the Vite dev server). */
   allowedOrigins?: string[];
+  /** Local source auto-detection for onboarding (#33). */
+  detect?: typeof detectSources;
 }
 
 export interface ApiServer {
@@ -92,6 +95,7 @@ export async function startApi({
   secrets,
   port,
   allowedOrigins = [],
+  detect = detectSources,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -165,6 +169,8 @@ export async function startApi({
       })),
     ),
   );
+
+  app.get("/api/detect", async (c) => c.json(await detect()));
 
   app.post("/api/sources/:id/reconnect", async (c) => {
     const entry = sources.get(c.req.param("id"));
