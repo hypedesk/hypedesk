@@ -7,5 +7,25 @@
   "widgetSettings": "{{title}} settings",
   "removeWidget": "Remove {{title}}",
   "unknownWidget": "Widget \"{{id}}\" is not installed",
-  "invalidSettings": "{{name}}: invalid settings"
+  "invalidSettings": "{{name}}: invalid settings",
+  "addWidget": "Add widget",
+  "searchWidgets": "Search widgets",
+  "category": "Category",
+  "categoryAll": "All",
+  "categories": {
+    "chat": "Chat",
+    "events": "Events",
+    "metrics": "Metrics",
+    "moderation": "Moderation",
+    "stream": "Stream",
+    "obs": "OBS",
+    "utility": "Utility"
+  },
+  "noWidgets": "No widgets installed yet",
+  "noWidgetsMatch": "No widgets match \"{{query}}\"",
+  "add": "Add",
+  "addNamed": "Add {{name}}",
+  "notEditable": "{{field}}: not editable here (edit it in the layout JSON)",
+  "save": "Save",
+  "cancel": "Cancel"
 }

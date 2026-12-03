@@ -19,6 +19,7 @@ import {
   fromDockview,
   type Layout,
   toDockview,
+  unplacedInstances,
 } from "./layout.ts";
 import "./i18n.ts";
 
@@ -165,6 +166,27 @@ export function Dashboard(props: DashboardProps) {
   // Runs after onReady (child effects first). Switching context swaps the whole arrangement (each context keeps its own).
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the context changes.
   useEffect(load, [props.context]);
+
+  // Instances added from the catalog (#39) open as a tab in the active group; onChange then saves them.
+  useEffect(() => {
+    const a = api.current;
+    if (!a) return;
+    for (const id of unplacedInstances(props.layout)) {
+      if (a.getPanel(id)) continue;
+      const widgetId = props.layout.widgets[id]?.widget ?? id;
+      const def = props.registry.get(widgetId);
+      a.addPanel({
+        id,
+        component: "widget",
+        tabComponent: "widget",
+        title: def?.name ?? widgetId,
+        ...(def?.minSize && {
+          minimumWidth: def.minSize.width,
+          minimumHeight: def.minSize.height,
+        }),
+      });
+    }
+  }, [props.layout, props.registry]);
 
   const onChange = () => {
     const a = api.current;
