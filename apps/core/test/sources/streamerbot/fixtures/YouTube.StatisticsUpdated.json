@@ -1,0 +1,24 @@
+{
+  "_synthetic": true,
+  "_note": "YouTube was not connected in spike #2. Built from the field list at https://docs.streamer.bot/api/websocket/events/youtube (read 2026-12-03; its example values are placeholders). Replace with a recording (#92).",
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": { "source": "YouTube", "type": "StatisticsUpdated" },
+  "data": {
+    "likeCount": 12,
+    "dislikeCount": 0,
+    "viewCount": 340,
+    "commentCount": 25,
+    "favoriteCount": 0,
+    "concurrentViewers": 42,
+    "broadcast": {
+      "id": "bcast0001",
+      "channelId": "UC0000000000000000000001",
+      "liveChatId": "chat0001",
+      "title": "xxxx",
+      "status": "live"
+    },
+    "eventId": "ytst0001",
+    "publishedAt": "2026-12-01T18:29:59.000Z",
+    "isTest": false
+  }
+}

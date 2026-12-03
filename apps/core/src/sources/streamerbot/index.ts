@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Streamer.bot WebSocket source (#27). One connection per platform: subscriptions are per connection,
-// so Kick (#28, `kick:streamerbot`) and YouTube (#29–#30) are another `createStreamerbotSource({ platform })`.
+// so Kick (#28, `kick:streamerbot`) and YouTube (#29, `youtube:streamerbot`) are another `createStreamerbotSource({ platform })`.
 // Protocol (read 2026-12-02): https://docs.streamer.bot/api/websocket/guide/authentication
 // and https://docs.streamer.bot/api/websocket/requests. Plain WebSocket, no client library: the
 // protocol is a handful of JSON frames, and @streamerbot/client resolves connect() before auth (spike #3).
@@ -67,6 +67,8 @@ const NO_AUTH =
   "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.";
 const NO_BRIDGE = `Import the "${BRIDGE_ACTION}" action pack into Streamer.bot to reply and moderate.`;
 const NOT_YET = "Not available from Streamer.bot yet.";
+// spikes/streamerbot-actions: YouTube CPH calls were left out untested (spike #3).
+const NO_YT_BRIDGE = `The "${BRIDGE_ACTION}" action pack has no YouTube support yet.`;
 
 export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const platform = opts.platform ?? "twitch";
@@ -136,7 +138,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     for (const u of "user" in item ? [item.user, (item as StreamEvent).recipient] : [])
       if (u) logins.set(u.id, u.login);
     const x = withRaw(debug, item, payload);
-    if ("scope" in x) out.del.emit(x);
+    if ("viewers" in x) out.stats.emit(x);
+    else if ("scope" in x) out.del.emit(x);
     else if ("fragments" in x) out.message.emit(x);
     else out.event.emit(x);
   };
@@ -230,15 +233,18 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const unsupported = (): Partial<Record<Action, string>> => {
     const off = (on: boolean, why: string) => (on ? undefined : why);
     const connected = ws !== undefined;
+    const bridgeWhy =
+      platform === "youtube" ? NO_YT_BRIDGE : connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED;
     const reasons: Partial<Record<Action, string | undefined>> = {
-      viewerCount: NOT_YET,
+      // StatisticsUpdated carries concurrentViewers; Twitch and Kick aren't subscribed to stats yet.
+      viewerCount: platform === "youtube" ? undefined : NOT_YET,
       updateStreamInfo: NOT_YET,
       polls: NOT_YET,
       sendMessage: connected ? off(authed, NO_AUTH) : NOT_CONNECTED,
-      replyMessage: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
-      deleteMessage: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
-      timeout: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
-      ban: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
+      replyMessage: bridgeWhy,
+      deleteMessage: bridgeWhy,
+      timeout: bridgeWhy,
+      ban: bridgeWhy,
     };
     return Object.fromEntries(Object.entries(reasons).filter(([, v]) => v)) as Partial<
       Record<Action, string>

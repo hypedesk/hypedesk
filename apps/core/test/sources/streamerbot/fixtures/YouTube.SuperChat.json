@@ -1,0 +1,36 @@
+{
+  "_synthetic": true,
+  "_note": "YouTube was not connected in spike #2. Built from the field list at https://docs.streamer.bot/api/websocket/events/youtube (read 2026-12-03; its example values are placeholders). Replace with a recording (#92).",
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": { "source": "YouTube", "type": "SuperChat" },
+  "data": {
+    "user": {
+      "id": "UC0000000000000000000002",
+      "login": "@viewer2",
+      "name": "Viewer2",
+      "type": "youtube",
+      "url": "https://example.invalid/channel",
+      "profileImageUrl": "https://example.invalid/avatar.png",
+      "isOwner": false,
+      "isModerator": false,
+      "isSponsor": true,
+      "isVerified": false
+    },
+    "message": "xxxx xxxx",
+    "amount": "$5.00",
+    "currencyCode": "USD",
+    "microAmount": 5000000,
+    "decimalAmount": 5.0,
+    "tier": 2,
+    "broadcast": {
+      "id": "bcast0001",
+      "channelId": "UC0000000000000000000001",
+      "liveChatId": "chat0001",
+      "title": "xxxx",
+      "status": "live"
+    },
+    "eventId": "ytsc0001",
+    "publishedAt": "2026-12-01T18:29:59.000Z",
+    "isTest": false
+  }
+}

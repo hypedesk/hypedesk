@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Twitch fixtures recorded or synthesized from Streamer.bot (docs/fixtures.md). Synthetic ones carry
-// `"_synthetic": true` until a live stream records the real payload (#92).
+// Twitch and Kick fixtures recorded or synthesized from Streamer.bot (docs/fixtures.md). Synthetic ones carry
+// `"_synthetic": true` (all of YouTube) until a live stream records the real payload (#92).
 import { fileURLToPath } from "node:url";
 import { testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
@@ -131,6 +131,68 @@ describe("normalize", () => {
       const out = normalize(kick("KicksGifted", { user: kViewer, amount: 50, message: "gg" }));
       expect(out).toMatchObject([{ type: "kicksGift", amount: 50, message: "gg" }]);
       expect(normalize(kick("KicksGifted", { user: kViewer }))[0]).not.toHaveProperty("amount");
+    });
+  });
+
+  describe("youtube", () => {
+    const yt = (type: string, data: object) => ({
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      event: { source: "YouTube", type },
+      data,
+    });
+    const yViewer = {
+      id: "UC0000000000000000000009",
+      login: "@YViewer9",
+      name: "YViewer9",
+      type: "youtube",
+      isOwner: false,
+      isModerator: true,
+      isSponsor: true,
+      isVerified: false,
+    };
+
+    it("maps chat users from YouTube's owner/moderator/sponsor flags", () => {
+      const [m] = normalize(
+        yt("Message", { eventId: "y1", user: yViewer, message: "hi", parts: [] }),
+      );
+      expect(m).toMatchObject({
+        id: "youtube:y1",
+        sourceId: "youtube:streamerbot",
+        text: "hi",
+        fragments: [{ type: "text", text: "hi" }],
+        user: {
+          login: "yviewer9",
+          roles: { broadcaster: false, mod: true, vip: false, subscriber: true },
+        },
+      });
+      // Streamer.bot's FirstMessage is its own per-viewer flag, not a platform first-ever flag.
+      expect(m).not.toHaveProperty("isFirstMessage");
+    });
+
+    it("prices a Super Chat from microAmount when decimalAmount is missing", () => {
+      const out = normalize(
+        yt("SuperChat", {
+          eventId: "y2",
+          user: yViewer,
+          microAmount: 2500000,
+          currencyCode: "EUR",
+        }),
+      );
+      expect(out).toMatchObject([{ type: "superChat", amount: 2.5, currency: "EUR" }]);
+      expect(out[0]).not.toHaveProperty("message");
+    });
+
+    it("drops the recipient side of a gift (MembershipGift counts it)", () => {
+      expect(normalize(yt("GiftMembershipReceived", { user: yViewer, gifter: yViewer }))).toEqual(
+        [],
+      );
+    });
+
+    it("maps statistics to viewer stats", () => {
+      expect(normalize(yt("StatisticsUpdated", { concurrentViewers: 7 }))).toEqual([
+        { platform: "youtube", viewers: 7, updatedAt: Date.parse("2026-12-01T18:30:00.000Z") },
+      ]);
+      expect(normalize(yt("StatisticsUpdated", {}))).toEqual([]);
     });
   });
 
