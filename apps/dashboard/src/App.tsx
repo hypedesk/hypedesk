@@ -1,53 +1,55 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createWidgetRegistry } from "@hypedesk/widget-sdk";
+import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
-import { type Language, languages, setLanguage } from "./i18n.ts";
-import { addInstance, type Layout, resolveContext } from "./layout.ts";
+import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
+import { addInstance, resolveContext } from "./layout.ts";
+import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
+import { StatusBar, TopBar } from "./Shell.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
 
-// ponytail: in-memory starter layout; named layouts and persistence come with #40 and #24.
-const starter: Layout = {
-  name: "Default",
-  widgets: {
-    "chat-1": { widget: "core.chat", settings: {} },
-    "feed-1": { widget: "core.activity-feed", settings: {} },
-    "metrics-1": { widget: "core.viewer-metrics", settings: {} },
-  },
-  contexts: {
-    desktop: {
-      root: {
-        split: "row",
-        children: [
-          { size: 0.25, tabs: ["metrics-1"] },
-          { size: 0.5, tabs: ["chat-1"] },
-          { size: 0.25, tabs: ["feed-1"] },
-        ],
-      },
-    },
-    dock: {
-      root: {
-        split: "column",
-        children: [
-          { size: 0.15, tabs: ["metrics-1"] },
-          { size: 0.85, tabs: ["chat-1", "feed-1"], active: "chat-1" },
-        ],
-      },
-    },
-  },
-};
+export interface AppProps {
+  widgets?: typeof registry;
+  host: CoreHost;
+  /** Where the core listens, for the status bar. */
+  coreAddress: string;
+  themeName: string;
+}
 
-export function App({ widgets = registry }: { widgets?: typeof registry } = {}) {
-  const [layout, setLayout] = useState(starter);
+export function App({ widgets = registry, host, coreAddress, themeName }: AppProps) {
+  // ponytail: in-memory layout; named layouts and persistence come with #40 and #24.
+  const [layout, setLayout] = useState(gaming);
   const [editMode, setEditMode] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   const { t, i18n } = useTranslation();
+
+  const settingsPanel = (
+    <aside className="hd-side-panel" aria-label={t("settings")}>
+      <h2>{t("settings")}</h2>
+      <label className="hd-form-field">
+        {t("language")}
+        <select
+          className="hd-input"
+          value={i18n.resolvedLanguage}
+          onChange={(e) => setLanguage(e.target.value as Language)}
+        >
+          {Object.entries(languages).map(([code, name]) => (
+            <option key={code} value={code} lang={code}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </aside>
+  );
 
   const sidePanel = () => {
     const instance = editing ? layout.widgets[editing] : undefined;
@@ -57,7 +59,7 @@ export function App({ widgets = registry }: { widgets?: typeof registry } = {}) 
         <SettingsForm
           key={editing}
           def={def}
-          title={def.name}
+          title={widgetName(def.id, def.name)}
           stored={instance.settings}
           onCancel={() => setEditing(null)}
           onSave={(settings) => {
@@ -78,46 +80,43 @@ export function App({ widgets = registry }: { widgets?: typeof registry } = {}) 
     );
   };
   return (
-    <div className="hd-app">
-      <header className="hd-topbar">
-        <button
-          type="button"
-          className="hd-button"
-          aria-pressed={editMode}
-          onClick={() => {
+    <WidgetHostProvider host={host}>
+      <div className="hd-app" data-context={context}>
+        <TopBar
+          context={context}
+          layoutName={layout.name}
+          editMode={editMode}
+          onToggleEdit={() => {
             setEditMode(!editMode);
             setEditing(null);
+            setSettingsOpen(false);
           }}
-        >
-          {editMode ? t("doneEditing") : t("editLayout")}
-        </button>
-        {/* ponytail: lives in the top bar until a settings screen exists. */}
-        <label className="hd-field">
-          {t("language")}
-          <select
-            className="hd-button"
-            value={i18n.resolvedLanguage}
-            onChange={(e) => setLanguage(e.target.value as Language)}
-          >
-            {Object.entries(languages).map(([code, name]) => (
-              <option key={code} value={code} lang={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      <main className="hd-main">
-        <Dashboard
-          layout={layout}
-          context={context}
-          registry={widgets}
-          editMode={editMode}
-          onLayoutChange={setLayout}
-          onOpenSettings={setEditing}
+          settingsOpen={settingsOpen}
+          onToggleSettings={() => {
+            setSettingsOpen(!settingsOpen);
+            setEditMode(false);
+            setEditing(null);
+          }}
         />
-        {editMode && sidePanel()}
-      </main>
-    </div>
+        <main className="hd-main">
+          <Dashboard
+            layout={layout}
+            context={context}
+            registry={widgets}
+            editMode={editMode}
+            onLayoutChange={setLayout}
+            onOpenSettings={setEditing}
+          />
+          {editMode && sidePanel()}
+          {settingsOpen && settingsPanel}
+        </main>
+        <StatusBar
+          context={context}
+          coreAddress={coreAddress}
+          themeName={themeName}
+          coreConnected={host.connected}
+        />
+      </div>
+    </WidgetHostProvider>
   );
 }

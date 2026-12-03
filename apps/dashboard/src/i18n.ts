@@ -53,3 +53,10 @@ export function setLanguage(lng: Language) {
     // The choice then lasts for this session only.
   }
 }
+
+/**
+ * A widget's display name: built-in widgets are translated (`widgetNames.<id>`), others use their
+ * own `name`. Never the id: an unknown widget is "Unknown widget".
+ */
+export const widgetName = (widgetId: string, name?: string) =>
+  i18n.t(`widgetNames.${widgetId}`, { defaultValue: name ?? i18n.t("unknownWidgetTitle") });

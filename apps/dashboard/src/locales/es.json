@@ -27,5 +27,49 @@
   "addNamed": "Agregar {{name}}",
   "notEditable": "{{field}}: no se puede editar acá (editalo en el JSON del diseño)",
   "save": "Guardar",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "settings": "Ajustes",
+  "brand": "HypeDesk",
+  "brandShort": "HD",
+  "viewers": "Espectadores",
+  "totalViewers": "Espectadores en total",
+  "platformViewers": "Espectadores en {{platform}}",
+  "uptime": "Tiempo en vivo",
+  "uptimeUnavailable": "Tiempo en vivo todavía no disponible",
+  "layoutName": "Diseño: {{name}}",
+  "sourceState": "{{platform}} ({{kind}}) · {{status}}",
+  "coreAddress": "Core {{address}}",
+  "coreOffline": "Core sin conexión · reconectando",
+  "themeName": "Tema: {{name}}",
+  "unknownWidgetTitle": "Widget desconocido",
+  "platforms": {
+    "twitch": "Twitch",
+    "kick": "Kick",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "donations": "Donaciones"
+  },
+  "sourceKinds": {
+    "streamerbot": "Streamer.bot",
+    "tikfinity": "TikFinity",
+    "direct": "directo"
+  },
+  "connectionStatus": {
+    "disconnected": "desconectado",
+    "connecting": "conectando",
+    "connected": "conectado",
+    "reconnecting": "reconectando",
+    "error": "error"
+  },
+  "widgetNames": {
+    "core": {
+      "chat": "Chat unificado",
+      "activity-feed": "Actividad",
+      "viewer-metrics": "Métricas de espectadores",
+      "user-card": "Ficha de usuario",
+      "send-message": "Enviar mensaje",
+      "connection-status": "Estado de conexiones",
+      "top-gifters": "Top donadores"
+    }
+  }
 }

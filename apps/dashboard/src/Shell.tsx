@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// App chrome (#133): top bar (viewers, uptime, layout, edit, settings) and status bar (sources,
+// core address, theme). Data comes from the same host hooks widgets use.
+import { type Store, useSourceStatus, useViewerStats } from "@hypedesk/widget-sdk";
+import { type ReactNode, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import type { ContextName } from "./layout.ts";
+
+const PLATFORMS = ["twitch", "kick", "tiktok", "youtube"] as const;
+
+const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const GridIcon = () => (
+  <Icon size={18}>
+    <rect x="3" y="3" width="8" height="8" rx="1" />
+    <rect x="13" y="3" width="8" height="8" rx="1" />
+    <rect x="3" y="13" width="8" height="8" rx="1" />
+    <rect x="13" y="13" width="8" height="8" rx="1" />
+  </Icon>
+);
+
+const PencilIcon = () => (
+  <Icon size={13}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
+  </Icon>
+);
+
+const GearIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+  </Icon>
+);
+
+export interface TopBarProps {
+  context: ContextName;
+  layoutName: string;
+  editMode: boolean;
+  onToggleEdit(): void;
+  settingsOpen: boolean;
+  onToggleSettings(): void;
+}
+
+export function TopBar(props: TopBarProps) {
+  const { t, i18n } = useTranslation();
+  const stats = useViewerStats();
+  const compact = props.context !== "desktop";
+  const format = new Intl.NumberFormat(i18n.language, {
+    ...(compact && { notation: "compact", maximumFractionDigits: 1 }),
+  }).format;
+  const byPlatform = PLATFORMS.flatMap((p) => {
+    const s = stats.find((x) => x.platform === p);
+    return s ? [s] : [];
+  });
+  const total = stats.length ? format(stats.reduce((sum, s) => sum + s.viewers, 0)) : "—";
+  const editLabel = props.editMode ? t("doneEditing") : t("editLayout");
+
+  return (
+    <header className="hd-topbar">
+      <div className="hd-brand">
+        <GridIcon />
+        {compact ? t("brandShort") : t("brand")}
+      </div>
+      <div className="hd-stat">
+        <div className="hd-stat-main">
+          <span className="hd-stat-value" title={t("totalViewers")}>
+            {total}
+          </span>
+          {!compact && <span className="hd-stat-label">{t("viewers")}</span>}
+        </div>
+        <div className="hd-platforms">
+          {byPlatform.map((s) => (
+            <span key={s.platform} className="hd-platform">
+              <span className={`hd-dot hd-dot-${s.platform}`} />
+              {!compact && t(`platforms.${s.platform}`)}
+              <span
+                className="hd-mono"
+                title={t("platformViewers", { platform: t(`platforms.${s.platform}`) })}
+              >
+                {format(s.viewers)}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="hd-stat">
+        {/* ponytail: no stream start time in the core yet (see #133); placeholder until then. */}
+        <span className="hd-stat-value hd-muted" title={t("uptimeUnavailable")}>
+          --:--:--
+        </span>
+        {!compact && (
+          <span className="hd-stat-label">
+            <span className="hd-dot hd-dot-off" />
+            {t("uptime")}
+          </span>
+        )}
+      </div>
+      <div className="hd-spacer" />
+      {/* Slot for the layout switcher (#40). */}
+      <span className="hd-chip-static" title={t("layoutName", { name: props.layoutName })}>
+        {compact ? props.layoutName : t("layoutName", { name: props.layoutName })}
+      </span>
+      <button
+        type="button"
+        className="hd-button hd-button-primary"
+        aria-pressed={props.editMode}
+        aria-label={editLabel}
+        title={editLabel}
+        onClick={props.onToggleEdit}
+      >
+        <PencilIcon />
+        {!compact && editLabel}
+      </button>
+      <button
+        type="button"
+        className="hd-icon-button"
+        aria-label={t("settings")}
+        title={t("settings")}
+        aria-pressed={props.settingsOpen}
+        onClick={props.onToggleSettings}
+      >
+        <GearIcon />
+      </button>
+    </header>
+  );
+}
+
+export interface StatusBarProps {
+  context: ContextName;
+  coreAddress: string;
+  themeName: string;
+  coreConnected: Store<boolean>;
+}
+
+export function StatusBar(props: StatusBarProps) {
+  const { t } = useTranslation();
+  const sources = useSourceStatus();
+  const online = useSyncExternalStore(props.coreConnected.subscribe, props.coreConnected.get);
+  const compact = props.context !== "desktop";
+
+  return (
+    <footer className="hd-statusbar">
+      {online ? (
+        sources.map((s) => {
+          const label = t("sourceState", {
+            platform: t(`platforms.${s.platform}`),
+            kind: t(`sourceKinds.${s.kind}`),
+            status: t(`connectionStatus.${s.status}`),
+          });
+          return (
+            <span key={s.id} className="hd-source" title={label}>
+              <span className={`hd-dot hd-dot-${s.status}`} />
+              {!compact && label}
+            </span>
+          );
+        })
+      ) : (
+        <span className="hd-source">
+          <span className="hd-dot hd-dot-error" />
+          {t("coreOffline")}
+        </span>
+      )}
+      <div className="hd-spacer" />
+      {!compact && (
+        <>
+          <span className="hd-mono">{t("coreAddress", { address: props.coreAddress })}</span>
+          <span>{t("themeName", { name: props.themeName })}</span>
+        </>
+      )}
+    </footer>
+  );
+}

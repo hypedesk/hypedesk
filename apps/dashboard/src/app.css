@@ -16,18 +16,10 @@ body,
   height: 100%;
 }
 
-.hd-topbar {
-  display: flex;
-  justify-content: flex-end;
-  gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
-  background: var(--color-bg-panel-header);
-  border-bottom: 1px solid var(--color-border-default);
-}
-
 .hd-main {
   flex: 1;
   min-height: 0;
+  display: flex;
 }
 
 .hd-button {
@@ -47,16 +39,6 @@ body,
 
 .hd-button:focus-visible {
   outline: 2px solid var(--color-accent);
-}
-
-.hd-field {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1);
-}
-
-.hd-main {
-  display: flex;
 }
 
 .hd-main > .hd-dashboard {
@@ -180,6 +162,10 @@ body,
   color: var(--color-text-primary);
 }
 
+.hd-button-primary[aria-pressed="true"] {
+  background: var(--color-bg-panel);
+}
+
 .hd-muted {
   color: var(--color-text-secondary);
 }
@@ -227,4 +213,207 @@ body,
   display: flex;
   justify-content: flex-end;
   gap: calc(var(--spacing) * 1);
+}
+
+/* Top bar (#133), after docs/mockups/claude-design/Main.png. */
+.hd-topbar {
+  min-height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  padding: 0 calc(var(--spacing) * 3);
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.hd-brand {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  font-weight: 600;
+}
+
+.hd-stat {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  padding: 0 calc(var(--spacing) * 4);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.hd-stat-main {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.hd-stat-value {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hd-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.25);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.hd-platforms {
+  display: flex;
+  gap: calc(var(--spacing) * 2.5);
+}
+
+.hd-platform {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.hd-mono {
+  font-family: var(--font-mono);
+}
+
+.hd-platform .hd-mono {
+  color: var(--color-text-primary);
+}
+
+.hd-spacer {
+  flex: 1;
+}
+
+.hd-chip-static {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 calc(var(--spacing) * 2.5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-panel-header);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.hd-topbar .hd-button {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.hd-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.hd-icon-button:hover,
+.hd-icon-button[aria-pressed="true"] {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.hd-icon-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+/* Dots: platform colors are accents only, always next to a name or a number (BRIEF §6). */
+.hd-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-text-secondary);
+}
+.hd-dot-twitch {
+  background: var(--color-platform-twitch);
+}
+.hd-dot-kick {
+  background: var(--color-platform-kick);
+}
+.hd-dot-tiktok {
+  background: var(--color-platform-tiktok);
+}
+.hd-dot-youtube {
+  background: var(--color-platform-youtube);
+}
+.hd-dot-connected {
+  background: var(--color-success);
+}
+.hd-dot-connecting,
+.hd-dot-reconnecting {
+  background: var(--color-warning);
+}
+.hd-dot-error {
+  background: var(--color-danger);
+}
+
+/* Status bar. */
+.hd-statusbar {
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 4);
+  padding: 0 calc(var(--spacing) * 3);
+  background: var(--color-bg-panel);
+  border-top: 1px solid var(--color-border-default);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hd-source {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+/* Dock (?view=dock, ≈350 px): one tight row. */
+.hd-app[data-context="dock"] .hd-topbar {
+  min-height: 36px;
+  gap: calc(var(--spacing) * 1.5);
+  padding: 0 calc(var(--spacing) * 2);
+}
+.hd-app[data-context="dock"] .hd-stat {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  padding: 0 calc(var(--spacing) * 1.5);
+}
+.hd-app[data-context="dock"] .hd-stat-value {
+  font-size: 12px;
+}
+.hd-app[data-context="dock"] .hd-platforms {
+  gap: calc(var(--spacing) * 1.5);
+}
+.hd-app[data-context="dock"] .hd-chip-static,
+.hd-app[data-context="dock"] .hd-topbar .hd-button {
+  height: 24px;
+  padding: 0 calc(var(--spacing) * 1.5);
+}
+.hd-app[data-context="dock"] .hd-brand svg {
+  display: none;
+}
+.hd-app[data-context="dock"] .hd-dashboard {
+  padding: 4px;
 }
