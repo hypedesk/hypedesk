@@ -2,6 +2,8 @@
 // UI translations (#37): English is the default and the fallback; locales/en.json is the source of truth.
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
+import { z } from "zod";
+import { en as zodEn, es as zodEs } from "zod/locales";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 
@@ -37,6 +39,8 @@ i18n.use(initReactI18next).init({
 
 const syncHtmlLang = (lng: string) => {
   if (typeof document !== "undefined") document.documentElement.lang = lng;
+  // Settings validation messages (#39) come from zod; its config is global, like the UI language.
+  z.config(lng === "es" ? zodEs() : zodEn());
 };
 syncHtmlLang(i18n.language);
 i18n.on("languageChanged", syncHtmlLang);
