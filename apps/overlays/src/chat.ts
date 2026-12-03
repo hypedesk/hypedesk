@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Chat overlay for OBS Browser Sources (#50). The core serves one self-contained page at
+// `/overlay/chat`: theme CSS + a tiny inline client that reads `/api/ws`. No framework, no bundle.
+import { createHash } from "node:crypto";
+import { Platform } from "@hypedesk/shared";
+import { neutral, toCss } from "@hypedesk/theme-kit";
+import { createI18n, overlayLanguage } from "./i18n.ts";
+
+export interface ChatConfig {
+  /** Platforms to show; empty shows all. */
+  platforms: string[];
+  /** Messages kept on screen. */
+  max: number;
+}
+
+/**
+ * Browser-side client. It is shipped as `chatClient.toString()`, so it must stay
+ * self-contained: no imports, no outer variables, only browser globals.
+ */
+export function chatClient(config: ChatConfig): void {
+  const list = document.getElementById("chat") as HTMLElement;
+  const fragmentNode = (f: {
+    type: string;
+    text?: string;
+    name?: string;
+    imageUrl?: string;
+    login?: string;
+  }) => {
+    if (f.type === "emote" && /^https?:\/\//.test(f.imageUrl ?? "")) {
+      const img = document.createElement("img");
+      img.className = "emote";
+      img.src = f.imageUrl as string;
+      img.alt = f.name ?? "";
+      return img;
+    }
+    if (f.type === "mention") return document.createTextNode(`@${f.login}`);
+    return document.createTextNode(f.text ?? f.name ?? "");
+  };
+  const add = (m: {
+    id: string;
+    platform: string;
+    text: string;
+    user: { id: string; displayName: string };
+    fragments: { type: string }[];
+  }) => {
+    if (config.platforms.length && !config.platforms.includes(m.platform)) return;
+    const li = document.createElement("li");
+    li.dataset.id = m.id;
+    li.dataset.platform = m.platform;
+    li.dataset.user = m.user.id;
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = m.user.displayName;
+    li.append(name);
+    if (m.fragments.length) for (const f of m.fragments) li.append(fragmentNode(f));
+    else li.append(m.text);
+    list.append(li);
+    while (list.children.length > config.max) list.firstElementChild?.remove();
+  };
+  const remove = (d: { scope: string; platform: string; messageId?: string; userId?: string }) => {
+    for (const li of [...list.children] as HTMLElement[]) {
+      const hit =
+        d.scope === "message"
+          ? li.dataset.id === d.messageId
+          : li.dataset.platform === d.platform && li.dataset.user === d.userId;
+      if (hit) li.remove();
+    }
+  };
+  const connect = () => {
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${scheme}://${location.host}/api/ws`);
+    ws.onmessage = (e) => {
+      const { type, data } = JSON.parse(String(e.data));
+      if (type === "message") add(data);
+      else if (type === "delete") remove(data.deletion);
+    };
+    // The core may restart while OBS keeps the source open.
+    ws.onclose = () => setTimeout(connect, 2000);
+  };
+  connect();
+}
+
+const SCRIPT = `(${chatClient})(JSON.parse(document.getElementById("config").textContent));`;
+
+/** Header for the page: only the inline client runs, and it only talks to its own origin. */
+export const CHAT_CSP = [
+  "default-src 'none'",
+  `script-src 'sha256-${createHash("sha256").update(SCRIPT).digest("base64")}'`,
+  "style-src 'unsafe-inline'",
+  "img-src https: http:",
+  "font-src https: http: data:",
+  "connect-src 'self'",
+].join("; ");
+
+const STYLE = `
+html, body { margin: 0; background: var(--color-overlay-bg); }
+#chat {
+  box-sizing: border-box; height: 100vh; margin: 0; padding: 8px; list-style: none;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; overflow: hidden;
+  font-family: var(--font-overlay); font-size: var(--text-overlay); line-height: 1.35;
+  color: var(--color-overlay-text);
+}
+#chat > li {
+  padding: 4px 8px; overflow-wrap: anywhere;
+  background: var(--color-overlay-message-bg); border-radius: var(--radius-overlay);
+  border-left: 3px solid var(--color-accent);
+}
+${Platform.options.map((p) => `#chat > li[data-platform="${p}"] { border-left-color: var(--color-platform-${p}, var(--color-accent)); }`).join("\n")}
+.name { font-weight: 600; margin-right: 0.4em; }
+.emote { height: 1.4em; vertical-align: middle; }
+`;
+
+// `<` can't close the JSON block early.
+const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
+
+/** The page for `?platforms=twitch,kick&lang=es`. */
+export function chatPage(search: string): string {
+  const params = new URLSearchParams(search);
+  const lang = overlayLanguage(search);
+  const t = createI18n(lang).t;
+  const wanted = (params.get("platforms") ?? "").split(",");
+  const config: ChatConfig = {
+    platforms: Platform.options.filter((p) => wanted.includes(p)),
+    max: 50,
+  };
+  // ponytail: always Neutral; read the active theme once the core stores it.
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<title>${t("chat.title")}</title>
+<style>
+${toCss(neutral)}${STYLE}</style>
+</head>
+<body>
+<ol id="chat"></ol>
+<script type="application/json" id="config">${json(config)}</script>
+<script>${SCRIPT}</script>
+</body>
+</html>
+`;
+}

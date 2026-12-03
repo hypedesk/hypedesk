@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+import { overlayRoutes } from "./overlay.ts";
 
 export interface ApiOptions {
   bus: Bus;
@@ -234,6 +235,8 @@ export async function startApi({
     await secrets.delete(name.data);
     return c.body(null, 204);
   });
+
+  app.route("/overlay", overlayRoutes);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port, hostname: HOST }, () => resolve(s));
