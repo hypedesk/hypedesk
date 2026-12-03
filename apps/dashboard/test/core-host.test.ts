@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, expect, test, vi } from "vitest";
+import { createCoreHost } from "../src/core-host.ts";
+
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  closed = false;
+  constructor(public url: string) {
+    FakeSocket.all.push(this);
+  }
+  close() {
+    this.closed = true;
+  }
+  frame(type: string, data: unknown) {
+    this.onmessage?.({ data: JSON.stringify({ type, data }) });
+  }
+}
+
+const caps = { readChat: true };
+const listed = [
+  {
+    id: "twitch:streamerbot",
+    platform: "twitch",
+    kind: "streamerbot",
+    capabilities: caps,
+    status: "connecting",
+  },
+];
+
+function setup() {
+  FakeSocket.all = [];
+  const fetch = vi.fn(async (url: string, init?: RequestInit) =>
+    url.endsWith("/api/sources") && !init
+      ? new Response(JSON.stringify(listed))
+      : new Response(null, { status: 204 }),
+  );
+  const host = createCoreHost({
+    base: "http://127.0.0.1:4848",
+    fetch: fetch as typeof globalThis.fetch,
+    WebSocket: FakeSocket as never,
+  });
+  const ws = () => FakeSocket.all.at(-1) as FakeSocket;
+  return { host, fetch, ws };
+}
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+afterEach(() => vi.useRealTimers());
+
+test("connects to the core WebSocket and lists sources on open", async () => {
+  const { host, ws } = setup();
+  expect(ws().url).toBe("ws://127.0.0.1:4848/api/ws");
+  ws().onopen?.();
+  await flush();
+  expect(host.sources.get()).toEqual(listed);
+  ws().frame("status", { sourceId: "twitch:streamerbot", status: "connected" });
+  expect(host.sources.get()[0]?.status).toBe("connected");
+  host.close();
+});
+
+test("a status frame for an unknown source refetches the list", async () => {
+  const { host, ws, fetch } = setup();
+  ws().frame("status", { sourceId: "twitch:streamerbot", status: "error", detail: "auth" });
+  await flush();
+  expect(fetch).toHaveBeenCalledWith("http://127.0.0.1:4848/api/sources");
+  host.close();
+});
+
+test("keeps the latest stats per platform and notifies subscribers", () => {
+  const { host, ws } = setup();
+  const changed = vi.fn();
+  host.stats.subscribe(changed);
+  ws().frame("stats", { platform: "twitch", viewers: 10, updatedAt: 1 });
+  ws().frame("stats", { platform: "kick", viewers: 5, updatedAt: 1 });
+  ws().frame("stats", { platform: "twitch", viewers: 12, updatedAt: 2 });
+  expect(host.stats.get().map((s) => [s.platform, s.viewers])).toEqual([
+    ["twitch", 12],
+    ["kick", 5],
+  ]);
+  expect(changed).toHaveBeenCalledTimes(3);
+  host.close();
+});
+
+test("streams messages, events and deletions to listeners", () => {
+  const { host, ws } = setup();
+  const msg = vi.fn();
+  const ev = vi.fn();
+  const del = vi.fn();
+  const off = host.onMessage(msg);
+  host.onEvent(ev);
+  host.onDelete(del);
+  ws().frame("message", { id: "m" });
+  ws().frame("event", { id: "e" });
+  ws().frame("delete", { deletion: { scope: "message", messageId: "m" }, affected: [] });
+  off();
+  ws().frame("message", { id: "m2" });
+  expect(msg.mock.calls).toEqual([[{ id: "m" }]]);
+  expect(ev.mock.calls).toEqual([[{ id: "e" }]]);
+  expect(del.mock.calls).toEqual([[{ scope: "message", messageId: "m" }]]);
+  host.close();
+});
+
+test("reconnects after the core goes away and marks itself offline meanwhile", () => {
+  vi.useFakeTimers();
+  const { host, ws } = setup();
+  const first = ws();
+  first.onopen?.();
+  expect(host.connected.get()).toBe(true);
+  first.onclose?.();
+  expect(host.connected.get()).toBe(false);
+  vi.advanceTimersByTime(2000);
+  expect(ws()).not.toBe(first);
+  host.close();
+  expect(ws().closed).toBe(true);
+});
+
+test("actions post JSON to the core by platform", async () => {
+  const { host, fetch } = setup();
+  await host.actions.sendMessage({ platform: "kick", text: "hi" });
+  await host.actions.deleteMessage("twitch:abc");
+  await host.actions.ban({ platform: "twitch", userId: "u1" });
+  const posts = fetch.mock.calls.filter(([, init]) => init);
+  expect(posts.map(([url, init]) => [url, init?.body])).toEqual([
+    ["http://127.0.0.1:4848/api/actions/kick/send", '{"text":"hi"}'],
+    ["http://127.0.0.1:4848/api/actions/twitch/delete", '{"messageId":"twitch:abc"}'],
+    ["http://127.0.0.1:4848/api/actions/twitch/ban", '{"userId":"u1"}'],
+  ]);
+  expect(posts[0]?.[1]?.headers).toEqual({ "content-type": "application/json" });
+  host.close();
+});
+
+test("a failed action rejects with the core's error", async () => {
+  const { host } = setup();
+  const failing = createCoreHost({
+    base: "http://x",
+    fetch: (async () => new Response('{"error":"unsupported"}', { status: 501 })) as never,
+    WebSocket: FakeSocket as never,
+  });
+  await expect(
+    failing.actions.timeout({ platform: "kick", userId: "u", seconds: 5 }),
+  ).rejects.toThrow("unsupported");
+  await expect(
+    failing.actions.updateStreamInfo({ platforms: ["kick"], title: "t" }),
+  ).rejects.toThrow();
+  failing.close();
+  host.close();
+});
