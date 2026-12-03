@@ -2,6 +2,7 @@
 // Twitch and Kick fixtures recorded or synthesized from Streamer.bot (docs/fixtures.md). Synthetic ones carry
 // `"_synthetic": true` (all of YouTube) until a live stream records the real payload (#92).
 import { fileURLToPath } from "node:url";
+import { StreamEvent } from "@hypedesk/shared";
 import { testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
 import { normalize } from "../../../src/sources/streamerbot/normalize.ts";
@@ -180,6 +181,13 @@ describe("normalize", () => {
       );
       expect(out).toMatchObject([{ type: "superChat", amount: 2.5, currency: "EUR" }]);
       expect(out[0]).not.toHaveProperty("message");
+    });
+
+    it("omits the amount of a Super Chat without decimalAmount or microAmount", () => {
+      const out = normalize(yt("SuperChat", { eventId: "y3", user: yViewer, currencyCode: "USD" }));
+      expect(out).toMatchObject([{ type: "superChat", currency: "USD" }]);
+      expect(out[0]).not.toHaveProperty("amount");
+      expect(StreamEvent.safeParse(out[0]).success).toBe(true);
     });
 
     it("drops the recipient side of a gift (MembershipGift counts it)", () => {

@@ -283,12 +283,15 @@ const MAPPERS: Record<string, Mapper> = {
     fragments: d.parts?.length ? fragments(d.parts) : fragments([{ text: d.message }]),
     timestamp: time(d.publishedAt, env.timeStamp),
   }),
-  "YouTube.SuperChat": (d, env) =>
-    youtube("superChat", d, env, d.user, {
-      amount: d.decimalAmount ?? d.microAmount / 1e6,
+  "YouTube.SuperChat": (d, env) => {
+    // No amount fields → omit `amount`: NaN would make zod reject the whole event.
+    const amount = Number(d.decimalAmount ?? d.microAmount / 1e6);
+    return youtube("superChat", d, env, d.user, {
+      ...(Number.isFinite(amount) ? { amount } : {}),
       ...(d.currencyCode ? { currency: d.currencyCode } : {}),
       ...(d.message ? { message: d.message } : {}),
-    }),
+    });
+  },
   "YouTube.NewSponsor": (d, env) => youtube("membership", d, env, d.user, { amount: 1 }),
   "YouTube.MembershipGift": (d, env) =>
     youtube("giftMembership", d, env, d.user, { amount: d.count }),
