@@ -128,7 +128,10 @@ export function ImportLayout(props: {
                             {warnings.missing.has(id) && (
                               <span className="hd-warning">{t("notInstalled")}</span>
                             )}
-                            <span className="hd-mono hd-muted">{id}</span>
+                            {/* An unknown widget has no name: its id says what to install. */}
+                            <span className="hd-mono hd-muted">
+                              {warnings.missing.has(id) ? w.widget : id}
+                            </span>
                           </li>
                         ))}
                       </ul>
