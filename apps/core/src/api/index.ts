@@ -16,6 +16,7 @@ import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
+import { themeRoutes } from "../themes/index.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { overlayRoutes } from "./overlay.ts";
 
@@ -28,7 +29,7 @@ export interface ApiOptions {
   allowedOrigins?: string[];
   /** Local source auto-detection for onboarding (#33). */
   detect?: typeof detectSources;
-  /** Persistence for named layouts (#40); without it the layout routes are not served. */
+  /** Persistence for configuration routes: named layouts (#40), themes (#41). Without it they are not served. */
   db?: Db;
 }
 
@@ -248,6 +249,7 @@ export async function startApi({
   });
 
   if (db) app.route("/api/layouts", layoutRoutes(db));
+  if (db) app.route("/api/themes", themeRoutes(db));
   app.route("/overlay", overlayRoutes);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
