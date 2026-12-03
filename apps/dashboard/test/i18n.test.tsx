@@ -7,6 +7,7 @@ import { i18n, initialLanguage, setLanguage } from "../src/i18n.ts";
 import en from "../src/locales/en.json";
 import es from "../src/locales/es.json";
 import { fakeCore } from "./fake-core.ts";
+import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
   act(() => setLanguage("en"));
@@ -22,7 +23,7 @@ test("English by default, unsupported or missing choices fall back to it", () =>
 });
 
 test("the language switch translates the UI and remembers the choice", () => {
-  render(<App host={fakeCore().host} coreAddress="" themeName="Neutral" />);
+  render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
   expect(screen.getByRole("button", { name: "Edit layout" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {

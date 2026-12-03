@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import type { CoreHost } from "./core-host.ts";
@@ -12,6 +12,8 @@ import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-st
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
+import { ThemeSettings } from "./ThemeSettings.tsx";
+import { activeTheme, type ThemeController } from "./themes.ts";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
@@ -21,12 +23,12 @@ export interface AppProps {
   host: CoreHost;
   /** Where the core listens, for the status bar. */
   coreAddress: string;
-  themeName: string;
+  themes: ThemeController;
   /** Named layouts (#40); without one, the Gaming preset in memory. */
   layouts?: LayoutStore;
 }
 
-export function App({ widgets = registry, host, coreAddress, themeName, layouts }: AppProps) {
+export function App({ widgets = registry, host, coreAddress, themes, layouts }: AppProps) {
   const [store] = useState(() => layouts ?? createLayoutStore({ preset: gaming }));
   const state = useLayouts(store);
   const layout = state.layouts[state.active] ?? gaming;
@@ -37,6 +39,7 @@ export function App({ widgets = registry, host, coreAddress, themeName, layouts 
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   const { t, i18n } = useTranslation();
+  const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
 
   // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
   useEffect(() => {
@@ -53,7 +56,7 @@ export function App({ widgets = registry, host, coreAddress, themeName, layouts 
   }, [store]);
 
   const settingsPanel = (
-    <aside className="hd-side-panel" aria-label={t("settings")}>
+    <aside className="hd-side-panel hd-settings-panel" aria-label={t("settings")}>
       <h2>{t("settings")}</h2>
       <label className="hd-form-field">
         {t("language")}
@@ -69,6 +72,7 @@ export function App({ widgets = registry, host, coreAddress, themeName, layouts 
           ))}
         </select>
       </label>
+      <ThemeSettings themes={themes} />
     </aside>
   );
 

@@ -116,5 +116,36 @@
   "issues": "Problemas ({{count}})",
   "settingsIssuesHint": "No bloquean la importación: corregilos luego en los ajustes del widget.",
   "viewJson": "Ver JSON",
-  "activateAfterImport": "Activar este diseño al importar"
+  "activateAfterImport": "Activar este diseño al importar",
+  "themes": {
+    "title": "Apariencia",
+    "subtitle": "Los temas son archivos JSON de tokens. Se aplican a la app y a los overlays de OBS.",
+    "export": "Exportar tema actual",
+    "active": "activo",
+    "official": "oficial",
+    "imported": "importado",
+    "importTitle": "Importar tema",
+    "importHint": "Soltá un .json acá, pegalo desde el portapapeles o cargalo desde una URL. Se valida y se previsualiza antes de aplicarlo.",
+    "paste": "Pegar",
+    "fromUrl": "Desde URL",
+    "urlLabel": "URL del tema (https)",
+    "load": "Cargar",
+    "previewing": "Vista previa: {{name}}",
+    "valid": "Válido según theme.schema.json",
+    "apply": "Aplicar",
+    "discard": "Descartar",
+    "errors": {
+      "invalid_json": "Esto no es JSON válido.",
+      "invalid_theme": "Este tema no es válido:",
+      "too_large": "El tema pesa más de 256 KB.",
+      "clipboard": "No se pudo leer el portapapeles. Hacé clic en el área de importación y presioná Ctrl+V (⌘V en Mac).",
+      "https_only": "Solo se pueden cargar URLs https://.",
+      "invalid_request": "Esa URL no es válida.",
+      "http_status": "El servidor respondió HTTP {{status}}.",
+      "unreachable": "No se pudo conectar con el servidor.",
+      "timeout": "El servidor tardó demasiado en responder.",
+      "unknown_theme": "Ese tema no está instalado.",
+      "unknown": "Algo salió mal ({{code}})."
+    }
+  }
 }

@@ -8,6 +8,7 @@ import { App } from "../src/App.tsx";
 import { createLayoutStore } from "../src/layouts-store.ts";
 import { gaming } from "../src/presets.ts";
 import { fakeCore } from "./fake-core.ts";
+import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -34,7 +35,7 @@ function setup() {
     <App
       host={fakeCore().host}
       coreAddress="127.0.0.1:4848"
-      themeName="Neutral"
+      themes={fakeThemes().themes}
       layouts={store}
       widgets={widgets}
     />,

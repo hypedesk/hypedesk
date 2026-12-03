@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AddWidgetPanel } from "../src/AddWidgetPanel.tsx";
 import { App } from "../src/App.tsx";
 import { fakeCore } from "./fake-core.ts";
+import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -99,7 +100,9 @@ test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits i
       component: ({ settings }) => <p>goal {settings.goal}</p>,
     }),
   );
-  render(<App widgets={registry} host={fakeCore().host} coreAddress="" themeName="Neutral" />);
+  render(
+    <App widgets={registry} host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />,
+  );
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Goal bar" }));

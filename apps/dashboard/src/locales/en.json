@@ -116,5 +116,36 @@
   "issues": "Issues ({{count}})",
   "settingsIssuesHint": "These do not block the import: fix them later in the widget's settings.",
   "viewJson": "View JSON",
-  "activateAfterImport": "Set as active layout after import"
+  "activateAfterImport": "Set as active layout after import",
+  "themes": {
+    "title": "Appearance",
+    "subtitle": "Themes are JSON token files. They apply to the app and to OBS overlays.",
+    "export": "Export current theme",
+    "active": "active",
+    "official": "official",
+    "imported": "imported",
+    "importTitle": "Import theme",
+    "importHint": "Drop a .json here, paste it from the clipboard or load it from a URL. It is validated and previewed before applying.",
+    "paste": "Paste",
+    "fromUrl": "From URL",
+    "urlLabel": "Theme URL (https)",
+    "load": "Load",
+    "previewing": "Preview: {{name}}",
+    "valid": "Valid against theme.schema.json",
+    "apply": "Apply",
+    "discard": "Discard",
+    "errors": {
+      "invalid_json": "This is not valid JSON.",
+      "invalid_theme": "This theme is not valid:",
+      "too_large": "The theme is larger than 256 KB.",
+      "clipboard": "Could not read the clipboard. Click the import area and press Ctrl+V (⌘V on Mac).",
+      "https_only": "Only https:// URLs can be loaded.",
+      "invalid_request": "That URL is not valid.",
+      "http_status": "The server answered with HTTP {{status}}.",
+      "unreachable": "Could not reach the server.",
+      "timeout": "The server took too long to answer.",
+      "unknown_theme": "That theme is not installed.",
+      "unknown": "Something went wrong ({{code}})."
+    }
+  }
 }
