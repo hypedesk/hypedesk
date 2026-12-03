@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Streamer.bot WebSocket source (#27). One connection per platform: subscriptions are per connection,
-// so Kick/YouTube (#28–#30) are another `createStreamerbotSource({ platform })` with their EVENTS entry.
+// so Kick (#28, `kick:streamerbot`) and YouTube (#29–#30) are another `createStreamerbotSource({ platform })`.
 // Protocol (read 2026-12-02): https://docs.streamer.bot/api/websocket/guide/authentication
 // and https://docs.streamer.bot/api/websocket/requests. Plain WebSocket, no client library: the
 // protocol is a handful of JSON frames, and @streamerbot/client resolves connect() before auth (spike #3).
@@ -264,7 +264,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   async function callBridge(action: Action, op: string, args: () => Record<string, string>) {
     const sock = ensure(action);
     const extra = args();
-    const id = `${Date.now()}-${++seq}`;
+    // Results are broadcast to every connection: the platform prefix keeps instances apart.
+    const id = `${platform}-${Date.now()}-${++seq}`;
     const result = wait<Frame>(
       (done) => {
         pending.set(`bridge:${id}`, done);

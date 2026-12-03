@@ -1,0 +1,22 @@
+[
+  {
+    "id": "kick:follow-300001-1796149800000",
+    "platform": "kick",
+    "sourceId": "kick:streamerbot",
+    "type": "follow",
+    "user": {
+      "platform": "kick",
+      "id": "300001",
+      "login": "kviewer1",
+      "displayName": "KViewer1",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000
+  }
+]

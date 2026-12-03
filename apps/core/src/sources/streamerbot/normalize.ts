@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Streamer.bot event payloads → unified model (BRIEF §4). Built against recorded payloads, not the docs,
-// which don't match them (spike #2). Kick and YouTube (#28–#30) add their entries to EVENTS and MAPPERS.
+// which don't match them (spike #2). YouTube (#29–#30) adds its entries to EVENTS and MAPPERS.
+// Kick (#28): chat is recorded; events are synthetic until #92, and KicksGifted has no documented schema.
 import type {
   ChatMessage,
   MessageDeletion,
@@ -26,6 +27,18 @@ export const EVENTS = {
       "ChatMessageDeleted",
       "UserBanned",
       "UserTimedOut",
+    ],
+  },
+  // Not Kick.FirstWords: Streamer.bot's per-session first message duplicates the chat message (spike #2).
+  kick: {
+    Kick: [
+      "ChatMessage",
+      "Follow",
+      "Subscription",
+      "Resubscription",
+      "GiftSubscription",
+      "MassGiftSubscription",
+      "KicksGifted",
     ],
   },
 } as const satisfies Partial<Record<Platform, Record<string, readonly string[]>>>;
@@ -101,9 +114,10 @@ function event(
   actor: Any,
   rest: Partial<StreamEvent> = {},
 ): StreamEvent {
-  const timestamp = time(d.createdAt, env.timeStamp);
+  // Kick events carry `timestamp` (follow) or `subscribedAt` (subs) instead of `createdAt`.
+  const timestamp = time(d.createdAt, d.timestamp, d.subscribedAt, env.timeStamp);
   const u = actor ? user(platform, actor) : undefined;
-  // Follow and Raid have no native id (spike #4): synthesize one from type + user + time.
+  // Follow, Raid and every Kick event have no native id (spike #2): synthesize one from type + user + time.
   const native = d.messageId ?? d.id ?? `${type}-${u?.id ?? "anon"}-${timestamp}`;
   return {
     id: `${platform}:${native}`,
@@ -178,6 +192,41 @@ const MAPPERS: Record<string, Mapper> = {
   "Twitch.UserBanned": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
   "Twitch.UserTimedOut": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
   // Not mapped: Twitch.FirstWord duplicates the chat message; other events wait for their issue.
+
+  // Kick chat has no platform timestamp and no first-ever flag (spike #2): time it at reception.
+  "Kick.ChatMessage": (d, env) => ({
+    id: `kick:${d.messageId}`,
+    platform: "kick",
+    sourceId: sourceId("kick"),
+    user: user("kick", d.user),
+    text: d.text,
+    fragments: fragments(d.parts),
+    timestamp: time(env.timeStamp),
+  }),
+  "Kick.Follow": (d, env) => event("kick", "follow", d, env, d.user),
+  "Kick.Subscription": (d, env) => event("kick", "sub", d, env, d.user, { amount: 1 }),
+  "Kick.Resubscription": (d, env) => event("kick", "resub", d, env, d.user, { amount: d.duration }),
+  "Kick.GiftSubscription": (d, env) =>
+    event("kick", "giftSub", d, env, d.isAnonymous ? undefined : d.user, {
+      amount: 1,
+      ...(d.recipient ? { recipient: user("kick", d.recipient) } : {}),
+    }),
+  // ponytail: assumes Kick doesn't also send one GiftSubscription per recipient; #92 confirms.
+  "Kick.MassGiftSubscription": (d, env) =>
+    event("kick", "giftSub", d, env, d.isAnonymous ? undefined : d.user, {
+      amount: d.recipients?.length ?? 0,
+    }),
+  // No documented schema: `gift.*` follows Kick's kicks.gifted webhook; flat fields as a fallback (#92).
+  "Kick.KicksGifted": (d, env) => {
+    const message = d.gift?.message ?? d.message;
+    const giftName = d.gift?.name ?? d.giftName;
+    const amount = Number(d.gift?.amount ?? d.amount ?? d.kicks);
+    return event("kick", "kicksGift", d, env, d.isAnonymous ? undefined : d.user, {
+      ...(Number.isFinite(amount) ? { amount } : {}),
+      ...(message ? { message } : {}),
+      ...(giftName ? { giftName } : {}),
+    });
+  },
 };
 
 /** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */
