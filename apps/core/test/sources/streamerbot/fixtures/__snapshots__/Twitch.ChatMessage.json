@@ -82,6 +82,8 @@
         "provider": "native"
       }
     ],
-    "timestamp": 1796148550888
+    "timestamp": 1796148550888,
+    "isFirstMessage": false,
+    "isHighlighted": false
   }
 ]

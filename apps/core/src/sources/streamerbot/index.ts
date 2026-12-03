@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Streamer.bot WebSocket source (#27). One connection per platform: subscriptions are per connection,
+// so Kick/YouTube (#28–#30) are another `createStreamerbotSource({ platform })` with their EVENTS entry.
+// Protocol (read 2026-12-02): https://docs.streamer.bot/api/websocket/guide/authentication
+// and https://docs.streamer.bot/api/websocket/requests. Plain WebSocket, no client library: the
+// protocol is a handful of JSON frames, and @streamerbot/client resolves connect() before auth (spike #3).
+import {
+  type Capabilities,
+  type ChatMessage,
+  type ConnectionStatus,
+  type DataSource,
+  type MessageDeletion,
+  type StreamEvent,
+  type Unsubscribe,
+  type ViewerStats,
+  withRaw,
+} from "@hypedesk/shared";
+import type { SecretStore } from "../../secrets/index.ts";
+import { challengeResponse } from "../protocol-auth.ts";
+import { createReconnector, FatalConnectionError, type Timers } from "../reconnect.ts";
+import { EVENTS, type Normalized, normalize, type StreamerbotPlatform } from "./normalize.ts";
+
+/** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
+export const BRIDGE_ACTION = "HypeDesk Bridge";
+
+type Socket = Pick<WebSocket, "send" | "close"> & {
+  onopen: ((e: never) => void) | null;
+  onmessage: ((e: { data: unknown }) => void) | null;
+  onclose: ((e: { code: number; reason: string }) => void) | null;
+  onerror: ((e: never) => void) | null;
+};
+
+export interface StreamerbotOptions {
+  platform?: StreamerbotPlatform;
+  url?: string;
+  secrets: Pick<SecretStore, "get">;
+  /** Attach upstream payloads to emitted items (docs/fixtures.md). */
+  debug?: boolean;
+  WebSocket?: new (url: string) => Socket;
+  timers?: Timers;
+  /** Minimum gap between chat sends (BRIEF §10). Streamer.bot doesn't throttle them (spike #3). */
+  sendIntervalMs?: number;
+  /** How long to wait for a request reply or the bridge's result broadcast. */
+  actionTimeoutMs?: number;
+}
+
+type Action = keyof Capabilities;
+
+// biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
+type Frame = any;
+
+const listeners = <T extends unknown[]>() => {
+  const set = new Set<(...a: T) => void>();
+  return {
+    emit: (...a: T) => {
+      for (const cb of set) cb(...a);
+    },
+    on: (cb: (...a: T) => void): Unsubscribe => {
+      set.add(cb);
+      return () => set.delete(cb);
+    },
+  };
+};
+
+const NOT_CONNECTED = "Not connected to Streamer.bot.";
+const NO_AUTH =
+  "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.";
+const NO_BRIDGE = `Import the "${BRIDGE_ACTION}" action pack into Streamer.bot to reply and moderate.`;
+const NOT_YET = "Not available from Streamer.bot yet.";
+
+export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
+  const platform = opts.platform ?? "twitch";
+  const url = opts.url ?? "ws://127.0.0.1:8080/";
+  const WS = opts.WebSocket ?? (globalThis.WebSocket as unknown as new (url: string) => Socket);
+  const timers = opts.timers ?? {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+  };
+  const sendIntervalMs = opts.sendIntervalMs ?? 1500;
+  const actionTimeoutMs = opts.actionTimeoutMs ?? 8000;
+  const debug = opts.debug ?? false;
+
+  const out = {
+    message: listeners<[ChatMessage]>(),
+    event: listeners<[StreamEvent]>(),
+    stats: listeners<[ViewerStats]>(),
+    del: listeners<[MessageDeletion]>(),
+  };
+
+  // Per-connection state.
+  let ws: Socket | undefined;
+  let authed = false;
+  let bridge = false;
+  let seq = 0;
+  const pending = new Map<string, (frame: Frame) => void>();
+  // ponytail: grows with unique users per session; the bridge moderates by login, the API by user id.
+  const logins = new Map<string, string>();
+  let nextSendAt = 0;
+
+  const wait = <T>(register: (done: (v: T) => void) => () => void, ms: number, why: string) =>
+    new Promise<T>((resolve, reject) => {
+      const unregister = register((v) => {
+        timers.clearTimeout(timer);
+        unregister();
+        resolve(v);
+      });
+      const timer = timers.setTimeout(() => {
+        unregister();
+        reject(new Error(why));
+      }, ms);
+    });
+
+  /** Sends a request on `sock` and resolves with its reply frame. */
+  const request = (sock: Socket, req: Frame): Promise<Frame> => {
+    const id = `hd-${++seq}`;
+    const reply = wait<Frame>(
+      (done) => {
+        pending.set(id, done);
+        return () => pending.delete(id);
+      },
+      actionTimeoutMs,
+      `Streamer.bot did not answer ${req.request}.`,
+    );
+    sock.send(JSON.stringify({ ...req, id }));
+    return reply;
+  };
+
+  const ok = async (sock: Socket, req: Frame) => {
+    const r = await request(sock, req);
+    if (r.status !== "ok")
+      throw new Error(`Streamer.bot refused ${req.request}: ${r.error ?? r.status}.`);
+    return r;
+  };
+
+  const emit = (item: Normalized, payload: unknown) => {
+    for (const u of "user" in item ? [item.user, (item as StreamEvent).recipient] : [])
+      if (u) logins.set(u.id, u.login);
+    const x = withRaw(debug, item, payload);
+    if ("scope" in x) out.del.emit(x);
+    else if ("fragments" in x) out.message.emit(x);
+    else out.event.emit(x);
+  };
+
+  const onFrame = (raw: unknown) => {
+    let frame: Frame;
+    try {
+      frame = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+    if (frame?.id !== undefined && pending.has(frame.id)) return pending.get(frame.id)?.(frame);
+    if (frame?.event?.source === "General" && frame.data?.hypedesk === "result") {
+      const key = `bridge:${frame.data.id}`;
+      if (pending.has(key)) pending.get(key)?.(frame.data);
+      return;
+    }
+    for (const item of normalize(frame)) emit(item, frame);
+  };
+
+  async function open(onClose: (reason?: string) => void) {
+    const sock = new WS(url);
+    let hello: (f: Frame) => void = () => {};
+    let fail: (e: Error) => void = () => {};
+    const opened = new Promise<Frame>((resolve, reject) => {
+      hello = resolve;
+      fail = reject;
+    });
+    let ready = false;
+    sock.onmessage = (e) => {
+      if (ready) return onFrame(e.data);
+      const f = JSON.parse(String(e.data));
+      if (f.request === "Hello") hello(f);
+      else onFrame(e.data);
+    };
+    const helloTimer = timers.setTimeout(
+      () => fail(new Error("Streamer.bot did not greet the connection.")),
+      actionTimeoutMs,
+    );
+    sock.onerror = () => fail(new Error(`Cannot reach Streamer.bot at ${url}.`));
+    sock.onclose = (e) => {
+      for (const done of pending.values())
+        done({ status: "error", ok: false, error: "Streamer.bot closed the connection." });
+      fail(new Error(`Streamer.bot closed the connection (${e.code}).`));
+      if (ws === sock) {
+        ws = undefined;
+        onClose(e.reason || `code ${e.code}`);
+      }
+    };
+    const close = () => {
+      if (ws === sock) ws = undefined;
+      sock.close();
+    };
+
+    try {
+      const h = await opened.finally(() => timers.clearTimeout(helloTimer));
+      ready = true;
+      authed = false;
+      if (h.authentication) {
+        const password = await opts.secrets.get("streamerbot.password");
+        if (!password)
+          throw new FatalConnectionError(
+            "Streamer.bot requires a WebSocket password. Set it in HypeDesk settings.",
+          );
+        const { salt, challenge } = h.authentication;
+        const r = await request(sock, {
+          request: "Authenticate",
+          authentication: challengeResponse(password, salt, challenge),
+        }).catch(() => ({ status: "error" }));
+        // ponytail: any failed Authenticate is fatal (the server's bad-password reply is undocumented).
+        if (r.status !== "ok")
+          throw new FatalConnectionError("Streamer.bot rejected the WebSocket password.");
+        authed = true;
+      }
+      await ok(sock, {
+        request: "Subscribe",
+        events: { ...EVENTS[platform], General: ["Custom"] },
+      });
+      const { actions = [] } = await ok(sock, { request: "GetActions" });
+      bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+      ws = sock;
+      return close;
+    } catch (err) {
+      sock.close();
+      throw err;
+    }
+  }
+
+  const reconnector = createReconnector({ open, timers });
+
+  const unsupported = (): Partial<Record<Action, string>> => {
+    const off = (on: boolean, why: string) => (on ? undefined : why);
+    const connected = ws !== undefined;
+    const reasons: Partial<Record<Action, string | undefined>> = {
+      viewerCount: NOT_YET,
+      updateStreamInfo: NOT_YET,
+      polls: NOT_YET,
+      sendMessage: connected ? off(authed, NO_AUTH) : NOT_CONNECTED,
+      replyMessage: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
+      deleteMessage: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
+      timeout: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
+      ban: connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED,
+    };
+    return Object.fromEntries(Object.entries(reasons).filter(([, v]) => v)) as Partial<
+      Record<Action, string>
+    >;
+  };
+
+  const ensure = (action: Action) => {
+    const why = unsupported()[action];
+    if (why || !ws) throw new Error(why ?? NOT_CONNECTED);
+    return ws;
+  };
+
+  const native = (id: string) =>
+    id.startsWith(`${platform}:`) ? id.slice(platform.length + 1) : id;
+
+  const throttle = async () => {
+    const now = Date.now();
+    const at = Math.max(now, nextSendAt);
+    nextSendAt = at + sendIntervalMs;
+    if (at > now) await new Promise<void>((r) => timers.setTimeout(r, at - now));
+  };
+
+  async function callBridge(action: Action, op: string, args: () => Record<string, string>) {
+    const sock = ensure(action);
+    const extra = args();
+    const id = `${Date.now()}-${++seq}`;
+    const result = wait<Frame>(
+      (done) => {
+        pending.set(`bridge:${id}`, done);
+        return () => pending.delete(`bridge:${id}`);
+      },
+      actionTimeoutMs,
+      `No answer from the "${BRIDGE_ACTION}" action. Is it imported and enabled in Streamer.bot?`,
+    );
+    result.catch(() => {}); // awaited below; avoid an unhandled rejection if DoAction throws first
+    await ok(sock, {
+      request: "DoAction",
+      action: { name: BRIDGE_ACTION },
+      args: { hd_id: id, hd_op: op, hd_platform: platform, hd_bot: "false", ...extra },
+    });
+    const r = await result;
+    // The CPH calls return only true/false: a refusal has no reason (spike #3).
+    if (!r.ok) throw new Error(r.error || `${platform} refused the ${op}.`);
+  }
+
+  const loginOf = (userId: string) => {
+    const login = logins.get(userId);
+    if (!login) throw new Error("HypeDesk has not seen this user in chat yet.");
+    return login;
+  };
+
+  return {
+    id: `${platform}:streamerbot`,
+    platform,
+    kind: "streamerbot",
+    get capabilities(): Capabilities {
+      const off = unsupported();
+      return {
+        readChat: true,
+        readEvents: true,
+        viewerCount: !off.viewerCount,
+        sendMessage: !off.sendMessage,
+        replyMessage: !off.replyMessage,
+        deleteMessage: !off.deleteMessage,
+        timeout: !off.timeout,
+        ban: !off.ban,
+        updateStreamInfo: !off.updateStreamInfo,
+        polls: !off.polls,
+      };
+    },
+    get unsupported() {
+      return unsupported();
+    },
+    connect: () => reconnector.connect(),
+    disconnect: () => reconnector.disconnect(),
+    onStatus: (cb: (s: ConnectionStatus, detail?: string) => void) => reconnector.onStatus(cb),
+    onMessage: out.message.on,
+    onEvent: out.event.on,
+    onStats: out.stats.on,
+    onDelete: out.del.on,
+    async sendMessage(text, replyToId) {
+      if (replyToId) {
+        ensure("replyMessage");
+        await throttle();
+        return callBridge("replyMessage", "reply", () => ({
+          hd_message: text,
+          hd_replyId: native(replyToId),
+        }));
+      }
+      const sock = ensure("sendMessage");
+      await throttle();
+      await ok(sock, {
+        request: "SendMessage",
+        platform,
+        message: text,
+        bot: false,
+        internal: false,
+      });
+    },
+    deleteMessage: (messageId) =>
+      callBridge("deleteMessage", "delete", () => ({ hd_messageId: native(messageId) })),
+    timeout: (userId, seconds, reason) =>
+      callBridge("timeout", "timeout", () => ({
+        hd_user: loginOf(userId),
+        hd_duration: String(seconds),
+        hd_reason: reason ?? "",
+      })),
+    ban: (userId, reason) =>
+      callBridge("ban", "ban", () => ({ hd_user: loginOf(userId), hd_reason: reason ?? "" })),
+  };
+}
