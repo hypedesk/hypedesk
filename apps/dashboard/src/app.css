@@ -77,6 +77,10 @@ body,
   border-left: 1px solid var(--color-border-default);
 }
 
+.hd-side-panel input[type="checkbox"] {
+  accent-color: var(--color-accent);
+}
+
 .hd-side-panel h2 {
   margin: 0;
   font-size: 14px;
@@ -158,6 +162,7 @@ body,
 
 .hd-catalog-item p {
   margin: 0;
+  font-size: 12px;
 }
 
 .hd-badge {
