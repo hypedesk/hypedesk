@@ -5,6 +5,7 @@ import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
 import { setLanguage } from "../src/i18n.ts";
 import { fakeCore } from "./fake-core.ts";
+import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
   act(() => setLanguage("en"));
@@ -33,7 +34,7 @@ const sources = [
 
 function setup() {
   const core = fakeCore(sources);
-  render(<App host={core.host} coreAddress="127.0.0.1:4848" themeName="Neutral" />);
+  render(<App host={core.host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />);
   const top = screen.getByRole("banner");
   const status = screen.getByRole("contentinfo");
   return { core, top, status };
