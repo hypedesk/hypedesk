@@ -319,3 +319,57 @@ describe("streamerbot source: actions", () => {
     expect(sent("SendMessage")).toHaveLength(2);
   });
 });
+
+describe("streamerbot source: kick", () => {
+  const kickChat = {
+    event: { source: "Kick", type: "ChatMessage" },
+    timeStamp: "2026-12-01T18:30:00.000Z",
+    data: {
+      messageId: "k1",
+      user: { id: "300021", login: "KViewer21", name: "KViewer21", type: "kick", role: 1 },
+      text: "hello",
+      parts: [{ type: "text", text: "hello" }],
+    },
+  };
+
+  it("is its own instance with an explicit Kick subscription", async () => {
+    const { source, sent } = await connected({}, { platform: "kick" });
+    expect(source.id).toBe("kick:streamerbot");
+    expect(source.platform).toBe("kick");
+    const [sub] = sent("Subscribe");
+    expect(Object.keys(sub.events).sort()).toEqual(["General", "Kick"]);
+    expect(sub.events.Kick).toEqual(
+      expect.arrayContaining(["ChatMessage", "Follow", "MassGiftSubscription", "KicksGifted"]),
+    );
+    expect(JSON.stringify(sub.events)).not.toContain("*");
+  });
+
+  it("emits Kick chat and acts on Kick through SendMessage and the bridge", async () => {
+    const { source, sent, ws } = await connected({}, { platform: "kick" });
+    const got: ChatMessage[] = [];
+    source.onMessage(got.push.bind(got));
+    ws().recv(kickChat);
+    await tick();
+    expect(got.map((m) => m.id)).toEqual(["kick:k1"]);
+    await source.sendMessage?.("hi chat");
+    await source.sendMessage?.("yes", "kick:k1");
+    await source.ban?.("300021");
+    expect(sent("SendMessage")).toEqual([expect.objectContaining({ platform: "kick" })]);
+    expect(sent("DoAction").map((c) => c.args)).toMatchObject([
+      { hd_op: "reply", hd_platform: "kick", hd_replyId: "k1" },
+      { hd_op: "ban", hd_platform: "kick", hd_user: "kviewer21" },
+    ]);
+  });
+
+  it("ignores a bridge result meant for another instance", async () => {
+    const { source, sent, ws } = await connected({ bridgeResult: null }, { platform: "kick" });
+    ws().recv(kickChat);
+    await tick();
+    const ban = source.ban?.("300021");
+    await tick();
+    const [call] = sent("DoAction");
+    // The Twitch instance's ids must never match ours, even with the same counter and clock.
+    expect(call.args.hd_id).toMatch(/^kick-/);
+    await expect(ban).rejects.toThrow(/No answer/);
+  });
+});

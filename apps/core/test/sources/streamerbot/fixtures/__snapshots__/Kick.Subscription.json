@@ -1,0 +1,23 @@
+[
+  {
+    "id": "kick:sub-300002-1796149800000",
+    "platform": "kick",
+    "sourceId": "kick:streamerbot",
+    "type": "sub",
+    "user": {
+      "platform": "kick",
+      "id": "300002",
+      "login": "kviewer2",
+      "displayName": "KViewer2",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 1
+  }
+]

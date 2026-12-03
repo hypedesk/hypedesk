@@ -1,0 +1,29 @@
+{
+  "_synthetic": true,
+  "_note": "Streamer.bot documents no schema for KicksGifted. Shape assumed from Kick's public kicks.gifted webhook; replace with a recording (#92).",
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "KicksGifted"
+  },
+  "data": {
+    "user": {
+      "id": "300010",
+      "login": "kviewer10",
+      "name": "KViewer10",
+      "type": "kick",
+      "profilePicture": null,
+      "role": 1,
+      "isSubscribed": false
+    },
+    "gift": {
+      "amount": 100,
+      "name": "Full Send",
+      "type": "BASIC",
+      "tier": "BASIC",
+      "message": "xxxx xxxx"
+    },
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false
+  }
+}
