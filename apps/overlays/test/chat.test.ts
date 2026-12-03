@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { CHAT_CSP, chatClient, chatPage } from "../src/chat.ts";
+
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  onmessage?: (e: { data: string }) => void;
+  onclose?: () => void;
+  constructor(public url: string) {
+    FakeSocket.all.push(this);
+  }
+  frame(type: string, data: unknown) {
+    this.onmessage?.({ data: JSON.stringify({ type, data }) });
+  }
+}
+
+const msg = (id: string, platform = "twitch", userId = "u1", over: object = {}) => ({
+  id: `${platform}:${id}`,
+  platform,
+  sourceId: `${platform}:streamerbot`,
+  user: { platform, id: userId, login: userId, displayName: `User ${userId}`, badges: [] },
+  text: "hi",
+  fragments: [{ type: "text", text: "hi" }],
+  timestamp: 1,
+  ...over,
+});
+
+const items = () => [...document.querySelectorAll("#chat > li")] as HTMLElement[];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeSocket.all = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
+  document.body.innerHTML = '<ol id="chat"></ol>';
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const start = (platforms: string[] = [], max = 50) => {
+  chatClient({ platforms, max });
+  const ws = FakeSocket.all.at(-1);
+  if (!ws) throw new Error("no socket");
+  return ws;
+};
+
+test("connects to the core's /api/ws on the same origin", () => {
+  expect(start().url).toBe(`ws://${location.host}/api/ws`);
+});
+
+test("renders name and fragments as text, emotes as images", () => {
+  start().frame(
+    "message",
+    msg("1", "twitch", "u1", {
+      text: "<b>x</b> Kappa @bob",
+      fragments: [
+        { type: "text", text: "<b>x</b> " },
+        { type: "emote", name: "Kappa", imageUrl: "https://cdn.example/k.png", provider: "native" },
+        { type: "mention", login: "bob" },
+        { type: "emote", name: "Evil", imageUrl: "javascript:alert(1)", provider: "native" },
+      ],
+    }),
+  );
+  const [li] = items();
+  expect(li?.querySelector("b")).toBeNull();
+  expect(li?.textContent).toBe("User u1<b>x</b> @bobEvil");
+  const imgs = li?.querySelectorAll("img") ?? [];
+  expect(imgs).toHaveLength(1);
+  expect(imgs[0]?.getAttribute("alt")).toBe("Kappa");
+  expect(li?.dataset.platform).toBe("twitch");
+});
+
+test("falls back to the plain text when there are no fragments", () => {
+  start().frame("message", msg("1", "kick", "u1", { text: "plain", fragments: [] }));
+  expect(items()[0]?.textContent).toBe("User u1plain");
+});
+
+test("filters by platform and ignores non-message frames", () => {
+  const ws = start(["kick"]);
+  ws.frame("message", msg("1", "twitch"));
+  ws.frame("message", msg("2", "kick"));
+  ws.frame("event", { id: "e" });
+  ws.frame("status", { sourceId: "x", status: "connected" });
+  expect(items().map((li) => li.dataset.id)).toEqual(["kick:2"]);
+});
+
+test("removes a deleted message, and every message of a removed user on that platform", () => {
+  const ws = start();
+  ws.frame("message", msg("1", "twitch", "a"));
+  ws.frame("message", msg("2", "twitch", "b"));
+  ws.frame("message", msg("3", "twitch", "a"));
+  ws.frame("message", msg("4", "kick", "a"));
+  ws.frame("message", msg("5", "twitch", "b"));
+  ws.frame("delete", { deletion: { scope: "message", messageId: "twitch:2", platform: "twitch" } });
+  ws.frame("delete", { deletion: { scope: "user", userId: "a", platform: "twitch" } });
+  expect(items().map((li) => li.dataset.id)).toEqual(["kick:4", "twitch:5"]);
+});
+
+test("keeps only the latest messages", () => {
+  const ws = start([], 3);
+  for (let i = 1; i <= 5; i++) ws.frame("message", msg(String(i)));
+  expect(items().map((li) => li.dataset.id)).toEqual(["twitch:3", "twitch:4", "twitch:5"]);
+});
+
+test("reconnects when the core goes away", () => {
+  start().onclose?.();
+  expect(FakeSocket.all).toHaveLength(1);
+  vi.advanceTimersByTime(5000);
+  expect(FakeSocket.all).toHaveLength(2);
+});
+
+test("the page is self-contained: theme tokens, transparent background, config, inline client", () => {
+  const html = chatPage("?platforms=kick,bogus,twitch&lang=es");
+  expect(html).toContain('<html lang="es">');
+  expect(html).toContain("--color-overlay-bg: #00000000");
+  expect(html).toContain("background: var(--color-overlay-bg)");
+  expect(html).not.toMatch(/<script[^>]+src=/);
+  const config = html.match(/<script type="application\/json" id="config">(.*?)<\/script>/)?.[1];
+  expect(JSON.parse(config ?? "")).toEqual({ platforms: ["twitch", "kick"], max: 50 });
+  expect(chatPage("").includes('<html lang="en">')).toBe(true);
+});
+
+test("the inline script runs in a browser and its hash is in the CSP", async () => {
+  const html = chatPage("?platforms=kick");
+  const script = html.match(/<script>(.*?)<\/script>/s)?.[1] ?? "";
+  const { createHash } = await import("node:crypto");
+  const hash = createHash("sha256").update(script).digest("base64");
+  expect(CHAT_CSP).toContain(`'sha256-${hash}'`);
+  document.body.innerHTML = `<ol id="chat"></ol>${html.match(/<script type="application\/json".*?<\/script>/)?.[0]}`;
+  new Function(script)();
+  FakeSocket.all[0]?.frame("message", msg("1", "twitch"));
+  FakeSocket.all[0]?.frame("message", msg("2", "kick"));
+  expect(items().map((li) => li.dataset.id)).toEqual(["kick:2"]);
+});
