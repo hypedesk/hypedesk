@@ -1,0 +1,11 @@
+{
+  "editLayout": "Editar diseño",
+  "doneEditing": "Listo",
+  "language": "Idioma",
+  "float": "Hacer flotante",
+  "popOut": "Abrir en ventana",
+  "widgetSettings": "Ajustes de {{title}}",
+  "removeWidget": "Quitar {{title}}",
+  "unknownWidget": "El widget \"{{id}}\" no está instalado",
+  "invalidSettings": "{{name}}: ajustes no válidos"
+}

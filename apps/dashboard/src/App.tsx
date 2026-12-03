@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Dashboard } from "./Dashboard.tsx";
+import { type Language, languages, setLanguage } from "./i18n.ts";
 import { type Layout, resolveContext } from "./layout.ts";
-import { strings } from "./strings.ts";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
@@ -43,6 +44,7 @@ export function App() {
   const [layout, setLayout] = useState(starter);
   const [editMode, setEditMode] = useState(false);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
+  const { t, i18n } = useTranslation();
   return (
     <div className="hd-app">
       <header className="hd-topbar">
@@ -52,8 +54,23 @@ export function App() {
           aria-pressed={editMode}
           onClick={() => setEditMode(!editMode)}
         >
-          {editMode ? strings.doneEditing : strings.editLayout}
+          {editMode ? t("doneEditing") : t("editLayout")}
         </button>
+        {/* ponytail: lives in the top bar until a settings screen exists. */}
+        <label className="hd-field">
+          {t("language")}
+          <select
+            className="hd-button"
+            value={i18n.resolvedLanguage}
+            onChange={(e) => setLanguage(e.target.value as Language)}
+          >
+            {Object.entries(languages).map(([code, name]) => (
+              <option key={code} value={code} lang={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
       <main className="hd-main">
         <Dashboard

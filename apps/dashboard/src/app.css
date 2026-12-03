@@ -19,6 +19,7 @@ body,
 .hd-topbar {
   display: flex;
   justify-content: flex-end;
+  gap: calc(var(--spacing) * 2);
   padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
   background: var(--color-bg-panel-header);
   border-bottom: 1px solid var(--color-border-default);
@@ -46,4 +47,10 @@ body,
 
 .hd-button:focus-visible {
   outline: 2px solid var(--color-accent);
+}
+
+.hd-field {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
 }
