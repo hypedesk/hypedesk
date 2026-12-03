@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
     "@hypedesk/theme-kit": "workspace:*",
     "@hypedesk/widget-sdk": "workspace:*",
     "dockview-react": "8.11.0",
