@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Layout } from "@hypedesk/widget-sdk/layout";
+import { expect, test } from "vitest";
+import { createLayoutStore, exportLayoutJson, sortedLayouts } from "../src/layouts-store.ts";
+import { gaming } from "../src/presets.ts";
+
+const mod: Layout = { ...gaming, name: "Mod" };
+
+/** A core with the /api/layouts routes, backed by a map. */
+function fakeCore(stored: Record<string, Layout> = {}, active: string | null = null) {
+  const calls: string[] = [];
+  const http = (async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname.replace("/api/layouts", "");
+    const method = init?.method ?? "GET";
+    calls.push(`${method} ${path || "/"}`);
+    const id = path.split("/")[1] ?? "";
+    if (method === "GET" && !id)
+      return Response.json({
+        active,
+        layouts: Object.entries(stored).map(([i, l]) => ({ id: i, name: l.name, updatedAt: 1 })),
+      });
+    if (method === "GET") return Response.json(stored[id]);
+    if (method === "PUT") stored[id] = JSON.parse(String(init?.body));
+    if (method === "DELETE") delete stored[id];
+    if (method === "POST") active = id;
+    return new Response(null, { status: 204 });
+  }) as typeof fetch;
+  return { http, calls, stored, active: () => active };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+test("without a core: the preset, in memory, ready and offline", () => {
+  const store = createLayoutStore({ preset: gaming });
+  const s = store.get();
+  expect(s).toMatchObject({ ready: true, offline: true, active: "gaming" });
+  expect(s.layouts.gaming).toBe(gaming);
+});
+
+test("first run stores the preset and activates it", async () => {
+  const core = fakeCore();
+  const store = createLayoutStore({ preset: gaming, base: "http://core", fetch: core.http });
+  expect(store.get().ready).toBe(false);
+  await store.load();
+  expect(store.get()).toMatchObject({ ready: true, offline: false, active: "gaming" });
+  expect(core.stored.gaming).toEqual(gaming);
+  expect(core.active()).toBe("gaming");
+});
+
+test("loads stored layouts and the active one; a core without the routes means offline", async () => {
+  const core = fakeCore({ a: gaming, b: mod }, "b");
+  const store = createLayoutStore({ preset: gaming, base: "http://core", fetch: core.http });
+  await store.load();
+  expect(store.get().active).toBe("b");
+  expect(sortedLayouts(store.get()).map((l) => l.name)).toEqual(["Gaming", "Mod"]);
+
+  const broken = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: (async () => Response.json([])) as typeof fetch,
+  });
+  await broken.load();
+  expect(broken.get()).toMatchObject({ ready: true, offline: true, active: "gaming" });
+});
+
+test("saves, adds, activates and removes through the core", async () => {
+  const core = fakeCore({ a: gaming }, "a");
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: core.http,
+    saveDelay: 0,
+  });
+  await store.load();
+  store.save("a", { ...gaming, name: "Renamed" });
+  const id = store.add(mod, true);
+  await flush();
+  expect(core.stored.a?.name).toBe("Renamed");
+  expect(core.stored[id]).toEqual(mod);
+  expect(store.get().active).toBe(id);
+  expect(core.active()).toBe(id);
+
+  // Removing the active layout activates the first remaining one; the last one stays.
+  store.remove(id);
+  await flush();
+  expect(core.stored[id]).toBeUndefined();
+  expect(store.get().active).toBe("a");
+  expect(core.active()).toBe("a");
+  store.remove("a");
+  expect(store.get().layouts.a).toBeDefined();
+});
+
+test("export adds $schema and validates", () => {
+  const json = JSON.parse(exportLayoutJson(gaming));
+  expect(Object.keys(json)[0]).toBe("$schema");
+  expect(json.$schema).toMatch(/layout\.schema\.json$/);
+  expect(json.name).toBe("Gaming");
+});

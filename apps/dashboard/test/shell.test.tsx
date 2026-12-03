@@ -44,7 +44,9 @@ test("top bar: mark, viewers placeholder until stats arrive, uptime placeholder,
   expect(within(top).getByText("HypeDesk")).toBeTruthy();
   expect(within(top).getByTitle("Total viewers").textContent).toBe("—");
   expect(within(top).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
-  expect(within(top).getByText("Layout: Gaming")).toBeTruthy();
+  expect((within(top).getByRole("combobox", { name: "Layout" }) as HTMLSelectElement).value).toBe(
+    "gaming",
+  );
   expect(within(top).getByRole("button", { name: "Edit layout" })).toBeTruthy();
   expect(within(top).getByRole("button", { name: "Settings" })).toBeTruthy();
 });

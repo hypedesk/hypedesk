@@ -17,7 +17,7 @@ export async function main(port = Number(process.env.HYPEDESK_PORT ?? 4848)) {
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = await openDb(dbPath);
   const bus = createBus();
-  const api = await startApi({ bus, secrets: new SecretStore(), port });
+  const api = await startApi({ bus, secrets: new SecretStore(), port, db });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
   void logDetection();
   return { bus, api, db };

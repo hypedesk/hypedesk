@@ -2,7 +2,7 @@
 // Default layout (#133), arranged as docs/mockups/claude-design/Main.png. Viewer metrics live in
 // the top bar, so there is no metrics panel. Phase 2 panels of the mockup (goals, alert queue) are
 // left out until their widgets exist.
-import type { Layout } from "./layout.ts";
+import type { Layout } from "@hypedesk/widget-sdk/layout";
 
 export const gaming: Layout = {
   name: "Gaming",
