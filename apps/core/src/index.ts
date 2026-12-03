@@ -7,6 +7,7 @@ import { startApi } from "./api/index.ts";
 import { createBus } from "./bus/index.ts";
 import { openDb } from "./db/index.ts";
 import { SecretStore } from "./secrets/index.ts";
+import { logDetection } from "./sources/detect/index.ts";
 
 export async function main(port = Number(process.env.HYPEDESK_PORT ?? 4848)) {
   if (!Number.isInteger(port) || port < 0 || port > 65535)
@@ -18,6 +19,7 @@ export async function main(port = Number(process.env.HYPEDESK_PORT ?? 4848)) {
   const bus = createBus();
   const api = await startApi({ bus, secrets: new SecretStore(), port });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
+  void logDetection();
   return { bus, api, db };
 }
 
