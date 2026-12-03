@@ -2,9 +2,11 @@
 import { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { type Language, languages, setLanguage } from "./i18n.ts";
-import { type Layout, resolveContext } from "./layout.ts";
+import { addInstance, type Layout, resolveContext } from "./layout.ts";
+import { SettingsForm } from "./SettingsForm.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
@@ -40,11 +42,41 @@ const starter: Layout = {
   },
 };
 
-export function App() {
+export function App({ widgets = registry }: { widgets?: typeof registry } = {}) {
   const [layout, setLayout] = useState(starter);
   const [editMode, setEditMode] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   const { t, i18n } = useTranslation();
+
+  const sidePanel = () => {
+    const instance = editing ? layout.widgets[editing] : undefined;
+    const def = instance && widgets.get(instance.widget);
+    if (editing && instance && def) {
+      return (
+        <SettingsForm
+          key={editing}
+          def={def}
+          title={def.name}
+          stored={instance.settings}
+          onCancel={() => setEditing(null)}
+          onSave={(settings) => {
+            setLayout({
+              ...layout,
+              widgets: { ...layout.widgets, [editing]: { ...instance, settings } },
+            });
+            setEditing(null);
+          }}
+        />
+      );
+    }
+    return (
+      <AddWidgetPanel
+        widgets={widgets.list()}
+        onAdd={(widgetId) => setLayout(addInstance(layout, widgetId).layout)}
+      />
+    );
+  };
   return (
     <div className="hd-app">
       <header className="hd-topbar">
@@ -52,7 +84,10 @@ export function App() {
           type="button"
           className="hd-button"
           aria-pressed={editMode}
-          onClick={() => setEditMode(!editMode)}
+          onClick={() => {
+            setEditMode(!editMode);
+            setEditing(null);
+          }}
         >
           {editMode ? t("doneEditing") : t("editLayout")}
         </button>
@@ -76,10 +111,12 @@ export function App() {
         <Dashboard
           layout={layout}
           context={context}
-          registry={registry}
+          registry={widgets}
           editMode={editMode}
           onLayoutChange={setLayout}
+          onOpenSettings={setEditing}
         />
+        {editMode && sidePanel()}
       </main>
     </div>
   );

@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// "Add widget" side panel (BRIEF §5 "Layouts"): the registry's catalog, searchable and filtered by category.
+import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import "./i18n.ts";
+
+export interface AddWidgetPanelProps {
+  widgets: AnyWidgetDefinition[];
+  onAdd(widgetId: string): void;
+}
+
+/** Lowercase without accents, so "cuantas" finds "Cuántas". */
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+export function AddWidgetPanel({ widgets, onAdd }: AddWidgetPanelProps) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
+  const headingId = useId();
+
+  const categories = [...new Set(widgets.map((w) => w.category))];
+  const q = fold(query.trim());
+  const shown = widgets.filter(
+    (w) =>
+      (!category || w.category === category) &&
+      fold(`${w.name} ${w.description} ${w.id}`).includes(q),
+  );
+
+  const chip = (value: string | null, label: string) => (
+    <button
+      key={value ?? ""}
+      type="button"
+      className="hd-chip"
+      aria-pressed={category === value}
+      onClick={() => setCategory(value)}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <aside className="hd-side-panel" aria-labelledby={headingId}>
+      <h2 id={headingId}>{t("addWidget")}</h2>
+      <input
+        type="search"
+        className="hd-input"
+        placeholder={t("searchWidgets")}
+        aria-label={t("searchWidgets")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {categories.length > 0 && (
+        <fieldset className="hd-chips" aria-label={t("category")}>
+          {chip(null, t("categoryAll"))}
+          {categories.map((c) => chip(c, t(`categories.${c}`)))}
+        </fieldset>
+      )}
+      {widgets.length === 0 ? (
+        <p className="hd-muted">{t("noWidgets")}</p>
+      ) : shown.length === 0 ? (
+        <p className="hd-muted">{t("noWidgetsMatch", { query })}</p>
+      ) : (
+        <ul className="hd-catalog">
+          {shown.map((w) => (
+            <li key={w.id} className="hd-catalog-item">
+              <div>
+                <h3>{w.name}</h3>
+                <p className="hd-muted">{w.description}</p>
+              </div>
+              <span className="hd-badge">{w.id.split(".")[0]}</span>
+              <button
+                type="button"
+                className="hd-button hd-button-primary"
+                aria-label={t("addNamed", { name: w.name })}
+                onClick={() => onAdd(w.id)}
+              >
+                {t("add")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+}
