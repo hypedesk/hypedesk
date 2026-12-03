@@ -1,0 +1,31 @@
+{
+  "editLayout": "Editar diseño",
+  "doneEditing": "Listo",
+  "language": "Idioma",
+  "float": "Hacer flotante",
+  "popOut": "Abrir en ventana",
+  "widgetSettings": "Ajustes de {{title}}",
+  "removeWidget": "Quitar {{title}}",
+  "unknownWidget": "El widget \"{{id}}\" no está instalado",
+  "invalidSettings": "{{name}}: ajustes no válidos",
+  "addWidget": "Agregar widget",
+  "searchWidgets": "Buscar widgets",
+  "category": "Categoría",
+  "categoryAll": "Todos",
+  "categories": {
+    "chat": "Chat",
+    "events": "Eventos",
+    "metrics": "Métricas",
+    "moderation": "Moderación",
+    "stream": "Transmisión",
+    "obs": "OBS",
+    "utility": "Utilidades"
+  },
+  "noWidgets": "Todavía no hay widgets instalados",
+  "noWidgetsMatch": "Ningún widget coincide con \"{{query}}\"",
+  "add": "Agregar",
+  "addNamed": "Agregar {{name}}",
+  "notEditable": "{{field}}: no se puede editar acá (editalo en el JSON del diseño)",
+  "save": "Guardar",
+  "cancel": "Cancelar"
+}

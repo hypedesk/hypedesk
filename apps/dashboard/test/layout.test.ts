@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Orientation } from "dockview-react";
 import { describe, expect, test } from "vitest";
-import { fromDockview, type Layout, resolveContext, toDockview } from "../src/layout.ts";
+import {
+  addInstance,
+  fromDockview,
+  type Layout,
+  resolveContext,
+  toDockview,
+  unplacedInstances,
+} from "../src/layout.ts";
 
 const SIZE = { width: 1000, height: 800 };
 const defs: Record<string, { name: string; minSize?: { width: number; height: number } }> = {
@@ -203,5 +210,21 @@ describe("resolveContext", () => {
   test("width is only a fallback", () => {
     expect(resolveContext("", 1280)).toBe("desktop");
     expect(resolveContext("?view=bogus", 390)).toBe("mobile");
+  });
+});
+
+describe("adding instances (#39)", () => {
+  test("a new instance gets the next free <name>-<n> id and empty settings", () => {
+    const { layout, id } = addInstance(gaming(), "core.chat");
+    expect(id).toBe("chat-2");
+    expect(layout.widgets[id]).toEqual({ widget: "core.chat", settings: {} });
+    expect(addInstance(gaming(), "community.goal-bar").id).toBe("goal-bar-1");
+  });
+
+  test("only instances placed in no context are unplaced", () => {
+    const g = gaming();
+    expect(unplacedInstances(g)).toEqual([]);
+    const { layout, id } = addInstance(g, "core.chat");
+    expect(unplacedInstances(layout)).toEqual([id]);
   });
 });

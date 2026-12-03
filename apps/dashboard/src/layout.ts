@@ -224,6 +224,13 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
   delete ctxLayout.root.size;
   const contexts = { ...layout.contexts, [ctx]: ctxLayout };
 
+  const used = placedInstances(contexts);
+  const widgets = Object.fromEntries(Object.entries(layout.widgets).filter(([id]) => used.has(id)));
+  return { ...layout, widgets, contexts };
+}
+
+/** Instance ids that appear in any context's tree or floating groups. */
+function placedInstances(contexts: Layout["contexts"]): Set<string> {
   const used = new Set<string>();
   const collect = (n: LayoutNode) => {
     if (isSplit(n)) n.children.forEach(collect);
@@ -233,6 +240,23 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
     collect(c.root);
     for (const f of c.floating ?? []) for (const t of f.tabs) used.add(t);
   }
-  const widgets = Object.fromEntries(Object.entries(layout.widgets).filter(([id]) => used.has(id)));
-  return { ...layout, widgets, contexts };
+  return used;
+}
+
+/** Instances not placed in any context yet: just added from the catalog. */
+export const unplacedInstances = (layout: Layout): string[] => {
+  const placed = placedInstances(layout.contexts);
+  return Object.keys(layout.widgets).filter((id) => !placed.has(id));
+};
+
+/** A new instance `<name>-<n>` of a widget, with empty settings (the defaults apply). */
+export function addInstance(layout: Layout, widgetId: string): { layout: Layout; id: string } {
+  const name = widgetId.slice(widgetId.indexOf(".") + 1);
+  let n = 1;
+  while (`${name}-${n}` in layout.widgets) n += 1;
+  const id = `${name}-${n}`;
+  return {
+    id,
+    layout: { ...layout, widgets: { ...layout.widgets, [id]: { widget: widgetId, settings: {} } } },
+  };
 }
