@@ -115,3 +115,21 @@ test("group actions are hidden outside edit mode", () => {
   expect(screen.queryByRole("button", { name: "Float" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Pop out" })).toBeNull();
 });
+
+test("an instance added to the layout opens as a tab in the active group and is saved", async () => {
+  const { view, props } = setup(true);
+  await flush();
+  const added: Layout = {
+    ...layout,
+    widgets: {
+      ...layout.widgets,
+      "chat-2": { widget: "core.chat", settings: { greeting: "hey" } },
+    },
+  };
+  view.rerender(<Dashboard {...props} layout={added} />);
+  await flush();
+  expect(screen.getByText("hey")).toBeTruthy();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(JSON.stringify(saved?.contexts.desktop.root)).toContain('"chat-2"');
+  expect(saved?.widgets["chat-2"]).toEqual({ widget: "core.chat", settings: { greeting: "hey" } });
+});
