@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { App } from "../src/App.tsx";
+import { setLanguage } from "../src/i18n.ts";
+import { fakeCore } from "./fake-core.ts";
+
+afterEach(() => {
+  act(() => setLanguage("en"));
+  localStorage.clear();
+  document.body.replaceChildren();
+  history.replaceState(null, "", "/");
+});
+
+const caps = {};
+const sources = [
+  {
+    id: "twitch:streamerbot",
+    platform: "twitch",
+    kind: "streamerbot",
+    capabilities: caps,
+    status: "connected",
+  },
+  {
+    id: "tiktok:tikfinity",
+    platform: "tiktok",
+    kind: "tikfinity",
+    capabilities: caps,
+    status: "reconnecting",
+  },
+];
+
+function setup() {
+  const core = fakeCore(sources);
+  render(<App host={core.host} coreAddress="127.0.0.1:4848" themeName="Neutral" />);
+  const top = screen.getByRole("banner");
+  const status = screen.getByRole("contentinfo");
+  return { core, top, status };
+}
+
+test("top bar: mark, viewers placeholder until stats arrive, uptime placeholder, layout, buttons", () => {
+  const { top } = setup();
+  expect(within(top).getByText("HypeDesk")).toBeTruthy();
+  expect(within(top).getByTitle("Total viewers").textContent).toBe("—");
+  expect(within(top).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
+  expect(within(top).getByText("Layout: Gaming")).toBeTruthy();
+  expect(within(top).getByRole("button", { name: "Edit layout" })).toBeTruthy();
+  expect(within(top).getByRole("button", { name: "Settings" })).toBeTruthy();
+});
+
+test("top bar: total viewers and per-platform breakdown from the core's stats", async () => {
+  const { core, top } = setup();
+  await core.open();
+  core.frame("stats", { platform: "twitch", viewers: 124, updatedAt: 1 });
+  core.frame("stats", { platform: "kick", viewers: 1087, updatedAt: 1 });
+  expect(within(top).getByTitle("Total viewers").textContent).toBe("1,211");
+  expect(within(top).getByTitle("Twitch viewers").textContent).toBe("124");
+  expect(within(top).getByTitle("Kick viewers").textContent).toBe("1,087");
+  expect(within(top).queryByTitle("TikTok viewers")).toBeNull();
+});
+
+test("status bar: source states, core address and theme", async () => {
+  const { core, status } = setup();
+  await core.open();
+  expect(within(status).getByText("Twitch (Streamer.bot) · connected")).toBeTruthy();
+  expect(within(status).getByText("TikTok (TikFinity) · reconnecting")).toBeTruthy();
+  expect(within(status).getByText("Core 127.0.0.1:4848")).toBeTruthy();
+  expect(within(status).getByText("Theme: Neutral")).toBeTruthy();
+  core.frame("status", { sourceId: "tiktok:tikfinity", status: "connected" });
+  expect(within(status).getByText("TikTok (TikFinity) · connected")).toBeTruthy();
+});
+
+test("status bar: says when the core is unreachable", () => {
+  const { status } = setup();
+  expect(within(status).getByText("Core offline · reconnecting")).toBeTruthy();
+});
+
+test("the Gaming preset: activity left, chat center, user card and connections right, titled by name", () => {
+  setup();
+  const titles = [...document.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
+  expect(titles).toEqual([
+    "Activity feed",
+    "Top gifters",
+    "Unified chat",
+    "Send message",
+    "User card",
+    "Connection status",
+  ]);
+});
+
+test("panel titles follow the UI language", () => {
+  setup();
+  act(() => setLanguage("es"));
+  expect(screen.getByText("Chat unificado")).toBeTruthy();
+});
+
+test("settings opens a side panel with the language", () => {
+  const { top } = setup();
+  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
+  fireEvent.click(within(top).getByRole("button", { name: "Settings" }));
+  expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
+});
+
+test("dock view: compact top bar keeps viewers and icon-only buttons", async () => {
+  history.replaceState(null, "", "/?view=dock");
+  const { core, top, status } = setup();
+  await core.open();
+  core.frame("stats", { platform: "tiktok", viewers: 8100, updatedAt: 1 });
+  expect(within(top).getByText("HD")).toBeTruthy();
+  expect(within(top).getByTitle("TikTok viewers").textContent).toBe("8.1K");
+  expect(within(top).getByRole("button", { name: "Edit layout" }).textContent).toBe("");
+  expect(within(status).queryByText("Theme: Neutral")).toBeNull();
+  expect(within(status).getByTitle("Twitch (Streamer.bot) · connected")).toBeTruthy();
+});

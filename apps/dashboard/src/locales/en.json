@@ -27,5 +27,49 @@
   "addNamed": "Add {{name}}",
   "notEditable": "{{field}}: not editable here (edit it in the layout JSON)",
   "save": "Save",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "settings": "Settings",
+  "brand": "HypeDesk",
+  "brandShort": "HD",
+  "viewers": "Viewers",
+  "totalViewers": "Total viewers",
+  "platformViewers": "{{platform}} viewers",
+  "uptime": "Live uptime",
+  "uptimeUnavailable": "Uptime not available yet",
+  "layoutName": "Layout: {{name}}",
+  "sourceState": "{{platform}} ({{kind}}) · {{status}}",
+  "coreAddress": "Core {{address}}",
+  "coreOffline": "Core offline · reconnecting",
+  "themeName": "Theme: {{name}}",
+  "unknownWidgetTitle": "Unknown widget",
+  "platforms": {
+    "twitch": "Twitch",
+    "kick": "Kick",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "donations": "Donations"
+  },
+  "sourceKinds": {
+    "streamerbot": "Streamer.bot",
+    "tikfinity": "TikFinity",
+    "direct": "direct"
+  },
+  "connectionStatus": {
+    "disconnected": "disconnected",
+    "connecting": "connecting",
+    "connected": "connected",
+    "reconnecting": "reconnecting",
+    "error": "error"
+  },
+  "widgetNames": {
+    "core": {
+      "chat": "Unified chat",
+      "activity-feed": "Activity feed",
+      "viewer-metrics": "Viewer metrics",
+      "user-card": "User card",
+      "send-message": "Send message",
+      "connection-status": "Connection status",
+      "top-gifters": "Top gifters"
+    }
+  }
 }

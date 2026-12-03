@@ -6,7 +6,14 @@ This file lists third-party software that HypeDesk distributes, with its license
 
 ## Distributed with HypeDesk
 
-None yet. No package has runtime dependencies, and no third-party code or assets are bundled.
+### Fonts
+
+Self-hosted in the dashboard (`apps/dashboard/src/fonts.ts`), bundled from the Fontsource packages. No font CDN is used.
+
+| Font                                                         | Package                                                                                                        | License                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Inter](https://github.com/rsms/inter)                       | [`@fontsource/inter`](https://github.com/fontsource/font-files/tree/main/fonts/google/inter)                   | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | [`@fontsource/jetbrains-mono`](https://github.com/fontsource/font-files/tree/main/fonts/google/jetbrains-mono) | [SIL Open Font License 1.1](https://openfontlicense.org) |
 
 When the first compiled binary ships, it embeds the [Bun](https://github.com/oven-sh/bun) runtime (MIT, with bundled components under their own licenses) and must be listed here.
 

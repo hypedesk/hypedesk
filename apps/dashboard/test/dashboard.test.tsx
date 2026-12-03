@@ -10,7 +10,7 @@ import type { Layout } from "../src/layout.ts";
 afterEach(() => document.body.replaceChildren());
 
 const chat = defineWidget({
-  id: "core.chat",
+  id: "community.chat",
   name: "Chat",
   description: "",
   icon: "chat",
@@ -29,7 +29,7 @@ const registry = { get: (id: string) => (id === chat.id ? chat : undefined) };
 const layout: Layout = {
   name: "Test",
   widgets: {
-    "chat-1": { widget: "core.chat", settings: {} },
+    "chat-1": { widget: "community.chat", settings: {} },
     "x-1": { widget: "community.missing", settings: {} },
   },
   contexts: {
@@ -123,7 +123,7 @@ test("an instance added to the layout opens as a tab in the active group and is 
     ...layout,
     widgets: {
       ...layout.widgets,
-      "chat-2": { widget: "core.chat", settings: { greeting: "hey" } },
+      "chat-2": { widget: "community.chat", settings: { greeting: "hey" } },
     },
   };
   view.rerender(<Dashboard {...props} layout={added} />);
@@ -131,5 +131,14 @@ test("an instance added to the layout opens as a tab in the active group and is 
   expect(screen.getByText("hey")).toBeTruthy();
   const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
   expect(JSON.stringify(saved?.contexts.desktop.root)).toContain('"chat-2"');
-  expect(saved?.widgets["chat-2"]).toEqual({ widget: "core.chat", settings: { greeting: "hey" } });
+  expect(saved?.widgets["chat-2"]).toEqual({
+    widget: "community.chat",
+    settings: { greeting: "hey" },
+  });
+});
+
+test("tab titles use the widget's name, never its id", () => {
+  const { view } = setup(false);
+  const titles = [...view.container.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
+  expect(titles).toEqual(["Chat", "Unknown widget"]);
 });

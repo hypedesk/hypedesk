@@ -2,6 +2,18 @@
 /* dockview's variables mapped onto the theme-kit tokens (spike #8). No literal colors here. */
 .hd-dashboard {
   height: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+}
+
+/* The gaps between groups show the app background. */
+.hd-dockview .dv-dockview {
+  background-color: var(--color-bg-app);
+}
+
+.hd-dockview .dv-groupview {
+  border-radius: var(--radius-panel);
+  overflow: hidden;
 }
 
 .hd-dockview {
@@ -18,16 +30,17 @@
   --dv-inactivegroup-visiblepanel-tab-color: var(--color-text-secondary);
   --dv-activegroup-hiddenpanel-tab-color: var(--color-text-secondary);
   --dv-inactivegroup-hiddenpanel-tab-color: var(--color-text-secondary);
-  --dv-separator-border: var(--color-border-default);
+  --dv-separator-border: transparent;
   --dv-paneview-header-border-color: var(--color-border-default);
   --dv-active-sash-color: var(--color-accent);
   --dv-drag-over-background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
   --dv-drag-over-border-color: var(--color-accent);
   --dv-tabs-and-actions-container-font-size: 12px;
-  --dv-tabs-and-actions-container-height: 26px;
+  --dv-tabs-and-actions-container-height: 32px;
 }
 
 .hd-tab {
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: calc(var(--spacing) * 1);

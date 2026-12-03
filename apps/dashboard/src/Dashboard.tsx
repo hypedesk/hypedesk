@@ -13,6 +13,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
 import "./dashboard.css";
+import { widgetName } from "./i18n.ts";
 import {
   type ContextName,
   contextLayout,
@@ -21,7 +22,6 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layout.ts";
-import "./i18n.ts";
 
 export interface DashboardProps {
   layout: Layout;
@@ -65,12 +65,14 @@ function WidgetPanel({ api }: IDockviewPanelProps) {
 
 /** Tab without a close button; settings and remove appear only in edit mode. */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
-  const { editMode, onOpenSettings } = useShared();
+  const { editMode, onOpenSettings, layout, registry } = useShared();
+  // Subscribes to language changes, so titles follow the UI language.
   const { t } = useTranslation();
-  const title = api.title ?? api.id;
+  const widgetId = layout.widgets[api.id]?.widget ?? "";
+  const title = widgetName(widgetId, registry.get(widgetId)?.name);
   return (
     <div className="hd-tab">
-      <span className="hd-tab-title">{api.title}</span>
+      <span className="hd-tab-title">{title}</span>
       {editMode && (
         <>
           {onOpenSettings && (
@@ -137,6 +139,8 @@ function GroupActions({ containerApi, group }: IDockviewHeaderActionsProps) {
   );
 }
 
+// Our CSS variables replace dockview's built-in themes; the gap separates panels as in the mockups.
+const theme = { name: "hypedesk", className: "hd-dockview", colorScheme: "dark", gap: 6 } as const;
 const components = { widget: WidgetPanel };
 const tabComponents = { widget: WidgetTab };
 
@@ -157,7 +161,10 @@ export function Dashboard(props: DashboardProps) {
         layout,
         context,
         { width: a.width || window.innerWidth, height: a.height || window.innerHeight },
-        (id) => registry.get(id),
+        (id) => {
+          const def = registry.get(id);
+          return { name: widgetName(id, def?.name), minSize: def?.minSize };
+        },
       ),
     );
     loading.current = false;
@@ -179,7 +186,7 @@ export function Dashboard(props: DashboardProps) {
         id,
         component: "widget",
         tabComponent: "widget",
-        title: def?.name ?? widgetId,
+        title: widgetName(widgetId, def?.name),
         ...(def?.minSize && {
           minimumWidth: def.minSize.width,
           minimumHeight: def.minSize.height,
@@ -207,6 +214,7 @@ export function Dashboard(props: DashboardProps) {
       <div className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}>
         <DockviewReact
           className="hd-dockview"
+          theme={theme}
           components={components}
           tabComponents={tabComponents}
           rightHeaderActionsComponent={GroupActions}

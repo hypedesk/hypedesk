@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The WidgetHost on top of the core's local API (#22): /api/ws for the live stream,
+// GET /api/sources for source metadata, POST /api/actions/:platform/:action for actions.
+import type {
+  ChatMessage,
+  MessageDeletion,
+  Platform,
+  SourceState,
+  Store,
+  StreamEvent,
+  ViewerStats,
+  WidgetHost,
+} from "@hypedesk/widget-sdk";
+
+const RETRY_MS = 2000;
+
+function store<T>(value: T): Store<T> & { set(next: T): void } {
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    set(next) {
+      value = next;
+      for (const cb of listeners) cb();
+    },
+  };
+}
+
+function stream<T>() {
+  const listeners = new Set<(v: T) => void>();
+  return {
+    on: (cb: (v: T) => void) => {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
+    emit: (v: T) => {
+      for (const cb of listeners) cb(v);
+    },
+  };
+}
+
+export interface CoreHost extends WidgetHost {
+  /** Whether the WebSocket to the core is open. */
+  connected: Store<boolean>;
+  close(): void;
+}
+
+export interface CoreHostOptions {
+  /** The core's origin, e.g. `http://127.0.0.1:4848`; the dashboard's own origin when served by it. */
+  base: string;
+  fetch?: typeof fetch;
+  WebSocket?: typeof WebSocket;
+}
+
+export function createCoreHost({
+  base,
+  fetch: http = fetch,
+  WebSocket: Socket = WebSocket,
+}: CoreHostOptions): CoreHost {
+  const messages = stream<ChatMessage>();
+  const events = stream<StreamEvent>();
+  const deletions = stream<MessageDeletion>();
+  const stats = store<readonly ViewerStats[]>([]);
+  const sources = store<readonly SourceState[]>([]);
+  const connected = store(false);
+  let socket: WebSocket | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+
+  const listSources = async () => {
+    try {
+      const res = await http(`${base}/api/sources`);
+      if (res.ok) sources.set(await res.json());
+    } catch {
+      // The socket's close handler retries.
+    }
+  };
+
+  const onFrame = ({ type, data }: { type: string; data: never }) => {
+    if (type === "message") messages.emit(data);
+    else if (type === "event") events.emit(data);
+    else if (type === "delete") deletions.emit((data as { deletion: MessageDeletion }).deletion);
+    else if (type === "stats") {
+      const s = data as ViewerStats;
+      const list = stats.get();
+      const i = list.findIndex((x) => x.platform === s.platform);
+      stats.set(i < 0 ? [...list, s] : list.with(i, s));
+    } else if (type === "status") {
+      const { sourceId, status, detail } = data as Pick<SourceState, "status" | "detail"> & {
+        sourceId: string;
+      };
+      const list = sources.get();
+      const i = list.findIndex((x) => x.id === sourceId);
+      if (i < 0) return void listSources();
+      const { detail: _, ...rest } = list[i] as SourceState;
+      sources.set(list.with(i, { ...rest, status, ...(detail ? { detail } : {}) }));
+    }
+  };
+
+  const open = () => {
+    const ws = new Socket(`${base.replace(/^http/, "ws")}/api/ws`);
+    socket = ws;
+    ws.onopen = () => {
+      connected.set(true);
+      listSources();
+    };
+    ws.onmessage = (e) => {
+      try {
+        onFrame(JSON.parse(e.data));
+      } catch {
+        // Ignore malformed frames.
+      }
+    };
+    ws.onclose = () => {
+      connected.set(false);
+      if (!closed) retry = setTimeout(open, RETRY_MS);
+    };
+  };
+  open();
+
+  const post = async (platform: string, action: string, body: object) => {
+    const res = await http(`${base}/api/actions/${platform}/${action}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message ?? err.error ?? `HTTP ${res.status}`);
+    }
+  };
+
+  return {
+    onMessage: messages.on,
+    onEvent: events.on,
+    onDelete: deletions.on,
+    stats,
+    sources,
+    connected,
+    actions: {
+      sendMessage: ({ platform, ...body }) => post(platform, "send", body),
+      deleteMessage: (id) =>
+        post(id.slice(0, id.indexOf(":")) as Platform, "delete", { messageId: id }),
+      timeout: ({ platform, ...body }) => post(platform, "timeout", body),
+      ban: ({ platform, ...body }) => post(platform, "ban", body),
+      // ponytail: no core endpoint yet; lands with the Stream info widget (#60).
+      updateStreamInfo: async () => {
+        throw new Error("unsupported");
+      },
+    },
+    close() {
+      closed = true;
+      clearTimeout(retry);
+      socket?.close();
+    },
+  };
+}
