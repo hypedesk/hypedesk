@@ -13,8 +13,10 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
+import type { Db } from "../db/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
+import { layoutRoutes } from "./layouts.ts";
 import { overlayRoutes } from "./overlay.ts";
 
 export interface ApiOptions {
@@ -26,6 +28,8 @@ export interface ApiOptions {
   allowedOrigins?: string[];
   /** Local source auto-detection for onboarding (#33). */
   detect?: typeof detectSources;
+  /** Persistence for named layouts (#40); without it the layout routes are not served. */
+  db?: Db;
 }
 
 export interface ApiServer {
@@ -96,6 +100,7 @@ export async function startApi({
   port,
   allowedOrigins = [],
   detect = detectSources,
+  db,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -242,6 +247,7 @@ export async function startApi({
     return c.body(null, 204);
   });
 
+  if (db) app.route("/api/layouts", layoutRoutes(db));
   app.route("/overlay", overlayRoutes);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
