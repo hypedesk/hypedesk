@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
-import { addInstance, resolveContext } from "./layout.ts";
+import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
+import { addInstance, type Layout, resolveContext } from "./layout.ts";
+import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
@@ -20,16 +22,35 @@ export interface AppProps {
   /** Where the core listens, for the status bar. */
   coreAddress: string;
   themeName: string;
+  /** Named layouts (#40); without one, the Gaming preset in memory. */
+  layouts?: LayoutStore;
 }
 
-export function App({ widgets = registry, host, coreAddress, themeName }: AppProps) {
-  // ponytail: in-memory layout; named layouts and persistence come with #40 and #24.
-  const [layout, setLayout] = useState(gaming);
+export function App({ widgets = registry, host, coreAddress, themeName, layouts }: AppProps) {
+  const [store] = useState(() => layouts ?? createLayoutStore({ preset: gaming }));
+  const state = useLayouts(store);
+  const layout = state.layouts[state.active] ?? gaming;
+  const setLayout = (next: Layout) => store.save(state.active, next);
+  const [managing, setManaging] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   const { t, i18n } = useTranslation();
+
+  // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = /^Digit([1-9])$/.exec(e.code)?.[1];
+      if (!n || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = sortedLayouts(store.get())[Number(n) - 1];
+      if (!target) return;
+      e.preventDefault();
+      store.activate(target.id);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [store]);
 
   const settingsPanel = (
     <aside className="hd-side-panel" aria-label={t("settings")}>
@@ -79,12 +100,24 @@ export function App({ widgets = registry, host, coreAddress, themeName }: AppPro
       />
     );
   };
+  if (managing)
+    return (
+      <WidgetHostProvider host={host}>
+        <LayoutManager store={store} registry={widgets} onClose={() => setManaging(false)} />
+      </WidgetHostProvider>
+    );
   return (
     <WidgetHostProvider host={host}>
       <div className="hd-app" data-context={context}>
         <TopBar
           context={context}
-          layoutName={layout.name}
+          layoutSwitcher={
+            <LayoutSwitcher
+              store={store}
+              compact={context !== "desktop"}
+              onManage={() => setManaging(true)}
+            />
+          }
           editMode={editMode}
           onToggleEdit={() => {
             setEditMode(!editMode);
@@ -99,14 +132,17 @@ export function App({ widgets = registry, host, coreAddress, themeName }: AppPro
           }}
         />
         <main className="hd-main">
-          <Dashboard
-            layout={layout}
-            context={context}
-            registry={widgets}
-            editMode={editMode}
-            onLayoutChange={setLayout}
-            onOpenSettings={setEditing}
-          />
+          {state.ready && (
+            <Dashboard
+              key={state.active}
+              layout={layout}
+              context={context}
+              registry={widgets}
+              editMode={editMode}
+              onLayoutChange={setLayout}
+              onOpenSettings={setEditing}
+            />
+          )}
           {editMode && sidePanel()}
           {settingsOpen && settingsPanel}
         </main>

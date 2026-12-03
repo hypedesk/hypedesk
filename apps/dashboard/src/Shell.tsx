@@ -47,7 +47,8 @@ const GearIcon = () => (
 
 export interface TopBarProps {
   context: ContextName;
-  layoutName: string;
+  /** The layout switcher (#40). */
+  layoutSwitcher: ReactNode;
   editMode: boolean;
   onToggleEdit(): void;
   settingsOpen: boolean;
@@ -109,10 +110,7 @@ export function TopBar(props: TopBarProps) {
         )}
       </div>
       <div className="hd-spacer" />
-      {/* Slot for the layout switcher (#40). */}
-      <span className="hd-chip-static" title={t("layoutName", { name: props.layoutName })}>
-        {compact ? props.layoutName : t("layoutName", { name: props.layoutName })}
-      </span>
+      {props.layoutSwitcher}
       <button
         type="button"
         className="hd-button hd-button-primary"

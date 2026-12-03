@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // HypeDesk layout JSON (BRIEF §5 "Layouts") ⇄ dockview's serialized form.
 // Our format is the public one; dockview's `toJSON()` never leaves the dashboard.
+
+import {
+  type Box,
+  CONTEXTS,
+  type ContextLayout,
+  type ContextName,
+  type FloatingGroup,
+  type Layout,
+  type LayoutNode,
+  type Split,
+  type TabGroup,
+} from "@hypedesk/widget-sdk/layout";
 import {
   type GroupviewPanelState,
   Orientation,
@@ -12,49 +24,22 @@ import {
 /** dockview's serialized group (not re-exported by dockview-react). */
 type GroupPanelViewState = NonNullable<SerializedFloatingGroup["data"]>;
 
-export type ContextName = "desktop" | "dock" | "mobile";
-export interface TabGroup {
-  size?: number;
-  tabs: string[];
-  active?: string;
-}
-export interface Split {
-  size?: number;
-  split: "row" | "column";
-  children: LayoutNode[];
-}
-export type LayoutNode = TabGroup | Split;
-/** Fractions (0–1) of the dashboard, like split sizes. */
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-export interface FloatingGroup {
-  tabs: string[];
-  active?: string;
-  box: Box;
-}
-export interface ContextLayout {
-  root: LayoutNode;
-  floating?: FloatingGroup[];
-}
-export interface Layout {
-  $schema?: string;
-  name: string;
-  widgets: Record<string, { widget: string; settings: Record<string, unknown> }>;
-  contexts: { desktop: ContextLayout } & Partial<
-    Record<Exclude<ContextName, "desktop">, ContextLayout>
-  >;
-}
+export type {
+  Box,
+  ContextLayout,
+  ContextName,
+  FloatingGroup,
+  Layout,
+  LayoutNode,
+  Split,
+  TabGroup,
+} from "@hypedesk/widget-sdk/layout";
 
 /** What the converter needs from a widget definition. */
 export type WidgetLookup = (
   widgetId: string,
 ) => { name: string; minSize?: { width: number; height: number } } | undefined;
 
-const CONTEXTS: readonly string[] = ["desktop", "dock", "mobile"];
 /** A dock always carries `?view=dock`, so a narrow window without it is a phone. */
 const MOBILE_MAX_WIDTH = 500;
 /** Where a pop-out window comes back when the layout is reopened. */
@@ -63,7 +48,7 @@ const POPOUT_BOX: Box = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 };
 /** `?view=` wins; width is only a fallback (a dock and a phone are about as wide). */
 export function resolveContext(search: string, width: number): ContextName {
   const view = new URLSearchParams(search).get("view");
-  if (view && CONTEXTS.includes(view)) return view as ContextName;
+  if ((CONTEXTS as readonly string[]).includes(view ?? "")) return view as ContextName;
   return width < MOBILE_MAX_WIDTH ? "mobile" : "desktop";
 }
 
