@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Streamer.bot WebSocket source (#27). One connection per platform: subscriptions are per connection,
-// so Kick (#28, `kick:streamerbot`) and YouTube (#29, `youtube:streamerbot`) are another `createStreamerbotSource({ platform })`.
+// so Kick (#28, `kick:streamerbot`), YouTube (#29, `youtube:streamerbot`) and donations (#30, `donations:streamerbot`)
+// are another `createStreamerbotSource({ platform })`.
 // Protocol (read 2026-12-02): https://docs.streamer.bot/api/websocket/guide/authentication
 // and https://docs.streamer.bot/api/websocket/requests. Plain WebSocket, no client library: the
 // protocol is a handful of JSON frames, and @streamerbot/client resolves connect() before auth (spike #3).
@@ -69,6 +70,7 @@ const NO_BRIDGE = `Import the "${BRIDGE_ACTION}" action pack into Streamer.bot t
 const NOT_YET = "Not available from Streamer.bot yet.";
 // spikes/streamerbot-actions: YouTube CPH calls were left out untested (spike #3).
 const NO_YT_BRIDGE = `The "${BRIDGE_ACTION}" action pack has no YouTube support yet.`;
+const DONATIONS_ONLY = "Donations only arrive as events: there is no chat or stream to act on.";
 
 export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const platform = opts.platform ?? "twitch";
@@ -236,6 +238,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     const bridgeWhy =
       platform === "youtube" ? NO_YT_BRIDGE : connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED;
     const reasons: Partial<Record<Action, string | undefined>> = {
+      readChat: undefined,
       // StatisticsUpdated carries concurrentViewers; Twitch and Kick aren't subscribed to stats yet.
       viewerCount: platform === "youtube" ? undefined : NOT_YET,
       updateStreamInfo: NOT_YET,
@@ -246,6 +249,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       timeout: bridgeWhy,
       ban: bridgeWhy,
     };
+    if (platform === "donations")
+      for (const k of Object.keys(reasons)) reasons[k as Action] = DONATIONS_ONLY;
     return Object.fromEntries(Object.entries(reasons).filter(([, v]) => v)) as Partial<
       Record<Action, string>
     >;
@@ -304,7 +309,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     get capabilities(): Capabilities {
       const off = unsupported();
       return {
-        readChat: true,
+        readChat: !off.readChat,
         readEvents: true,
         viewerCount: !off.viewerCount,
         sendMessage: !off.sendMessage,
