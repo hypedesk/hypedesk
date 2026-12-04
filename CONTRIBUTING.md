@@ -55,6 +55,23 @@ git rebase --exec 'git commit --amend --no-edit --reset-author -s' origin/main
 git push --force-with-lease
 ```
 
+## CI and macOS
+
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on a matrix of operating systems. `ci-ok` is the only required check: it passes when every leg that ran passed.
+
+- **Pull requests** run Ubuntu and Windows only.
+- **Push to `main`, a nightly schedule and manual runs** add macOS.
+
+GitHub-hosted macOS runners were often abandoned or cancelled before running a single step, which blocked `ci-ok` and every merge for 10–20 minutes each time. So macOS runs after merge instead. If the macOS leg fails on `main`, CI opens an issue titled "CI: macOS failing on main" (`type:bug`, `area:ci`) with the run link, or comments on it if it is still open.
+
+To run the full matrix, macOS included, on your branch before merging:
+
+```sh
+gh workflow run ci.yml --ref <your-branch>
+```
+
+That run doesn't report failures as issues; check it in the Actions tab.
+
 ## No hardcoded colors in widgets
 
 Widgets only use theme tokens, never hardcoded colors ([BRIEF §6](docs/BRIEF.md#themes)), so every theme, including community ones, restyles them completely. `bun run lint` runs `scripts/check-colors.ts`, which CI enforces on widget code and styles:
