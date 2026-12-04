@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Pre-release (Windows)
+
+# Builds hypedesk.exe + dashboard/ and uploads it as a workflow artifact named with the commit
+# SHA (#185). On demand only, and never a GitHub Release: the binary is unsigned until Phase 3.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter @hypedesk/core build:exe
+
+      # Headless start with a throwaway %APPDATA%: the page, the API, the keychain binding and
+      # node:sqlite inside the binary, then stop it.
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP "appdata"
+          $exe = "apps/core/dist/hypedesk/hypedesk.exe"
+          $p = Start-Process $exe -ArgumentList "--no-window" -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt"
+          try {
+            $base = "http://127.0.0.1:4848"
+            for ($i = 0; $i -lt 60; $i++) {
+              try { $page = Invoke-WebRequest "$base/" -UseBasicParsing; break } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch "<div id=`"root`"") { throw "GET / failed" }
+            $sources = Invoke-RestMethod "$base/api/sources"
+            Write-Output "GET /api/sources: $($sources | ConvertTo-Json -Compress)"
+            $config = Invoke-RestMethod "$base/api/config"
+            if (-not $config.secrets.persistent) { throw "OS keychain not available in the binary" }
+            if (-not (Test-Path "$env:APPDATA/HypeDesk/hypedesk.db")) { throw "No database in %APPDATA%\HypeDesk" }
+          } finally {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Get-Content "$env:RUNNER_TEMP/out.txt", "$env:RUNNER_TEMP/err.txt" -ErrorAction SilentlyContinue
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hypedesk-windows-x64-${{ github.sha }}
+          path: apps/core/dist/hypedesk/
+          retention-days: 14
+          if-no-files-found: error
