@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 15 — December 4, 2026 (#30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 16 — December 4, 2026 (#42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -145,6 +145,7 @@ interface DataSource {
   readonly kind: SourceKind;
   readonly capabilities: Capabilities;
   readonly unsupported?: Partial<Record<keyof Capabilities, string>>; // readable reason per disabled capability, for the UI
+  readonly account?: { login: string; displayName?: string }; // the connected account (the streamer's own channel), once known
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;
@@ -159,6 +160,8 @@ interface DataSource {
   updateStreamInfo?(info: { title?: string; category?: string }): Promise<void>;
 }
 ```
+
+`account` is the channel the source is connected as, known after it connects (Streamer.bot: the `GetBroadcaster` request). It is optional: a source that cannot tell leaves it out. The core reports it with the source state, so widgets can tell "the streamer" apart, e.g. the chat highlights mentions of the connected accounts.
 
 If two sources for the same platform are active (e.g. Kick chat via Pusher and via Streamer.bot, whose message ids are identical), the bus **deduplicates** by native id + time window. Events without a native id (several Twitch and Kick events, per spike #2) use a synthetic key: platform + type + user + time bucket.
 
@@ -258,8 +261,18 @@ interface WidgetDefinition<S> {
   settingsSchema: ZodType<S>;    // published as JSON Schema → auto-generated settings form + AI
   defaultSettings: S;
   component: React.ComponentType<WidgetProps<S>>;
+  header?: React.ComponentType<WidgetProps<S>>;  // compact controls in the panel header, next to the tabs
+}
+
+interface WidgetProps<S> {
+  instanceId: string;
+  settings: S;                   // stored settings merged over the defaults, validated
+  setSettings(patch: Partial<S>): void;  // the widget's own settings: merged, validated, saved in the layout
 }
 ```
+
+- **Header slot**: the shell renders `header` in the panel header while that instance is the active tab of its group, in and outside edit mode. Keep it small (filter chips, a toggle); everything else stays in the settings form.
+- **Settings writer**: `setSettings` lets a widget change its own settings without the settings form (e.g. the chat's platform chips toggle `platforms`). The patch is merged over the current settings and validated with `settingsSchema`; an invalid result is rejected. It writes to this instance only and is saved like any layout change. A widget cannot change other instances or the layout.
 
 A widget can be added **multiple times** with different settings (e.g. a TikTok-only chat next to a Twitch + Kick chat).
 
