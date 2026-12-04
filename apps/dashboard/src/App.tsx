@@ -22,6 +22,7 @@ import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { goLive } from "./widgets/go-live/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
+import { userCard } from "./widgets/user-card/index.tsx";
 import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
@@ -33,6 +34,7 @@ registry.register(topGifters);
 registry.register(connectionStatus);
 registry.register(viewerMetrics);
 registry.register(goLive);
+registry.register(userCard);
 
 export interface AppProps {
   widgets?: typeof registry;

@@ -287,6 +287,35 @@
       }
     }
   },
+  "user-card": {
+    "empty": "Hacé clic en un nombre del chat para ver a ese usuario.",
+    "roles": {
+      "broadcaster": "Streamer",
+      "mod": "Moderador",
+      "vip": "VIP",
+      "subscriber": "Suscriptor"
+    },
+    "messageCount_one": "{{count}} mensaje en esta sesión",
+    "messageCount_other": "{{count}} mensajes en esta sesión",
+    "duration": "Duración de la expulsión",
+    "timeout": "Expulsión temporal",
+    "ban": "Banear",
+    "confirmBan": "Confirmar ban",
+    "recent": "Mensajes recientes",
+    "deleteMessage": "Borrar mensaje",
+    "actions": {
+      "timeout": "Expulsión temporal",
+      "ban": "Banear",
+      "deleteMessage": "Borrar"
+    },
+    "unsupported": "Ninguna fuente conectada de esta plataforma puede hacerlo.",
+    "settings": {
+      "recentMessages": {
+        "title": "Mensajes recientes",
+        "description": "Cuántos de los últimos mensajes del usuario mostrar."
+      }
+    }
+  },
   "connections": {
     "sources": "Fuentes",
     "name": "{{platform}} ({{kind}})",

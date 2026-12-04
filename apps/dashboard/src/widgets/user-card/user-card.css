@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* User card (#45), as the "User" panel of docs/mockups/claude-design/Main.png. Tokens only. */
+.hd-user,
+.hd-user-empty {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  margin: 0;
+}
+.hd-user-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.hd-user-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-bg-app);
+  border: 1px solid var(--color-border-default);
+}
+.hd-user-who {
+  min-width: 0;
+}
+.hd-user-who h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.hd-user-who p {
+  margin: 0;
+  font-size: 12px;
+}
+.hd-user-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.hd-user-badges img {
+  width: 18px;
+  height: 18px;
+}
+.hd-user-count {
+  margin: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.hd-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hd-user-actions .hd-input {
+  width: auto;
+}
+.hd-user-action {
+  display: inline-flex;
+}
+.hd-user button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.hd-user .hd-user-danger {
+  color: var(--color-danger);
+}
+.hd-user-reason {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.hd-user-heading {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.hd-user-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.hd-user-messages li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+}
+.hd-user-messages time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.hd-user-messages q {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  quotes: none;
+}
+.hd-user-deleted q {
+  text-decoration: line-through;
+  color: var(--color-text-secondary);
+}
+.hd-user-delete {
+  padding: 0 6px;
+}
