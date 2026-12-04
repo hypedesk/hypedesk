@@ -1,0 +1,44 @@
+{
+  "_synthetic": true,
+  "event": "gift",
+  "data": {
+    "userId": "900000000000000062",
+    "secUid": "900000000000000063",
+    "uniqueId": "viewer_55",
+    "nickname": "Viewer 64",
+    "profilePictureUrl": "https://example.invalid/avatar.webp",
+    "followRole": 0,
+    "userBadges": [],
+    "userSceneTypes": [],
+    "userDetails": {
+      "createTime": "0",
+      "bioDescription": "",
+      "profilePictureUrls": ["https://example.invalid/avatar.webp"]
+    },
+    "followInfo": {
+      "followingCount": 0,
+      "followerCount": 0,
+      "followStatus": 0,
+      "pushStatus": 0
+    },
+    "isModerator": false,
+    "isNewGifter": false,
+    "isSubscriber": false,
+    "topGifterRank": 0,
+    "gifterLevel": 0,
+    "teamMemberLevel": 0,
+    "msgId": "900000000000000102",
+    "createTime": "1796383700900",
+    "tikfinityUserId": "900000000000000054",
+    "tikfinityUsername": "viewer_55",
+    "giftId": 5655,
+    "giftName": "Rose",
+    "giftPictureUrl": "https://example.invalid/rose.webp",
+    "diamondCount": 1,
+    "giftType": 1,
+    "describe": "sent Rose",
+    "groupId": "1796383700000",
+    "repeatCount": 5,
+    "repeatEnd": true
+  }
+}

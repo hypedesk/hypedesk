@@ -8,7 +8,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createBus } from "../../src/bus/index.ts";
 import { openDb, settings } from "../../src/db/index.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
-import { createSourceStartup, type SourceFactories } from "../../src/sources/startup.ts";
+import {
+  createSourceStartup,
+  SOURCE_FACTORIES,
+  type SourceFactories,
+} from "../../src/sources/startup.ts";
 import { createStreamerbotSource } from "../../src/sources/streamerbot/index.ts";
 
 const PASSWORD = "hunter2-test";
@@ -188,5 +192,14 @@ describe("source startup", () => {
     await t.startup.stop();
     expect(FakeWS.sockets.every((s) => s.closed)).toBe(true);
     expect(t.tracked.size).toBe(0);
+  });
+});
+
+describe("SOURCE_FACTORIES", () => {
+  it("registers TikFinity (#32) without a secret", () => {
+    const f = SOURCE_FACTORIES["tiktok:tikfinity"];
+    expect(f?.secret).toBeUndefined();
+    const s = f?.create({ secrets: new SecretStore(memory()) });
+    expect([s?.id, s?.kind]).toEqual(["tiktok:tikfinity", "tikfinity"]);
   });
 });

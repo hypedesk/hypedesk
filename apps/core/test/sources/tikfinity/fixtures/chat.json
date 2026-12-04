@@ -1,0 +1,123 @@
+{
+  "event": "chat",
+  "data": {
+    "comment": "sample chat message",
+    "visibleToSender": false,
+    "fullScreenTextColor": "",
+    "inputType": 0,
+    "emotes": [],
+    "contentLanguage": "un",
+    "quickChatScene": 0,
+    "communityflaggedStatus": 0,
+    "commentQualityScores": [
+      {
+        "version": "user_type_rule",
+        "score": "400000"
+      },
+      {
+        "version": "community-flagged",
+        "score": "2319762"
+      },
+      {
+        "version": "commentator_id",
+        "score": "900000000000000056"
+      },
+      {
+        "version": "default",
+        "score": "1796383792053000"
+      },
+      {
+        "version": "default_app",
+        "score": "10000"
+      },
+      {
+        "version": "rankV3",
+        "score": "1796383800000099"
+      },
+      {
+        "version": "ttp_rule_rerank",
+        "score": "1796383802054000"
+      },
+      {
+        "version": "timestamp_desc",
+        "score": "98203616207946000"
+      },
+      {
+        "version": "tikcast_community_comment_18866_v7_r655069",
+        "score": "1796383800116010"
+      },
+      {
+        "version": "tikcast_community_comment_18866_v7_r655069_desc",
+        "score": "1796383809883989"
+      },
+      {
+        "version": "idc_rule_rerank",
+        "score": "1796383842054000"
+      },
+      {
+        "version": "v13_r712088",
+        "score": "1796383840473743"
+      }
+    ],
+    "userIdentity": {
+      "isGiftGiverOfAnchor": false,
+      "isSubscriberOfAnchor": false,
+      "isMutualFollowingWithAnchor": true,
+      "isFollowerOfAnchor": true,
+      "isModeratorOfAnchor": true,
+      "isAnchor": false
+    },
+    "commentTag": [0],
+    "screenTime": "0",
+    "signature": "sample-signature",
+    "signatureVersion": "v1",
+    "ecStreamerKey": "",
+    "userId": "900000000000000056",
+    "secUid": "900000000000000057",
+    "uniqueId": "viewer_58",
+    "nickname": "Viewer 59",
+    "profilePictureUrl": "https://example.invalid/avatar.webp",
+    "followRole": 2,
+    "userBadges": [
+      {
+        "badgeSceneType": 1,
+        "type": "pm_mt_moderator_im",
+        "name": "Moderator"
+      },
+      {
+        "type": "image",
+        "badgeSceneType": 6,
+        "displayType": 1,
+        "url": "https://p19-webcast.tiktokcdn.com/webcast-sg/new_top_gifter_version_2.png~tplv-obj.image"
+      },
+      {
+        "type": "privilege",
+        "privilegeId": "7196929090442513157",
+        "level": 7,
+        "badgeSceneType": 10
+      }
+    ],
+    "userSceneTypes": [1, 6, 10, 6, 1],
+    "userDetails": {
+      "createTime": "0",
+      "bioDescription": "",
+      "profilePictureUrls": ["https://example.invalid/avatar.webp"]
+    },
+    "followInfo": {
+      "followingCount": 0,
+      "followerCount": 0,
+      "followStatus": 2,
+      "pushStatus": 0
+    },
+    "isModerator": true,
+    "isNewGifter": false,
+    "isSubscriber": false,
+    "topGifterRank": 1,
+    "gifterLevel": 0,
+    "teamMemberLevel": 7,
+    "msgId": "900000000000000061",
+    "createTime": "1796383792138",
+    "tikfinityUserId": "900000000000000054",
+    "tikfinityUsername": "viewer_55"
+  }
+}

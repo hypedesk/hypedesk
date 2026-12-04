@@ -3,8 +3,7 @@
 // SQLite settings (`sources.enabled`), the default from auto-detection (#33). Changing the
 // selection or a source's secret reconnects without restarting the core.
 //
-// Adding a source type is one entry in SOURCE_FACTORIES, e.g. TikFinity (#32):
-//   "tiktok:tikfinity": { create: () => createTikfinitySource() },
+// Adding a source type is one entry in SOURCE_FACTORIES.
 import type { DataSource, Unsubscribe } from "@hypedesk/shared";
 import type { Bus } from "../bus/index.ts";
 import type { settings } from "../db/index.ts";
@@ -12,6 +11,7 @@ import type { SecretName, SecretStore } from "../secrets/index.ts";
 import { type DetectionResult, detectSources } from "./detect/index.ts";
 import { createStreamerbotSource } from "./streamerbot/index.ts";
 import type { StreamerbotPlatform } from "./streamerbot/normalize.ts";
+import { createTikfinitySource } from "./tikfinity/index.ts";
 
 export interface SourceFactory {
   create(ctx: { secrets: SecretStore }): DataSource;
@@ -31,6 +31,7 @@ export const SOURCE_FACTORIES: SourceFactories = {
   "kick:streamerbot": streamerbot("kick"),
   "youtube:streamerbot": streamerbot("youtube"),
   "donations:streamerbot": streamerbot("donations"),
+  "tiktok:tikfinity": { create: () => createTikfinitySource() },
 };
 
 export const ENABLED_KEY = "sources.enabled";
