@@ -542,5 +542,138 @@
       "requestTimeout": "{{request}}: OBS did not answer within {{ms}} ms.",
       "requestFailed": "{{request}}: {{code}} {{comment}}"
     }
+  },
+  "onboarding": {
+    "title": "Initial setup",
+    "stepOf": "Step {{n}} of {{total}}",
+    "skip": "Skip the tour",
+    "back": "Back",
+    "next": "Next: {{step}}",
+    "finish": "Open my dashboard",
+    "preview": "Preview",
+    "rerun": "Run the setup again",
+    "rerunHint": "Walks you through platforms, sources, layout and theme. It adds a new layout; your current ones stay.",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_other": "{{count}} widgets",
+    "steps": {
+      "welcome": "Welcome",
+      "platforms": "Platforms",
+      "sources": "Sources",
+      "start": "Starting point",
+      "widgets": "Widgets",
+      "arrangement": "Arrangement",
+      "theme": "Theme",
+      "done": "Done"
+    },
+    "welcome": {
+      "title": "Welcome to HypeDesk",
+      "subtitle": "One dashboard for everything happening on your stream.",
+      "body": "HypeDesk brings the chat and events of Twitch, Kick, TikTok and YouTube into one place you arrange yourself, on your PC, in an OBS dock or on your phone. This setup takes about two minutes, and you can skip it now and run it again from Settings."
+    },
+    "platforms": {
+      "title": "Where do you stream?",
+      "subtitle": "Pick every platform you go live on. You can change this later in Settings.",
+      "twitch": "Chat, follows, subs, bits and raids, through Streamer.bot",
+      "kick": "Chat, follows and subs, through Streamer.bot",
+      "tiktok": "Chat, gifts, likes and follows, through TikFinity (unofficial API)",
+      "youtube": "Chat and super chats, through Streamer.bot"
+    },
+    "sources": {
+      "title": "Connect your sources",
+      "subtitle": "HypeDesk looks for the tools already running on this PC.",
+      "detected": "Detected on this PC",
+      "rescan": "Scan again",
+      "scanning": "Scanning local ports…",
+      "status": {
+        "detected": "Found",
+        "auth_required": "Found · password required",
+        "not_found": "Not found"
+      },
+      "summary_one": "{{count}} source found · you can finish this later in Settings",
+      "summary_other": "{{count}} sources found · you can finish this later in Settings",
+      "streamerbot": {
+        "name": "Streamer.bot",
+        "covers": "Twitch, Kick, YouTube and donations",
+        "missing": "Open Streamer.bot with its WebSocket server on (Servers/Clients → WebSocket Server), then scan again.",
+        "auth": "Turn on authentication in Servers/Clients → WebSocket Server → Authentication, set a password and enter it here. Sending chat is refused without it.",
+        "password": "Streamer.bot WebSocket password",
+        "passwordPlaceholder": "WebSocket password",
+        "save": "Save password",
+        "bridge": "Import the \"HypeDesk Bridge\" action pack in Streamer.bot (Import). Reply, delete, timeout and ban turn on once HypeDesk finds it."
+      },
+      "tikfinity": {
+        "name": "TikFinity Desktop",
+        "covers": "TikTok LIVE",
+        "missing": "Open TikFinity Desktop on this PC, then scan again."
+      }
+    },
+    "start": {
+      "title": "Pick a starting point",
+      "subtitle": "A preset layout you can change completely later.",
+      "selected": "{{name}} preset selected",
+      "streamer": {
+        "name": "Streamer",
+        "description": "Chat, activity and metrics"
+      },
+      "moderator": {
+        "name": "Moderator",
+        "description": "Chat, user card and activity"
+      },
+      "dock": {
+        "name": "Compact OBS dock",
+        "description": "Single narrow column for an OBS dock"
+      },
+      "mobile": {
+        "name": "Mobile",
+        "description": "Stacked layout for a phone"
+      },
+      "blank": {
+        "name": "Blank",
+        "description": "Pick your widgets one by one"
+      }
+    },
+    "widgets": {
+      "title": "What do you want to see?",
+      "subtitle": "Pick the widgets for your layout. We started from the {{name}} preset; you can move, resize or add more later in edit mode.",
+      "selected_one": "{{count}} widget selected",
+      "selected_other": "{{count}} widgets selected",
+      "none": "Pick at least one widget"
+    },
+    "arrangement": {
+      "title": "Arrange your layout",
+      "subtitle": "Drag tabs to move panels and drag the edges to resize them."
+    },
+    "theme": {
+      "title": "Pick a theme",
+      "subtitle": "Every change shows right away. You can import a theme too."
+    },
+    "done": {
+      "title": "You're all set",
+      "subtitle": "Your {{name}} layout is ready.",
+      "body": "A short tour of the dashboard comes next: edit mode, adding widgets and switching layouts. You can run this setup again any time from Settings."
+    },
+    "tour": {
+      "label": "Dashboard tour",
+      "count": "{{n}} / {{total}}",
+      "next": "Next",
+      "done": "Done",
+      "skip": "Skip tour",
+      "layout": {
+        "title": "Switch layouts",
+        "body": "Keep one layout per kind of stream and switch here, or with Alt+1…9."
+      },
+      "edit": {
+        "title": "Customize everything",
+        "body": "Edit mode lets you drag, resize, add or remove widgets. Every layout is yours."
+      },
+      "add": {
+        "title": "Add widgets",
+        "body": "Pick a widget from the catalog and it opens in your layout."
+      },
+      "moderation": {
+        "title": "Moderate from the chat",
+        "body": "Open a message's menu to reply, delete, time out or ban."
+      }
+    }
   }
 }

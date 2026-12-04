@@ -1,0 +1,411 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Onboarding wizard and tour (#49), as docs/mockups/claude-design/Onboarding*.png. */
+.hd-onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--spacing) * 4);
+  background: var(--color-bg-app);
+}
+
+.hd-onb-window {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  width: min(1100px, 100%);
+  height: min(640px, 100%);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+.hd-onb-with-preview {
+  grid-template-columns: 200px minmax(0, 1fr) 240px;
+}
+
+.hd-onb-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.hd-onb-steps {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  background: var(--color-bg-panel-header);
+  border-right: 1px solid var(--color-border-default);
+}
+
+.hd-onb-steps ol {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-onb-step {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  width: 100%;
+  padding: calc(var(--spacing) * 1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hd-onb-step:disabled {
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+.hd-onb-step[aria-current="step"] {
+  background: var(--color-bg-hover);
+}
+
+.hd-onb-step:focus-visible,
+.hd-onb-skip:focus-visible,
+.hd-onb-card:focus-within,
+.hd-onb-body h2:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.hd-onb-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-default);
+  font-size: 11px;
+}
+
+.hd-onb-num-on {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.hd-onb-skip {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hd-onb-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4) calc(var(--spacing) * 3);
+}
+
+.hd-onb-body h2 {
+  margin: calc(var(--spacing) * 1) 0;
+  font-size: 22px;
+}
+
+.hd-onb-body > .hd-muted {
+  margin: 0 0 calc(var(--spacing) * 3);
+}
+
+.hd-onb-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hd-onb-lead {
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.hd-onb-footer {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  padding-top: calc(var(--spacing) * 2);
+  margin-top: calc(var(--spacing) * 2);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.hd-onb-grid {
+  display: grid;
+  gap: calc(var(--spacing) * 1.5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hd-onb-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hd-onb-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.hd-onb-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  padding: calc(var(--spacing) * 1.5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-app);
+  cursor: pointer;
+}
+
+.hd-onb-card:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-bg-hover);
+}
+
+.hd-onb-card-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-onb-card-head input {
+  margin-left: auto;
+}
+
+.hd-onb-check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.hd-onb-check > span {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+}
+
+.hd-onb-card input,
+.hd-onb-check input {
+  accent-color: var(--color-accent);
+}
+
+.hd-onb-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: calc(var(--spacing) * 1);
+}
+
+.hd-onb-section-head h3 {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+}
+
+.hd-onb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-onb-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 1.5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-app);
+}
+
+.hd-onb-row > .hd-dot {
+  margin-top: 5px;
+}
+
+.hd-onb-row-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+}
+
+.hd-onb-row-main p {
+  margin: 0;
+}
+
+.hd-onb-row-status {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.hd-onb-substeps {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  margin: calc(var(--spacing) * 1) 0 0;
+  padding-left: calc(var(--spacing) * 2.5);
+}
+
+.hd-onb-substeps form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-onb-inline {
+  display: flex;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-onb-inline .hd-input {
+  flex: 1;
+  max-width: 260px;
+}
+
+.hd-onb-arrange {
+  display: flex;
+  height: 100%;
+  min-height: 320px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+.hd-onb-arrange > .hd-dashboard {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Settings → Appearance, reused as is; the side panel class would pin it to the right edge. */
+.hd-onb-theme {
+  max-width: 520px;
+}
+
+.hd-onb-preview {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.hd-onb-detected {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.75);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-onb-detected li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+}
+
+/* Layout miniature. */
+.hd-thumb {
+  display: flex;
+  height: 90px;
+  padding: 4px;
+  gap: 3px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-panel-header);
+}
+
+.hd-thumb-split {
+  display: flex;
+  gap: 3px;
+  flex-basis: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hd-thumb > div {
+  flex: 1;
+}
+
+.hd-thumb-row {
+  flex-direction: row;
+}
+
+.hd-thumb-column {
+  flex-direction: column;
+}
+
+.hd-thumb-group {
+  flex-basis: 0;
+  border-radius: 2px;
+  background: var(--color-bg-hover);
+}
+
+.hd-thumb-main {
+  background: var(--color-accent);
+}
+
+.hd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tour coachmarks over the real dashboard. */
+.hd-coachmark-target {
+  position: relative;
+  z-index: 90;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hd-coachmark {
+  position: fixed;
+  z-index: 110;
+  width: 260px;
+  padding: calc(var(--spacing) * 2);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 8px 24px var(--color-bg-app);
+}
+
+.hd-coachmark h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 calc(var(--spacing) * 1);
+  font-size: 14px;
+}
+
+.hd-coachmark p {
+  margin: 0 0 calc(var(--spacing) * 2);
+  color: var(--color-text-secondary);
+}
+
+.hd-coachmark-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--spacing) * 1);
+}

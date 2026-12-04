@@ -542,5 +542,138 @@
       "requestTimeout": "{{request}}: OBS no respondió dentro de {{ms}} ms.",
       "requestFailed": "{{request}}: {{code}} {{comment}}"
     }
+  },
+  "onboarding": {
+    "title": "Configuración inicial",
+    "stepOf": "Paso {{n}} de {{total}}",
+    "skip": "Saltar el recorrido",
+    "back": "Atrás",
+    "next": "Siguiente: {{step}}",
+    "finish": "Abrir mi panel",
+    "preview": "Vista previa",
+    "rerun": "Repetir la configuración inicial",
+    "rerunHint": "Te guía por plataformas, fuentes, diseño y tema. Agrega un diseño nuevo; los actuales se mantienen.",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_other": "{{count}} widgets",
+    "steps": {
+      "welcome": "Bienvenida",
+      "platforms": "Plataformas",
+      "sources": "Fuentes",
+      "start": "Punto de partida",
+      "widgets": "Widgets",
+      "arrangement": "Disposición",
+      "theme": "Tema",
+      "done": "Listo"
+    },
+    "welcome": {
+      "title": "Te damos la bienvenida a HypeDesk",
+      "subtitle": "Un solo panel para todo lo que pasa en tu stream.",
+      "body": "HypeDesk reúne el chat y los eventos de Twitch, Kick, TikTok y YouTube en un lugar que organizás a tu gusto, en tu PC, en un dock de OBS o en tu teléfono. Esta configuración lleva unos dos minutos; podés saltearla ahora y repetirla desde Ajustes."
+    },
+    "platforms": {
+      "title": "¿Dónde transmitís?",
+      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Ajustes.",
+      "twitch": "Chat, follows, subs, bits y raids, vía Streamer.bot",
+      "kick": "Chat, follows y subs, vía Streamer.bot",
+      "tiktok": "Chat, regalos, likes y follows, vía TikFinity (API no oficial)",
+      "youtube": "Chat y super chats, vía Streamer.bot"
+    },
+    "sources": {
+      "title": "Conectá tus fuentes",
+      "subtitle": "HypeDesk busca las herramientas que ya están corriendo en esta PC.",
+      "detected": "Detectado en esta PC",
+      "rescan": "Buscar de nuevo",
+      "scanning": "Buscando en puertos locales…",
+      "status": {
+        "detected": "Encontrado",
+        "auth_required": "Encontrado · requiere contraseña",
+        "not_found": "No encontrado"
+      },
+      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Ajustes",
+      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Ajustes",
+      "streamerbot": {
+        "name": "Streamer.bot",
+        "covers": "Twitch, Kick, YouTube y donaciones",
+        "missing": "Abrí Streamer.bot con el servidor WebSocket activado (Servers/Clients → WebSocket Server) y buscá de nuevo.",
+        "auth": "Activá la autenticación en Servers/Clients → WebSocket Server → Authentication, poné una contraseña e ingresala acá. Sin ella no se puede enviar chat.",
+        "password": "Contraseña del WebSocket de Streamer.bot",
+        "passwordPlaceholder": "Contraseña del WebSocket",
+        "save": "Guardar contraseña",
+        "bridge": "Importá el paquete de acciones \"HypeDesk Bridge\" en Streamer.bot (Import). Responder, borrar, timeout y ban se activan cuando HypeDesk lo encuentra."
+      },
+      "tikfinity": {
+        "name": "TikFinity Desktop",
+        "covers": "TikTok LIVE",
+        "missing": "Abrí TikFinity Desktop en esta PC y buscá de nuevo."
+      }
+    },
+    "start": {
+      "title": "Elegí un punto de partida",
+      "subtitle": "Un diseño predefinido que podés cambiar por completo después.",
+      "selected": "Predefinido {{name}} elegido",
+      "streamer": {
+        "name": "Streamer",
+        "description": "Chat, actividad y métricas"
+      },
+      "moderator": {
+        "name": "Moderador",
+        "description": "Chat, ficha de usuario y actividad"
+      },
+      "dock": {
+        "name": "Dock de OBS compacto",
+        "description": "Una sola columna angosta para un dock de OBS"
+      },
+      "mobile": {
+        "name": "Móvil",
+        "description": "Diseño apilado para el teléfono"
+      },
+      "blank": {
+        "name": "En blanco",
+        "description": "Elegí tus widgets uno por uno"
+      }
+    },
+    "widgets": {
+      "title": "¿Qué querés ver?",
+      "subtitle": "Elegí los widgets de tu diseño. Partimos del predefinido {{name}}; después podés moverlos, cambiarles el tamaño o agregar más en el modo edición.",
+      "selected_one": "{{count}} widget elegido",
+      "selected_other": "{{count}} widgets elegidos",
+      "none": "Elegí al menos un widget"
+    },
+    "arrangement": {
+      "title": "Organizá tu diseño",
+      "subtitle": "Arrastrá las pestañas para mover paneles y los bordes para cambiar su tamaño."
+    },
+    "theme": {
+      "title": "Elegí un tema",
+      "subtitle": "Cada cambio se ve al instante. También podés importar un tema."
+    },
+    "done": {
+      "title": "¡Todo listo!",
+      "subtitle": "Tu diseño {{name}} está listo.",
+      "body": "Sigue un recorrido corto por el panel: modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Ajustes."
+    },
+    "tour": {
+      "label": "Recorrido del panel",
+      "count": "{{n}} / {{total}}",
+      "next": "Siguiente",
+      "done": "Listo",
+      "skip": "Saltar recorrido",
+      "layout": {
+        "title": "Cambiá de diseño",
+        "body": "Tené un diseño por tipo de stream y cambiá acá, o con Alt+1…9."
+      },
+      "edit": {
+        "title": "Personalizá todo",
+        "body": "El modo edición te deja arrastrar, cambiar el tamaño, agregar o quitar widgets. Cada diseño es tuyo."
+      },
+      "add": {
+        "title": "Agregá widgets",
+        "body": "Elegí un widget del catálogo y se abre en tu diseño."
+      },
+      "moderation": {
+        "title": "Moderá desde el chat",
+        "body": "Abrí el menú de un mensaje para responder, borrar, dar timeout o banear."
+      }
+    }
   }
 }
