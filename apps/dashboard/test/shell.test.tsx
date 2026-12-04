@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
 import { setLanguage } from "../src/i18n.ts";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => setLanguage("en"));
   localStorage.clear();
   document.body.replaceChildren();
@@ -115,4 +116,34 @@ test("dock view: compact top bar keeps viewers and icon-only buttons", async () 
   expect(within(top).getByRole("button", { name: "Edit layout" }).textContent).toBe("");
   expect(within(status).queryByText("Theme: Neutral")).toBeNull();
   expect(within(status).getByTitle("Twitch (Streamer.bot) · connected")).toBeTruthy();
+});
+
+test("uptime counts from the earliest startedAt among live platforms and ticks", async () => {
+  const { core, top } = setup();
+  await core.open();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  vi.setSystemTime(10_000_000);
+  core.frame("stats", {
+    platform: "twitch",
+    viewers: 1,
+    updatedAt: 1,
+    startedAt: 10_000_000 - 3_661_000,
+  });
+  core.frame("stats", {
+    platform: "kick",
+    viewers: 1,
+    updatedAt: 1,
+    startedAt: 10_000_000 - 60_000,
+  });
+  core.frame("stats", { platform: "tiktok", viewers: 1, updatedAt: 1 });
+  expect(within(top).getByTitle("Live uptime").textContent).toBe("01:01:01");
+  act(() => vi.advanceTimersByTime(1000));
+  expect(within(top).getByTitle("Live uptime").textContent).toBe("01:01:02");
+});
+
+test("uptime stays a placeholder when no platform reports a start", async () => {
+  const { core, top } = setup();
+  await core.open();
+  core.frame("stats", { platform: "twitch", viewers: 1, updatedAt: 1 });
+  expect(within(top).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
 });

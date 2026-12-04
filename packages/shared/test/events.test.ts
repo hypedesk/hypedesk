@@ -214,6 +214,14 @@ test("ViewerStats (recorded TikTok roomUser)", () => {
   expect(ViewerStats.safeParse({ ...stats, viewers: -1 }).success).toBe(false);
 });
 
+test("ViewerStats.startedAt is optional Unix ms", () => {
+  const base = { platform: "twitch", viewers: 3, updatedAt: 2_000 };
+  expect(ViewerStats.parse(base)).toEqual(base);
+  expect(ViewerStats.parse({ ...base, startedAt: 1_000 }).startedAt).toBe(1_000);
+  expect(ViewerStats.safeParse({ ...base, startedAt: -1 }).success).toBe(false);
+  expect(ViewerStats.safeParse({ ...base, startedAt: 1.5 }).success).toBe(false);
+});
+
 test("Capabilities and ConnectionStatus", () => {
   const caps = {
     readChat: true,

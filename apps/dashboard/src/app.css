@@ -365,6 +365,9 @@ body,
 .hd-dot-error {
   background: var(--color-danger);
 }
+.hd-dot-live {
+  background: var(--color-danger);
+}
 
 /* Status bar. */
 .hd-statusbar {
