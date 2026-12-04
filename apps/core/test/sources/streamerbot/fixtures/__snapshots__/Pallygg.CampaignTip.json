@@ -4,17 +4,13 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "pallygg",
     "user": {
       "platform": "donations",
       "id": "pallygg:donor8",
       "login": "donor8",
       "displayName": "Donor8",
-      "badges": [
-        {
-          "id": "pallygg",
-          "label": "Pally.gg"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,

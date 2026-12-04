@@ -4,18 +4,14 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "tipeeestream",
     "user": {
       "platform": "donations",
       "id": "tipeeestream:donor5",
       "login": "donor5",
       "displayName": "Donor5",
       "avatarUrl": "https://example.invalid/avatar.png",
-      "badges": [
-        {
-          "id": "tipeeestream",
-          "label": "TipeeeStream"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,

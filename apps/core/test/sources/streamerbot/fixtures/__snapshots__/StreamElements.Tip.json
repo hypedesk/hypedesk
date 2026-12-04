@@ -4,18 +4,14 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "streamelements",
     "user": {
       "platform": "donations",
       "id": "streamelements:donor1",
       "login": "donor1",
       "displayName": "Donor1",
       "avatarUrl": "https://example.invalid/avatar.png",
-      "badges": [
-        {
-          "id": "streamelements",
-          "label": "StreamElements"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,

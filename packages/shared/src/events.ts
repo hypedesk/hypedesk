@@ -120,6 +120,9 @@ export const StreamEvent = z.object({
   message: z.string().optional(),
   giftName: z.string().optional(),
   giftImageUrl: z.string().optional(),
+  service: z.string().optional().meta({
+    description: 'Payment service behind a donation (e.g. "kofi", "streamelements").',
+  }),
   timestamp,
   raw,
 });

@@ -314,17 +314,6 @@ const MAPPERS: Record<string, Mapper> = {
       : undefined,
 };
 
-// Display names of the donation services; the key is also their id in event ids and badges.
-const SERVICES: Record<string, string> = {
-  StreamElements: "StreamElements",
-  Streamlabs: "Streamlabs",
-  Kofi: "Ko-fi",
-  TipeeeStream: "TipeeeStream",
-  DonorDrive: "DonorDrive",
-  Fourthwall: "Fourthwall",
-  Pallygg: "Pally.gg",
-};
-
 const first = (d: Any, keys: string[]) => keys.map((k) => d[k]).find((v) => v != null && v !== "");
 /** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
 const money = (v: unknown) => {
@@ -333,8 +322,7 @@ const money = (v: unknown) => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-// Donors have no account on the stream platform, so there is no StreamEvent field for the service:
-// it goes in the id and as the donor's only badge (proposal for a field: #30).
+// `service` is the Streamer.bot event source, lowercased: "kofi", "streamelements"… (BRIEF §4, #30).
 function donation(source: string, d: Any, env: Any): StreamEvent {
   const service = source.toLowerCase();
   const name = first(d, ["username", "from", "name", "displayName", "tipDisplayName", "donorName"]);
@@ -357,7 +345,7 @@ function donation(source: string, d: Any, env: Any): StreamEvent {
           login: String(name).toLowerCase(),
           displayName: String(name),
           ...(avatarUrl ? { avatarUrl: String(avatarUrl) } : {}),
-          badges: [{ id: service, label: SERVICES[source] ?? source }],
+          badges: [],
           roles: { broadcaster: false, mod: false, vip: false, subscriber: false },
         };
   const timestamp = time(d.createdAt, d.timestamp, env.timeStamp);
@@ -369,6 +357,7 @@ function donation(source: string, d: Any, env: Any): StreamEvent {
     platform: "donations",
     sourceId: sourceId("donations"),
     type: "donation",
+    service,
     ...(donor ? { user: donor } : {}),
     timestamp,
     ...(amount === undefined ? {} : { amount }),

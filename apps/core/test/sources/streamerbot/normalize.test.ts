@@ -211,7 +211,7 @@ describe("normalize", () => {
       data,
     });
 
-    it("maps a tip to a donation event, naming the service in the id and a donor badge", () => {
+    it("maps a tip to a donation event naming its service", () => {
       const [e] = normalize(
         don("StreamElements", "Tip", {
           id: "t1",
@@ -229,14 +229,10 @@ describe("normalize", () => {
         amount: 5.5,
         currency: "EUR",
         message: "gg",
-        user: {
-          platform: "donations",
-          login: "donor",
-          displayName: "Donor",
-          badges: [{ id: "streamelements", label: "StreamElements" }],
-        },
+        service: "streamelements",
+        user: { platform: "donations", login: "donor", displayName: "Donor", badges: [] },
       });
-      expect(StreamEvent.safeParse(e).success).toBe(true);
+      expect(StreamEvent.parse(e)).toHaveProperty("service", "streamelements");
     });
 
     it("omits a missing or unparseable amount, never NaN or 0", () => {
@@ -259,7 +255,7 @@ describe("normalize", () => {
         don("DonorDrive", "Donation", { donorName: "D", donorAmount: 5, donorIsAnonymous: true }),
       );
       expect(e).not.toHaveProperty("user");
-      expect(e).toMatchObject({ amount: 5 });
+      expect(e).toMatchObject({ amount: 5, service: "donordrive" });
     });
 
     it("prices a Pally.gg tip from cents when the decimal is missing", () => {

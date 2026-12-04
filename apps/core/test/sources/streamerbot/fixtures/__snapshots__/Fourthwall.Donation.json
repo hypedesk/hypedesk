@@ -4,17 +4,13 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "fourthwall",
     "user": {
       "platform": "donations",
       "id": "fourthwall:donor7",
       "login": "donor7",
       "displayName": "Donor7",
-      "badges": [
-        {
-          "id": "fourthwall",
-          "label": "Fourthwall"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,
