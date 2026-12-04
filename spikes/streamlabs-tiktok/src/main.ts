@@ -94,8 +94,27 @@ async function golive() {
     return finish();
   }
   console.log("\n>>> Start streaming now (Aitum Vertical: start the vertical canvas stream).");
-  console.log(">>> When you are done, stop the stream in OBS, then press Enter here to end the TikTok LIVE session.");
+  console.log(">>> When you stop that stream, the TikTok LIVE session ends by itself (or press Enter / Ctrl+C).");
   process.stdin.once("data", finish);
+  // End on stream stop: once the target has been seen streaming, its going idle ends the session.
+  // `recordings/stop` (touch it) is a manual trigger for runs without a terminal.
+  const stopFile = fileURLToPath(new URL("../recordings/stop", import.meta.url));
+  rmSync(stopFile, { force: true });
+  let seenLive = false;
+  setInterval(async () => {
+    if (existsSync(stopFile)) {
+      rmSync(stopFile, { force: true });
+      console.log("stop file found");
+      return finish();
+    }
+    const live = await target.isStreaming().catch(() => undefined);
+    if (live === true && !seenLive) console.log(`${target.name}: streaming (${new Date().toLocaleTimeString()})`);
+    if (live === true) seenLive = true;
+    if (live === false && seenLive) {
+      console.log(`${target.name}: stream stopped (${new Date().toLocaleTimeString()})`);
+      finish();
+    }
+  }, 3000);
 }
 
 async function end() {

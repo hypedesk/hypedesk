@@ -12,6 +12,8 @@ export interface Target {
   check(): Promise<void>;
   apply(server: string, key: string): Promise<void>;
   restore(): Promise<void>;
+  /** Whether that output is streaming now; undefined when it cannot tell (clipboard). */
+  isStreaming(): Promise<boolean | undefined>;
   close(): void;
 }
 
@@ -52,6 +54,7 @@ export function aitumTarget(): Target {
       const status = await vendor("status");
       if (status.streaming) throw new Error("Aitum Vertical is streaming already: not touching its output");
     },
+    isStreaming: async () => Boolean((await vendor("status")).streaming),
     async apply(server, key) {
       await vendor("update_stream_server", { ...found.sel, stream_server: server });
       await vendor("update_stream_key", { ...found.sel, stream_key: key });
@@ -74,6 +77,7 @@ export function mainOutputTarget(): Target {
       if ((await (await o()).request("GetStreamStatus")).outputActive) throw new Error("OBS is streaming already");
       original = await (await o()).request("GetStreamServiceSettings");
     },
+    isStreaming: async () => Boolean((await (await o()).request("GetStreamStatus")).outputActive),
     async apply(server, key) {
       await (await o()).request("SetStreamServiceSettings", {
         streamServiceType: "rtmp_custom",
@@ -97,6 +101,7 @@ export function clipboardTarget(): Target {
   return {
     name: "clipboard",
     check: async () => {},
+    isStreaming: async () => undefined,
     apply: async (server, key) => copy(`${server}\n${key}`),
     restore: async () => copy(""),
     close: () => {},

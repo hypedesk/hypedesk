@@ -33,4 +33,4 @@ bun run end                        # only if a session was left open (recordings
 bun test
 ```
 
-`golive` opens a **real** TikTok LIVE session after a confirmation prompt. It pushes the server and key to the target: `auto` picks the Aitum Vertical output named "TikTok" (spike #13) and falls back to the clipboard. Then it waits. Stop the stream in OBS and press Enter (or Ctrl+C): it ends the session and restores the target's original server and key. The key is only ever printed masked.
+`golive` opens a **real** TikTok LIVE session after a confirmation prompt. It pushes the server and key to the target: `auto` picks the Aitum Vertical output named "TikTok" (spike #13) and falls back to the clipboard. Then it waits: when that output stops streaming (or on Enter, Ctrl+C or a `recordings/stop` file) it ends the session and restores the target's original server and key. The key is only ever printed masked.
