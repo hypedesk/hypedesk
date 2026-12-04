@@ -4,12 +4,14 @@ import type {
   ChatMessage,
   ConnectionStatus,
   DataSource,
+  Message,
   MessageDeletion,
   ViewerStats,
 } from "@hypedesk/shared";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { type Bus, createBus } from "../../src/bus/index.ts";
+import { MessageError } from "../../src/messages.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
 
 const SECRET = "hunter2-very-secret";
@@ -30,7 +32,7 @@ const caps = (over: Partial<Capabilities> = {}): Capabilities => ({
 
 function fakeSource(id = "twitch:streamerbot", capabilities = caps()) {
   const subs = {
-    status: new Set<(s: ConnectionStatus, d?: string) => void>(),
+    status: new Set<(s: ConnectionStatus, d?: Message) => void>(),
     message: new Set<(m: ChatMessage) => void>(),
     stats: new Set<(s: ViewerStats) => void>(),
     del: new Set<(d: MessageDeletion) => void>(),
@@ -57,7 +59,7 @@ function fakeSource(id = "twitch:streamerbot", capabilities = caps()) {
     sendMessage: vi.fn(async () => {}),
     deleteMessage: vi.fn(async () => {}),
     timeout: vi.fn(async () => {
-      throw new Error("Authentication required");
+      throw new MessageError("streamerbot.unknownUser");
     }),
     ban: vi.fn(async () => {}),
   } satisfies DataSource;
@@ -161,7 +163,7 @@ describe("actions", () => {
     expect(fake.source.deleteMessage).toHaveBeenCalledWith("twitch:m1");
     const t = await json("/api/actions/twitch/timeout", { userId: "u1", seconds: 60 });
     expect(t.status).toBe(502);
-    expect(await t.json()).toEqual({ error: "source_error", message: "Authentication required" });
+    expect(await t.json()).toEqual({ error: "streamerbot.unknownUser" });
     expect(fake.source.timeout).toHaveBeenCalledWith("u1", 60, undefined);
   });
 
@@ -187,8 +189,11 @@ describe("actions", () => {
 
 describe("sources", () => {
   test("lists sources with their last status and unsupported reasons", async () => {
-    Object.assign(fake.source, { unsupported: { ban: "No bridge" } });
-    fake.emit(fake.subs.status, "error", "auth failed");
+    Object.assign(fake.source, { unsupported: { ban: { code: "streamerbot.noAuth" } } });
+    fake.emit(fake.subs.status, "error", {
+      code: "source.wrongPassword",
+      params: { service: "Streamer.bot" },
+    });
     const list = await (await fetch(`${base}/api/sources`)).json();
     expect(list).toEqual([
       {
@@ -196,9 +201,9 @@ describe("sources", () => {
         platform: "twitch",
         kind: "streamerbot",
         capabilities: caps(),
-        unsupported: { ban: "No bridge" },
+        unsupported: { ban: { code: "streamerbot.noAuth" } },
         status: "error",
-        detail: "auth failed",
+        detail: { code: "source.wrongPassword", params: { service: "Streamer.bot" } },
       },
     ]);
   });
@@ -305,7 +310,7 @@ describe("websocket", () => {
     const { ws, frames } = await open();
     Object.assign(fake.source, {
       capabilities: caps({ sendMessage: false }),
-      unsupported: { sendMessage: "Enable auth" },
+      unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });
     fake.emit(fake.subs.status, "connected");
     await vi.waitFor(() => expect(frames).toHaveLength(2));
@@ -313,7 +318,7 @@ describe("websocket", () => {
       sourceId: "twitch:streamerbot",
       status: "connected",
       capabilities: caps({ sendMessage: false }),
-      unsupported: { sendMessage: "Enable auth" },
+      unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });
     ws.close();
   });

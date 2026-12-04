@@ -7,6 +7,7 @@ import { createNodeWebSocket } from "@hono/node-ws";
 import {
   type ConnectionStatus,
   type DataSource,
+  type Message,
   Platform,
   type Unsubscribe,
 } from "@hypedesk/shared";
@@ -14,6 +15,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
+import { errorBody } from "../messages.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
@@ -118,7 +120,7 @@ export async function startApi({
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
-  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: string };
+  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: Message };
   const sources = new Map<string, SourceEntry>();
   const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
   const clients = new Set<(frame: string) => void>();
@@ -205,7 +207,7 @@ export async function startApi({
       await entry.source.disconnect();
       await entry.source.connect();
     } catch (error) {
-      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+      return c.json(errorBody(error), 502);
     }
     return c.body(null, 204);
   });
@@ -223,7 +225,7 @@ export async function startApi({
     try {
       await act.run(source, parsed.data as never);
     } catch (error) {
-      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+      return c.json(errorBody(error), 502);
     }
     return c.body(null, 204);
   });
