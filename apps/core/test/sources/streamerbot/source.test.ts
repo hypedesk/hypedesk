@@ -57,9 +57,11 @@ class FakeWS {
   onerror?: (e: unknown) => void;
   closed = false;
 
+  // Frames arrive as microtasks, not timers: a whole handshake finishes before any real timer
+  // (the source's 50 ms request timeouts) can fire, however slow the runner (#27).
   constructor(readonly url: string) {
     FakeWS.sockets.push(this);
-    setTimeout(() => {
+    queueMicrotask(() => {
       this.onopen?.();
       this.recv({
         request: "Hello",
@@ -70,7 +72,7 @@ class FakeWS {
   }
 
   recv(m: Frame) {
-    setTimeout(() => this.onmessage?.({ data: JSON.stringify(m) }));
+    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(m) }));
   }
 
   send(raw: string) {
@@ -112,7 +114,7 @@ class FakeWS {
   close() {
     if (this.closed) return;
     this.closed = true;
-    setTimeout(() => this.onclose?.({ code: 1000, reason: "" }));
+    queueMicrotask(() => this.onclose?.({ code: 1000, reason: "" }));
   }
 
   /** Server-side drop. */
