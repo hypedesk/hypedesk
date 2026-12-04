@@ -346,6 +346,45 @@ describe("websocket", () => {
     expect(del?.affected[0]?.deleted).toBe(true);
     ws.close();
   });
+
+  test("a new client gets the session as replay frames before live ones (#153)", async () => {
+    const at = Date.now();
+    const m1 = { ...message, timestamp: at, raw: { x: "payload" } };
+    const m2 = { ...message, id: "twitch:m2", timestamp: at };
+    const before = await open();
+    fake.emit(fake.subs.message, m1);
+    fake.emit(fake.subs.message, m2);
+    fake.emit(fake.subs.stats, { platform: "twitch", viewers: 3, updatedAt: at });
+    fake.emit(fake.subs.del, {
+      scope: "message",
+      messageId: "twitch:m1",
+      platform: "twitch",
+      sourceId: "twitch:streamerbot",
+      timestamp: at,
+    });
+    await vi.waitFor(() => expect(before.frames).toHaveLength(5));
+
+    // Reload mid-session: the replay shows what the first client ended up with.
+    const after = await open();
+    await vi.waitFor(() => expect(after.frames).toHaveLength(4));
+    expect(after.frames.map((f) => [f.type, (f as { replay?: true }).replay])).toEqual([
+      ["status", undefined],
+      ["stats", true],
+      ["message", true],
+      ["message", true],
+    ]);
+    expect(after.frames.slice(2).map((f) => f.data)).toEqual([
+      { ...message, timestamp: at, deleted: true },
+      m2,
+    ]);
+    expect(after.frames[1]?.data).toEqual(before.frames[3]?.data);
+
+    fake.emit(fake.subs.message, { ...message, id: "twitch:m3", timestamp: at });
+    await vi.waitFor(() => expect(after.frames).toHaveLength(5));
+    expect(after.frames[4]).toEqual({ type: "message", data: { ...m2, id: "twitch:m3" } });
+    before.ws.close();
+    after.ws.close();
+  });
 });
 
 test("rejects a cross-site WebSocket handshake", async () => {

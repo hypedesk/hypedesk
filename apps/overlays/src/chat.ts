@@ -52,8 +52,13 @@ export function chatClient(config: ChatConfig): void {
     text: string;
     user: { id: string; displayName: string };
     fragments: { type: string }[];
+    deleted?: boolean;
   }) => {
     if (config.platforms.length && !config.platforms.includes(m.platform)) return;
+    // The core replays the session on every (re)connect: skip what is shown, drop what was deleted.
+    const shown = ([...list.children] as HTMLElement[]).find((li) => li.dataset.id === m.id);
+    if (m.deleted) shown?.remove();
+    if (m.deleted || shown) return;
     const li = document.createElement("li");
     li.dataset.id = m.id;
     li.dataset.platform = m.platform;

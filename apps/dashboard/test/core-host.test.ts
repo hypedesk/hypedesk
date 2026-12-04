@@ -15,8 +15,8 @@ class FakeSocket {
   close() {
     this.closed = true;
   }
-  frame(type: string, data: unknown) {
-    this.onmessage?.({ data: JSON.stringify({ type, data }) });
+  frame(type: string, data: unknown, replay?: true) {
+    this.onmessage?.({ data: JSON.stringify({ type, data, replay }) });
   }
 }
 
@@ -128,9 +128,47 @@ test("streams messages, events and deletions to listeners", () => {
   ws().frame("delete", { deletion: { scope: "message", messageId: "m" }, affected: [] });
   off();
   ws().frame("message", { id: "m2" });
-  expect(msg.mock.calls).toEqual([[{ id: "m" }]]);
-  expect(ev.mock.calls).toEqual([[{ id: "e" }]]);
+  expect(msg.mock.calls).toEqual([[{ id: "m" }, { replay: false }]]);
+  expect(ev.mock.calls).toEqual([[{ id: "e" }, { replay: false }]]);
   expect(del.mock.calls).toEqual([[{ scope: "message", messageId: "m" }]]);
+  host.close();
+});
+
+test("flags replayed frames and drops what it already delivered (#153)", () => {
+  const { host, ws } = setup();
+  const msg = vi.fn();
+  const ev = vi.fn();
+  const del = vi.fn();
+  host.onMessage(msg);
+  host.onEvent(ev);
+  host.onDelete(del);
+  const m = { id: "twitch:m", platform: "twitch", sourceId: "twitch:sb", timestamp: 5 };
+  ws().frame("message", m);
+  ws().frame("event", { id: "e", platform: "twitch" });
+  // The socket reconnects and the core replays the session, now with m deleted.
+  ws().frame("message", { ...m, deleted: true }, true);
+  ws().frame("message", { id: "twitch:m2" }, true);
+  ws().frame("event", { id: "e", platform: "twitch" }, true);
+  ws().frame("event", { id: "e", platform: "kick" }, true);
+  expect(msg.mock.calls).toEqual([
+    [m, { replay: false }],
+    [{ id: "twitch:m2" }, { replay: true }],
+  ]);
+  expect(ev.mock.calls).toEqual([
+    [{ id: "e", platform: "twitch" }, { replay: false }],
+    [{ id: "e", platform: "kick" }, { replay: true }],
+  ]);
+  expect(del.mock.calls).toEqual([
+    [
+      {
+        scope: "message",
+        messageId: "twitch:m",
+        platform: "twitch",
+        sourceId: "twitch:sb",
+        timestamp: 5,
+      },
+    ],
+  ]);
   host.close();
 });
 
