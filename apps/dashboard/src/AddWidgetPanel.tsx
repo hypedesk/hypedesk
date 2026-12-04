@@ -8,6 +8,8 @@ import "./i18n.ts";
 export interface AddWidgetPanelProps {
   widgets: AnyWidgetDefinition[];
   onAdd(widgetId: string): void;
+  /** Shows a close button (the dock's overlay, #160). */
+  onClose?(): void;
 }
 
 /** Lowercase without accents, so "cuantas" finds "Cuántas". */
@@ -17,7 +19,7 @@ const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-export function AddWidgetPanel({ widgets, onAdd }: AddWidgetPanelProps) {
+export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -45,7 +47,20 @@ export function AddWidgetPanel({ widgets, onAdd }: AddWidgetPanelProps) {
 
   return (
     <aside className="hd-side-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>{t("addWidget")}</h2>
+      <div className="hd-side-panel-header">
+        <h2 id={headingId}>{t("addWidget")}</h2>
+        {onClose && (
+          <button
+            type="button"
+            className="hd-icon-button"
+            aria-label={t("close")}
+            title={t("close")}
+            onClick={onClose}
+          >
+            ×
+          </button>
+        )}
+      </div>
       <input
         type="search"
         className="hd-input"

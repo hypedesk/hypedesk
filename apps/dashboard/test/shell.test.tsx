@@ -147,3 +147,28 @@ test("uptime stays a placeholder when no platform reports a start", async () => 
   core.frame("stats", { platform: "twitch", viewers: 1, updatedAt: 1 });
   expect(within(top).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
 });
+
+test("dock view: the layout switcher is an icon that still opens the layout menu", () => {
+  history.replaceState(null, "", "/?view=dock");
+  const { top } = setup();
+  const select = within(top).getByRole("combobox", { name: "Layout" }) as HTMLSelectElement;
+  expect(select.value).toBe("gaming");
+  expect(select.closest(".hd-layout-switch-icon")).toBeTruthy();
+});
+
+test("dock view: edit mode opens Add widget on demand, as an overlay with a close button", () => {
+  history.replaceState(null, "", "/?view=dock");
+  const { top } = setup();
+  expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
+  fireEvent.click(within(top).getByRole("button", { name: "Edit layout" }));
+  // The layout keeps the whole dock: no catalog column until asked for.
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+  const catalog = screen.getByRole("complementary", { name: "Add widget" });
+  fireEvent.click(within(catalog).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  // Adding a widget closes it too, so the new panel is visible.
+  fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add Connection status" }));
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+});

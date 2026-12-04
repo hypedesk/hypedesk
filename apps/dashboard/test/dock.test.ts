@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The OBS dock at 400 × 600 in a real browser (#159, #160): nothing overflows horizontally or is cut
+// off at the bottom, and edit mode leaves the layout room to resize. Needs Chrome (CHROME_PATH or
+// the usual install path); skipped locally without it, required on CI.
+// Set SCREENSHOT_DIR to save a PNG per case (PR screenshots).
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createServer, type ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { chromePath, openPage, type Page } from "./dock/chrome.ts";
+
+if (process.env.CI && !chromePath) throw new Error("Chrome is required on CI for the dock check");
+
+const W = 400;
+const H = 600;
+const root = join(import.meta.dirname, "..");
+
+/** What sticks out of the window or the dashboard, measured in the page. */
+const MEASURE = `(() => {
+  const scrolls = (el) => {
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowX;
+      if (o === "auto" || o === "scroll") return true;
+    }
+    return false;
+  };
+  const label = (el) => el.tagName.toLowerCase() + (typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : "");
+  const overflowX = [...document.querySelectorAll("#root *")]
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 0.5 && !scrolls(el); })
+    .map(label);
+  const board = document.querySelector(".hd-dockview").getBoundingClientRect();
+  const cutY = [...document.querySelectorAll(".dv-groupview")]
+    .filter((g) => g.getBoundingClientRect().bottom > board.bottom + 0.5)
+    .map((g) => g.textContent.slice(0, 40));
+  const sashes = [...document.querySelectorAll(".hd-dockview .dv-sash")];
+  return {
+    scrollWidth: document.documentElement.scrollWidth,
+    overflowX,
+    cutY,
+    boardWidth: board.width,
+    sashes: sashes.length,
+    disabledSashes: sashes.filter((s) => s.classList.contains("dv-disabled")).length,
+  };
+})()`;
+
+const WAIT = `new Promise((resolve) => {
+  const t0 = Date.now();
+  const tick = () => document.querySelector(".hd-chat-chip") && document.querySelector(".dv-groupview")
+    ? setTimeout(resolve, 300) : Date.now() - t0 > 15000 ? resolve() : setTimeout(tick, 50);
+  tick();
+})`;
+
+describe.skipIf(!chromePath)("dock at 400 × 600", () => {
+  let server: ViteDevServer;
+  let base = "";
+  beforeAll(async () => {
+    server = await createServer({
+      root,
+      configFile: join(root, "vite.config.ts"),
+      logLevel: "error",
+      server: { host: "127.0.0.1", port: 0 },
+    });
+    await server.listen();
+    base = server.resolvedUrls?.local[0] ?? "";
+  }, 60_000);
+  afterAll(() => server?.close());
+
+  const open = async (query: string): Promise<Page> => {
+    const page = await openPage(`${base}test/dock/index.html?view=dock&${query}`, W, H);
+    await page.eval(WAIT);
+    return page;
+  };
+  const shot = async (page: Page, name: string) => {
+    const dir = process.env.SCREENSHOT_DIR;
+    if (!dir) return;
+    const { data } = await page.send<{ data: string }>("Page.captureScreenshot");
+    writeFileSync(join(dir, `${name}.png`), Buffer.from(data, "base64"));
+  };
+
+  for (const lang of ["en", "es"]) {
+    test(`${lang}: no horizontal overflow at 320 and 400 px, no panel cut off`, async () => {
+      const narrow = await openPage(`${base}test/dock/index.html?view=dock&lang=${lang}`, 320, H);
+      try {
+        await narrow.eval(WAIT);
+        await shot(narrow, `dock-320-${lang}`);
+        const m = await narrow.eval<Record<string, unknown>>(MEASURE);
+        expect(m.overflowX).toEqual([]);
+        expect(m.cutY).toEqual([]);
+      } finally {
+        await narrow.close();
+      }
+      const page = await open(`lang=${lang}`);
+      try {
+        await shot(page, `dock-${lang}`);
+        const m = await page.eval<Record<string, unknown>>(MEASURE);
+        expect(m.overflowX).toEqual([]);
+        expect(m.scrollWidth).toBeLessThanOrEqual(W);
+        expect(m.cutY).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    }, 60_000);
+
+    test(`${lang}: edit mode keeps the layout full width and resizable`, async () => {
+      const page = await open(`lang=${lang}`);
+      try {
+        await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
+        await page.eval("new Promise((r) => setTimeout(r, 300))");
+        await shot(page, `dock-edit-${lang}`);
+        const m = await page.eval<Record<string, number | unknown[]>>(MEASURE);
+        expect(m.overflowX).toEqual([]);
+        expect(m.cutY).toEqual([]);
+        expect(m.boardWidth).toBeGreaterThan(W - 20);
+        expect(m.sashes).toBeGreaterThan(0);
+        expect(m.disabledSashes).toBe(0);
+
+        // Dragging the sash under the first group resizes it.
+        const before = await page.eval<{ x: number; y: number; h: number }>(`(() => {
+          const s = document.querySelector(".hd-dockview .dv-sash:not(.dv-disabled)").getBoundingClientRect();
+          return { x: s.x + s.width / 2, y: s.y + s.height / 2, h: document.querySelector(".dv-groupview").getBoundingClientRect().height };
+        })()`);
+        const mouse = (type: string, y: number) =>
+          page.send("Input.dispatchMouseEvent", {
+            type,
+            x: before.x,
+            y,
+            button: "left",
+            buttons: type === "mouseReleased" ? 0 : 1,
+            clickCount: 1,
+          });
+        await mouse("mousePressed", before.y);
+        await mouse("mouseMoved", before.y + 20);
+        await mouse("mouseMoved", before.y + 40);
+        await mouse("mouseReleased", before.y + 40);
+        const after = await page.eval<number>(
+          `document.querySelector(".dv-groupview").getBoundingClientRect().height`,
+        );
+        expect(after - before.h).toBeGreaterThan(30);
+
+        // Add widget opens over the layout without shrinking it.
+        await page.eval(`document.querySelector(".hd-topbar-actions .hd-icon-button").click()`);
+        await page.eval("new Promise((r) => setTimeout(r, 300))");
+        await shot(page, `dock-catalog-${lang}`);
+        const c = await page.eval<Record<string, number | unknown[]>>(MEASURE);
+        expect(await page.eval<boolean>(`!!document.querySelector(".hd-side-panel")`)).toBe(true);
+        expect(c.boardWidth).toBe(m.boardWidth);
+        expect(c.overflowX).toEqual([]);
+      } finally {
+        await page.close();
+      }
+    }, 60_000);
+  }
+});

@@ -50,6 +50,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
+  // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
+  const dock = context === "dock";
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const { t, i18n } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
 
@@ -112,7 +115,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     return (
       <AddWidgetPanel
         widgets={widgets.list()}
-        onAdd={(widgetId) => setLayout(addInstance(layout, widgetId).layout)}
+        onAdd={(widgetId) => {
+          setLayout(addInstance(layout, widgetId).layout);
+          setCatalogOpen(false);
+        }}
+        onClose={dock ? () => setCatalogOpen(false) : undefined}
       />
     );
   };
@@ -135,8 +142,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             />
           }
           editMode={editMode}
+          onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
           onToggleEdit={() => {
             setEditMode(!editMode);
+            setCatalogOpen(false);
             setEditing(null);
             setSettingsOpen(false);
           }}
@@ -159,7 +168,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               onOpenSettings={setEditing}
             />
           )}
-          {editMode && sidePanel()}
+          {editMode && (!dock || editing || catalogOpen) && sidePanel()}
           {settingsOpen && settingsPanel}
         </main>
         <StatusBar
