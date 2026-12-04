@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): top bar (viewers, uptime, layout, edit, settings) and status bar (sources,
 // core address, theme). Data comes from the same host hooks widgets use.
-import { type Store, useSourceStatus, useViewerStats } from "@hypedesk/widget-sdk";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type Store, useSourceStatus } from "@hypedesk/widget-sdk";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "./layout.ts";
-
-const PLATFORMS = ["twitch", "kick", "tiktok", "youtube"] as const;
+import { useViewerMetrics } from "./viewer-metrics.ts";
 
 const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
   <svg
@@ -45,24 +44,6 @@ const GearIcon = () => (
   </Icon>
 );
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** HH:MM:SS since the earliest `startedAt` among live platforms; null when none reports one. */
-function useUptime(stats: readonly { startedAt?: number }[]): string | null {
-  const starts = stats.flatMap((s) => (s.startedAt === undefined ? [] : [s.startedAt]));
-  const start = starts.length ? Math.min(...starts) : null;
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (start === null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [start]);
-  if (start === null) return null;
-  const s = Math.max(0, Math.floor((now - start) / 1000));
-  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-}
-
 export interface TopBarProps {
   context: ContextName;
   /** The layout switcher (#40). */
@@ -75,17 +56,12 @@ export interface TopBarProps {
 
 export function TopBar(props: TopBarProps) {
   const { t, i18n } = useTranslation();
-  const stats = useViewerStats();
+  const { byPlatform, total: viewers, uptime } = useViewerMetrics();
   const compact = props.context !== "desktop";
   const format = new Intl.NumberFormat(i18n.language, {
     ...(compact && { notation: "compact", maximumFractionDigits: 1 }),
   }).format;
-  const byPlatform = PLATFORMS.flatMap((p) => {
-    const s = stats.find((x) => x.platform === p);
-    return s ? [s] : [];
-  });
-  const total = stats.length ? format(stats.reduce((sum, s) => sum + s.viewers, 0)) : "—";
-  const uptime = useUptime(stats);
+  const total = viewers === null ? "—" : format(viewers);
   const editLabel = props.editMode ? t("doneEditing") : t("editLayout");
 
   return (
