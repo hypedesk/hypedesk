@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Viewer metrics (#44): the top bar stats of docs/mockups/claude-design/Main.png as a panel.
+   Side by side when wide, stacked when narrow (dock, mobile). Tokens only. */
+.hd-metrics {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6);
+}
+
+.hd-metrics-block {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  min-width: 0;
+}
+
+.hd-metrics-platforms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
+}

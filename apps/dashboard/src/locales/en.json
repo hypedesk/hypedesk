@@ -357,5 +357,9 @@
         }
       }
     }
+  },
+  "viewer-metrics": {
+    "label": "Viewer metrics",
+    "byPlatform": "Viewers by platform"
   }
 }
