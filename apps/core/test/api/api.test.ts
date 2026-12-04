@@ -230,7 +230,11 @@ describe("config and secrets", () => {
     expect(text).not.toContain(SECRET);
     expect(JSON.parse(text).secrets).toEqual({
       persistent: true,
-      status: { "streamerbot.password": "not set", "obs.password": "set" },
+      status: {
+        "streamerbot.password": "not set",
+        "obs.password": "set",
+        "streamlabs.token": "not set",
+      },
     });
     expect((await json("/api/secrets/obs.password", {}, "DELETE")).status).toBe(204);
     expect((await json("/api/secrets/aws.key", { value: "x" }, "PUT")).status).toBe(400);

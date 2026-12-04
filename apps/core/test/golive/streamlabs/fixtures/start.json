@@ -1,0 +1,18 @@
+{
+  "_note": "Reconstructed from the reply fields recorded in spike #11 (docs/spikes.md, real LIVE on 2026-12-04); the raw bodies were not kept. Values are scrubbed placeholders. Replace with a recording (#92).",
+  "status": 200,
+  "body": {
+    "id": "7000000000000000001",
+    "rtmp": "rtmps://push-rtmp-l00-example.tiktokcdn.com:443/game/",
+    "key": "stream-FAKE0000000000000000000000000000000000000000",
+    "chat_url": null,
+    "broadcast_id": "7000000000000000002",
+    "channel_name": "fake_streamer",
+    "platform_id": "fake",
+    "region": "xx",
+    "chat_id": null,
+    "stream_title": "Test title",
+    "game_id": "",
+    "game_name": ""
+  }
+}

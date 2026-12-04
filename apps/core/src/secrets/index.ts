@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Secrets in the OS keychain (BRIEF §3, #52). Never log, export or print a value from here.
 
-/** Closed set: later phases add OAuth tokens, `euler.apiKey`, `streamlabs.token`. Stream keys are never stored. */
-export const SECRET_NAMES = ["streamerbot.password", "obs.password"] as const;
+/** Closed set: later phases add OAuth tokens and `euler.apiKey`. Stream keys are never stored. */
+export const SECRET_NAMES = ["streamerbot.password", "obs.password", "streamlabs.token"] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 
 export interface SecretBackend {
