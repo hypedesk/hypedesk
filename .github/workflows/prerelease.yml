@@ -2,9 +2,17 @@
 name: Pre-release (Windows)
 
 # Builds hypedesk.exe + dashboard/ and uploads it as a workflow artifact named with the commit
-# SHA (#185). On demand only, and never a GitHub Release: the binary is unsigned until Phase 3.
+# SHA (#185). On demand, plus PRs that change the packaging (a workflow_dispatch workflow can only
+# be dispatched once it is on main). Never a GitHub Release: the binary is unsigned until Phase 3.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/prerelease.yml
+      - apps/core/scripts/build-exe.ts
+      - apps/core/src/app.ts
+      - apps/core/src/desktop.ts
 
 permissions:
   contents: read
