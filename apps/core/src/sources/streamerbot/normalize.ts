@@ -4,6 +4,8 @@
 // Kick (#28): chat is recorded; events are synthetic until #92, and KicksGifted has no documented schema.
 // YouTube (#29): all synthetic until #92, from https://docs.streamer.bot/api/websocket/events/youtube
 // (read 2026-12-03; field names only, the examples are placeholders).
+// Donations (#30): all synthetic until #92. The WebSocket docs show "No Schema Available" for every donation
+// event, so field names follow the trigger variables at https://docs.streamer.bot/api/triggers (read 2026-12-03).
 import type {
   ChatMessage,
   MessageDeletion,
@@ -48,6 +50,17 @@ export const EVENTS = {
   // Not MessageDeleted: no documented schema. UserBanned/UserTimedout, SuperSticker: their own issue.
   youtube: {
     YouTube: ["Message", "SuperChat", "NewSponsor", "MembershipGift", "StatisticsUpdated"],
+  },
+  // One-off money only. Not merch, shop orders, Ko-fi/Patreon subscriptions, TreatStream treats (no amount)
+  // nor Throne (wishlist gifts, missing from GetEvents in @streamerbot/client's events.const.ts).
+  donations: {
+    StreamElements: ["Tip"],
+    Streamlabs: ["Donation", "CharityDonation"],
+    Kofi: ["Donation"],
+    TipeeeStream: ["Donation"],
+    DonorDrive: ["Donation"],
+    Fourthwall: ["Donation"],
+    Pallygg: ["CampaignTip"],
   },
 } as const satisfies Partial<Record<Platform, Record<string, readonly string[]>>>;
 export type StreamerbotPlatform = keyof typeof EVENTS;
@@ -300,6 +313,72 @@ const MAPPERS: Record<string, Mapper> = {
       ? { platform: "youtube", viewers: d.concurrentViewers, updatedAt: time(env.timeStamp) }
       : undefined,
 };
+
+// Display names of the donation services; the key is also their id in event ids and badges.
+const SERVICES: Record<string, string> = {
+  StreamElements: "StreamElements",
+  Streamlabs: "Streamlabs",
+  Kofi: "Ko-fi",
+  TipeeeStream: "TipeeeStream",
+  DonorDrive: "DonorDrive",
+  Fourthwall: "Fourthwall",
+  Pallygg: "Pally.gg",
+};
+
+const first = (d: Any, keys: string[]) => keys.map((k) => d[k]).find((v) => v != null && v !== "");
+/** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
+const money = (v: unknown) => {
+  const n =
+    typeof v === "string" ? Number(v.trim() || Number.NaN) : typeof v === "number" ? v : Number.NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
+
+// Donors have no account on the stream platform, so there is no StreamEvent field for the service:
+// it goes in the id and as the donor's only badge (proposal for a field: #30).
+function donation(source: string, d: Any, env: Any): StreamEvent {
+  const service = source.toLowerCase();
+  const name = first(d, ["username", "from", "name", "displayName", "tipDisplayName", "donorName"]);
+  const cents = money(first(d, ["tipGrossAmountInCents"]));
+  const amount =
+    money(first(d, ["amount", "donorAmount", "tipGrossAmount"])) ??
+    (cents === undefined ? undefined : cents / 100);
+  const currency = first(d, ["currency", "currencyCode"]);
+  // Ko-fi donors can mark their message private.
+  const message =
+    d.isPublic === false ? undefined : first(d, ["message", "donorMessage", "tipMessage"]);
+  const avatarUrl = first(d, ["avatar", "avatarUrl", "donorAvatarUrl"]);
+  const anonymous = !!(d.isAnonymous ?? d.donorIsAnonymous);
+  const donor: UnifiedUser | undefined =
+    anonymous || !name
+      ? undefined
+      : {
+          platform: "donations",
+          id: `${service}:${String(name).toLowerCase()}`,
+          login: String(name).toLowerCase(),
+          displayName: String(name),
+          ...(avatarUrl ? { avatarUrl: String(avatarUrl) } : {}),
+          badges: [{ id: service, label: SERVICES[source] ?? source }],
+          roles: { broadcaster: false, mod: false, vip: false, subscriber: false },
+        };
+  const timestamp = time(d.createdAt, d.timestamp, env.timeStamp);
+  const native =
+    first(d, ["id", "messageId", "donationId", "tipId", "tipeeeStreamId"]) ??
+    `${donor?.login ?? "anon"}-${timestamp}`;
+  return {
+    id: `donations:${service}:${native}`,
+    platform: "donations",
+    sourceId: sourceId("donations"),
+    type: "donation",
+    ...(donor ? { user: donor } : {}),
+    timestamp,
+    ...(amount === undefined ? {} : { amount }),
+    ...(currency ? { currency: String(currency) } : {}),
+    ...(message ? { message: String(message) } : {}),
+  };
+}
+
+for (const [source, types] of Object.entries(EVENTS.donations))
+  for (const type of types) MAPPERS[`${source}.${type}`] = (d, env) => donation(source, d, env);
 
 /** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */
 export function normalize(payload: unknown): Normalized[] {

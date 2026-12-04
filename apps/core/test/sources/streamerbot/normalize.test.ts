@@ -204,6 +204,72 @@ describe("normalize", () => {
     });
   });
 
+  describe("donations", () => {
+    const don = (source: string, type: string, data: object) => ({
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      event: { source, type },
+      data,
+    });
+
+    it("maps a tip to a donation event, naming the service in the id and a donor badge", () => {
+      const [e] = normalize(
+        don("StreamElements", "Tip", {
+          id: "t1",
+          username: "Donor",
+          amount: "5.50",
+          currency: "EUR",
+          message: "gg",
+        }),
+      );
+      expect(e).toMatchObject({
+        id: "donations:streamelements:t1",
+        platform: "donations",
+        sourceId: "donations:streamerbot",
+        type: "donation",
+        amount: 5.5,
+        currency: "EUR",
+        message: "gg",
+        user: {
+          platform: "donations",
+          login: "donor",
+          displayName: "Donor",
+          badges: [{ id: "streamelements", label: "StreamElements" }],
+        },
+      });
+      expect(StreamEvent.safeParse(e).success).toBe(true);
+    });
+
+    it("omits a missing or unparseable amount, never NaN or 0", () => {
+      for (const amount of [undefined, null, "", "abc"]) {
+        const [e] = normalize(don("Kofi", "Donation", { from: "D", amount }));
+        expect(e, String(amount)).not.toHaveProperty("amount");
+        expect(StreamEvent.safeParse(e).success).toBe(true);
+      }
+    });
+
+    it("hides the message of a private Ko-fi donation", () => {
+      const [e] = normalize(
+        don("Kofi", "Donation", { from: "D", amount: 3, message: "secret", isPublic: false }),
+      );
+      expect(e).not.toHaveProperty("message");
+    });
+
+    it("drops the donor of an anonymous donation", () => {
+      const [e] = normalize(
+        don("DonorDrive", "Donation", { donorName: "D", donorAmount: 5, donorIsAnonymous: true }),
+      );
+      expect(e).not.toHaveProperty("user");
+      expect(e).toMatchObject({ amount: 5 });
+    });
+
+    it("prices a Pally.gg tip from cents when the decimal is missing", () => {
+      const [e] = normalize(
+        don("Pallygg", "CampaignTip", { tipId: "p1", tipGrossAmountInCents: 125 }),
+      );
+      expect(e).toMatchObject({ amount: 1.25 });
+    });
+  });
+
   it("ignores payloads that are not events", () => {
     expect(normalize({ id: "1", status: "ok" })).toEqual([]);
     expect(normalize(null)).toEqual([]);
