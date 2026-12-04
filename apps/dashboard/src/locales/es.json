@@ -466,6 +466,7 @@
     "other": "Otra",
     "searchCategories": "Buscar categorías",
     "search": "Buscar",
+    "noCategories": "No se encontraron categorías. TikTok solo lista juegos: usá Otra para streams que no son de juegos.",
     "targetLabel": "Transmitir desde",
     "target": "Destino: {{target}}",
     "noTarget": "No se encontró una salida de OBS: se mostrarán el servidor y la clave para copiar",

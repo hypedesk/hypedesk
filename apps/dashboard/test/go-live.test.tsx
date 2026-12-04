@@ -31,8 +31,9 @@ function mockApi(routes: Record<string, unknown>) {
     const path = url.replace(/^\/api\/golive/, "").replace(/\?.*$/, "");
     const route = `${init?.method ?? "GET"} ${path}`;
     calls.push({ route, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
-    const reply =
-      typeof routes[route] === "function" ? (routes[route] as () => unknown)() : routes[route];
+    const reply = await (typeof routes[route] === "function"
+      ? (routes[route] as () => unknown)()
+      : routes[route]);
     if (reply instanceof Response) return reply;
     return reply === undefined ? new Response(null, { status: 204 }) : Response.json(reply);
   });
@@ -187,4 +188,57 @@ test("an open session after a restart is offered for ending", async () => {
   expect(await screen.findByText(/still open/)).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "End TikTok LIVE" })));
   expect(calls.map((c) => c.route)).toContain("POST /end");
+});
+
+async function searchFor(q: string) {
+  fireEvent.change(await screen.findByRole("searchbox", { name: "Search categories" }), {
+    target: { value: q },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+}
+
+test("a search with results selects the first one; Search is disabled while it runs", async () => {
+  let reply: (v: Response) => void = () => {};
+  mockApi({
+    "GET /status": idle,
+    "GET /categories": () => new Promise<Response>((r) => (reply = r)),
+  });
+  setup();
+  await searchFor("fort");
+  const button = screen.getByRole("button", { name: "Search" }) as HTMLButtonElement;
+  await waitFor(() => expect(button.disabled).toBe(true));
+  await act(async () =>
+    reply(
+      Response.json([
+        { id: "9", name: "Fortnite" },
+        { id: "10", name: "Fortune" },
+      ]),
+    ),
+  );
+  const category = screen.getByRole("combobox", { name: "Category" }) as HTMLSelectElement;
+  await waitFor(() => expect(category.selectedOptions[0]?.textContent).toBe("Fortnite"));
+  expect(button.disabled).toBe(false);
+  expect(screen.queryByText(/No categories found/)).toBeNull();
+});
+
+test("a search with no results shows a hint and keeps the selection", async () => {
+  mockApi({ "GET /status": idle, "GET /categories": [] });
+  setup();
+  await searchFor("just chatting");
+  expect(await screen.findByText(/No categories found.*use Other/)).toBeTruthy();
+  const category = screen.getByRole("combobox", { name: "Category" }) as HTMLSelectElement;
+  expect(category.selectedOptions[0]?.textContent).toBe("Chess");
+});
+
+test("search errors are still shown", async () => {
+  mockApi({
+    "GET /status": idle,
+    "GET /categories": Response.json(
+      { error: "streamlabs.httpError", params: { status: 503, body: "busy" } },
+      { status: 502 },
+    ),
+  });
+  setup();
+  await searchFor("chess");
+  expect((await screen.findByRole("alert")).textContent).toContain("Streamlabs replied 503: busy");
 });
