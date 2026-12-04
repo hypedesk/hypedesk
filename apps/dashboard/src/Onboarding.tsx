@@ -5,6 +5,7 @@
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BridgePack } from "./BridgePack.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { widgetName } from "./i18n.ts";
 import type { Layout, LayoutNode } from "./layout.ts";
@@ -292,7 +293,7 @@ export function Onboarding({
                       </form>
                     </li>
                     <li>
-                      <p>{t("onboarding.sources.streamerbot.bridge")}</p>
+                      <BridgePack base={base} fetch={http} />
                     </li>
                   </ol>
                 ),

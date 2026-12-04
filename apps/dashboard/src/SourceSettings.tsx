@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → Sources (#161): the Streamer.bot password (write-only: only set / not set comes back)
 // and which sources the core starts. Both apply live; the core reconnects without a restart.
+// Below them, the HypeDesk Bridge action pack (#191).
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BridgePack } from "./BridgePack.tsx";
 
 type Config = {
   secrets: { status: Record<string, "set" | "not set"> };
@@ -93,6 +95,8 @@ export function SourceSettings({
         </button>
       </form>
       {failed && <p role="alert">{t("sourceSettings.error")}</p>}
+      <h4>{t("bridgePack.title")}</h4>
+      <BridgePack base={base} fetch={http} />
     </section>
   );
 }

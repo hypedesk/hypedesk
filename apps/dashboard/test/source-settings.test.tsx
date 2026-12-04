@@ -22,6 +22,11 @@ function fakeApi() {
     state.calls.push({ method, path, body });
     if (path === "/api/secrets/streamerbot.password") state.password = "set";
     if (path === "/api/config/startup") state.enabled = body.enabled;
+    if (path === "/api/streamerbot/bridge/check")
+      return Response.json({
+        installed: true,
+        status: { code: "streamerbot.bridgeInstalled", params: { action: "HypeDesk Bridge" } },
+      });
     if (method !== "GET") return new Response(null, { status: 204 });
     return new Response(
       JSON.stringify({
@@ -38,6 +43,8 @@ test("shows the password status, saves it write-only and toggles sources", async
   render(<SourceSettings base="http://127.0.0.1:4848" fetch={api.fetch} />);
   await settle();
   expect(screen.getByText("Not set")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("is installed");
+  expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
   const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;
   const kick = screen.getByRole("checkbox", { name: /Kick/ }) as HTMLInputElement;
   expect([twitch.checked, kick.checked]).toEqual([true, false]);

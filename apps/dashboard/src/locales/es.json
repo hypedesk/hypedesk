@@ -392,6 +392,24 @@
     "label": "Métricas de espectadores",
     "byPlatform": "Espectadores por plataforma"
   },
+  "bridgePack": {
+    "title": "Paquete de acciones de Streamer.bot",
+    "intro": "Responder y moderar en Twitch y Kick pasa por la acción \"HypeDesk Bridge\". Importala una vez en Streamer.bot, y de nuevo cuando HypeDesk se actualice.",
+    "copy": "Copiar cadena de importación",
+    "copied": "Copiado",
+    "download": "Descargar .sb",
+    "steps": {
+      "get": "Copiá la cadena de importación o descargá el archivo .sb.",
+      "import": "En Streamer.bot, hacé clic en Import en la barra superior, pegá la cadena (o soltá el archivo) y hacé clic en Import.",
+      "check": "De vuelta acá, hacé clic en Verificar de nuevo. Responder, borrar, timeout y ban se activan sin reiniciar."
+    },
+    "checking": "Consultando Streamer.bot…",
+    "checkAgain": "Verificar de nuevo",
+    "errors": {
+      "check": "No se pudo consultar Streamer.bot. ¿Está corriendo el core?",
+      "copy": "No se pudo copiar. Usá Descargar .sb."
+    }
+  },
   "sourceSettings": {
     "title": "Fuentes",
     "subtitle": "A qué plataformas se conecta HypeDesk al iniciar. Twitch, Kick, YouTube y donaciones llegan por Streamer.bot; TikTok por TikFinity.",
@@ -599,8 +617,7 @@
         "auth": "Activá la autenticación en Servers/Clients → WebSocket Server → Authentication, poné una contraseña e ingresala acá. Sin ella no se puede enviar chat.",
         "password": "Contraseña del WebSocket de Streamer.bot",
         "passwordPlaceholder": "Contraseña del WebSocket",
-        "save": "Guardar contraseña",
-        "bridge": "Importá el paquete de acciones \"HypeDesk Bridge\" en Streamer.bot (Import). Responder, borrar, timeout y ban se activan cuando HypeDesk lo encuentra."
+        "save": "Guardar contraseña"
       },
       "tikfinity": {
         "name": "TikFinity Desktop",
