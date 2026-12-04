@@ -110,6 +110,8 @@ function GoLive() {
   const [category, setCategory] = useState<Category>(OTHER);
   const [results, setResults] = useState<Category[]>([]);
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [noResults, setNoResults] = useState(false);
   const [save, setSave] = useState(false);
   const [target, setTarget] = useState("");
 
@@ -154,11 +156,19 @@ function GoLive() {
     }
   };
 
+  // Select the first result so a search visibly does something; 0 results gets a hint (issue 198).
   const search = async () => {
+    setSearching(true);
+    setError(null);
     try {
-      setResults(await api<Category[]>(`/categories?q=${encodeURIComponent(query.trim())}`));
+      const found = await api<Category[]>(`/categories?q=${encodeURIComponent(query.trim())}`);
+      setResults(found);
+      setNoResults(found.length === 0);
+      if (found[0]) setCategory(found[0]);
     } catch (e) {
       setError(e);
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -278,16 +288,22 @@ function GoLive() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !searching) {
                 e.preventDefault();
                 void search();
               }
             }}
           />
-          <button type="button" className="hd-button" onClick={() => void search()}>
+          <button
+            type="button"
+            className="hd-button"
+            disabled={searching}
+            onClick={() => void search()}
+          >
             {t("go-live.search")}
           </button>
         </div>
+        {noResults && <p className="hd-muted">{t("go-live.noCategories")}</p>}
         <label>
           {t("go-live.category")}
           <select

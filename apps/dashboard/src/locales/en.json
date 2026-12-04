@@ -466,6 +466,7 @@
     "other": "Other",
     "searchCategories": "Search categories",
     "search": "Search",
+    "noCategories": "No categories found. TikTok only lists games: use Other for non-game streams.",
     "targetLabel": "Stream from",
     "target": "Target: {{target}}",
     "noTarget": "No OBS output found: the server and key will be shown to copy",
