@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 13 — December 2, 2026 (#27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 14 — December 3, 2026 (#133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -216,7 +216,10 @@ type MessageDeletion = {
   | { scope: 'user'; userId: string }         // UnifiedUser.id
 );
 
-interface ViewerStats { platform: Platform; viewers: number; updatedAt: number }
+interface ViewerStats {
+  platform: Platform; viewers: number; updatedAt: number;
+  startedAt?: number;       // Unix ms when the stream started; absent if the platform doesn't report it
+}
 ```
 
 `onDelete` is implemented by sources that report deletions (spikes #2, #3, #4).
