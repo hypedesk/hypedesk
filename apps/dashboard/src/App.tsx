@@ -12,6 +12,7 @@ import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-st
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
+import { SourceSettings } from "./SourceSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
@@ -87,6 +88,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           ))}
         </select>
       </label>
+      <SourceSettings />
       <ThemeSettings themes={themes} />
     </aside>
   );

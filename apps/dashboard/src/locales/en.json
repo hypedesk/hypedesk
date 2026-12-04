@@ -361,5 +361,22 @@
   "viewer-metrics": {
     "label": "Viewer metrics",
     "byPlatform": "Viewers by platform"
+  },
+  "sourceSettings": {
+    "title": "Sources",
+    "subtitle": "Which platforms HypeDesk connects to when it starts. Twitch, Kick, YouTube and donations come through Streamer.bot; TikTok through TikFinity.",
+    "password": "Streamer.bot password",
+    "passwordHint": "The WebSocket Server password in Streamer.bot. It is stored in the system keychain and never shown.",
+    "set": "Set",
+    "notSet": "Not set",
+    "save": "Save",
+    "error": "Could not save. Is the core running?",
+    "ids": {
+      "twitch_streamerbot": "Twitch (Streamer.bot)",
+      "kick_streamerbot": "Kick (Streamer.bot)",
+      "youtube_streamerbot": "YouTube (Streamer.bot)",
+      "donations_streamerbot": "Donations (Streamer.bot)",
+      "tiktok_tikfinity": "TikTok (TikFinity)"
+    }
   }
 }

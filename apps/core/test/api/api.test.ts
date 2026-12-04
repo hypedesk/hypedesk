@@ -236,6 +236,41 @@ describe("config and secrets", () => {
     expect((await json("/api/secrets/aws.key", { value: "x" }, "PUT")).status).toBe(400);
     expect((await json("/api/secrets/obs.password", { value: "" }, "PUT")).status).toBe(400);
   });
+
+  test("startup selection is read and changed; secret writes reconnect sources (#161)", async () => {
+    await api.close();
+    const calls: unknown[] = [];
+    let enabled = ["twitch:streamerbot"];
+    api = await startApi({
+      bus,
+      secrets: new SecretStore(memoryBackend()),
+      port: 0,
+      startup: {
+        available: ["twitch:streamerbot", "kick:streamerbot"],
+        enabled: () => enabled,
+        setEnabled: async (ids) => {
+          if (ids.includes("evil")) throw new RangeError("Unknown source: evil");
+          enabled = ids;
+        },
+        secretChanged: async (name) => void calls.push(name),
+      },
+    });
+    base = `http://127.0.0.1:${api.port}`;
+    const config = async () => (await (await fetch(`${base}/api/config`)).json()).startup;
+    expect(await config()).toEqual({
+      available: ["twitch:streamerbot", "kick:streamerbot"],
+      enabled: ["twitch:streamerbot"],
+    });
+    expect(
+      (await json("/api/config/startup", { enabled: ["kick:streamerbot"] }, "PUT")).status,
+    ).toBe(204);
+    expect((await config()).enabled).toEqual(["kick:streamerbot"]);
+    expect((await json("/api/config/startup", { enabled: ["evil"] }, "PUT")).status).toBe(400);
+    expect((await json("/api/config/startup", { enabled: "x" }, "PUT")).status).toBe(400);
+    await json("/api/secrets/streamerbot.password", { value: SECRET }, "PUT");
+    await json("/api/secrets/streamerbot.password", {}, "DELETE");
+    expect(calls).toEqual(["streamerbot.password", "streamerbot.password"]);
+  });
 });
 
 describe("websocket", () => {
