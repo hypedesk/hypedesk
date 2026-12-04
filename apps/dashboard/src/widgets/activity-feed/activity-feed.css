@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Activity feed (#43), as the Activity panel of docs/mockups/claude-design/Main.png. Tokens only. */
+.hd-activity {
+  height: 100%;
+  overflow-y: auto;
+}
+.hd-activity:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.hd-activity ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-activity-empty {
+  padding: 8px 10px;
+  margin: 0;
+}
+.hd-activity-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-bg-panel-header);
+  /* Platform color is an accent only: the platform or service is always named too (BRIEF §6). */
+  border-left: 3px solid var(--color-text-secondary);
+}
+.hd-activity-twitch {
+  border-left-color: var(--color-platform-twitch);
+}
+.hd-activity-kick {
+  border-left-color: var(--color-platform-kick);
+}
+.hd-activity-tiktok {
+  border-left-color: var(--color-platform-tiktok);
+}
+.hd-activity-youtube {
+  border-left-color: var(--color-platform-youtube);
+}
+.hd-activity-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hd-activity-user {
+  font-weight: 600;
+}
+.hd-activity-platform {
+  margin-left: 2px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+.hd-activity-text {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.hd-activity-amount {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.hd-activity-amount.hd-money {
+  color: var(--color-success);
+}

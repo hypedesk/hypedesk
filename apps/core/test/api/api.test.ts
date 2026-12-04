@@ -186,7 +186,8 @@ describe("actions", () => {
 });
 
 describe("sources", () => {
-  test("lists sources with their last status", async () => {
+  test("lists sources with their last status and unsupported reasons", async () => {
+    Object.assign(fake.source, { unsupported: { ban: "No bridge" } });
     fake.emit(fake.subs.status, "error", "auth failed");
     const list = await (await fetch(`${base}/api/sources`)).json();
     expect(list).toEqual([
@@ -195,6 +196,7 @@ describe("sources", () => {
         platform: "twitch",
         kind: "streamerbot",
         capabilities: caps(),
+        unsupported: { ban: "No bridge" },
         status: "error",
         detail: "auth failed",
       },
@@ -248,6 +250,23 @@ describe("websocket", () => {
     return { ws, frames };
   };
 
+  test("a status frame carries the current capabilities and unsupported reasons", async () => {
+    const { ws, frames } = await open();
+    Object.assign(fake.source, {
+      capabilities: caps({ sendMessage: false }),
+      unsupported: { sendMessage: "Enable auth" },
+    });
+    fake.emit(fake.subs.status, "connected");
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    expect(frames[1]?.data).toEqual({
+      sourceId: "twitch:streamerbot",
+      status: "connected",
+      capabilities: caps({ sendMessage: false }),
+      unsupported: { sendMessage: "Enable auth" },
+    });
+    ws.close();
+  });
+
   test("sends statuses on connect, then streams bus output", async () => {
     const { ws, frames } = await open();
     fake.emit(fake.subs.status, "connected");
@@ -262,7 +281,11 @@ describe("websocket", () => {
     });
     await vi.waitFor(() => expect(frames).toHaveLength(5));
     expect(frames.map((f) => f.type)).toEqual(["status", "status", "message", "stats", "delete"]);
-    expect(frames[0]?.data).toEqual({ sourceId: "twitch:streamerbot", status: "disconnected" });
+    expect(frames[0]?.data).toEqual({
+      sourceId: "twitch:streamerbot",
+      status: "disconnected",
+      capabilities: caps(),
+    });
     const del = frames[4]?.data as { affected: ChatMessage[] } | undefined;
     expect(del?.affected[0]?.deleted).toBe(true);
     ws.close();

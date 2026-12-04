@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Send message (#46), as the "Send to" row under the chat in docs/mockups/claude-design/Main.png. */
+.hd-send {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 2);
+  background: var(--color-bg-panel-header);
+}
+
+/* Targets, queue and errors scroll; the input row always stays visible. */
+.hd-send-top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  column-gap: calc(var(--spacing) * 2);
+  row-gap: calc(var(--spacing) * 1);
+  font-size: 11px;
+}
+
+.hd-send-targets {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  color: var(--color-text-secondary);
+}
+
+.hd-send-targets legend {
+  float: left;
+  padding: 0;
+}
+
+.hd-send-targets legend::after {
+  content: ":";
+}
+
+.hd-send-target {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  height: 20px;
+  padding: 0 calc(var(--spacing) * 1.5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.hd-send-target:has(input:disabled) {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.hd-send-target input {
+  margin: 0;
+  accent-color: var(--hd-send-accent, var(--color-accent));
+}
+.hd-send-target input:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+.hd-send-twitch {
+  --hd-send-accent: var(--color-platform-twitch);
+}
+.hd-send-kick {
+  --hd-send-accent: var(--color-platform-kick);
+}
+.hd-send-tiktok {
+  --hd-send-accent: var(--color-platform-tiktok);
+}
+.hd-send-youtube {
+  --hd-send-accent: var(--color-platform-youtube);
+}
+
+.hd-send-reason {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.hd-send-row {
+  display: flex;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.hd-send-row > * {
+  height: 32px;
+  box-sizing: border-box;
+}
+
+.hd-send-row .hd-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(var(--spacing) * 2.5);
+}
+
+.hd-send-row .hd-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.hd-send-status {
+  margin: 0 0 0 auto;
+}
+
+.hd-send-status:empty {
+  display: none;
+}
+
+.hd-send-errors {
+  flex-basis: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 1.5);
+  color: var(--color-danger);
+}
+
+.hd-send-errors ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

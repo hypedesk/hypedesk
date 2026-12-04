@@ -147,5 +147,101 @@
       "unknown_theme": "Ese tema no está instalado.",
       "unknown": "Algo salió mal ({{code}})."
     }
+  },
+  "activity-feed": {
+    "label": "Actividad",
+    "empty": "Todavía no hay actividad",
+    "anonymous": "Anónimo",
+    "aGift": "un regalo",
+    "withMessage": "{{text}}: “{{message}}”",
+    "events": {
+      "follow": "Nuevo seguidor",
+      "sub": "Se suscribió",
+      "resub_one": "Resub: {{count, number}} mes",
+      "resub_other": "Resub: {{count, number}} meses",
+      "giftSub_one": "Regaló {{count, number}} sub",
+      "giftSub_other": "Regaló {{count, number}} subs",
+      "giftSubTo": "Le regaló una sub a {{recipient}}",
+      "cheer_one": "Cheer: {{count, number}} bit",
+      "cheer_other": "Cheer: {{count, number}} bits",
+      "raid_one": "Raid con {{count, number}} espectador",
+      "raid_other": "Raid con {{count, number}} espectadores",
+      "tiktokGift": "Envió {{gift}}",
+      "like_one": "Envió {{count, number}} like",
+      "like_other": "Envió {{count, number}} likes",
+      "share": "Compartió el LIVE",
+      "superChat": "Super Chat",
+      "membership": "Nuevo miembro",
+      "giftMembership_one": "Regaló {{count, number}} membresía",
+      "giftMembership_other": "Regaló {{count, number}} membresías",
+      "kicksGift_one": "Envió {{count, number}} Kick",
+      "kicksGift_other": "Envió {{count, number}} Kicks",
+      "donation": "Donación"
+    },
+    "settings": {
+      "types": {
+        "title": "Tipos de evento",
+        "description": "Solo se muestran estos eventos.",
+        "options": {
+          "follow": "Follow",
+          "sub": "Suscripción",
+          "resub": "Resuscripción",
+          "giftSub": "Subs regaladas",
+          "cheer": "Bits (cheer)",
+          "raid": "Raid",
+          "tiktokGift": "Regalo de TikTok",
+          "like": "Likes",
+          "share": "Compartido",
+          "superChat": "Super Chat",
+          "membership": "Membresía",
+          "giftMembership": "Membresías regaladas",
+          "kicksGift": "Kicks",
+          "donation": "Donación"
+        }
+      },
+      "platforms": {
+        "title": "Plataformas",
+        "description": "Solo se muestran eventos de estas plataformas.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donaciones"
+        }
+      },
+      "minBits": {
+        "title": "Mínimo de bits",
+        "description": "Oculta los cheers con menos bits."
+      },
+      "minDiamonds": {
+        "title": "Mínimo de diamantes",
+        "description": "Oculta los regalos de TikTok que valen menos diamantes."
+      },
+      "minKicks": {
+        "title": "Mínimo de Kicks",
+        "description": "Oculta los regalos de Kicks con menos Kicks."
+      },
+      "minMoney": {
+        "title": "Monto mínimo",
+        "description": "Oculta los Super Chats y donaciones por debajo de este monto, en su propia moneda."
+      }
+    }
+  },
+  "send-message": {
+    "sendTo": "Enviar a",
+    "message": "Mensaje",
+    "placeholder": "Escribí un mensaje para todos los chats…",
+    "send": "Enviar",
+    "noPlatforms": "No hay ninguna plataforma de chat conectada",
+    "cannotSend": "Ninguna fuente conectada puede enviar mensajes",
+    "unavailable": "{{platform}}: {{reason}}",
+    "queued": "{{platform}}: {{n}} en cola",
+    "failed": "No se envió a {{platform}} (\"{{text}}\"): {{reason}}",
+    "dismiss": "Descartar",
+    "errors": {
+      "unsupported": "esta plataforma no puede enviar mensajes ahora",
+      "no_action_source": "no hay ninguna fuente conectada para {{platform}}"
+    }
   }
 }
