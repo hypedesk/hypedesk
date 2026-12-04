@@ -38,7 +38,7 @@ function setup(settings: Record<string, unknown> = {}, sources: unknown[] = []) 
   const Chat = chat.component;
   const view = (s: Record<string, unknown>) => (
     <WidgetHostProvider host={core.host}>
-      <Chat instanceId="chat-1" settings={resolveSettings(chat, s)} />
+      <Chat instanceId="chat-1" settings={resolveSettings(chat, s)} setSettings={() => {}} />
     </WidgetHostProvider>
   );
   const r = render(view(settings));
@@ -190,4 +190,41 @@ test("the settings form shows translated titles, descriptions and options", () =
   expect(screen.getByRole("option", { name: "Ocultarlos" })).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Donaciones" })).toBeTruthy();
   expect(screen.queryByText(/showTimestamps|mentionNames|deletedMessages/)).toBeNull();
+});
+
+test("header chips show and toggle the platforms that have a chat source", async () => {
+  const source = (platform: string) => ({
+    id: `${platform}:x`,
+    platform,
+    kind: "streamerbot",
+    status: "connected",
+    capabilities: {},
+  });
+  const core = fakeCore(["twitch", "kick", "youtube", "donations"].map(source));
+  const setSettings = vi.fn();
+  const Header = chat.header as NonNullable<typeof chat.header>;
+  render(
+    <WidgetHostProvider host={core.host}>
+      <Header
+        instanceId="chat-1"
+        settings={resolveSettings(chat, { platforms: ["twitch", "kick", "tiktok"] })}
+        setSettings={setSettings}
+      />
+    </WidgetHostProvider>,
+  );
+  await core.open();
+  const group = screen.getByRole("group", { name: "Platforms" });
+  const chips = within(group).getAllByRole("button");
+  expect(chips.map((c) => [c.getAttribute("aria-label"), c.getAttribute("aria-pressed")])).toEqual([
+    ["Twitch", "true"],
+    ["Kick", "true"],
+    ["YouTube", "false"],
+  ]);
+  expect(chips[0]?.textContent).toBe("TW");
+  fireEvent.click(chips[0] as HTMLElement);
+  expect(setSettings).toHaveBeenLastCalledWith({ platforms: ["kick", "tiktok"] });
+  fireEvent.click(chips[2] as HTMLElement);
+  expect(setSettings).toHaveBeenLastCalledWith({
+    platforms: ["twitch", "kick", "tiktok", "youtube"],
+  });
 });

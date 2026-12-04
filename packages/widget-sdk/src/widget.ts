@@ -9,6 +9,12 @@ export interface WidgetProps<S> {
   instanceId: string;
   /** This instance's settings, already merged with the defaults and validated. */
   settings: S;
+  /**
+   * Changes this instance's own settings, e.g. from a toggle in the header: the patch is merged
+   * over the current settings, validated with `settingsSchema` and saved in the layout.
+   * Throws when the result is invalid.
+   */
+  setSettings(patch: Partial<S>): void;
 }
 
 export interface WidgetDefinition<S> {
@@ -24,6 +30,11 @@ export interface WidgetDefinition<S> {
   settingsSchema: z.ZodType<S>;
   defaultSettings: S;
   component: ComponentType<WidgetProps<S>>;
+  /**
+   * Compact controls (filter chips, a toggle) shown in the panel header while this instance is the
+   * active tab of its group, in and outside edit mode. Everything else belongs in the settings form.
+   */
+  header?: ComponentType<WidgetProps<S>>;
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: a registry holds definitions with different settings types.

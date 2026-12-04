@@ -109,7 +109,11 @@ const mount = async (settings: Partial<typeof defaults> = {}) => {
   const Top = topGifters.component;
   render(
     <WidgetHostProvider host={core.host}>
-      <Top instanceId="gifters-1" settings={resolveSettings(topGifters, settings)} />
+      <Top
+        instanceId="gifters-1"
+        settings={resolveSettings(topGifters, settings)}
+        setSettings={() => {}}
+      />
     </WidgetHostProvider>,
   );
   await core.open();

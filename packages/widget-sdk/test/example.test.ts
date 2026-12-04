@@ -30,6 +30,7 @@ test("one widget added twice renders each instance with its own settings", () =>
           key: instanceId,
           instanceId,
           settings: resolveSettings(def, settings),
+          setSettings: () => {},
         });
       }),
     ),
