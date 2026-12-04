@@ -3,8 +3,9 @@
 //
 //   bun src/main.ts info                          live access status of the linked TikTok account
 //   bun src/main.ts categories <text>             search categories (prints game_mask_id)
-//   bun src/main.ts golive --title "…" [--category <game_mask_id>] [--target auto|aitum|main|clipboard] [--yes]
-//        opens a REAL TikTok LIVE session, pushes server + key to the target, waits for Enter / Ctrl+C,
+//   bun src/main.ts golive [--title "…"] [--category <game_mask_id>] [--target auto|aitum|main|clipboard] [--yes]
+//        asks for title + category (search) in a terminal, offering the saved defaults (recordings/golive.json);
+//        then opens a REAL TikTok LIVE session, pushes server + key to the target, waits for the stream to stop,
 //        then ends the session and restores the target's original values
 //   bun src/main.ts end [id]                      end a session left open (id from recordings/session.json)
 //
@@ -12,7 +13,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCOPE_REASON, StreamlabsError, createClient, isApproved, mask, redact } from "./streamlabs";
+import { OTHER, loadPreset, parseCategoryAnswer, savePreset } from "./presets";
+import { SCOPE_REASON, StreamlabsError, createClient, isApproved, mask, redact, type Category } from "./streamlabs";
 import { pickTarget, type Target } from "./targets";
 
 const token = process.env.STREAMLABS_TOKEN;
@@ -46,13 +48,46 @@ async function info() {
   return i;
 }
 
+/** Asks for title and category, offering the saved preset; flags skip the questions. Saves the answer. */
+async function askTitleAndCategory(): Promise<{ title: string; category: { id: string; name: string } }> {
+  const saved = loadPreset();
+  const interactive = process.stdin.isTTY && !rest.includes("--yes");
+  let title = flag("title") ?? saved.title;
+  let category = flag("category") !== undefined ? { id: flag("category")!, name: flag("category") || OTHER.name } : saved.category ?? { ...OTHER };
+
+  if (interactive && flag("title") === undefined) {
+    const t = prompt(`Stream title${title ? ` [${title}]` : ""}:`)?.trim();
+    if (t) title = t;
+  }
+  if (!title) throw new Error('no title: run it in a terminal to be asked, or pass --title "…"');
+
+  if (interactive && flag("category") === undefined) {
+    let results: Category[] = [];
+    for (;;) {
+      const answer = prompt(`Category [${category.name}] (Enter keeps it, "-" = Other, text = search${results.length ? ", number = pick" : ""}):`);
+      const r = parseCategoryAnswer(answer, results);
+      if ("keep" in r) break;
+      if ("pick" in r) {
+        category = r.pick;
+        break;
+      }
+      results = (await sl.categories(r.search)).slice(0, 15);
+      if (!results.length) console.log("  no results");
+      results.forEach((c, n) => console.log(`  ${String(n + 1).padStart(2)}. ${c.full_name}`));
+    }
+  }
+
+  savePreset({ title, category });
+  console.log(`title: "${title}" · category: ${category.name} (saved as default)`);
+  return { title, category };
+}
+
 async function golive() {
-  const title = flag("title");
-  if (!title) throw new Error('--title "…" is required');
   if (existsSync(sessionFile)) throw new Error(`a session is still recorded in ${sessionFile}: run \`end\` first`);
 
   const i = await info();
   if (!isApproved(i)) throw new Error("this account is not approved for Streamlabs TikTok LIVE");
+  const { title, category } = await askTitleAndCategory();
 
   const target: Target = pickTarget(flag("target") ?? "auto");
   console.log(`target: ${target.name}`);
@@ -64,7 +99,7 @@ async function golive() {
   }
 
   const t0 = performance.now();
-  const s = await sl.start({ title, category: flag("category") ?? "" });
+  const s = await sl.start({ title, category: category.id });
   console.log(`started in ${(performance.now() - t0).toFixed(0)} ms · id ${s.id} · server ${origin(s.rtmp)} · key ${mask(s.key)}`);
   console.log(`reply fields: ${Object.keys(s).join(", ")}`);
   mkdirSync(join(sessionFile, ".."), { recursive: true });
