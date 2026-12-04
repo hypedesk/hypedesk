@@ -156,6 +156,15 @@ test("actions post JSON to the core by platform", async () => {
   host.close();
 });
 
+test("reconnect posts to the core's manual reconnect for that source", async () => {
+  const { host, fetch } = setup();
+  await host.actions.reconnect("twitch:streamerbot");
+  expect(fetch).toHaveBeenLastCalledWith(
+    "http://127.0.0.1:4848/api/sources/twitch%3Astreamerbot/reconnect",
+    expect.objectContaining({ method: "POST" }),
+  );
+});
+
 test("a failed action rejects with the core's error", async () => {
   const { host } = setup();
   const failing = createCoreHost({

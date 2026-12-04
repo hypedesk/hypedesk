@@ -4,7 +4,6 @@
 import type {
   ChatMessage,
   MessageDeletion,
-  Platform,
   SourceState,
   Store,
   StreamEvent,
@@ -124,8 +123,8 @@ export function createCoreHost({
   };
   open();
 
-  const post = async (platform: string, action: string, body: object) => {
-    const res = await http(`${base}/api/actions/${platform}/${action}`, {
+  const post = async (path: string, body: object) => {
+    const res = await http(`${base}/api/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -144,15 +143,16 @@ export function createCoreHost({
     sources,
     connected,
     actions: {
-      sendMessage: ({ platform, ...body }) => post(platform, "send", body),
+      sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),
       deleteMessage: (id) =>
-        post(id.slice(0, id.indexOf(":")) as Platform, "delete", { messageId: id }),
-      timeout: ({ platform, ...body }) => post(platform, "timeout", body),
-      ban: ({ platform, ...body }) => post(platform, "ban", body),
+        post(`actions/${id.slice(0, id.indexOf(":"))}/delete`, { messageId: id }),
+      timeout: ({ platform, ...body }) => post(`actions/${platform}/timeout`, body),
+      ban: ({ platform, ...body }) => post(`actions/${platform}/ban`, body),
       // ponytail: no core endpoint yet; lands with the Stream info widget (#60).
       updateStreamInfo: async () => {
         throw new Error("unsupported");
       },
+      reconnect: (id) => post(`sources/${encodeURIComponent(id)}/reconnect`, {}),
     },
     close() {
       closed = true;

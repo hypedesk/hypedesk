@@ -64,6 +64,7 @@ export function fakeHost() {
       timeout: record("timeout"),
       ban: record("ban"),
       updateStreamInfo: record("updateStreamInfo"),
+      reconnect: record("reconnect"),
     },
   };
   return { host, messages, events, deletions, stats, sources, calls };
