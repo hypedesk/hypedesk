@@ -18,7 +18,8 @@
     "zod": "4.6.7"
   },
   "scripts": {
+    "bridge-pack": "bun scripts/bridge-pack.ts",
     "dev": "bun --watch src/index.ts",
-    "build": "bun build src/index.ts --target node --outdir dist"
+    "build": "bun scripts/bridge-pack.ts && bun build src/index.ts --target node --outdir dist"
   }
 }

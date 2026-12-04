@@ -17,6 +17,11 @@ function fakeApi(streamerbot = "auth_required") {
     const path = new URL(url).pathname;
     const method = init?.method ?? "GET";
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (path === "/api/streamerbot/bridge/check")
+      return Response.json({
+        installed: false,
+        status: { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } },
+      });
     if (method !== "GET") return new Response(null, { status: 204 });
     if (path === "/api/detect")
       return Response.json({
@@ -103,6 +108,10 @@ test("walks every step: platforms pick sources, Streamer.bot asks for its passwo
   await settle();
   expect(screen.getByText("Found · password required")).toBeTruthy();
   expect(screen.getByText("Not found")).toBeTruthy();
+  // The HypeDesk Bridge pack (#191): copy / download and its live status.
+  expect(screen.getByRole("button", { name: "Copy import string" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Download .sb" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("Import the");
   fireEvent.change(screen.getByLabelText("Streamer.bot WebSocket password"), {
     target: { value: "hunter2" },
   });

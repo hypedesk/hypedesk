@@ -20,6 +20,7 @@ export const MESSAGE_CODES = [
   // Streamer.bot
   "streamerbot.noAuth",
   "streamerbot.noBridge", // {action}
+  "streamerbot.bridgeInstalled", // {action}
   "streamerbot.noYoutubeBridge", // {action}
   "streamerbot.donationsOnly",
   "streamerbot.noGreeting",

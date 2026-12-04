@@ -20,6 +20,8 @@ import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
+import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
+import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { themeRoutes } from "../themes/index.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
@@ -216,6 +218,36 @@ export async function startApi({
       return c.json(errorBody(error), 502);
     }
     return c.body(null, 204);
+  });
+
+  // HypeDesk Bridge action pack (#191, spike #3): the import string, the .sb file, and "Check again".
+  app.get("/api/streamerbot/bridge", (c) => c.text(BRIDGE_PACK));
+  app.get("/api/streamerbot/bridge.sb", (c) =>
+    c.body(BRIDGE_PACK, 200, {
+      "content-type": "application/octet-stream",
+      "content-disposition": 'attachment; filename="HypeDeskBridge.sb"',
+    }),
+  );
+  app.post("/api/streamerbot/bridge/check", async (c) => {
+    // Twitch and Kick are the platforms the pack serves (YouTube and donations never have it).
+    const list = [...sources.values()]
+      .map((e) => e.source)
+      .filter((s) => s.kind === "streamerbot" && ["twitch", "kick"].includes(s.platform));
+    for (const s of list) {
+      // A failed GetActions keeps the last known state; the source reports its own errors.
+      await s.refreshCapabilities?.().catch(() => undefined);
+      broadcast("status", statusFrame(s.id));
+    }
+    const installed = list.some((s) => s.capabilities.deleteMessage);
+    const status: Message = installed
+      ? { code: "streamerbot.bridgeInstalled", params: { action: BRIDGE_ACTION } }
+      : (list
+          .map((s) => s.unsupported?.deleteMessage)
+          .find((m) => m?.code === "streamerbot.noBridge") ?? {
+          code: "source.notConnected",
+          params: { service: "Streamer.bot" },
+        });
+    return c.json({ installed, status });
   });
 
   app.post("/api/actions/:platform/:action", async (c) => {

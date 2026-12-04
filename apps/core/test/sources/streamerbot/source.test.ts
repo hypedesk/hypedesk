@@ -468,6 +468,23 @@ describe("streamerbot source: youtube", () => {
     expect(got).toEqual([expect.objectContaining({ platform: "youtube", viewers: 42 })]);
   });
 
+  it("refreshCapabilities re-reads GetActions without reconnecting (#191)", async () => {
+    const { source, sent } = await connected({ bridge: false });
+    expect(source.capabilities.deleteMessage).toBe(false);
+    expect(source.unsupported?.deleteMessage?.code).toBe("streamerbot.noBridge");
+    FakeWS.server.bridge = true;
+    await source.refreshCapabilities?.();
+    expect(source.capabilities).toMatchObject({ deleteMessage: true, timeout: true, ban: true });
+    expect(sent("GetActions")).toHaveLength(2);
+    expect(FakeWS.sockets).toHaveLength(1);
+  });
+
+  it("refreshCapabilities while disconnected changes nothing", async () => {
+    const { source } = setup();
+    await source.refreshCapabilities?.();
+    expect(source.unsupported?.deleteMessage?.code).toBe("source.notConnected");
+  });
+
   it("disables bridge actions: the pack has no YouTube calls yet", async () => {
     const { source } = await connected({}, { platform: "youtube" });
     for (const a of ["replyMessage", "deleteMessage", "timeout", "ban"] as const) {

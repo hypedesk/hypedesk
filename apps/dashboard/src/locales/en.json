@@ -392,6 +392,24 @@
     "label": "Viewer metrics",
     "byPlatform": "Viewers by platform"
   },
+  "bridgePack": {
+    "title": "Streamer.bot action pack",
+    "intro": "Reply and moderation on Twitch and Kick go through the \"HypeDesk Bridge\" action. Import it into Streamer.bot once, and again after HypeDesk updates.",
+    "copy": "Copy import string",
+    "copied": "Copied",
+    "download": "Download .sb",
+    "steps": {
+      "get": "Copy the import string or download the .sb file.",
+      "import": "In Streamer.bot, click Import in the top bar, paste the string (or drop the file) and click Import.",
+      "check": "Back here, click Check again. Reply, delete, timeout and ban turn on without restarting."
+    },
+    "checking": "Checking Streamer.bot…",
+    "checkAgain": "Check again",
+    "errors": {
+      "check": "Could not check Streamer.bot. Is the core running?",
+      "copy": "Could not copy. Use Download .sb instead."
+    }
+  },
   "sourceSettings": {
     "title": "Sources",
     "subtitle": "Which platforms HypeDesk connects to when it starts. Twitch, Kick, YouTube and donations come through Streamer.bot; TikTok through TikFinity.",
@@ -491,6 +509,7 @@
     "streamerbot": {
       "noAuth": "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
       "noBridge": "Import the \"{{action}}\" action pack into Streamer.bot to reply and moderate.",
+      "bridgeInstalled": "The \"{{action}}\" action pack is installed: reply and moderation are on.",
       "noYoutubeBridge": "The \"{{action}}\" action pack has no YouTube support yet.",
       "donationsOnly": "Donations only arrive as events: there is no chat or stream to act on.",
       "noGreeting": "Streamer.bot did not greet the connection.",
@@ -598,8 +617,7 @@
         "auth": "Turn on authentication in Servers/Clients → WebSocket Server → Authentication, set a password and enter it here. Sending chat is refused without it.",
         "password": "Streamer.bot WebSocket password",
         "passwordPlaceholder": "WebSocket password",
-        "save": "Save password",
-        "bridge": "Import the \"HypeDesk Bridge\" action pack in Streamer.bot (Import). Reply, delete, timeout and ban turn on once HypeDesk finds it."
+        "save": "Save password"
       },
       "tikfinity": {
         "name": "TikFinity Desktop",
