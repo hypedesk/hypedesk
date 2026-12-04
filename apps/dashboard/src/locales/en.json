@@ -147,5 +147,85 @@
       "unknown_theme": "That theme is not installed.",
       "unknown": "Something went wrong ({{code}})."
     }
+  },
+  "activity-feed": {
+    "label": "Activity",
+    "empty": "No activity yet",
+    "anonymous": "Anonymous",
+    "aGift": "a gift",
+    "withMessage": "{{text}}: “{{message}}”",
+    "events": {
+      "follow": "New follower",
+      "sub": "Subscribed",
+      "resub_one": "Resub: {{count, number}} month",
+      "resub_other": "Resub: {{count, number}} months",
+      "giftSub_one": "Gifted {{count, number}} sub",
+      "giftSub_other": "Gifted {{count, number}} subs",
+      "giftSubTo": "Gifted a sub to {{recipient}}",
+      "cheer_one": "Cheer: {{count, number}} bit",
+      "cheer_other": "Cheer: {{count, number}} bits",
+      "raid_one": "Raid with {{count, number}} viewer",
+      "raid_other": "Raid with {{count, number}} viewers",
+      "tiktokGift": "Sent {{gift}}",
+      "like_one": "Sent {{count, number}} like",
+      "like_other": "Sent {{count, number}} likes",
+      "share": "Shared the LIVE",
+      "superChat": "Super Chat",
+      "membership": "New member",
+      "giftMembership_one": "Gifted {{count, number}} membership",
+      "giftMembership_other": "Gifted {{count, number}} memberships",
+      "kicksGift_one": "Sent {{count, number}} Kick",
+      "kicksGift_other": "Sent {{count, number}} Kicks",
+      "donation": "Donation"
+    },
+    "settings": {
+      "types": {
+        "title": "Event types",
+        "description": "Only these events are shown.",
+        "options": {
+          "follow": "Follow",
+          "sub": "Subscription",
+          "resub": "Resubscription",
+          "giftSub": "Gifted subs",
+          "cheer": "Bits (cheer)",
+          "raid": "Raid",
+          "tiktokGift": "TikTok gift",
+          "like": "Likes",
+          "share": "Share",
+          "superChat": "Super Chat",
+          "membership": "Membership",
+          "giftMembership": "Gifted memberships",
+          "kicksGift": "Kicks",
+          "donation": "Donation"
+        }
+      },
+      "platforms": {
+        "title": "Platforms",
+        "description": "Only events from these platforms are shown.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donations"
+        }
+      },
+      "minBits": {
+        "title": "Minimum bits",
+        "description": "Hide cheers with fewer bits."
+      },
+      "minDiamonds": {
+        "title": "Minimum diamonds",
+        "description": "Hide TikTok gifts worth fewer diamonds."
+      },
+      "minKicks": {
+        "title": "Minimum Kicks",
+        "description": "Hide Kicks gifts with fewer Kicks."
+      },
+      "minMoney": {
+        "title": "Minimum money",
+        "description": "Hide Super Chats and donations below this amount, in their own currency."
+      }
+    }
   }
 }
