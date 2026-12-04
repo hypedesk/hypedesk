@@ -54,16 +54,16 @@ A widget can be added many times; each instance has its own `instanceId` and set
 
 Widgets render inside `<WidgetHostProvider host={host}>`, provided by the dashboard. Hooks throw outside it.
 
-| Hook                      | Returns / calls                                                                |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `useChatMessages(cb)`     | `cb(ChatMessage)` for every message from every source                          |
-| `useStreamEvents(cb)`     | `cb(StreamEvent)`                                                              |
-| `useMessageDeletions(cb)` | `cb(MessageDeletion)`: by message id or by user                                |
-| `useViewerStats()`        | latest `ViewerStats[]`, one per platform                                       |
-| `useSourceStatus()`       | `SourceState[]`: id, platform, kind, status, detail, capabilities, unsupported |
-| `useWidgetActions()`      | `sendMessage`, `deleteMessage`, `timeout`, `ban`, `updateStreamInfo`           |
+| Hook                      | Returns / calls                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `useChatMessages(cb)`     | `cb(ChatMessage)` for every message from every source                             |
+| `useStreamEvents(cb)`     | `cb(StreamEvent)`                                                                 |
+| `useMessageDeletions(cb)` | `cb(MessageDeletion)`: by message id or by user                                   |
+| `useViewerStats()`        | latest `ViewerStats[]`, one per platform                                          |
+| `useSourceStatus()`       | `SourceState[]`: id, platform, kind, status, detail, capabilities, unsupported    |
+| `useWidgetActions()`      | `sendMessage`, `deleteMessage`, `timeout`, `ban`, `updateStreamInfo`, `reconnect` |
 
-Callbacks may change between renders without resubscribing. Filter by platform in the widget. Actions are addressed by platform; the core picks the source and rate-limits sends, and an action rejects when no connected source supports it.
+Callbacks may change between renders without resubscribing. Filter by platform in the widget. Actions are addressed by platform (except `reconnect(sourceId)`, one source); the core picks the source and rate-limits sends, and an action rejects when no connected source supports it.
 
 ## Event types
 
