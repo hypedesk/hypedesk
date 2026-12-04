@@ -64,3 +64,21 @@ test("Escape and Skip tour close it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
   expect(onClose).toHaveBeenCalledTimes(2);
 });
+
+test("the moderation stop finds the user card, before any user is selected", async () => {
+  const { WidgetHostProvider, resolveSettings } = await import("@hypedesk/widget-sdk");
+  const { fakeHost } = await import("../../../packages/widget-sdk/test/fake-host.ts");
+  const { userCard } = await import("../src/widgets/user-card/index.tsx");
+  const Card = userCard.component;
+  render(
+    <WidgetHostProvider host={fakeHost().host}>
+      <Card instanceId="user-1" settings={resolveSettings(userCard, {})} setSettings={() => {}} />
+      <Coachmarks steps={[{ id: "moderation" }]} onClose={() => {}} />
+    </WidgetHostProvider>,
+  );
+  await frame();
+  expect(screen.getByRole("dialog", { name: /Moderate from the user card/ })).toBeTruthy();
+  expect(document.querySelector('[data-coachmark="moderation"]')?.classList).toContain(
+    "hd-coachmark-target",
+  );
+});
