@@ -1,0 +1,13 @@
+{
+  "name": "spike-streamlabs-tiktok",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "info": "bun src/main.ts info",
+    "categories": "bun src/main.ts categories",
+    "golive": "bun src/main.ts golive",
+    "end": "bun src/main.ts end",
+    "token:pc": "bun src/token-pc.ts",
+    "test": "bun test"
+  }
+}

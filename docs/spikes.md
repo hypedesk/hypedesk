@@ -16,7 +16,7 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 | Twitch, Kick, YouTube | **Streamer.bot** for chat and events, **including Kick chat** (BRIEF v10). Subscribe to explicit events only, never `*`. Send via `SendMessage` (requires WebSocket auth); reply/delete/timeout/ban via the generated **HypeDesk Bridge** action pack | #2, #3, #5 |
 | Kick Pusher | Phase 2, as part of the direct Kick source | #5 |
 | TikTok | **TikFinity** (`ws://127.0.0.1:21213`, no auth) as the default. **tiktok-live-connector** as the fallback and Phase 2 direct source: reads without a key; optional per-user Euler key; never ship a shared key | #4, #6 |
-| Stream key → OBS | Three auto-detected targets: main output (`SetStreamServiceSettings`, with backup/restore), **Aitum Vertical** output (vendor `update_stream_server`/`update_stream_key`), or clipboard. Fetching the key from Streamlabs is still pending (#11) | #12, #13 |
+| Stream key → OBS | Three auto-detected targets: main output (`SetStreamServiceSettings`, with backup/restore), **Aitum Vertical** output (vendor `update_stream_server`/`update_stream_key`), or clipboard. The key comes from the Streamlabs TikTok API (works; session ends when the output stops) | #11, #12, #13 |
 | Normalizers | Built and tested against **recorded** fixtures, not docs: Streamer.bot's documented schemas don't match its payloads | #2 |
 
 ## Brief changes from the report (approved and applied in BRIEF v11)
@@ -38,7 +38,6 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 - Will Drizzle 1.0 be stable by then? If not, use Kysely (#7).
 - What do Kick replies and `Kick.KicksGifted` look like (no documented schema), and what are the real Twitch/Kick sub, gift, cheer and raid payloads? To be recorded live (#92).
 - What format does TikFinity send during a live, and can one TikTok normalizer serve both TikFinity and the direct connector? How does sending chat through TikFinity behave (#94)?
-- Can the Streamlabs TikTok flow (start/end a LIVE, get URL + key) work, and with which token source (#11)? The Go Live module is Phase 2, so this doesn't block Phase 1.
 - How does dockview behave with touch on iPhone and with pop-out from an OBS dock (#88)?
 - Timeout/ban through the action pack on a real second account (#92).
 - Event timestamps: Kick chat has none (only Streamer.bot's), and the PC clock was 0.75 s off. Should the feed order by receive time, with platform time only for display?
@@ -47,7 +46,6 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 
 | Issue | What | Blocked by |
 |---|---|---|
-| #11 | TikTok stream key via Streamlabs | TikTok LIVE ban until 2026-12-03 |
 | #92 | Real Streamer.bot events (subs, gifts, raids, Kicks, replies, moderation on a second account) | a live stream |
 | #94 | TikFinity payloads, lag vs the direct connector, sending chat | a TikTok live |
 | #88 | dockview on iPhone + pop-out from an OBS dock | an iPhone session |
@@ -66,7 +64,7 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 | Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
 | Minimal MCP server | #10 | Done (macOS + Windows) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 | OBS: set the main output stream key | #12 | Done | **Go**: `SetStreamServiceSettings` applies live (6 ms); back up and restore the full settings |
-| TikTok stream key via Streamlabs | #11 | **Pending**: needs a TikTok LIVE session; the account is banned from LIVE until 2026-12-03 | — |
+| TikTok stream key via Streamlabs | #11 | Done (real LIVE, Aitum Vertical) | **Go**: Streamlabs provider, opt-in; end on stream stop; Load-from-PC token (web login pending) |
 | Aitum: update the TikTok output | #13 | Done | **Go**: Aitum Vertical vendor `update_stream_server`/`update_stream_key` (live in UI); Multistream has no key API → clipboard |
 
 ---
@@ -462,6 +460,50 @@ Client config used (Claude Code `--mcp-config`; Claude Desktop uses the same `mc
 **Windows check (2026-12-01).** `src/check.ts` on Windows 11 / Bun 1.4.5 passed all six checks from source and as a compiled `hypedesk-mcp.exe`: HTTP list+call (23–44 ms), 401 without/with a wrong token, foreign `Host` rejected (403), not reachable on the LAN IP, stdio (~130–150 ms including spawn).
 
 How to run: see `spikes/mcp-minimal/README.md`.
+
+---
+
+## TikTok stream key via Streamlabs (#11)
+
+**Goal.** Open a TikTok LIVE session through the Streamlabs TikTok integration, get the RTMP URL + key, push them to OBS, and end the session cleanly. The code is clean-room: no code from *StreamLabsTikTokStreamKeyGenerator*.
+
+**Setup.** `spikes/streamlabs-tiktok/`, marked `// UNOFFICIAL:`. The request shapes come from reading [Streamlabs Desktop](https://github.com/streamlabs/desktop) (GPL-3.0): `app/services/platforms/tiktok.ts` and `tiktok/api.ts`. Tested on 2026-12-04 on Windows 11 with OBS 33.0.3 and Aitum Vertical, in a real 14-minute LIVE.
+
+### Endpoints (unofficial)
+
+All requests go to `https://streamlabs.com/api/v5/slobs/tiktok` with `Authorization: Bearer <Streamlabs API token>`.
+
+| Request | Result |
+|---|---|
+| `GET /info` | ✅ `reason: 1` (approved), `can_be_live: true`, `application_status`, `user`, `audience_controls_info` (`0` Everyone, `1` Adult only). `reason` values: `-1` relog, `0` not approved, `1` approved, `2` approved (OBS) |
+| `GET /info?category=<text>` | ✅ `categories[]` with `{ full_name, game_mask_id }`. Only games: there is no "Just Chatting", so an empty `category` means *Other* |
+| `POST /stream/start` (multipart: `title`, `device_platform`, `category`, optional `audience_type`) | ✅ **861 ms**. Reply: `id, rtmp, key, chat_url, broadcast_id, channel_name, platform_id, region, chat_id, stream_title, game_id, game_name`. Server `rtmps://push-rtmp-…tiktokcdn.com:443/game/`; the key is **new for each session** (162 chars this time, 226 in the previous Aitum value). `422` means the account is banned from LIVE |
+| `POST /stream/<id>/end` | ✅ `{"success":true}` |
+
+### Token sources
+
+| Source | Result |
+|---|---|
+| **Load from PC** | ✅ Streamlabs Desktop keeps the token in its Electron localStorage (`%APPDATA%\slobs-client\Local Storage\leveldb`), under the key `PersistentStatefulService-UserService`, as `auth.apiToken`. A raw scan of the LevelDB files found it in the `.log` file (25 chars). Values in compacted `.ldb` tables can be Snappy-compressed: production code should read LevelDB properly |
+| **Log in from web** | Not tested. Streamlabs Desktop uses a PKCE login at `streamlabs.com/slobs/login?…&tiktok&origin=slobs` |
+
+### End to end
+
+1. `golive` → `/info` (approved) → `/stream/start` → server + key pushed to the **Aitum Vertical "TikTok" output** (vendor requests, #13).
+2. The developer started the vertical stream. TikTok showed the LIVE, and both TikFinity and the direct connector received its events (#94).
+3. Stopping the vertical stream was detected by polling the vendor request `status` every 3 s. That **ended the session by itself** (`success: true`) and **restored the original Aitum server + key**.
+4. The token and the key were only ever printed masked.
+
+### Decisions for the Go Live module
+
+1. **Go.** The Streamlabs provider works with the developer's approved account. Keep it opt-in and behind `StreamKeyProvider`, with the "unofficial API" warning (BRIEF §4).
+2. **End the session when the target output stops streaming**, and keep a manual "End TikTok LIVE" action as well. Persist the session `id` so a crash can still end it.
+3. **Restore the target's previous server + key on end**, as #12 and #13 already decided.
+4. **Category picker:** search with `/info?category=` and offer *Other* (empty) as the default for non-game streams.
+5. **Token:** "Load from PC" needs a real LevelDB reader (Snappy) in the core. "Log in from web" (PKCE) is still to be designed in Phase 2.
+6. `chat_url` and `chat_id` come back from `start`. Whether they allow reading or sending TikTok chat is not explored: it may matter, because TikTok accepted the messages sent through TikFinity but did not show them in chat (#94).
+
+How to run: see `spikes/streamlabs-tiktok/README.md`.
 
 ---
 
