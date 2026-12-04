@@ -41,7 +41,7 @@ function registry() {
     ["core.send-message", "Send message"],
     ["core.activity-feed", "Activity feed"],
     ["core.top-gifters", "Top gifters"],
-  ])
+  ] as const)
     widgets.register(
       defineWidget({
         id,
@@ -161,4 +161,35 @@ test("Blank needs at least one widget", async () => {
   expect(button.disabled).toBe(true);
   fireEvent.click(screen.getByRole("checkbox", { name: /Unified chat/ }));
   expect(button.disabled).toBe(false);
+});
+
+test("the app opens the wizard on first launch only, and Settings runs it again", async () => {
+  const { App } = await import("../src/App.tsx");
+  const { fakeCore } = await import("./fake-core.ts");
+  const original = globalThis.fetch;
+  let done = false;
+  globalThis.fetch = (async (url: string) =>
+    new URL(url).pathname === "/api/onboarding"
+      ? Response.json({ done })
+      : new Promise<Response>(() => {})) as typeof fetch;
+  try {
+    const view = render(
+      <App host={fakeCore().host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+    );
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
+    view.unmount();
+
+    done = true;
+    render(
+      <App host={fakeCore().host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+    );
+    await settle();
+    expect(screen.queryByRole("dialog", { name: "Initial setup" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run the setup again" }));
+    expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
+  } finally {
+    globalThis.fetch = original;
+  }
 });

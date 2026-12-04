@@ -74,13 +74,6 @@
   background: var(--color-bg-hover);
 }
 
-.hd-onb-step:focus-visible,
-.hd-onb-skip:focus-visible,
-.hd-onb-card:focus-within,
-.hd-onb-body h2:focus-visible {
-  outline: 2px solid var(--color-accent);
-}
-
 .hd-onb-num {
   display: inline-grid;
   place-items: center;
@@ -357,7 +350,7 @@
 .hd-thumb-group {
   flex-basis: 0;
   border-radius: 2px;
-  background: var(--color-bg-hover);
+  background: var(--color-border-default);
 }
 
 .hd-thumb-main {
@@ -408,4 +401,12 @@
   display: flex;
   justify-content: flex-end;
   gap: calc(var(--spacing) * 1);
+}
+
+/* Last: focus rings win over every rule above. */
+.hd-onb-step:focus-visible,
+.hd-onb-skip:focus-visible,
+.hd-onb-card:has(input:focus-visible),
+.hd-onb-body h2:focus-visible {
+  outline: 2px solid var(--color-accent);
 }

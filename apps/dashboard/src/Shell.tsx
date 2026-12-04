@@ -119,6 +119,7 @@ export function TopBar(props: TopBarProps) {
           type="button"
           className="hd-button hd-button-primary"
           aria-pressed={props.editMode}
+          data-coachmark="edit"
           aria-label={editLabel}
           title={editLabel}
           onClick={props.onToggleEdit}
@@ -130,6 +131,7 @@ export function TopBar(props: TopBarProps) {
           <button
             type="button"
             className="hd-icon-button"
+            data-coachmark="add-widget"
             aria-label={t("addWidget")}
             title={t("addWidget")}
             onClick={props.onAddWidget}
