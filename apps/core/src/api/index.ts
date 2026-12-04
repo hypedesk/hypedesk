@@ -17,6 +17,7 @@ import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
 import { errorBody } from "../messages.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+import { createSession } from "../session/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
 import { themeRoutes } from "../themes/index.ts";
@@ -142,7 +143,10 @@ export async function startApi({
     return e && { sourceId: id, ...sourceState(e) };
   };
 
+  // Session replay (#153): sent to each new client before it joins the live stream.
+  const session = createSession(bus);
   const offs = [
+    session.close,
     bus.onMessage((m) => broadcast("message", m)),
     bus.onEvent((e) => broadcast("event", e)),
     bus.onStats((s) => broadcast("stats", s)),
@@ -179,6 +183,7 @@ export async function startApi({
           clients.add(send);
           for (const id of sources.keys())
             ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
+          for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
         },
         onClose: () => {
           if (send) clients.delete(send);

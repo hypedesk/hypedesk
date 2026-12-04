@@ -65,9 +65,18 @@ export interface WidgetActions {
   reconnect(sourceId: string): Promise<void>;
 }
 
+/** How an item reached the widget. */
+export interface Delivery {
+  /**
+   * True when the item is part of the session replay sent on (re)connect, not live. Alert-like
+   * widgets must not fire sounds or animations for it.
+   */
+  replay: boolean;
+}
+
 export interface WidgetHost {
-  onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
-  onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
+  onMessage(cb: (m: ChatMessage, d?: Delivery) => void): Unsubscribe;
+  onEvent(cb: (e: StreamEvent, d?: Delivery) => void): Unsubscribe;
   onDelete(cb: (d: MessageDeletion) => void): Unsubscribe;
   /** Latest stats, one entry per platform. */
   stats: Store<readonly ViewerStats[]>;
@@ -87,14 +96,19 @@ function useHost(): WidgetHost {
   return host;
 }
 
-function useStream<T>(on: (cb: (v: T) => void) => Unsubscribe, cb: (v: T) => void) {
+function useStream<T>(
+  on: (cb: (v: T, d?: Delivery) => void) => Unsubscribe,
+  cb: (v: T, d?: Delivery) => void,
+) {
   const handler = useEffectEvent(cb);
-  useEffect(() => on((v) => handler(v)), [on]);
+  useEffect(() => on((...args) => handler(...args)), [on]);
 }
 
 /** Calls `cb` for every chat message from every source. Filter by platform in the widget. */
-export const useChatMessages = (cb: (m: ChatMessage) => void) => useStream(useHost().onMessage, cb);
-export const useStreamEvents = (cb: (e: StreamEvent) => void) => useStream(useHost().onEvent, cb);
+export const useChatMessages = (cb: (m: ChatMessage, d?: Delivery) => void) =>
+  useStream(useHost().onMessage, cb);
+export const useStreamEvents = (cb: (e: StreamEvent, d?: Delivery) => void) =>
+  useStream(useHost().onEvent, cb);
 /** Hide or strike through the matching messages (by message id, or every message of a user). */
 export const useMessageDeletions = (cb: (d: MessageDeletion) => void) =>
   useStream(useHost().onDelete, cb);
