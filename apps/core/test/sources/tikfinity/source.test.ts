@@ -69,7 +69,12 @@ describe("createTikfinitySource", () => {
       ban: false,
     });
     for (const k of ["sendMessage", "replyMessage", "deleteMessage", "timeout", "ban"] as const)
-      expect(src.unsupported?.[k]).toBeTruthy();
+      expect(src.unsupported?.[k]?.code).toMatch(/^(tikfinity\.noSend|tiktok\.noModeration)$/);
+    expect(src.unsupported?.ban).toEqual({ code: "tiktok.noModeration" });
+    expect(src.unsupported?.polls).toEqual({
+      code: "source.notYet",
+      params: { service: "TikFinity" },
+    });
     expect(src.sendMessage).toBeUndefined();
   });
 

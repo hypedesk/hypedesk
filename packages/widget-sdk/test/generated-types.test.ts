@@ -26,7 +26,24 @@ test("toTs maps the JSON Schema subset that zod emits", () => {
   );
 });
 
+test("toTs maps a string-keyed record and a type list (Message.params)", () => {
+  expect(
+    toTs({
+      type: "object",
+      propertyNames: { type: "string" },
+      additionalProperties: { type: ["string", "number"] },
+    }),
+  ).toBe("Record<string, string | number>");
+});
+
 test("toTs rejects keywords it does not understand, so a schema change cannot be silently dropped", () => {
   expect(() => toTs({ type: "string", pattern: "^a" })).toThrow(/pattern/);
   expect(() => toTs({ type: "object", properties: {} })).toThrow(/additionalProperties/);
+  expect(() =>
+    toTs({
+      type: "object",
+      propertyNames: { type: "string", pattern: "^a" },
+      additionalProperties: {},
+    }),
+  ).toThrow(/pattern/);
 });

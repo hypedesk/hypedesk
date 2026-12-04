@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
 import "../src/i18n.ts";
+import { CoreError } from "../src/messages.ts";
 import { sendMessage } from "../src/widgets/send-message/index.tsx";
 
 afterEach(() => document.body.replaceChildren());
@@ -48,8 +49,8 @@ function setup(sources: SourceState[]) {
 test("offers each chat platform; those that can't send are disabled with the reason", () => {
   const { box } = setup([
     source("twitch", true),
-    source("kick", false, { sendMessage: "Enable auth in Streamer.bot" }),
-    source("donations", false, { sendMessage: "Donations have no chat" }),
+    source("kick", false, { sendMessage: { code: "streamerbot.noAuth" } }),
+    source("donations", false, { sendMessage: { code: "streamerbot.donationsOnly" } }),
   ]);
   expect(screen.getByRole("group", { name: "Send to" })).toBeTruthy();
   expect(box("Twitch").checked).toBe(true);
@@ -58,13 +59,17 @@ test("offers each chat platform; those that can't send are disabled with the rea
   expect(box("Kick").checked).toBe(false);
   expect(box("Kick").getAttribute("aria-describedby")).toBeTruthy();
   const reason = document.getElementById(box("Kick").getAttribute("aria-describedby") as string);
-  expect(reason?.textContent).toBe("Kick: Enable auth in Streamer.bot");
+  expect(reason?.textContent).toBe(
+    "Kick: Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
+  );
   expect(screen.queryByRole("checkbox", { name: "Donations" })).toBeNull();
 });
 
 test("a platform is enabled when any of its sources can send", () => {
   const { box } = setup([
-    source("twitch", false, { sendMessage: "Not connected" }),
+    source("twitch", false, {
+      sendMessage: { code: "source.notConnected", params: { service: "Streamer.bot" } },
+    }),
     { ...source("twitch", true), id: "twitch:direct" },
   ]);
   expect(screen.getAllByRole("checkbox")).toHaveLength(1);
@@ -122,13 +127,15 @@ test("errors name the platform, the message and a clear reason", async () => {
   submit();
   await act(async () => {
     pending[0]?.reject(new Error("unsupported"));
-    pending[1]?.reject(new Error("Kick refused the send."));
+    pending[1]?.reject(new CoreError("streamerbot.unknownUser"));
   });
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain(
     'Not sent to Twitch ("gg"): this platform can\'t send messages right now',
   );
-  expect(alert.textContent).toContain('Not sent to Kick ("gg"): Kick refused the send.');
+  expect(alert.textContent).toContain(
+    'Not sent to Kick ("gg"): HypeDesk has not seen this user in chat yet.',
+  );
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(screen.queryByRole("alert")).toBeNull();
 });

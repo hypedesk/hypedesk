@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { StreamTarget } from "@hypedesk/shared";
+import { MessageError } from "../../messages.ts";
 import { lazyObs } from "./obs-main.ts";
 import type { ObsClient } from "./obs-websocket.ts";
 
@@ -64,7 +65,7 @@ export function aitumVerticalTarget(
   configPath = aitumConfigPath(),
 ): StreamTarget {
   const found = findAitumTikTok(configPath);
-  if (!found) throw new Error("Aitum Vertical has no stream output named TikTok.");
+  if (!found) throw new MessageError("aitum.noOutput");
   const obs = lazyObs(connect);
   let backup: Found | undefined;
 
@@ -74,14 +75,13 @@ export function aitumVerticalTarget(
     const r = await vendor(`update_stream_${field}`, { ...found.sel, [`stream_${field}`]: value });
     // `error` is Aitum's own text ("'stream_key' not set"); the value sent is never echoed.
     if (!r.success)
-      throw new Error(
-        `Aitum Vertical update_stream_${field} failed${r.error ? `: ${r.error}` : ""}.`,
-      );
+      throw r.error
+        ? new MessageError("aitum.updateFailedBecause", { field, error: String(r.error) })
+        : new MessageError("aitum.updateFailed", { field });
   };
   const isStreaming = async () => Boolean((await vendor("status")).streaming);
   const check = async () => {
-    if (await isStreaming())
-      throw new Error("Aitum Vertical is already streaming: not touching its TikTok output.");
+    if (await isStreaming()) throw new MessageError("aitum.streaming");
   };
   const restore = async () => {
     if (!backup) return;

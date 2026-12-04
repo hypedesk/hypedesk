@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Generic reconnection with exponential backoff (#25). A source wraps its
 // single-connection `open()` with it and delegates connect/disconnect/onStatus.
-import type { ConnectionStatus, Unsubscribe } from "@hypedesk/shared";
+import type { ConnectionStatus, Message, Unsubscribe } from "@hypedesk/shared";
+import { MessageError, toMessage } from "../messages.ts";
 
 /** Thrown by `open()` when retrying cannot help (e.g. bad credentials). */
-export class FatalConnectionError extends Error {}
+export class FatalConnectionError extends MessageError {}
 
 export interface Timers {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -26,7 +27,7 @@ export interface Reconnector {
   /** Never rejects on connection failure: the status carries it. While waiting to retry, retries now. */
   connect(): Promise<void>;
   disconnect(): Promise<void>;
-  onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;
+  onStatus(cb: (s: ConnectionStatus, detail?: Message) => void): Unsubscribe;
 }
 
 const INITIAL_MS = 2000; // ≥ 2 s: an immediate TikTok retry hits DEVICE_BLOCKED (spike #6)
@@ -47,7 +48,7 @@ const defaultTimers: Timers = {
 export function createReconnector(opts: ReconnectorOptions): Reconnector {
   const timers = opts.timers ?? defaultTimers;
   const random = opts.random ?? Math.random;
-  const listeners = new Set<(s: ConnectionStatus, detail?: string) => void>();
+  const listeners = new Set<(s: ConnectionStatus, detail?: Message) => void>();
   let status: ConnectionStatus = "disconnected";
   let attempt = 0;
   let timer: unknown;
@@ -56,7 +57,7 @@ export function createReconnector(opts: ReconnectorOptions): Reconnector {
   // Bumped by disconnect(): callbacks from an older session are ignored.
   let session = 0;
 
-  const emit = (s: ConnectionStatus, detail?: string) => {
+  const emit = (s: ConnectionStatus, detail?: Message) => {
     status = s;
     for (const cb of listeners) cb(s, detail);
   };
@@ -66,11 +67,20 @@ export function createReconnector(opts: ReconnectorOptions): Reconnector {
     timer = undefined;
   };
 
-  const scheduleRetry = (reason: string | undefined, mine: number) => {
+  /** `cause`: why the connection was lost, if known. Its code and params go into the detail. */
+  const scheduleRetry = (cause: Message | undefined, mine: number) => {
     const ms = backoffDelay(attempt, random);
     attempt++;
-    const lost = reason ? `Connection lost: ${reason}.` : "Connection lost.";
-    emit("reconnecting", `${lost} Retrying in ${Math.round(ms / 1000)} s (attempt ${attempt}).`);
+    const retry = { seconds: Math.round(ms / 1000), attempt };
+    emit(
+      "reconnecting",
+      cause
+        ? {
+            code: "connection.retryingCause",
+            params: { cause: cause.code, ...cause.params, ...retry },
+          }
+        : { code: "connection.retrying", params: retry },
+    );
     timer = timers.setTimeout(() => {
       timer = undefined;
       if (mine === session) void tryOpen();
@@ -87,7 +97,10 @@ export function createReconnector(opts: ReconnectorOptions): Reconnector {
         closeFn = await opts.open((reason) => {
           if (mine !== session || !closeFn || close !== closeFn) return;
           close = undefined;
-          scheduleRetry(reason, mine);
+          scheduleRetry(
+            reason ? { code: "connection.closed", params: { reason } } : undefined,
+            mine,
+          );
         });
         if (mine !== session) {
           await closeFn(); // disconnect() ran while opening
@@ -98,9 +111,8 @@ export function createReconnector(opts: ReconnectorOptions): Reconnector {
         emit("connected");
       } catch (err) {
         if (mine !== session) return;
-        const message = err instanceof Error ? err.message : String(err);
-        if (err instanceof FatalConnectionError) emit("error", message);
-        else scheduleRetry(message, mine);
+        if (err instanceof FatalConnectionError) emit("error", toMessage(err));
+        else scheduleRetry(toMessage(err), mine);
       } finally {
         inFlight = undefined;
       }

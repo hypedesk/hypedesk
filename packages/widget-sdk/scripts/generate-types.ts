@@ -25,6 +25,7 @@ const KNOWN = new Set([
   "description",
   "minimum",
   "maximum",
+  "propertyNames",
 ]);
 
 const union = (members: string[]) => members.join(" | ");
@@ -37,6 +38,8 @@ export function toTs(schema: Schema): string {
   if (schema.enum) return union((schema.enum as unknown[]).map((v) => JSON.stringify(v)));
   if ("const" in schema) return JSON.stringify(schema.const);
   if (schema.oneOf) return union((schema.oneOf as Schema[]).map(toTs));
+  if (Array.isArray(schema.type))
+    return union((schema.type as string[]).map((type) => toTs({ type })));
   switch (schema.type) {
     case undefined:
       return "unknown";
@@ -51,6 +54,12 @@ export function toTs(schema: Schema): string {
       return item.includes("|") ? `(${item})[]` : `${item}[]`;
     }
     case "object": {
+      // A string-keyed record (zod `z.record(z.string(), …)`).
+      if (schema.propertyNames) {
+        if (toTs(schema.propertyNames as Schema) !== "string")
+          throw new Error("Record keys must be plain strings");
+        return `Record<string, ${toTs(schema.additionalProperties as Schema)}>`;
+      }
       if (schema.additionalProperties !== false) {
         throw new Error("Objects must set additionalProperties: false");
       }

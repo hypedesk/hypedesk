@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ConnectionStatus } from "@hypedesk/shared";
+import type { ConnectionStatus, Message } from "@hypedesk/shared";
 import { describe, expect, test } from "vitest";
+import { MessageError } from "../../src/messages.ts";
 import {
   backoffDelay,
   createReconnector,
@@ -72,7 +73,7 @@ function setup(outcomes: Array<"ok" | Error> = []) {
   const timers = fakeTimers();
   const conn = fakeConnection(outcomes);
   const r = createReconnector({ open: conn.open, timers, random: () => 0 });
-  const log: Array<[ConnectionStatus, string | undefined]> = [];
+  const log: Array<[ConnectionStatus, Message | undefined]> = [];
   r.onStatus((s, d) => log.push([s, d]));
   return { timers, conn, r, log, statuses: () => log.map(([s]) => s) };
 }
@@ -104,12 +105,18 @@ describe("createReconnector", () => {
     await flush();
     expect(log.at(-1)).toEqual([
       "reconnecting",
-      "Connection lost: socket closed. Retrying in 2 s (attempt 1).",
+      {
+        code: "connection.retryingCause",
+        params: { cause: "connection.closed", reason: "socket closed", seconds: 2, attempt: 1 },
+      },
     ]);
     await timers.advance(2000);
     expect(log.at(-1)).toEqual([
       "reconnecting",
-      "Connection lost: ECONNREFUSED. Retrying in 4 s (attempt 2).",
+      {
+        code: "connection.retryingCause",
+        params: { cause: "error.raw", text: "ECONNREFUSED", seconds: 4, attempt: 2 },
+      },
     ]);
     await timers.advance(3999);
     expect(conn.opens).toBe(2);
@@ -127,7 +134,30 @@ describe("createReconnector", () => {
     expect(r.status).toBe("connected");
     conn.drop();
     await flush();
-    expect(log.at(-1)?.[1]).toContain("Retrying in 2 s (attempt 1)");
+    expect(log.at(-1)?.[1]).toEqual({
+      code: "connection.retrying",
+      params: { seconds: 2, attempt: 1 },
+    });
+  });
+
+  test("a coded open error becomes the cause, its params alongside", async () => {
+    const { r, log } = setup([
+      new MessageError("source.unreachable", { service: "S", url: "ws://x" }),
+    ]);
+    await r.connect();
+    expect(log.at(-1)).toEqual([
+      "reconnecting",
+      {
+        code: "connection.retryingCause",
+        params: {
+          cause: "source.unreachable",
+          service: "S",
+          url: "ws://x",
+          seconds: 2,
+          attempt: 1,
+        },
+      },
+    ]);
   });
 
   test("a failed first attempt retries instead of rejecting", async () => {
@@ -159,9 +189,14 @@ describe("createReconnector", () => {
   });
 
   test("a fatal error stops retrying and reports error with its message", async () => {
-    const { r, log, timers } = setup([new FatalConnectionError("Authentication failed")]);
+    const { r, log, timers } = setup([
+      new FatalConnectionError("source.wrongPassword", { service: "S" }),
+    ]);
     await r.connect();
-    expect(log.at(-1)).toEqual(["error", "Authentication failed"]);
+    expect(log.at(-1)).toEqual([
+      "error",
+      { code: "source.wrongPassword", params: { service: "S" } },
+    ]);
     expect(timers.pending()).toEqual([]);
   });
 

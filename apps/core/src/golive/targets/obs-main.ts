@@ -3,6 +3,7 @@
 // backing up the full `streamServiceSettings` (rtmp_common → rtmp_custom drops service-specific fields).
 import { isDeepStrictEqual } from "node:util";
 import type { StreamTarget } from "@hypedesk/shared";
+import { MessageError } from "../../messages.ts";
 import type { ObsClient } from "./obs-websocket.ts";
 
 /** One connection per target, opened on first use and reopened if OBS dropped it. */
@@ -25,16 +26,15 @@ export function obsMainTarget(connect: () => Promise<ObsClient>): StreamTarget {
 
   const req = async (type: string, data?: object) => (await obs.get()).request(type, data as never);
   const read = async () => (await req("GetStreamServiceSettings")) as Service;
-  const write = async (s: Service, what: string) => {
+  const write = async (s: Service, what: "TikTok" | "previous") => {
     await req("SetStreamServiceSettings", s);
     // Compare only; the settings hold a key, so they never go into the error.
     if (!isDeepStrictEqual(await read(), s))
-      throw new Error(`OBS did not keep the ${what} stream settings.`);
+      throw new MessageError(what === "TikTok" ? "obs.notKeptTikTok" : "obs.notKeptPrevious");
   };
   const isStreaming = async () => Boolean((await req("GetStreamStatus")).outputActive);
   const check = async () => {
-    if (await isStreaming())
-      throw new Error("OBS is already streaming: not touching its stream settings.");
+    if (await isStreaming()) throw new MessageError("obs.streaming");
   };
   const restore = async () => {
     if (!backup) return;

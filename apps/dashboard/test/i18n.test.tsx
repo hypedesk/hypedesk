@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+
+import { MESSAGE_CODES } from "@hypedesk/shared";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { EN } from "../../core/src/messages.ts";
 import { App } from "../src/App.tsx";
 import { i18n, initialLanguage, setLanguage } from "../src/i18n.ts";
 import en from "../src/locales/en.json";
@@ -42,4 +45,24 @@ const keys = (o: object, prefix = ""): string[] =>
 
 test("every locale has exactly the keys of en.json", () => {
   expect(keys(es).sort()).toEqual(keys(en).sort());
+});
+
+// Messages from the core are codes (BRIEF §4, #181): each one needs a text in every locale, with the
+// same {{placeholders}} as the core's English fallback.
+const placeholders = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+test("every message code of the catalog is translated in en and es, with the same params", () => {
+  const messageKeys = (locale: object) =>
+    keys((locale as { messages?: object }).messages ?? {}).sort();
+  const codes = [...MESSAGE_CODES].sort();
+  expect(messageKeys(en)).toEqual(codes);
+  expect(messageKeys(es)).toEqual(codes);
+  for (const code of MESSAGE_CODES) {
+    const fallback = placeholders(EN[code]);
+    for (const lng of ["en", "es"]) {
+      const text = i18n.getResource(lng, "translation", `messages.${code}`);
+      expect(typeof text, `${lng} ${code}`).toBe("string");
+      expect(placeholders(text), `${lng} ${code}`).toEqual(fallback);
+    }
+  }
 });

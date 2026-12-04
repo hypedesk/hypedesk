@@ -5,6 +5,8 @@
 // The stream key lives only in memory for the session; the session id is persisted so a crash or
 // restart can still end it. Errors are passed through `redact` so the key never leaves.
 import type {
+  Message,
+  MessageCode,
   StreamCategory,
   StreamKeyProvider,
   StreamKeyStatus,
@@ -12,6 +14,7 @@ import type {
   StreamTarget,
   StreamTargetId,
 } from "@hypedesk/shared";
+import { MessageError, toMessage } from "../../messages.ts";
 
 export interface GoLiveSettings {
   get(key: string): Promise<unknown>;
@@ -52,7 +55,7 @@ export interface GoLiveStatus {
   /** A session id is still recorded (crash, restart or failed end): offer to end it. */
   orphan?: boolean;
   /** How the last session ended, for the widget. */
-  ended?: { at: number; reason: "manual" | "stream_stopped"; restored: boolean; error?: string };
+  ended?: { at: number; reason: "manual" | "stream_stopped"; restored: boolean; error?: Message };
 }
 
 interface SavedSession {
@@ -70,11 +73,23 @@ export const mask = (secret: string) => `${secret.slice(0, 4)}…(${secret.lengt
 const redact = (text: string, secrets: (string | undefined)[]) =>
   secrets.reduce<string>((t, s) => (s ? t.split(s).join(mask(s)) : t), text);
 
-const ACCESS_ERRORS: Partial<Record<StreamKeyStatus["access"], string>> = {
-  no_token: "No Streamlabs token yet: load it from this PC first",
-  relog: "Your Streamlabs login expired: log in to Streamlabs again, then reload the token",
-  not_approved: "This TikTok account is not approved for LIVE through Streamlabs",
-  banned: "This TikTok account is banned from LIVE",
+/** The message of any error, with every secret masked in its params (and so in its text). */
+const redactError = (e: unknown, secrets: (string | undefined)[]) => {
+  const { code, params } = toMessage(e);
+  return new MessageError(
+    code as MessageCode,
+    params &&
+      Object.fromEntries(
+        Object.entries(params).map(([k, v]) => [k, typeof v === "string" ? redact(v, secrets) : v]),
+      ),
+  );
+};
+
+const ACCESS_ERRORS: Partial<Record<StreamKeyStatus["access"], MessageCode>> = {
+  no_token: "golive.noToken",
+  relog: "golive.relog",
+  not_approved: "golive.notApproved",
+  banned: "golive.banned",
 };
 
 export type GoLiveFlow = Awaited<ReturnType<typeof createGoLiveFlow>>;
@@ -98,8 +113,7 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
     const p = (await settings.get(K.preset)) as Partial<GoLivePreset> | undefined;
     return { title: p?.title ?? "", category: p?.category ?? OTHER };
   };
-  const clean = (e: unknown) =>
-    new Error(redact(e instanceof Error ? e.message : String(e), [live?.session.key]));
+  const clean = (e: unknown) => redactError(e, [live?.session.key]);
 
   const finish = async (reason: "manual" | "stream_stopped") => {
     const current = live;
@@ -128,12 +142,9 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
       error ??= e;
     }
     current.target.close();
-    const message =
-      error === undefined
-        ? undefined
-        : redact(error instanceof Error ? error.message : String(error), [current.session.key]);
-    ended = { at: Date.now(), reason, restored, ...(message ? { error: message } : {}) };
-    if (message) throw new Error(message);
+    const failure = error === undefined ? undefined : redactError(error, [current.session.key]);
+    ended = { at: Date.now(), reason, restored, ...(failure ? { error: failure.msg } : {}) };
+    if (failure) throw failure;
   };
 
   const end = (reason: "manual" | "stream_stopped" = "manual") =>
@@ -165,7 +176,7 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
         ...(!live && {
           access: await provider
             .status()
-            .catch((e) => ({ access: "error" as const, detail: clean(e).message })),
+            .catch((e) => ({ access: "error" as const, detail: clean(e).msg })),
         }),
         ...(!live && {
           targets: (await targets().catch(() => [])).map((t) => {
@@ -186,23 +197,24 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
       settings.set(K.preset, { title: p.title, category: p.category }),
 
     async start(input: GoLiveStartInput): Promise<void> {
-      if (!(await enabled())) throw new Error("TikTok Go Live is not enabled");
-      if (live || ending) throw new Error("You are already live on TikTok: end that LIVE first");
-      if (await saved()) throw new Error("A TikTok LIVE session is still open: end it first");
+      if (!(await enabled())) throw new MessageError("golive.disabled");
+      if (live || ending) throw new MessageError("golive.alreadyLive");
+      if (await saved()) throw new MessageError("golive.sessionOpen");
       const access = await provider.status();
-      if (access.access !== "approved")
-        throw new Error(
-          ACCESS_ERRORS[access.access] ?? access.detail ?? "Streamlabs is unreachable",
-        );
+      if (access.access !== "approved") {
+        const code = ACCESS_ERRORS[access.access];
+        if (code) throw new MessageError(code);
+        if (access.detail)
+          throw new MessageError(access.detail.code as MessageCode, access.detail.params);
+        throw new MessageError("streamlabs.unreachable");
+      }
       const available = await targets();
       const target = input.target ? available.find((t) => t.id === input.target) : available[0];
       for (const t of available) if (t !== target) t.close();
       if (!target)
-        throw new Error(
-          input.target
-            ? `${input.target} is not available`
-            : "No place to stream to TikTok was found",
-        );
+        throw input.target
+          ? new MessageError("golive.targetUnavailable", { target: input.target })
+          : new MessageError("golive.noTarget");
       try {
         await target.check();
       } catch (e) {

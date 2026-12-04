@@ -8,11 +8,13 @@ import type {
   ChatMessage,
   ConnectionStatus,
   DataSource,
+  Message,
   StreamEvent,
   Unsubscribe,
   ViewerStats,
 } from "@hypedesk/shared";
 import { withRaw } from "@hypedesk/shared";
+import { MessageError } from "../../messages.ts";
 import { createReconnector, type Timers } from "../reconnect.ts";
 import { createdAt, msgIdOf, normalize, SOURCE_ID } from "./normalize.ts";
 
@@ -40,11 +42,11 @@ const REPLAY_SLACK_MS = 3000;
 // ponytail: dedupe window by count, not time; enough for a reconnect overlap at ~180 viewers.
 const SEEN_MAX = 5000;
 
-const NO_SEND =
-  "TikFinity has no API to send chat, and TikTok hid the messages its chatbot sent in testing (spike #94).";
-const NO_MOD = "TikTok has no moderation API: moderate from TikTok LIVE or the TikTok app.";
-const NOT_YET = "Not available for TikTok yet.";
-const UNSUPPORTED: Partial<Record<keyof Capabilities, string>> = {
+// TikFinity has no send API, and TikTok hid the messages its chatbot sent in testing (spike #94).
+const NO_SEND: Message = { code: "tikfinity.noSend" };
+const NO_MOD: Message = { code: "tiktok.noModeration" };
+const NOT_YET: Message = { code: "source.notYet", params: { service: "TikFinity" } };
+const UNSUPPORTED: Partial<Record<keyof Capabilities, Message>> = {
   sendMessage: NO_SEND,
   replyMessage: NO_SEND,
   deleteMessage: NO_MOD,
@@ -153,10 +155,9 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
     let live = false;
     await new Promise<void>((resolve, reject) => {
       sock.onopen = () => resolve();
-      sock.onerror = () =>
-        reject(new Error(`Cannot reach TikFinity at ${url}. Is TikFinity Desktop running?`));
+      sock.onerror = () => reject(new MessageError("tikfinity.unreachable", { url }));
       sock.onclose = (e) => {
-        reject(new Error(`TikFinity closed the connection (${e.code}).`));
+        reject(new MessageError("source.closed", { service: "TikFinity", code: e.code }));
         if (live) {
           live = false;
           onClose(e.reason || `code ${e.code}`);
@@ -196,7 +197,7 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
       await reconnector.disconnect();
       flushLikes();
     },
-    onStatus: (cb: (s: ConnectionStatus, detail?: string) => void) => reconnector.onStatus(cb),
+    onStatus: (cb: (s: ConnectionStatus, detail?: Message) => void) => reconnector.onStatus(cb),
     onMessage: out.message.on,
     onEvent: out.event.on,
     onStats: out.stats.on,

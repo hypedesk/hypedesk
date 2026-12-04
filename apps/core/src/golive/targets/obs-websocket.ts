@@ -3,6 +3,7 @@
 // Protocol: https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md
 // Ops: 0 Hello, 1 Identify, 2 Identified, 6 Request, 7 RequestResponse. Auth: ../../sources/protocol-auth.ts.
 import { randomUUID } from "node:crypto";
+import { MessageError } from "../../messages.ts";
 import { challengeResponse } from "../../sources/protocol-auth.ts";
 
 export const OBS_DEFAULT_URL = "ws://127.0.0.1:4455";
@@ -32,8 +33,10 @@ export interface ObsClient {
   readonly closed: boolean;
 }
 
-/** Errors OBS raises for a wrong or missing password carry `code: "auth"`. */
-const authError = (message: string) => Object.assign(new Error(message), { code: "auth" });
+const OBS = { service: "OBS" };
+const isAuthError = (e: unknown) =>
+  e instanceof MessageError &&
+  (e.msg.code === "source.wrongPassword" || e.msg.code === "source.needsPassword");
 
 export type ObsTestResult = "connected" | "wrong_password" | "unreachable";
 
@@ -43,7 +46,7 @@ export async function testObs(opts: ObsOptions): Promise<ObsTestResult> {
     (await connectObs(opts)).close();
     return "connected";
   } catch (e) {
-    return (e as { code?: string }).code === "auth" ? "wrong_password" : "unreachable";
+    return isAuthError(e) ? "wrong_password" : "unreachable";
   }
 }
 
@@ -62,27 +65,24 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
       reject(e);
     };
     const timer = setTimeout(() => {
-      fail(new Error(`OBS did not answer at ${url} within ${timeoutMs} ms.`));
+      fail(new MessageError("obs.timeout", { url, ms: timeoutMs }));
       ws?.close();
     }, timeoutMs);
     try {
       ws = new WS(url, "obswebsocket.json");
     } catch {
-      return fail(new Error(`Cannot connect to OBS at ${url}.`));
+      return fail(new MessageError("source.unreachable", { ...OBS, url }));
     }
-    ws.onerror = () =>
-      fail(new Error(`Cannot connect to OBS at ${url}. Is the OBS WebSocket server enabled?`));
+    ws.onerror = () => fail(new MessageError("obs.unreachable", { url }));
     ws.onclose = (e) => {
       closed = true;
       // 4009 = authentication failed (protocol WebSocketCloseCode)
       fail(
         e.code === 4009
-          ? authError(
-              "OBS rejected the WebSocket password. Check obs.password in HypeDesk settings.",
-            )
-          : new Error(`OBS closed the connection (${e.code}).`),
+          ? new MessageError("source.wrongPassword", OBS)
+          : new MessageError("source.closed", { ...OBS, code: e.code }),
       );
-      for (const p of pending.values()) p.rej(new Error("Not connected to OBS."));
+      for (const p of pending.values()) p.rej(new MessageError("source.notConnected", OBS));
       pending.clear();
     };
     ws.onmessage = (e) => {
@@ -91,7 +91,7 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
         const identify: Data = { rpcVersion: 1, eventSubscriptions: 0 };
         if (d.authentication) {
           if (!opts.password) {
-            fail(authError("OBS requires a WebSocket password. Set it in HypeDesk settings."));
+            fail(new MessageError("source.needsPassword", OBS));
             return ws.close();
           }
           identify.authentication = challengeResponse(
@@ -109,12 +109,14 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
           },
           close: () => ws.close(),
           request: (requestType, requestData) => {
-            if (closed) return Promise.reject(new Error("Not connected to OBS."));
+            if (closed) return Promise.reject(new MessageError("source.notConnected", OBS));
             return new Promise((res, rej) => {
               const requestId = randomUUID();
               const t = setTimeout(() => {
                 pending.delete(requestId);
-                rej(new Error(`${requestType}: OBS did not answer within ${timeoutMs} ms.`));
+                rej(
+                  new MessageError("obs.requestTimeout", { request: requestType, ms: timeoutMs }),
+                );
               }, timeoutMs);
               pending.set(requestId, {
                 res: (v) => {
@@ -138,9 +140,11 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
         if (d.requestStatus.result) p.res(d.responseData ?? {});
         else
           p.rej(
-            new Error(
-              `${d.requestType}: ${d.requestStatus.code} ${d.requestStatus.comment ?? ""}`.trim(),
-            ),
+            new MessageError("obs.requestFailed", {
+              request: String(d.requestType),
+              code: Number(d.requestStatus.code),
+              comment: String(d.requestStatus.comment ?? ""),
+            }),
           );
       }
     };

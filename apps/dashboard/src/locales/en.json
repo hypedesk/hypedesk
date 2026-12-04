@@ -440,5 +440,78 @@
     "hide": "Hide",
     "copyServer": "Copy server",
     "copyKey": "Copy key"
+  },
+  "messages": {
+    "source": {
+      "notConnected": "Not connected to {{service}}.",
+      "notYet": "Not available from {{service}} yet.",
+      "unreachable": "Cannot reach {{service}} at {{url}}.",
+      "closed": "{{service}} closed the connection ({{code}}).",
+      "connectionClosed": "{{service}} closed the connection.",
+      "needsPassword": "{{service}} requires a WebSocket password. Set it in HypeDesk settings.",
+      "wrongPassword": "{{service}} rejected the WebSocket password. Check it in HypeDesk settings."
+    },
+    "connection": {
+      "closed": "Closed ({{reason}}).",
+      "retrying": "Connection lost. Retrying in {{seconds}} s (attempt {{attempt}}).",
+      "retryingCause": "Connection lost: {{cause}} Retrying in {{seconds}} s (attempt {{attempt}})."
+    },
+    "error": {
+      "raw": "{{text}}"
+    },
+    "streamerbot": {
+      "noAuth": "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
+      "noBridge": "Import the \"{{action}}\" action pack into Streamer.bot to reply and moderate.",
+      "noYoutubeBridge": "The \"{{action}}\" action pack has no YouTube support yet.",
+      "donationsOnly": "Donations only arrive as events: there is no chat or stream to act on.",
+      "noGreeting": "Streamer.bot did not greet the connection.",
+      "noAnswer": "Streamer.bot did not answer {{request}}.",
+      "refused": "Streamer.bot refused {{request}}: {{error}}.",
+      "bridgeTimeout": "No answer from the \"{{action}}\" action. Is it imported and enabled in Streamer.bot?",
+      "actionRefused": "{{platform}} refused the {{op}}.",
+      "unknownUser": "HypeDesk has not seen this user in chat yet."
+    },
+    "tikfinity": {
+      "noSend": "TikFinity has no API to send chat, and TikTok hid the messages its chatbot sent in testing.",
+      "unreachable": "Cannot reach TikFinity at {{url}}. Is TikFinity Desktop running?"
+    },
+    "tiktok": {
+      "noModeration": "TikTok has no moderation API: moderate from TikTok LIVE or the TikTok app."
+    },
+    "golive": {
+      "disabled": "TikTok Go Live is not enabled.",
+      "alreadyLive": "You are already live on TikTok: end that LIVE first.",
+      "sessionOpen": "A TikTok LIVE session is still open: end it first.",
+      "targetUnavailable": "{{target}} is not available.",
+      "noTarget": "No place to stream to TikTok was found.",
+      "noToken": "No Streamlabs token yet: load it from this PC first.",
+      "relog": "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",
+      "notApproved": "This TikTok account is not approved for LIVE through Streamlabs.",
+      "banned": "This TikTok account is banned from LIVE.",
+      "noStreamlabsLogin": "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again."
+    },
+    "streamlabs": {
+      "unreachable": "Streamlabs is unreachable.",
+      "unreachableBecause": "Streamlabs is unreachable: {{error}}",
+      "httpError": "Streamlabs replied {{status}}: {{body}}",
+      "notJson": "Streamlabs sent a reply that is not JSON.",
+      "noServerKey": "Streamlabs start reply has no server or key.",
+      "unknownReason": "Unknown Streamlabs reason {{reason}}."
+    },
+    "aitum": {
+      "noOutput": "Aitum Vertical has no stream output named TikTok.",
+      "updateFailed": "Aitum Vertical update_stream_{{field}} failed.",
+      "updateFailedBecause": "Aitum Vertical update_stream_{{field}} failed: {{error}}.",
+      "streaming": "Aitum Vertical is already streaming: not touching its TikTok output."
+    },
+    "obs": {
+      "streaming": "OBS is already streaming: not touching its stream settings.",
+      "notKeptTikTok": "OBS did not keep the TikTok stream settings.",
+      "notKeptPrevious": "OBS did not keep the previous stream settings.",
+      "timeout": "OBS did not answer at {{url}} within {{ms}} ms.",
+      "unreachable": "Cannot connect to OBS at {{url}}. Is the OBS WebSocket server enabled?",
+      "requestTimeout": "{{request}}: OBS did not answer within {{ms}} ms.",
+      "requestFailed": "{{request}}: {{code}} {{comment}}"
+    }
   }
 }

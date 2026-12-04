@@ -4,6 +4,7 @@ import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { setLanguage } from "../src/i18n.ts";
+import { CoreError } from "../src/messages.ts";
 import { connectionStatus } from "../src/widgets/connection-status/index.tsx";
 import { fakeCore } from "./fake-core.ts";
 
@@ -18,7 +19,10 @@ const sources = [
     platform: "twitch",
     kind: "streamerbot",
     capabilities: {},
-    unsupported: { ban: "Streamer.bot cannot ban on Twitch", polls: "Not available yet" },
+    unsupported: {
+      ban: { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } },
+      polls: { code: "source.notYet", params: { service: "Streamer.bot" } },
+    },
     status: "connected",
   },
   {
@@ -27,7 +31,15 @@ const sources = [
     kind: "tikfinity",
     capabilities: {},
     status: "reconnecting",
-    detail: "TikFinity is not running",
+    detail: {
+      code: "connection.retryingCause",
+      params: {
+        cause: "tikfinity.unreachable",
+        url: "ws://127.0.0.1:21213/",
+        seconds: 2,
+        attempt: 1,
+      },
+    },
   },
   {
     id: "kick:streamerbot",
@@ -35,7 +47,7 @@ const sources = [
     kind: "streamerbot",
     capabilities: {},
     status: "error",
-    detail: "Authentication failed",
+    detail: { code: "source.wrongPassword", params: { service: "Streamer.bot" } },
   },
 ];
 
@@ -61,8 +73,23 @@ test("one row per source: platform, via, status as text and the readable detail"
   expect(row("Twitch (Streamer.bot)").textContent).toContain("connected");
   const tiktok = row("TikTok (TikFinity)");
   expect(tiktok.textContent).toContain("reconnecting");
-  expect(tiktok.textContent).toContain("TikFinity is not running");
-  expect(row("Kick (Streamer.bot)").textContent).toContain("Authentication failed");
+  expect(tiktok.textContent).toContain(
+    "Connection lost: Cannot reach TikFinity at ws://127.0.0.1:21213/. Is TikFinity Desktop running? Retrying in 2 s (attempt 1).",
+  );
+  expect(row("Kick (Streamer.bot)").textContent).toContain(
+    "Streamer.bot rejected the WebSocket password.",
+  );
+});
+
+test("details and reasons are translated from their codes", async () => {
+  await setup();
+  act(() => setLanguage("es"));
+  expect(row("TikTok (TikFinity)").textContent).toContain(
+    "Conexión perdida: No se puede conectar con TikFinity en ws://127.0.0.1:21213/. ¿Está abierto TikFinity Desktop? Reintentando en 2 s (intento 1).",
+  );
+  expect(row("Twitch (Streamer.bot)").textContent).toContain(
+    "Todavía no disponible desde Streamer.bot.",
+  );
 });
 
 test("status updates from the core show up live", async () => {
@@ -70,7 +97,7 @@ test("status updates from the core show up live", async () => {
   core.frame("status", { sourceId: "kick:streamerbot", status: "connected" });
   const kick = row("Kick (Streamer.bot)");
   expect(kick.textContent).toContain("connected");
-  expect(kick.textContent).not.toContain("Authentication failed");
+  expect(kick.textContent).not.toContain("rejected the WebSocket password");
 });
 
 test("the reconnect button asks the host to reconnect that source", async () => {
@@ -84,13 +111,15 @@ test("the reconnect button asks the host to reconnect that source", async () => 
 
 test("a failed reconnect is reported in the row", async () => {
   const { reconnect } = await setup();
-  reconnect.mockRejectedValueOnce(new Error("Streamer.bot unreachable"));
+  reconnect.mockRejectedValueOnce(
+    new CoreError("source.unreachable", { service: "Streamer.bot", url: "ws://x" }),
+  );
   const twitch = row("Twitch (Streamer.bot)");
   await act(async () =>
     fireEvent.click(within(twitch).getByRole("button", { name: /^Reconnect/ })),
   );
   expect(within(twitch).getByRole("alert").textContent).toBe(
-    "Reconnect failed: Streamer.bot unreachable",
+    "Reconnect failed: Cannot reach Streamer.bot at ws://x.",
   );
 });
 
@@ -98,8 +127,10 @@ test("disabled capabilities list their reason", async () => {
   await setup();
   const twitch = row("Twitch (Streamer.bot)");
   expect(within(twitch).getByText("2 actions unavailable")).toBeTruthy();
-  expect(twitch.textContent).toContain("Ban: Streamer.bot cannot ban on Twitch");
-  expect(twitch.textContent).toContain("Polls: Not available yet");
+  expect(twitch.textContent).toContain(
+    'Ban: Import the "HypeDesk Bridge" action pack into Streamer.bot to reply and moderate.',
+  );
+  expect(twitch.textContent).toContain("Polls: Not available from Streamer.bot yet.");
   expect(within(row("TikTok (TikFinity)")).queryByText(/unavailable/)).toBeNull();
 });
 

@@ -81,14 +81,19 @@ test("copy panel for the clipboard target, not cached", async () => {
   expect(await res.json()).toEqual({ server: SERVER, key: KEY });
 });
 
-test("start errors are 409 with a readable message; bad bodies are 400", async () => {
-  expect((await send("/start", "POST", go)).status).toBe(409);
+test("start errors are 409 with a message code; bad bodies are 400", async () => {
+  const disabled = await send("/start", "POST", go);
+  expect(disabled.status).toBe(409);
+  expect(await disabled.json()).toEqual({ error: "golive.disabled" });
   await send("/enable");
   expect((await send("/start", "POST", { title: "" })).status).toBe(400);
   targets[0]?.check.mockRejectedValueOnce(new Error("OBS is not reachable"));
   const res = await send("/start", "POST", go);
   expect(res.status).toBe(409);
-  expect(await res.json()).toEqual({ error: "golive_error", message: "OBS is not reachable" });
+  expect(await res.json()).toEqual({
+    error: "error.raw",
+    params: { text: "OBS is not reachable" },
+  });
 });
 
 test("token load-from-pc calls the provider's loader", async () => {
@@ -96,7 +101,8 @@ test("token load-from-pc calls the provider's loader", async () => {
   expect(loadToken).toHaveBeenCalled();
   loadToken.mockRejectedValueOnce(new Error("Streamlabs Desktop is not installed"));
   expect(await (await send("/token/load-from-pc")).json()).toMatchObject({
-    message: "Streamlabs Desktop is not installed",
+    error: "error.raw",
+    params: { text: "Streamlabs Desktop is not installed" },
   });
 });
 
