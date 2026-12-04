@@ -1,0 +1,6 @@
+{
+  "event": "liveStatusChange",
+  "data": {
+    "isLive": true
+  }
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "id": "tiktok:900000000000000061",
+    "platform": "tiktok",
+    "sourceId": "tiktok:tikfinity",
+    "timestamp": 1796383792138,
+    "user": {
+      "platform": "tiktok",
+      "id": "900000000000000056",
+      "login": "viewer_58",
+      "displayName": "Viewer 59",
+      "avatarUrl": "https://example.invalid/avatar.webp",
+      "badges": [
+        {
+          "id": "1",
+          "label": "Moderator"
+        },
+        {
+          "id": "6",
+          "imageUrl": "https://p19-webcast.tiktokcdn.com/webcast-sg/new_top_gifter_version_2.png~tplv-obj.image",
+          "label": "image"
+        }
+      ],
+      "roles": {
+        "broadcaster": false,
+        "mod": true,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "text": "sample chat message",
+    "fragments": [
+      {
+        "type": "text",
+        "text": "sample chat message"
+      }
+    ]
+  }
+]
