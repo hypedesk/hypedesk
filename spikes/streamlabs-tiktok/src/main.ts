@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// UNOFFICIAL: Spike #11 CLI — TikTok LIVE stream key through the Streamlabs API (see ./streamlabs.ts for sources).
+//
+//   bun src/main.ts info                          live access status of the linked TikTok account
+//   bun src/main.ts categories <text>             search categories (prints game_mask_id)
+//   bun src/main.ts golive --title "…" [--category <game_mask_id>] [--target auto|aitum|main|clipboard] [--yes]
+//        opens a REAL TikTok LIVE session, pushes server + key to the target, waits for Enter / Ctrl+C,
+//        then ends the session and restores the target's original values
+//   bun src/main.ts end [id]                      end a session left open (id from recordings/session.json)
+//
+// Token: STREAMLABS_TOKEN in this folder's .env (see src/token-pc.ts). Never prints the token or the key unmasked.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SCOPE_REASON, StreamlabsError, createClient, isApproved, mask, redact } from "./streamlabs";
+import { pickTarget, type Target } from "./targets";
+
+const token = process.env.STREAMLABS_TOKEN;
+if (!token) {
+  console.log("STREAMLABS_TOKEN is not set: run `bun src/token-pc.ts --save` or add it to .env");
+  process.exit(1);
+}
+const sl = createClient(token);
+const sessionFile = fileURLToPath(new URL("../recordings/session.json", import.meta.url));
+const [cmd = "info", ...rest] = process.argv.slice(2);
+const flag = (name: string) => {
+  const i = rest.indexOf(`--${name}`);
+  return i >= 0 ? rest[i + 1] : undefined;
+};
+const origin = (url: string) => {
+  try {
+    const u = new URL(url);
+    return `${u.protocol}//${u.host}${u.pathname.split("/").slice(0, 2).join("/")}/…`;
+  } catch {
+    return "<unparsable server>";
+  }
+};
+
+async function info() {
+  const i = await sl.info();
+  console.log(`account: ${i.user?.username ?? "?"}`);
+  console.log(`reason: ${i.reason} → ${SCOPE_REASON[i.reason ?? 0] ?? "unknown"} · can_be_live: ${i.can_be_live ?? "?"}`);
+  if (i.application_status) console.log(`application: ${JSON.stringify(i.application_status)}`);
+  if (i.audience_controls_info) console.log(`audience controls: ${JSON.stringify(i.audience_controls_info)}`);
+  console.log(`other fields: ${Object.keys(i).filter((k) => !["user", "reason", "can_be_live", "application_status", "audience_controls_info"].includes(k)).join(", ") || "-"}`);
+  return i;
+}
+
+async function golive() {
+  const title = flag("title");
+  if (!title) throw new Error('--title "…" is required');
+  if (existsSync(sessionFile)) throw new Error(`a session is still recorded in ${sessionFile}: run \`end\` first`);
+
+  const i = await info();
+  if (!isApproved(i)) throw new Error("this account is not approved for Streamlabs TikTok LIVE");
+
+  const target: Target = pickTarget(flag("target") ?? "auto");
+  console.log(`target: ${target.name}`);
+  await target.check();
+
+  if (!rest.includes("--yes")) {
+    const answer = prompt(`This opens a REAL TikTok LIVE session titled "${title}". Continue? [y/N]`);
+    if (answer?.trim().toLowerCase() !== "y") return target.close();
+  }
+
+  const t0 = performance.now();
+  const s = await sl.start({ title, category: flag("category") ?? "" });
+  console.log(`started in ${(performance.now() - t0).toFixed(0)} ms · id ${s.id} · server ${origin(s.rtmp)} · key ${mask(s.key)}`);
+  console.log(`reply fields: ${Object.keys(s).join(", ")}`);
+  mkdirSync(join(sessionFile, ".."), { recursive: true });
+  writeFileSync(sessionFile, JSON.stringify({ id: s.id, startedAt: new Date().toISOString() }));
+
+  let finished = false;
+  const finish = async () => {
+    if (finished) return;
+    finished = true;
+    try {
+      console.log(`end → ${JSON.stringify(await sl.end(s.id))}`);
+      rmSync(sessionFile, { force: true });
+    } catch (e) {
+      console.log(`end failed: ${redact(String(e), [token, s.key])} · retry with \`bun src/main.ts end ${s.id}\``);
+    }
+    await target.restore().then(() => console.log(`${target.name}: original values restored`));
+    target.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", finish);
+
+  try {
+    await target.apply(s.rtmp, s.key);
+    console.log(`${target.name}: server + key set`);
+  } catch (e) {
+    console.log(`could not push to ${target.name}: ${redact(String(e), [token, s.key])}`);
+    return finish();
+  }
+  console.log("\n>>> Start streaming now (Aitum Vertical: start the vertical canvas stream).");
+  console.log(">>> When you are done, stop the stream in OBS, then press Enter here to end the TikTok LIVE session.");
+  process.stdin.once("data", finish);
+}
+
+async function end() {
+  const id = rest[0] ?? (existsSync(sessionFile) ? JSON.parse(readFileSync(sessionFile, "utf8")).id : undefined);
+  if (!id) throw new Error("no session id (argument or recordings/session.json)");
+  console.log(`end ${id} → ${JSON.stringify(await sl.end(id))}`);
+  rmSync(sessionFile, { force: true });
+}
+
+try {
+  if (cmd === "info") await info();
+  else if (cmd === "categories") {
+    const list = await sl.categories(rest.join(" "));
+    for (const c of list.slice(0, 20)) console.log(`${c.game_mask_id}  ${c.full_name}`);
+    console.log(`${list.length} result(s)`);
+  } else if (cmd === "golive") await golive();
+  else if (cmd === "end") await end();
+  else throw new Error(`unknown command ${cmd}`);
+} catch (e) {
+  const msg = e instanceof StreamlabsError ? `${e.message}${e.status === 422 ? " (422: account banned from LIVE)" : ""}` : String(e);
+  console.log(redact(msg, [token]));
+  process.exit(1);
+}
+if (cmd !== "golive") process.exit(0);
