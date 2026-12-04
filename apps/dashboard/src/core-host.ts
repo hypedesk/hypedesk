@@ -3,6 +3,7 @@
 // GET /api/sources for source metadata, POST /api/actions/:platform/:action for actions.
 import type {
   ChatMessage,
+  Delivery,
   MessageDeletion,
   SourceState,
   Store,
@@ -13,6 +14,8 @@ import type {
 import { coreError } from "./messages.ts";
 
 const RETRY_MS = 2000;
+// More than one replay (1000 messages + 5000 events), so a replayed item is always remembered.
+const SEEN_MAX = 20_000;
 
 function store<T>(value: T): Store<T> & { set(next: T): void } {
   const listeners = new Set<() => void>();
@@ -29,15 +32,15 @@ function store<T>(value: T): Store<T> & { set(next: T): void } {
   };
 }
 
-function stream<T>() {
-  const listeners = new Set<(v: T) => void>();
+function stream<T, M extends unknown[] = []>() {
+  const listeners = new Set<(v: T, ...m: M) => void>();
   return {
-    on: (cb: (v: T) => void) => {
+    on: (cb: (v: T, ...m: M) => void) => {
       listeners.add(cb);
       return () => void listeners.delete(cb);
     },
-    emit: (v: T) => {
-      for (const cb of listeners) cb(v);
+    emit: (v: T, ...m: M) => {
+      for (const cb of listeners) cb(v, ...m);
     },
   };
 }
@@ -60,8 +63,8 @@ export function createCoreHost({
   fetch: http = fetch,
   WebSocket: Socket = WebSocket,
 }: CoreHostOptions): CoreHost {
-  const messages = stream<ChatMessage>();
-  const events = stream<StreamEvent>();
+  const messages = stream<ChatMessage, [Delivery]>();
+  const events = stream<StreamEvent, [Delivery]>();
   const deletions = stream<MessageDeletion>();
   const stats = store<readonly ViewerStats[]>([]);
   const sources = store<readonly SourceState[]>([]);
@@ -79,10 +82,29 @@ export function createCoreHost({
     }
   };
 
-  const onFrame = ({ type, data }: { type: string; data: never }) => {
-    if (type === "message") messages.emit(data);
-    else if (type === "event") events.emit(data);
-    else if (type === "delete") deletions.emit((data as { deletion: MessageDeletion }).deletion);
+  // The core replays the session on every (re)connect (#153): deliver each item once.
+  const seen = new Set<string>();
+  const firstSight = (key: string) => {
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value as string);
+    return true;
+  };
+
+  const onFrame = ({ type, data, replay }: { type: string; data: never; replay?: true }) => {
+    const d = { replay: replay === true };
+    if (type === "message") {
+      const m = data as ChatMessage;
+      if (firstSight(`m|${m.id}`)) messages.emit(m, d);
+      // Deleted while this client was away.
+      else if (m.deleted) {
+        const { id: messageId, platform, sourceId, timestamp } = m;
+        deletions.emit({ scope: "message", messageId, platform, sourceId, timestamp });
+      }
+    } else if (type === "event") {
+      const e = data as StreamEvent;
+      if (firstSight(`e|${e.platform}|${e.id}`)) events.emit(e, d);
+    } else if (type === "delete") deletions.emit((data as { deletion: MessageDeletion }).deletion);
     else if (type === "stats") {
       const s = data as ViewerStats;
       const list = stats.get();

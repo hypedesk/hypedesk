@@ -122,6 +122,18 @@ test("removes a deleted message, and every message of a removed user on that pla
   expect(items().map((li) => li.dataset.id)).toEqual(["kick:4", "twitch:5"]);
 });
 
+test("a session replay after a reconnect adds no duplicates and applies deletions (#153)", () => {
+  const ws = start();
+  ws.frame("message", msg("1"));
+  ws.frame("message", msg("2"));
+  // Replay: 1 was deleted while away, 3 is new, 4 arrives already deleted.
+  ws.frame("message", { ...msg("1"), deleted: true });
+  ws.frame("message", msg("2"));
+  ws.frame("message", msg("3"));
+  ws.frame("message", { ...msg("4"), deleted: true });
+  expect(items().map((li) => li.dataset.id)).toEqual(["twitch:2", "twitch:3"]);
+});
+
 test("keeps only the latest messages", () => {
   const ws = start([], 3);
   for (let i = 1; i <= 5; i++) ws.frame("message", msg(String(i)));

@@ -24,7 +24,7 @@ export function fakeCore(sources: unknown[] = []) {
         socket.onopen?.();
         await new Promise((r) => setTimeout(r, 0));
       }),
-    frame: (type: string, data: unknown) =>
-      act(() => socket.onmessage?.({ data: JSON.stringify({ type, data }) })),
+    frame: (type: string, data: unknown, replay?: true) =>
+      act(() => socket.onmessage?.({ data: JSON.stringify({ type, data, replay }) })),
   };
 }
