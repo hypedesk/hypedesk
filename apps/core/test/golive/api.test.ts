@@ -76,7 +76,7 @@ test("start errors are 409 with a readable message; bad bodies are 400", async (
   expect((await send("/start", "POST", go)).status).toBe(409);
   await send("/enable");
   expect((await send("/start", "POST", { title: "" })).status).toBe(400);
-  targets[0]!.check.mockRejectedValueOnce(new Error("OBS is not reachable"));
+  targets[0]?.check.mockRejectedValueOnce(new Error("OBS is not reachable"));
   const res = await send("/start", "POST", go);
   expect(res.status).toBe(409);
   expect(await res.json()).toEqual({ error: "golive_error", message: "OBS is not reachable" });

@@ -68,7 +68,8 @@
       "user-card": "User card",
       "send-message": "Send message",
       "connection-status": "Connection status",
-      "top-gifters": "Top gifters"
+      "top-gifters": "Top gifters",
+      "go-live": "Go live on TikTok"
     }
   },
   "layout": "Layout",
@@ -378,5 +379,45 @@
       "donations_streamerbot": "Donations (Streamer.bot)",
       "tiktok_tikfinity": "TikTok (TikFinity)"
     }
+  },
+  "go-live": {
+    "warning": "Go live on TikTok uses an unofficial Streamlabs API. It can break or be blocked at any time. Your Streamlabs token stays in this PC's keychain.",
+    "enable": "Enable",
+    "disable": "Disable Go live on TikTok",
+    "access": {
+      "approved": "Approved for TikTok LIVE",
+      "relog": "Streamlabs login expired: log in again, then reload the token",
+      "not_approved": "This account is not approved for TikTok LIVE",
+      "no_token": "No Streamlabs token yet",
+      "banned": "This account is banned from TikTok LIVE",
+      "error": "Streamlabs is not available"
+    },
+    "loadToken": "Load token from this PC",
+    "title": "Title",
+    "category": "Category",
+    "other": "Other",
+    "searchCategories": "Search categories",
+    "search": "Search",
+    "targetLabel": "Stream from",
+    "target": "Target: {{target}}",
+    "noTarget": "No OBS output found: the server and key will be shown to copy",
+    "save": "Save for the next lives",
+    "goLive": "Go live",
+    "live": "LIVE",
+    "startHint": "Start your stream in {{target}}",
+    "end": "End TikTok LIVE",
+    "orphan": "A TikTok LIVE session is still open from before.",
+    "ended": {
+      "manual": "TikTok LIVE ended.",
+      "stream_stopped": "The stream stopped, so the TikTok LIVE ended."
+    },
+    "restored": "The target was restored.",
+    "notRestored": "The target could not be restored.",
+    "server": "Server",
+    "key": "Stream key",
+    "show": "Show",
+    "hide": "Hide",
+    "copyServer": "Copy server",
+    "copyKey": "Copy key"
   }
 }

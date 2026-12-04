@@ -68,7 +68,8 @@
       "user-card": "Ficha de usuario",
       "send-message": "Enviar mensaje",
       "connection-status": "Estado de conexiones",
-      "top-gifters": "Top donadores"
+      "top-gifters": "Top donadores",
+      "go-live": "Salir en vivo en TikTok"
     }
   },
   "layout": "Diseño",
@@ -378,5 +379,45 @@
       "donations_streamerbot": "Donaciones (Streamer.bot)",
       "tiktok_tikfinity": "TikTok (TikFinity)"
     }
+  },
+  "go-live": {
+    "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",
+    "enable": "Habilitar",
+    "disable": "Deshabilitar salir en vivo en TikTok",
+    "access": {
+      "approved": "Aprobada para TikTok LIVE",
+      "relog": "La sesión de Streamlabs expiró: volvé a iniciar sesión y recargá el token",
+      "not_approved": "Esta cuenta no está aprobada para TikTok LIVE",
+      "no_token": "Todavía no hay token de Streamlabs",
+      "banned": "Esta cuenta está bloqueada para TikTok LIVE",
+      "error": "Streamlabs no está disponible"
+    },
+    "loadToken": "Cargar token desde esta PC",
+    "title": "Título",
+    "category": "Categoría",
+    "other": "Otra",
+    "searchCategories": "Buscar categorías",
+    "search": "Buscar",
+    "targetLabel": "Transmitir desde",
+    "target": "Destino: {{target}}",
+    "noTarget": "No se encontró una salida de OBS: se mostrarán el servidor y la clave para copiar",
+    "save": "Guardar para los próximos lives",
+    "goLive": "Salir en vivo",
+    "live": "EN VIVO",
+    "startHint": "Iniciá tu transmisión en {{target}}",
+    "end": "Terminar TikTok LIVE",
+    "orphan": "Quedó abierta una sesión de TikTok LIVE anterior.",
+    "ended": {
+      "manual": "El TikTok LIVE terminó.",
+      "stream_stopped": "La transmisión se detuvo, así que el TikTok LIVE terminó."
+    },
+    "restored": "Se restauró el destino.",
+    "notRestored": "No se pudo restaurar el destino.",
+    "server": "Servidor",
+    "key": "Clave de transmisión",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "copyServer": "Copiar servidor",
+    "copyKey": "Copiar clave"
   }
 }

@@ -25,7 +25,7 @@ async function setup({ provider = fakeProvider(), targets = [fakeTarget()] } = {
   });
   flows.push(flow);
   await flow.setEnabled(true);
-  return { flow, provider, target: targets[0]!, targets };
+  return { flow, provider, target: targets[0] as ReturnType<typeof fakeTarget>, targets };
 }
 
 const go = { title: "Late night", category: { id: "", name: "Other" } };

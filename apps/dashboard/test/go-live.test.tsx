@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
+import "../src/i18n.ts";
+import { goLive } from "../src/widgets/go-live/index.tsx";
+
+const KEY = "live_0123456789abcdefSECRETKEY";
+const idle = {
+  enabled: true,
+  access: { access: "approved", user: "streamer" },
+  targets: [{ id: "aitum-vertical", label: 'Aitum Vertical "TikTok"' }],
+  preset: { title: "Saved title", category: { id: "42", name: "Chess" } },
+  session: null,
+  orphan: false,
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+/** Mocked /api/golive: `routes["GET /status"]` etc. return JSON (or a Response). */
+function mockApi(routes: Record<string, unknown>) {
+  const calls: { route: string; body?: unknown }[] = [];
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const path = url.replace(/^\/api\/golive/, "").replace(/\?.*$/, "");
+    const route = `${init?.method ?? "GET"} ${path}`;
+    calls.push({ route, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+    const reply =
+      typeof routes[route] === "function" ? (routes[route] as () => unknown)() : routes[route];
+    if (reply instanceof Response) return reply;
+    return reply === undefined ? new Response(null, { status: 204 }) : Response.json(reply);
+  });
+  vi.stubGlobal("fetch", fetch);
+  return calls;
+}
+
+function setup() {
+  const Widget = goLive.component;
+  render(
+    <WidgetHostProvider host={fakeHost().host}>
+      <Widget instanceId="go-live-1" settings={{}} setSettings={() => {}} />
+    </WidgetHostProvider>,
+  );
+}
+
+test("hidden behind enable, with the unofficial API warning", async () => {
+  const calls = mockApi({ "GET /status": { enabled: false } });
+  setup();
+  expect(await screen.findByText(/unofficial Streamlabs API/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Go live" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Enable" }));
+  await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /enable"));
+});
+
+test("form pre-filled with the preset; Go live sends title, category, save, target", async () => {
+  const calls = mockApi({
+    "GET /status": idle,
+    "GET /categories": [{ id: "7", name: "Just Chatting" }],
+  });
+  setup();
+  expect(await screen.findByText(/Approved/)).toBeTruthy();
+  expect(screen.getByText(/Aitum Vertical "TikTok"/)).toBeTruthy();
+  const title = screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement;
+  expect(title.value).toBe("Saved title");
+  const category = screen.getByRole("combobox", { name: "Category" }) as HTMLSelectElement;
+  expect(category.selectedOptions[0]?.textContent).toBe("Chess");
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search categories" }), {
+    target: { value: "chat" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  await screen.findByRole("option", { name: "Just Chatting" });
+  fireEvent.change(category, { target: { value: "7" } });
+  fireEvent.change(title, { target: { value: "Tonight" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Save for the next lives" }));
+  fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.route === "POST /start")?.body).toEqual({
+      title: "Tonight",
+      category: { id: "7", name: "Just Chatting" },
+      save: true,
+      target: "aitum-vertical",
+    }),
+  );
+});
+
+test("access other than approved disables Go live and offers Load from PC", async () => {
+  const calls = mockApi({ "GET /status": { ...idle, access: { access: "no_token" } } });
+  setup();
+  expect(await screen.findByText(/No Streamlabs token/)).toBeTruthy();
+  expect((screen.getByRole("button", { name: "Go live" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Load token from this PC" }));
+  await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /token/load-from-pc"));
+});
+
+test("start errors are shown in plain language", async () => {
+  mockApi({
+    "GET /status": idle,
+    "POST /start": Response.json(
+      { error: "golive_error", message: "Aitum Vertical is streaming already" },
+      { status: 409 },
+    ),
+  });
+  setup();
+  fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Aitum Vertical is streaming already",
+  );
+});
+
+test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const startedAt = Date.now() - 65_000;
+  const calls = mockApi({
+    "GET /status": {
+      ...idle,
+      session: { target: idle.targets[0], startedAt, streaming: false },
+    },
+  });
+  setup();
+  expect(await screen.findByText(/Start your stream in Aitum Vertical "TikTok"/)).toBeTruthy();
+  expect(screen.getByText("01:05")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "End TikTok LIVE" }));
+  await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /end"));
+});
+
+test("ended by the stream stopping: says so and that the target was restored", async () => {
+  mockApi({
+    "GET /status": { ...idle, ended: { at: 1, reason: "stream_stopped", restored: true } },
+  });
+  setup();
+  expect(await screen.findByText(/stream stopped.*restored/i)).toBeTruthy();
+});
+
+test("clipboard target: copy panel with the key masked until Show", async () => {
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  mockApi({
+    "GET /status": {
+      ...idle,
+      session: { target: { id: "clipboard", label: "Clipboard" }, startedAt: Date.now() },
+    },
+    "GET /copy": { server: "rtmp://push.example.test/live/", key: KEY },
+  });
+  setup();
+  expect(await screen.findByText("rtmp://push.example.test/live/")).toBeTruthy();
+  expect(document.body.textContent).not.toContain(KEY);
+  expect(screen.getByText("live…(30 chars)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
+  expect(writeText).toHaveBeenCalledWith(KEY);
+  fireEvent.click(screen.getByRole("button", { name: "Show" }));
+  expect(screen.getByText(KEY)).toBeTruthy();
+});
+
+test("an open session after a restart is offered for ending", async () => {
+  const calls = mockApi({ "GET /status": { ...idle, orphan: true } });
+  setup();
+  expect(await screen.findByText(/still open/)).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "End TikTok LIVE" })));
+  expect(calls.map((c) => c.route)).toContain("POST /end");
+});
