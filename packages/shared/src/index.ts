@@ -2,3 +2,4 @@
 export * from "./events.ts";
 export * from "./raw.ts";
 export type * from "./source.ts";
+export type * from "./stream-key.ts";
