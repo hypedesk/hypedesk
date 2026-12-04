@@ -491,6 +491,7 @@
     "streamerbot": {
       "noAuth": "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
       "noBridge": "Import the \"{{action}}\" action pack into Streamer.bot to reply and moderate.",
+      "bridgeInstalled": "The \"{{action}}\" action pack is installed: reply and moderation are on.",
       "noYoutubeBridge": "The \"{{action}}\" action pack has no YouTube support yet.",
       "donationsOnly": "Donations only arrive as events: there is no chat or stream to act on.",
       "noGreeting": "Streamer.bot did not greet the connection.",

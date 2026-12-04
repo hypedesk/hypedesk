@@ -13,6 +13,7 @@ import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { type Bus, createBus } from "../../src/bus/index.ts";
 import { MessageError } from "../../src/messages.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
+import { BRIDGE_PACK } from "../../src/sources/streamerbot/bridge/pack.generated.ts";
 
 const SECRET = "hunter2-very-secret";
 
@@ -212,6 +213,74 @@ describe("sources", () => {
     expect((await json("/api/sources/twitch:streamerbot/reconnect", {})).status).toBe(204);
     expect(fake.calls).toEqual(["disconnect", "connect"]);
     expect((await json("/api/sources/nope/reconnect", {})).status).toBe(404);
+  });
+});
+
+describe("streamerbot bridge pack (#191)", () => {
+  test("serves the import string and the .sb download", async () => {
+    const text = await fetch(`${base}/api/streamerbot/bridge`);
+    expect(text.headers.get("content-type")).toMatch(/^text\/plain/);
+    expect(await text.text()).toBe(BRIDGE_PACK);
+    const file = await fetch(`${base}/api/streamerbot/bridge.sb`);
+    expect(file.headers.get("content-disposition")).toBe(
+      'attachment; filename="HypeDeskBridge.sb"',
+    );
+    expect(await file.text()).toBe(BRIDGE_PACK);
+  });
+
+  test("check re-reads the pack on Streamer.bot sources and reports its status", async () => {
+    Object.assign(fake.source, {
+      capabilities: caps({ deleteMessage: false }),
+      unsupported: { deleteMessage: { code: "streamerbot.noBridge", params: { action: "A" } } },
+      refreshCapabilities: vi.fn(async () => {
+        Object.assign(fake.source, { capabilities: caps(), unsupported: {} });
+      }),
+    });
+    const res = await json("/api/streamerbot/bridge/check", {});
+    expect(await res.json()).toEqual({
+      installed: true,
+      status: { code: "streamerbot.bridgeInstalled", params: { action: "HypeDesk Bridge" } },
+    });
+    expect(
+      (fake.source as unknown as { refreshCapabilities: () => void }).refreshCapabilities,
+    ).toHaveBeenCalledOnce();
+  });
+
+  test("check reports a missing pack, or no connection", async () => {
+    const noBridge = { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } };
+    Object.assign(fake.source, {
+      capabilities: caps({ deleteMessage: false }),
+      unsupported: { deleteMessage: noBridge },
+    });
+    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
+      installed: false,
+      status: noBridge,
+    });
+    Object.assign(fake.source, {
+      unsupported: { deleteMessage: { code: "source.notConnected" } },
+    });
+    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
+      installed: false,
+      status: { code: "source.notConnected", params: { service: "Streamer.bot" } },
+    });
+  });
+
+  test("check sends a status frame with the new capabilities, without a reconnect", async () => {
+    const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`);
+    const frames: { type: string; data: { capabilities?: Capabilities } }[] = [];
+    ws.onmessage = (e) => frames.push(JSON.parse(String(e.data)));
+    await new Promise((r) => {
+      ws.onopen = r;
+    });
+    Object.assign(fake.source, {
+      refreshCapabilities: async () =>
+        Object.assign(fake.source, { capabilities: caps({ ban: true }) }),
+    });
+    await json("/api/streamerbot/bridge/check", {});
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    expect(frames[1]?.data.capabilities?.ban).toBe(true);
+    expect(fake.calls).toEqual([]);
+    ws.close();
   });
 });
 

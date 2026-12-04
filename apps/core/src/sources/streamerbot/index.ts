@@ -191,6 +191,12 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     for (const item of normalize(frame)) emit(item, frame);
   };
 
+  /** Whether the bridge action is imported and enabled (GetActions). */
+  async function readBridge(sock: Socket) {
+    const { actions = [] } = await ok(sock, { request: "GetActions" });
+    bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+  }
+
   async function open(onClose: (reason?: string) => void) {
     const sock = new WS(url);
     let hello: (f: Frame) => void = () => {};
@@ -244,8 +250,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         request: "Subscribe",
         events: { ...EVENTS[platform], General: ["Custom"] },
       });
-      const { actions = [] } = await ok(sock, { request: "GetActions" });
-      bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+      await readBridge(sock);
       // Best effort: the account only adds to the UI (e.g. the chat's mention highlight).
       account = accountOf(
         platform,
@@ -362,6 +367,10 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     },
     get account() {
       return account;
+    },
+    // "Check again" after importing the pack (#191): no reconnect, chat keeps flowing.
+    refreshCapabilities: async () => {
+      if (ws) await readBridge(ws);
     },
     connect: () => reconnector.connect(),
     disconnect: () => reconnector.disconnect(),

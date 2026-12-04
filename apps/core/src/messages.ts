@@ -23,6 +23,8 @@ export const EN: Record<MessageCode, string> = {
     "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
   "streamerbot.noBridge":
     'Import the "{{action}}" action pack into Streamer.bot to reply and moderate.',
+  "streamerbot.bridgeInstalled":
+    'The "{{action}}" action pack is installed: reply and moderation are on.',
   "streamerbot.noYoutubeBridge": 'The "{{action}}" action pack has no YouTube support yet.',
   "streamerbot.donationsOnly":
     "Donations only arrive as events: there is no chat or stream to act on.",

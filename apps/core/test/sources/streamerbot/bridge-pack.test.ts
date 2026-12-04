@@ -52,6 +52,6 @@ test("matches a real Streamer.bot export of the action (pack.ts --check)", () =>
 
 test("fixed ids, so re-importing overwrites the action instead of duplicating it", () => {
   const a = buildPack(source).data.actions[0];
-  expect(a.id).toBe("6879706e-6465-736b-0000-000000000001");
-  expect(a.subActions[0].id).toBe("6879706e-6465-736b-0000-000000000002");
+  expect(a?.id).toBe("6879706e-6465-736b-0000-000000000001");
+  expect(a?.subActions[0]?.id).toBe("6879706e-6465-736b-0000-000000000002");
 });

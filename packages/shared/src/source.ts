@@ -41,4 +41,6 @@ export interface DataSource {
   timeout?(userId: string, seconds: number, reason?: string): Promise<void>;
   ban?(userId: string, reason?: string): Promise<void>;
   updateStreamInfo?(info: { title?: string; category?: string }): Promise<void>;
+  /** Re-reads what the upstream app offers (e.g. an imported action) and updates `capabilities`. */
+  refreshCapabilities?(): Promise<void>;
 }
