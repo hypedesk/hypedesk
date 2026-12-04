@@ -4,7 +4,7 @@ import type { SecretStore } from "../secrets/index.ts";
 import { goLiveRoutes } from "./api.ts";
 import { createGoLiveFlow, type GoLiveSettings } from "./flow/index.ts";
 import { createStreamlabsProvider, loadStreamlabsTokenFromPc } from "./streamlabs/index.ts";
-import { detectTargets } from "./targets/index.ts";
+import { detectTargets, obsSettings } from "./targets/index.ts";
 
 export async function createGoLive({
   settings,
@@ -13,9 +13,10 @@ export async function createGoLive({
   settings: GoLiveSettings;
   secrets: SecretStore;
 }) {
+  const obs = obsSettings({ settings, secrets });
   const flow = await createGoLiveFlow({
     provider: createStreamlabsProvider({ secrets }),
-    targets: () => detectTargets({ secrets }),
+    targets: async () => detectTargets({ secrets, url: await obs.url() }),
     settings,
   });
   const loadTokenFromPc = async () => {
@@ -24,5 +25,5 @@ export async function createGoLive({
         "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again",
       );
   };
-  return { flow, routes: goLiveRoutes(flow, { loadTokenFromPc }) };
+  return { flow, routes: goLiveRoutes(flow, { loadTokenFromPc, obs }) };
 }

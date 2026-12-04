@@ -380,6 +380,27 @@
       "tiktok_tikfinity": "TikTok (TikFinity)"
     }
   },
+  "obsSettings": {
+    "title": "OBS",
+    "subtitle": "Go live on TikTok sets the stream key in OBS through obs-websocket (Tools → WebSocket Server Settings in OBS).",
+    "password": "OBS WebSocket password",
+    "passwordHint": "The server password from OBS. It is stored in the system keychain and never shown.",
+    "set": "Set",
+    "notSet": "Not set",
+    "savePassword": "Save password",
+    "clearPassword": "Clear password",
+    "url": "OBS WebSocket URL",
+    "urlHint": "Leave empty for the default, ws://127.0.0.1:4455.",
+    "saveUrl": "Save URL",
+    "test": "Test connection",
+    "result": {
+      "testing": "Testing…",
+      "connected": "Connected to OBS.",
+      "wrong_password": "OBS rejected the password (or it needs one).",
+      "unreachable": "OBS is not reachable. Is OBS open with the WebSocket server enabled?"
+    },
+    "error": "Could not save. Is the core running?"
+  },
   "go-live": {
     "warning": "Go live on TikTok uses an unofficial Streamlabs API. It can break or be blocked at any time. Your Streamlabs token stays in this PC's keychain.",
     "enable": "Enable",

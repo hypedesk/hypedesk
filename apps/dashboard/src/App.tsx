@@ -9,6 +9,7 @@ import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+import { ObsSettings } from "./ObsSettings.tsx";
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
@@ -91,6 +92,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         </select>
       </label>
       <SourceSettings />
+      <ObsSettings />
       <ThemeSettings themes={themes} />
     </aside>
   );

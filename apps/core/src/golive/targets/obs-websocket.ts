@@ -32,6 +32,21 @@ export interface ObsClient {
   readonly closed: boolean;
 }
 
+/** Errors OBS raises for a wrong or missing password carry `code: "auth"`. */
+const authError = (message: string) => Object.assign(new Error(message), { code: "auth" });
+
+export type ObsTestResult = "connected" | "wrong_password" | "unreachable";
+
+/** Settings → "Test connection" (#180): identify, close, report. Never throws. */
+export async function testObs(opts: ObsOptions): Promise<ObsTestResult> {
+  try {
+    (await connectObs(opts)).close();
+    return "connected";
+  } catch (e) {
+    return (e as { code?: string }).code === "auth" ? "wrong_password" : "unreachable";
+  }
+}
+
 /** Connects and identifies. Errors are readable and never contain the password. */
 export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
   const url = opts.url ?? OBS_DEFAULT_URL;
@@ -61,11 +76,11 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
       closed = true;
       // 4009 = authentication failed (protocol WebSocketCloseCode)
       fail(
-        new Error(
-          e.code === 4009
-            ? "OBS rejected the WebSocket password. Check obs.password in HypeDesk settings."
-            : `OBS closed the connection (${e.code}).`,
-        ),
+        e.code === 4009
+          ? authError(
+              "OBS rejected the WebSocket password. Check obs.password in HypeDesk settings.",
+            )
+          : new Error(`OBS closed the connection (${e.code}).`),
       );
       for (const p of pending.values()) p.rej(new Error("Not connected to OBS."));
       pending.clear();
@@ -76,7 +91,7 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
         const identify: Data = { rpcVersion: 1, eventSubscriptions: 0 };
         if (d.authentication) {
           if (!opts.password) {
-            fail(new Error("OBS requires a WebSocket password. Set it in HypeDesk settings."));
+            fail(authError("OBS requires a WebSocket password. Set it in HypeDesk settings."));
             return ws.close();
           }
           identify.authentication = challengeResponse(

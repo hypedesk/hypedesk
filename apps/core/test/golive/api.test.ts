@@ -10,6 +10,14 @@ let flow: GoLiveFlow;
 let app: ReturnType<typeof goLiveRoutes>;
 let loadToken: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let targets: ReturnType<typeof fakeTarget>[];
+let obsUrl: string | null;
+const obs = {
+  url: async () => obsUrl ?? "ws://127.0.0.1:4455",
+  setUrl: async (u: string | null) => {
+    obsUrl = u;
+  },
+  test: vi.fn(async (_url?: string) => "wrong_password" as const),
+};
 const provider = fakeProvider();
 
 beforeEach(async () => {
@@ -17,7 +25,8 @@ beforeEach(async () => {
   targets = [fakeTarget(), fakeTarget("clipboard")];
   flow = await createGoLiveFlow({ provider, targets: async () => targets, settings: settings(db) });
   loadToken = vi.fn<() => Promise<void>>(async () => {});
-  app = goLiveRoutes(flow, { loadTokenFromPc: loadToken });
+  obsUrl = null;
+  app = goLiveRoutes(flow, { loadTokenFromPc: loadToken, obs });
 });
 afterEach(async () => {
   flow.close();
@@ -89,4 +98,18 @@ test("token load-from-pc calls the provider's loader", async () => {
   expect(await (await send("/token/load-from-pc")).json()).toMatchObject({
     message: "Streamlabs Desktop is not installed",
   });
+});
+
+test("OBS settings (#180): URL get/put/clear and connection test", async () => {
+  expect(await (await app.request("/obs")).json()).toEqual({ url: "ws://127.0.0.1:4455" });
+  expect((await send("/obs", "PUT", { url: "ws://192.168.1.5:4455" })).status).toBe(204);
+  expect(await (await app.request("/obs")).json()).toEqual({ url: "ws://192.168.1.5:4455" });
+  expect((await send("/obs", "PUT", { url: "http://x" })).status).toBe(400);
+  expect((await send("/obs", "PUT", { url: null })).status).toBe(204);
+  expect(obsUrl).toBeNull();
+  const res = await send("/obs/test", "POST", { url: "ws://10.0.0.2:4455" });
+  expect(await res.json()).toEqual({ result: "wrong_password" });
+  expect(obs.test).toHaveBeenLastCalledWith("ws://10.0.0.2:4455");
+  await send("/obs/test", "POST", {});
+  expect(obs.test).toHaveBeenLastCalledWith(undefined);
 });

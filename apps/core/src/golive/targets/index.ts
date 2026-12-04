@@ -10,7 +10,7 @@ import {
   findAitumTikTok,
 } from "./aitum-vertical.ts";
 import { obsMainTarget } from "./obs-main.ts";
-import { connectObs, type ObsOptions } from "./obs-websocket.ts";
+import { connectObs, OBS_DEFAULT_URL, type ObsOptions, testObs } from "./obs-websocket.ts";
 
 export { aitumVerticalTarget, connectObs, obsMainTarget };
 
@@ -60,3 +60,27 @@ export async function detectTargets(opts: DetectOptions): Promise<StreamTarget[]
   targets.push(clipboardTarget());
   return targets;
 }
+
+/** Settings → OBS (#180): the URL lives in settings (`obs.url`), the password in the keychain. */
+export function obsSettings({
+  settings,
+  secrets,
+  ...opts
+}: Omit<ObsOptions, "url" | "password"> & {
+  settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
+  secrets: Pick<SecretStore, "get">;
+}) {
+  const url = async () => ((await settings.get("obs.url")) as string | null) ?? OBS_DEFAULT_URL;
+  return {
+    url,
+    /** null goes back to the default. */
+    setUrl: (value: string | null) => settings.set("obs.url", value),
+    test: async (value?: string) =>
+      testObs({
+        ...opts,
+        url: value ?? (await url()),
+        password: await secrets.get("obs.password"),
+      }),
+  };
+}
+export type ObsSettings = ReturnType<typeof obsSettings>;
