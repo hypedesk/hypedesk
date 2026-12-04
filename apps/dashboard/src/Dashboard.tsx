@@ -172,6 +172,8 @@ export function Dashboard(props: DashboardProps) {
   shared.current.props = props;
   const api = useRef<DockviewApi | null>(null);
   const loading = useRef(false);
+  // Each focus request applies once, so later layout changes don't steal the focus back.
+  const focused = useRef<DashboardProps["focus"]>(undefined);
 
   const load = () => {
     const a = api.current;
@@ -200,8 +202,10 @@ export function Dashboard(props: DashboardProps) {
   useEffect(() => {
     const a = api.current;
     if (!a) return;
+    const focus = props.focus !== focused.current ? props.focus : undefined;
+    focused.current = props.focus;
     const ids = unplacedInstances(props.layout);
-    if (props.focus) ids.push(props.focus.id);
+    if (focus) ids.push(focus.id);
     for (const id of ids) {
       if (a.getPanel(id)) continue;
       const widgetId = props.layout.widgets[id]?.widget ?? id;
@@ -217,7 +221,7 @@ export function Dashboard(props: DashboardProps) {
         }),
       });
     }
-    if (props.focus) a.getPanel(props.focus.id)?.api.setActive();
+    if (focus) a.getPanel(focus.id)?.api.setActive();
   }, [props.layout, props.registry, props.focus]);
 
   const onChange = () => {

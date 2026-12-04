@@ -156,6 +156,18 @@ test("a status bar source focuses a Connection status panel already open, no dup
   expect(isActive(connectionTabs()[0])).toBe(true);
 });
 
+test("a focus request applies once: later layout changes don't steal the focus back (#200)", async () => {
+  const core = fakeCore(sources);
+  render(<App host={core.host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />);
+  await core.open();
+  openConnections(screen.getByRole("contentinfo"));
+  expect(isActive(connectionTabs()[0])).toBe(true);
+  // Adding a widget changes the layout and activates the new panel in the same group.
+  fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add User card" }));
+  expect(isActive(connectionTabs()[0])).toBe(false);
+});
+
 test("panel titles follow the UI language", () => {
   setup();
   act(() => setLanguage("es"));
