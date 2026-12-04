@@ -25,6 +25,7 @@ export function LayoutSwitcher(props: { store: LayoutStore; compact: boolean; on
     <label
       className={`hd-chip-static hd-layout-switch${props.compact ? " hd-layout-switch-icon" : ""}`}
       title={t("switchLayoutHint")}
+      data-coachmark="layout"
     >
       {props.compact ? (
         // Narrow contexts (#159): an icon; the invisible native select on top opens the menu.

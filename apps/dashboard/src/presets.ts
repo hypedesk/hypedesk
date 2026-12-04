@@ -64,3 +64,51 @@ export const gaming: Layout = {
     },
   },
 };
+
+// Onboarding starting points (#49, BRIEF §5). Phase 2 widgets of the mockup (alert queue) are left
+// out until they exist. Dock and Mobile are one column in every context, so they need only `desktop`.
+const column = (...groups: [number, string[]][]) => ({
+  split: "column" as const,
+  children: groups.map(([size, tabs]) => ({ size, tabs })),
+});
+
+export const moderator: Layout = {
+  name: "Moderator",
+  widgets: {
+    "chat-1": { widget: "core.chat", settings: {} },
+    "send-1": { widget: "core.send-message", settings: {} },
+    "user-1": { widget: "core.user-card", settings: {} },
+    "feed-1": { widget: "core.activity-feed", settings: {} },
+  },
+  contexts: {
+    desktop: {
+      root: {
+        split: "row",
+        children: [
+          { size: 0.62, ...column([0.82, ["chat-1"]], [0.18, ["send-1"]]) },
+          { size: 0.38, ...column([0.5, ["user-1"]], [0.5, ["feed-1"]]) },
+        ],
+      },
+    },
+  },
+};
+
+export const compactDock: Layout = {
+  name: "Compact OBS dock",
+  widgets: {
+    "feed-1": { widget: "core.activity-feed", settings: {} },
+    "chat-1": { widget: "core.chat", settings: {} },
+    "send-1": { widget: "core.send-message", settings: {} },
+  },
+  contexts: { desktop: { root: column([0.3, ["feed-1"]], [0.5, ["chat-1"]], [0.2, ["send-1"]]) } },
+};
+
+export const mobile: Layout = {
+  name: "Mobile",
+  widgets: {
+    "chat-1": { widget: "core.chat", settings: {} },
+    "feed-1": { widget: "core.activity-feed", settings: {} },
+    "send-1": { widget: "core.send-message", settings: {} },
+  },
+  contexts: { desktop: { root: column([0.82, ["chat-1", "feed-1"]], [0.18, ["send-1"]]) } },
+};

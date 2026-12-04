@@ -3,6 +3,7 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
@@ -10,6 +11,7 @@ import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { ObsSettings } from "./ObsSettings.tsx";
+import { Onboarding } from "./Onboarding.tsx";
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
@@ -61,6 +63,17 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [catalogOpen, setCatalogOpen] = useState(false);
   const { t, i18n } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
+  // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
+  // then the tour over the real UI.
+  const [onboarding, setOnboarding] = useState(false);
+  const [tour, setTour] = useState(false);
+  useEffect(() => {
+    if (context !== "desktop") return;
+    fetch(`${location.origin}/api/onboarding`)
+      .then((res) => (res.ok ? res.json() : { done: true }))
+      .then((s: { done: boolean }) => !s.done && setOnboarding(true))
+      .catch(() => undefined);
+  }, [context]);
 
   // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
   useEffect(() => {
@@ -93,6 +106,20 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           ))}
         </select>
       </label>
+      <section aria-labelledby="hd-onb-rerun">
+        <h3 id="hd-onb-rerun">{t("onboarding.title")}</h3>
+        <p className="hd-muted">{t("onboarding.rerunHint")}</p>
+        <button
+          type="button"
+          className="hd-button"
+          onClick={() => {
+            setSettingsOpen(false);
+            setOnboarding(true);
+          }}
+        >
+          {t("onboarding.rerun")}
+        </button>
+      </section>
       <SourceSettings />
       <ObsSettings />
       <ThemeSettings themes={themes} />
@@ -185,6 +212,40 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           themeName={themeName}
           coreConnected={host.connected}
         />
+        {tour && (
+          <Coachmarks
+            steps={[
+              { id: "layout" },
+              { id: "edit" },
+              {
+                id: "add",
+                target: "add-widget",
+                enter: () => {
+                  setEditMode(true);
+                  setCatalogOpen(true);
+                },
+              },
+              { id: "moderation" },
+            ]}
+            onClose={() => {
+              setTour(false);
+              setEditMode(false);
+              setCatalogOpen(false);
+            }}
+          />
+        )}
+        {onboarding && (
+          <Onboarding
+            registry={widgets}
+            themes={themes}
+            onSkip={() => setOnboarding(false)}
+            onFinish={(next) => {
+              if (next) store.add(next, true);
+              setOnboarding(false);
+              setTour(true);
+            }}
+          />
+        )}
       </div>
     </WidgetHostProvider>
   );

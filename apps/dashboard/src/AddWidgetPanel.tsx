@@ -46,7 +46,7 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
   );
 
   return (
-    <aside className="hd-side-panel" aria-labelledby={headingId}>
+    <aside className="hd-side-panel" aria-labelledby={headingId} data-coachmark="add-widget">
       <div className="hd-side-panel-header">
         <h2 id={headingId}>{t("addWidget")}</h2>
         {onClose && (
