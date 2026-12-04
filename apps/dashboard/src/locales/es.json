@@ -306,5 +306,56 @@
       "updateStreamInfo": "Editar info del stream",
       "polls": "Encuestas"
     }
+  },
+  "chat": {
+    "empty": "Esperando mensajes del chat…",
+    "firstMessage": "Primer mensaje",
+    "deleted": "(borrado)",
+    "replyingTo": "Respondiendo a @{{login}}: {{text}}",
+    "jumpToLatest": "Ir a los últimos mensajes",
+    "tags": {
+      "twitch": "TW",
+      "kick": "KI",
+      "tiktok": "TT",
+      "youtube": "YT",
+      "donations": "$"
+    },
+    "settings": {
+      "platforms": {
+        "title": "Plataformas",
+        "description": "Mostrar solo los mensajes de estas plataformas.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donaciones"
+        }
+      },
+      "showTimestamps": {
+        "title": "Mostrar la hora",
+        "description": "La hora en que se envió cada mensaje."
+      },
+      "highlightMentions": {
+        "title": "Resaltar menciones",
+        "description": "Resaltar los mensajes que mencionan alguno de tus nombres."
+      },
+      "mentionNames": {
+        "title": "Tus nombres",
+        "description": "Nombres a resaltar cuando te mencionan, uno por línea, sin @. Normalmente, los nombres de tus canales."
+      },
+      "highlightFirstMessage": {
+        "title": "Resaltar a quienes escriben por primera vez",
+        "description": "Marcar el primer mensaje que alguien envía en tu canal."
+      },
+      "deletedMessages": {
+        "title": "Mensajes borrados",
+        "description": "Qué hacer con los mensajes que borra un moderador.",
+        "options": {
+          "strike": "Tacharlos",
+          "hide": "Ocultarlos"
+        }
+      }
+    }
   }
 }

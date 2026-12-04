@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { resolveSettings, WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { setLanguage } from "../../../src/i18n.ts";
+import { SettingsForm } from "../../../src/SettingsForm.tsx";
+import { chat } from "../../../src/widgets/chat/index.ts";
+import { useChatStore } from "../../../src/widgets/chat/store.ts";
+import { fakeCore } from "../../fake-core.ts";
+import { message } from "./messages.ts";
+
+// happy-dom has no layout: give the list a 600 px viewport and every row 28 px.
+beforeAll(() => {
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(28);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return { width: 400, height: this.getAttribute("role") === "log" ? 600 : 28 } as DOMRect;
+  });
+  // Its callbacks report 0 × 0 in happy-dom.
+  vi.stubGlobal("ResizeObserver", undefined);
+});
+afterAll(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+beforeEach(() => useChatStore.getState().clear());
+afterEach(() => {
+  act(() => setLanguage("en"));
+  document.body.replaceChildren();
+});
+
+function setup(settings: Record<string, unknown> = {}) {
+  const core = fakeCore();
+  const Chat = chat.component;
+  const view = (s: Record<string, unknown>) => (
+    <WidgetHostProvider host={core.host}>
+      <Chat instanceId="chat-1" settings={resolveSettings(chat, s)} />
+    </WidgetHostProvider>
+  );
+  const r = render(view(settings));
+  return {
+    ...core,
+    log: () => screen.getByRole("log", { name: "Unified chat" }),
+    rerender: (s: Record<string, unknown>) => r.rerender(view(s)),
+  };
+}
+
+const rows = () => screen.queryAllByRole("article");
+
+test("shows each message with its platform, name and text, and an empty state before that", () => {
+  const { frame, log } = setup();
+  expect(within(log()).getByText("Waiting for chat messages…")).toBeTruthy();
+  frame("message", message(1, { timestamp: new Date(2026, 0, 1, 21, 2).getTime() }));
+  frame("message", message(2, { id: "kick:m2", platform: "kick" }));
+  const [twitch, kick] = rows();
+  expect(twitch?.dataset.platform).toBe("twitch");
+  expect(within(twitch as HTMLElement).getByTitle("Twitch").textContent).toBe("TW");
+  expect(within(twitch as HTMLElement).getByRole("button", { name: "User1" })).toBeTruthy();
+  expect(twitch?.textContent).toContain("hello 1");
+  expect(within(twitch as HTMLElement).getByText("21:02")).toBeTruthy();
+  expect(within(kick as HTMLElement).getByTitle("Kick").textContent).toBe("KI");
+});
+
+test("renders emotes, mentions and replies from fragments", () => {
+  const { frame } = setup();
+  frame(
+    "message",
+    message(1, {
+      text: "@streamer Kappa nice",
+      fragments: [
+        { type: "mention", login: "streamer" },
+        { type: "text", text: " " },
+        {
+          type: "emote",
+          name: "Kappa",
+          imageUrl: "https://cdn.example/kappa.png",
+          provider: "native",
+        },
+        { type: "text", text: " nice" },
+      ],
+      replyTo: { id: "twitch:m0", login: "luna", text: "what's next?" },
+    }),
+  );
+  const [row] = rows();
+  const emote = within(row as HTMLElement).getByRole("img", { name: "Kappa" });
+  expect(emote.getAttribute("src")).toBe("https://cdn.example/kappa.png");
+  expect(within(row as HTMLElement).getByText("@streamer")).toBeTruthy();
+  expect(within(row as HTMLElement).getByText("Replying to @luna: what's next?")).toBeTruthy();
+});
+
+test("settings: platform filter, timestamps, mention and first-time highlights", () => {
+  const { frame, rerender } = setup({ mentionNames: ["Streamer"] });
+  frame("message", message(1, { isFirstMessage: true }));
+  frame("message", message(2, { id: "tiktok:m2", platform: "tiktok" }));
+  frame(
+    "message",
+    message(3, { fragments: [{ type: "mention", login: "streamer" }], text: "@streamer" }),
+  );
+  expect(rows()).toHaveLength(3);
+  expect(screen.getByText("First message")).toBeTruthy();
+  expect(rows()[0]?.className).toContain("hd-chat-first");
+  expect(rows()[2]?.className).toContain("hd-chat-mention");
+  expect(screen.getAllByText(/^\d\d:\d\d$/)).toHaveLength(3);
+
+  rerender({
+    mentionNames: ["streamer"],
+    platforms: ["twitch"],
+    showTimestamps: false,
+    highlightMentions: false,
+    highlightFirstMessage: false,
+  });
+  expect(rows().map((r) => r.dataset.platform)).toEqual(["twitch", "twitch"]);
+  expect(screen.queryByText("First message")).toBeNull();
+  expect(screen.queryAllByText(/^\d\d:\d\d$/)).toHaveLength(0);
+  expect(rows()[1]?.className).not.toContain("hd-chat-mention");
+});
+
+test("deleted messages are struck through or hidden, per setting", () => {
+  const { frame, rerender } = setup();
+  frame("message", message(1));
+  frame("message", message(2));
+  frame("delete", {
+    deletion: {
+      scope: "message",
+      messageId: "twitch:m1",
+      platform: "twitch",
+      sourceId: "twitch:streamerbot",
+      timestamp: 0,
+    },
+  });
+  expect(rows()[0]?.className).toContain("hd-chat-deleted");
+  expect(within(rows()[0] as HTMLElement).getByText("(deleted)")).toBeTruthy();
+  rerender({ deletedMessages: "hide" });
+  expect(rows()).toHaveLength(1);
+});
+
+test("clicking a name selects that user for the user card", () => {
+  const { frame } = setup();
+  frame("message", message(4));
+  fireEvent.click(screen.getByRole("button", { name: "User4" }));
+  expect(useChatStore.getState().selectedUser?.id).toBe("u4");
+});
+
+test("10,000 messages render only the visible rows, and the list keeps up with more", () => {
+  for (let n = 0; n < 10_000; n++) useChatStore.getState().add(message(n));
+  const { frame } = setup();
+  expect(rows().length).toBeGreaterThan(0);
+  expect(rows().length).toBeLessThan(100);
+  // It opens at the newest message.
+  expect(rows().at(-1)?.textContent).toContain("hello 9999");
+  for (let n = 10_000; n < 10_020; n++) frame("message", message(n));
+  expect(rows().length).toBeLessThan(100);
+  expect(rows().at(-1)?.textContent).toContain("hello 10019");
+});
+
+test("the settings form shows translated titles, descriptions and options", () => {
+  act(() => setLanguage("es"));
+  render(
+    <SettingsForm def={chat} title="Chat" stored={{}} onSave={() => {}} onCancel={() => {}} />,
+  );
+  expect(screen.getByRole("group", { name: "Plataformas" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Mostrar la hora" })).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Mensajes borrados" })).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Ocultarlos" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Donaciones" })).toBeTruthy();
+  expect(screen.queryByText(/showTimestamps|mentionNames|deletedMessages/)).toBeNull();
+});

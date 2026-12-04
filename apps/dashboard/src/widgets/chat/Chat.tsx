@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ChatMessage, WidgetProps } from "@hypedesk/widget-sdk";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { ChatSettings } from "./index.ts";
+import { selectMessages, useChatFeed, useChatStore } from "./store.ts";
+import "./chat.css";
+
+// Within this distance of the bottom the list follows new messages.
+const STICK_PX = 32;
+
+export function Chat({ settings }: WidgetProps<ChatSettings>) {
+  useChatFeed();
+  const { t, i18n } = useTranslation();
+  const all = useChatStore(selectMessages);
+  const select = useChatStore((s) => s.select);
+  const { platforms, deletedMessages, highlightMentions, mentionNames } = settings;
+
+  // Settings arrive as new objects on every dashboard render: key the memos on their contents.
+  const platformKey = platforms.join();
+  const messages = useMemo(() => {
+    const shown = new Set(platformKey.split(","));
+    return all.filter((m) => shown.has(m.platform) && !(m.deleted && deletedMessages === "hide"));
+  }, [all, platformKey, deletedMessages]);
+  const namesKey = highlightMentions ? mentionNames.join("\n").toLowerCase() : "";
+  const names = useMemo(() => new Set(namesKey.split("\n").filter(Boolean)), [namesKey]);
+  const time = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }),
+    [i18n.language],
+  );
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const [behind, setBehind] = useState(false);
+  const list = useVirtualizer({
+    count: messages.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => 28,
+    getItemKey: (i) => (messages[i] as ChatMessage).id,
+    overscan: 8,
+    // Stays at the newest message while the user is at the bottom; scrolling up pauses it.
+    anchorTo: "end",
+    initialOffset: (v) => v.getTotalSize(),
+    followOnAppend: true,
+    scrollEndThreshold: STICK_PX,
+  });
+  const toLatest = () => list.scrollToIndex(messages.length - 1, { align: "end" });
+
+  const label = t("widgetNames.core.chat");
+  return (
+    <div className="hd-chat">
+      <div
+        ref={scroller}
+        className="hd-chat-scroll"
+        role="log"
+        aria-label={label}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus so the keyboard can scroll it (WCAG 2.1.1).
+        tabIndex={0}
+        onScroll={() => setBehind(!list.isAtEnd())}
+      >
+        {messages.length === 0 ? (
+          <p className="hd-chat-empty">{t("chat.empty")}</p>
+        ) : (
+          <div className="hd-chat-inner" style={{ height: list.getTotalSize() }}>
+            {list.getVirtualItems().map((row) => {
+              const m = messages[row.index] as ChatMessage;
+              const mention =
+                names.size > 0 &&
+                m.fragments.some((f) => f.type === "mention" && names.has(f.login));
+              const first = settings.highlightFirstMessage && m.isFirstMessage;
+              const classes = ["hd-chat-row"];
+              if (mention) classes.push("hd-chat-mention");
+              if (first) classes.push("hd-chat-first");
+              if (m.deleted) classes.push("hd-chat-deleted");
+              return (
+                <article
+                  key={row.key}
+                  ref={list.measureElement}
+                  data-index={row.index}
+                  data-platform={m.platform}
+                  className={classes.join(" ")}
+                  style={{ transform: `translateY(${row.start}px)` }}
+                  aria-posinset={row.index + 1}
+                  aria-setsize={messages.length}
+                >
+                  {settings.showTimestamps && (
+                    <time className="hd-chat-time" dateTime={new Date(m.timestamp).toISOString()}>
+                      {time.format(m.timestamp)}
+                    </time>
+                  )}
+                  <abbr className="hd-chat-tag" title={t(`platforms.${m.platform}`)}>
+                    {t(`chat.tags.${m.platform}`)}
+                  </abbr>
+                  <div className="hd-chat-body">
+                    {m.replyTo && (
+                      <div className="hd-chat-reply">
+                        {t("chat.replyingTo", { login: m.replyTo.login, text: m.replyTo.text })}
+                      </div>
+                    )}
+                    <button type="button" className="hd-chat-name" onClick={() => select(m.user)}>
+                      {m.user.displayName}
+                    </button>
+                    {first && <span className="hd-chat-badge">{t("chat.firstMessage")}</span>}{" "}
+                    <span className="hd-chat-text">{fragments(m)}</span>
+                    {m.deleted && <span className="hd-chat-note"> {t("chat.deleted")}</span>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {behind && (
+        <button type="button" className="hd-button hd-chat-jump" onClick={toLatest}>
+          {t("chat.jumpToLatest")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const fragments = (m: ChatMessage) =>
+  m.fragments.length === 0
+    ? m.text
+    : m.fragments.map((f, i) => {
+        // Fragments never reorder, so the index is a stable key.
+        const key = i;
+        if (f.type === "emote")
+          return (
+            <img
+              key={key}
+              className="hd-chat-emote"
+              src={f.imageUrl}
+              alt={f.name}
+              title={f.name}
+              loading="lazy"
+            />
+          );
+        if (f.type === "mention")
+          return (
+            <span key={key} className="hd-chat-at">
+              @{f.login}
+            </span>
+          );
+        return f.text;
+      });
