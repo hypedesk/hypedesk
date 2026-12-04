@@ -83,7 +83,7 @@ const SERVICES: Record<string, string> = {
 
 // TODO: drop the cast once StreamEvent.service (BRIEF v15, pull request 144) is generated. Until
 // then Streamer.bot donations carry the service as the donor's only badge.
-function service(e: StreamEvent): string | undefined {
+export function service(e: StreamEvent): string | undefined {
   const id = (e as { service?: string }).service;
   if (id) return SERVICES[id.toLowerCase()] ?? id;
   return e.platform === "donations" ? e.user?.badges[0]?.label : undefined;

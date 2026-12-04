@@ -16,11 +16,13 @@ import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
+import { topGifters } from "./widgets/top-gifters/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
 registry.register(activityFeed);
 registry.register(sendMessage);
+registry.register(topGifters);
 
 export interface AppProps {
   widgets?: typeof registry;
