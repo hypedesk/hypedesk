@@ -14,6 +14,7 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { service } from "../activity-feed/index.tsx";
 import "./top-gifters.css";
 
 // ponytail: fixed cap on kept events; aggregate as they arrive if long streams need more.
@@ -48,6 +49,8 @@ type Settings = z.infer<typeof settingsSchema>;
 export interface Row {
   user: UnifiedUser;
   total: number;
+  /** Payment service of the latest donation (Ko-fi, StreamElements…). */
+  service?: string;
 }
 export interface Leaderboard {
   /** `<platform>:<type>` plus `:<currency>` for money. */
@@ -75,6 +78,7 @@ export function leaderboards(events: StreamEvent[], s: Settings, since?: number)
     // Gifted subs/memberships without a count are one gift.
     row.total += e.amount ?? (MONEY.has(e.type) ? 0 : 1);
     row.user = e.user; // latest display name wins
+    row.service = service(e);
     b.byUser.set(e.user.id, row);
   }
   const order = (b: Leaderboard) =>
@@ -135,7 +139,9 @@ function TopGifters({ settings }: { settings: Settings }) {
                       {i + 1}
                     </span>
                     <span className="hd-top-user">{r.user.displayName}</span>
-                    <span className="hd-top-platform">{t(`platforms.${b.platform}`)}</span>
+                    <span className="hd-top-platform">
+                      {r.service ?? t(`platforms.${b.platform}`)}
+                    </span>
                     <span className="hd-top-value">{value(b, r.total)}</span>
                   </li>
                 ))}

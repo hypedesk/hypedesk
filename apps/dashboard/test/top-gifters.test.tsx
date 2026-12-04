@@ -170,3 +170,14 @@ test("the settings form shows translated titles and options", () => {
   expect(screen.getByLabelText("Puestos por ranking")).toBeTruthy();
   expect(document.body.textContent).not.toMatch(/top-gifters\.|limit/);
 });
+
+test("donations name their payment service instead of the platform", async () => {
+  const core = await mount();
+  core.frame(
+    "event",
+    ev("donation", "pipe", 10, { platform: "donations", currency: "USD", service: "kofi" }),
+  );
+  const row = within(screen.getByRole("list", { name: "Donations (USD)" })).getByRole("listitem");
+  expect(row.textContent).toContain("Ko-fi");
+  expect(row.textContent).not.toContain("Donations");
+});
