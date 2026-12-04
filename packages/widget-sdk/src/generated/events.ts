@@ -73,6 +73,11 @@ export const connectionStatusValues = [
   "error",
 ] as const;
 export type ConnectionStatus = (typeof connectionStatusValues)[number];
+export type Message = {
+  /** Stable code, e.g. `source.notConnected`. */
+  code: string;
+  params?: Record<string, string | number>;
+};
 export type MessageDeletion =
   | {
       scope: "message";

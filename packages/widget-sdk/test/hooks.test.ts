@@ -108,7 +108,7 @@ test("useViewerStats and useSourceStatus return the current state and follow upd
     platform: "twitch",
     kind: "streamerbot",
     status: "error",
-    detail: "auth failed",
+    detail: { code: "source.wrongPassword", params: { service: "Streamer.bot" } },
     capabilities: {
       readChat: true,
       readEvents: true,

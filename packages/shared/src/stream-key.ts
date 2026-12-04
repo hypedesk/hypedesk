@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // TikTok Go Live contracts (BRIEF §4 "TikTok Go Live module", spike #11). Shared by the provider
 // (#73), the targets (#75), the flow (#76) and the widget (#77) so they can be built in parallel.
+import type { Message } from "./events.ts";
 
 /** Access to TikTok LIVE through a provider (Streamlabs `/info` `reason`, #73). */
 export type StreamKeyAccess =
@@ -13,8 +14,8 @@ export type StreamKeyAccess =
 
 export interface StreamKeyStatus {
   access: StreamKeyAccess;
-  /** Readable detail for the UI. Never contains the token. */
-  detail?: string;
+  /** Detail for the UI, as a message code (BRIEF §4). Never contains the token. */
+  detail?: Message;
   /** Display name of the TikTok account, when the provider reports it. */
   user?: string;
 }

@@ -14,6 +14,7 @@ import type {
   Capabilities,
   ChatMessage,
   ConnectionStatus,
+  Message,
   MessageDeletion,
   Platform,
   SourceKind,
@@ -35,10 +36,11 @@ export interface SourceState {
   platform: Platform;
   kind: SourceKind;
   status: ConnectionStatus;
-  detail?: string;
+  /** Why the status is what it is, as a message code to translate (BRIEF §4). */
+  detail?: Message;
   capabilities: Capabilities;
-  /** Readable reason for each disabled capability, for the UI. */
-  unsupported?: Partial<Record<keyof Capabilities, string>>;
+  /** Reason for each disabled capability, as a message code to translate. */
+  unsupported?: Partial<Record<keyof Capabilities, Message>>;
   /** The account the source is connected as (the streamer's own channel), once known. */
   account?: { login: string; displayName?: string };
 }
