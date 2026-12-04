@@ -227,5 +227,21 @@
         "description": "Oculta los Super Chats y donaciones por debajo de este monto, en su propia moneda."
       }
     }
+  },
+  "send-message": {
+    "sendTo": "Enviar a",
+    "message": "Mensaje",
+    "placeholder": "Escribí un mensaje para todos los chats…",
+    "send": "Enviar",
+    "noPlatforms": "No hay ninguna plataforma de chat conectada",
+    "cannotSend": "Ninguna fuente conectada puede enviar mensajes",
+    "unavailable": "{{platform}}: {{reason}}",
+    "queued": "{{platform}}: {{n}} en cola",
+    "failed": "No se envió a {{platform}} (\"{{text}}\"): {{reason}}",
+    "dismiss": "Descartar",
+    "errors": {
+      "unsupported": "esta plataforma no puede enviar mensajes ahora",
+      "no_action_source": "no hay ninguna fuente conectada para {{platform}}"
+    }
   }
 }

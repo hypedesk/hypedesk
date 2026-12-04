@@ -15,10 +15,12 @@ import { StatusBar, TopBar } from "./Shell.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
+import { sendMessage } from "./widgets/send-message/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
 registry.register(activityFeed);
+registry.register(sendMessage);
 
 export interface AppProps {
   widgets?: typeof registry;
