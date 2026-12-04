@@ -14,9 +14,11 @@ import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
+import { activityFeed } from "./widgets/activity-feed/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
+registry.register(activityFeed);
 
 export interface AppProps {
   widgets?: typeof registry;
