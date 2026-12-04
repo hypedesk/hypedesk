@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 17 — December 4, 2026 (TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 18 — December 4, 2026 (#181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -134,6 +134,7 @@ TikTok issues a **new RTMP server URL + stream key for every LIVE session**, and
 type Platform = 'twitch' | 'kick' | 'tiktok' | 'youtube' | 'donations';
 type SourceKind = 'streamerbot' | 'tikfinity' | 'direct';
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error';
+type Message = { code: string; params?: Record<string, string | number> }; // user-facing text, translated by the UI
 
 interface Capabilities {
   readChat: boolean; readEvents: boolean; viewerCount: boolean;
@@ -146,11 +147,11 @@ interface DataSource {
   readonly platform: Platform;
   readonly kind: SourceKind;
   readonly capabilities: Capabilities;
-  readonly unsupported?: Partial<Record<keyof Capabilities, string>>; // readable reason per disabled capability, for the UI
+  readonly unsupported?: Partial<Record<keyof Capabilities, Message>>; // reason per disabled capability, for the UI
   readonly account?: { login: string; displayName?: string }; // the connected account (the streamer's own channel), once known
   connect(): Promise<void>;
   disconnect(): Promise<void>;
-  onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;
+  onStatus(cb: (s: ConnectionStatus, detail?: Message) => void): Unsubscribe;
   onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
   onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
   onStats(cb: (s: ViewerStats) => void): Unsubscribe;
@@ -162,6 +163,8 @@ interface DataSource {
   updateStreamInfo?(info: { title?: string; category?: string }): Promise<void>;
 }
 ```
+
+**User-facing messages are codes, not sentences** (#181). Whatever the core says to the user (an unsupported capability, the status `detail`, a Go Live error) is a `Message`: a stable `code` (e.g. `source.notConnected`, `tiktok.noModeration`, `golive.banned`) plus `params`. The codes live in one central catalog in `packages/shared`; the `Message` type is exported to `schemas/` like the event model, so the widget SDK gets it. The dashboard and the overlays translate each code through their en/es i18n catalogs, and a test fails when a code has no translation. The English fallback text of each code lives in one place in the core, for logs and API clients without i18n. API errors return `{ error: code, params? }`. Log lines meant for developers stay plain English in the code.
 
 `account` is the channel the source is connected as, known after it connects (Streamer.bot: the `GetBroadcaster` request). It is optional: a source that cannot tell leaves it out. The core reports it with the source state, so widgets can tell "the streamer" apart, e.g. the chat highlights mentions of the connected accounts.
 
