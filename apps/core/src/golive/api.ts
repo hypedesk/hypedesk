@@ -3,6 +3,7 @@
 // GET /copy, and only for the clipboard target (BRIEF §4: the explicit copy panel). Never the token.
 import { Hono } from "hono";
 import { z } from "zod";
+import { errorBody } from "../messages.ts";
 import type { GoLiveFlow } from "./flow/index.ts";
 import type { ObsSettings } from "./targets/index.ts";
 
@@ -30,11 +31,8 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
       await run();
       return new Response(null, { status: 204 });
     } catch (e) {
-      // Flow errors are already plain language and redacted.
-      return Response.json(
-        { error: "golive_error", message: (e as Error).message },
-        { status: 409 },
-      );
+      // Flow errors are already redacted.
+      return Response.json(errorBody(e), { status: 409 });
     }
   };
 
@@ -45,7 +43,7 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
     try {
       return c.json(await flow.categories(c.req.query("q") ?? ""));
     } catch (e) {
-      return c.json({ error: "golive_error", message: (e as Error).message }, 502);
+      return c.json(errorBody(e), 502);
     }
   });
   app.get("/preset", async (c) => c.json(await flow.preset()));

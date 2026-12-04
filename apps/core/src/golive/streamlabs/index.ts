@@ -13,6 +13,7 @@ import type {
   StreamSession,
   StreamStartInput,
 } from "@hypedesk/shared";
+import { MessageError } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 
 export { loadStreamlabsTokenFromPc } from "./token-pc.ts";
@@ -24,12 +25,12 @@ const TIMEOUT_MS = 15_000;
 export const mask = (s?: string | null) => (s ? `${s.slice(0, 4)}…(${s.length} chars)` : "<empty>");
 
 /** Thrown by the provider; `access` tells the UI what to show. The message never holds a secret. */
-export class StreamKeyError extends Error {
+export class StreamKeyError extends MessageError {
   constructor(
     readonly access: StreamKeyAccess,
-    message: string,
+    ...message: ConstructorParameters<typeof MessageError>
   ) {
-    super(message);
+    super(...message);
     this.name = "StreamKeyError";
   }
 }
@@ -59,8 +60,7 @@ export function createStreamlabsProvider({
 }): StreamKeyProvider {
   async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = await secrets.get("streamlabs.token");
-    if (!token)
-      throw new StreamKeyError("no_token", "No Streamlabs token stored. Use “Load from PC”.");
+    if (!token) throw new StreamKeyError("no_token", "golive.noToken");
     const clean = (s: string) => s.split(token).join(mask(token)).slice(0, 200);
     let res: Response;
     let text: string;
@@ -72,27 +72,22 @@ export function createStreamlabsProvider({
       });
       text = await res.text();
     } catch (error) {
-      throw new StreamKeyError(
-        "error",
-        `Streamlabs is unreachable: ${clean(String((error as Error)?.message ?? error))}`,
-      );
+      throw new StreamKeyError("error", "streamlabs.unreachableBecause", {
+        error: clean(String((error as Error)?.message ?? error)),
+      });
     }
-    if (res.status === 401)
-      throw new StreamKeyError(
-        "relog",
-        "Streamlabs rejected the token: log in again and reload it.",
-      );
+    if (res.status === 401) throw new StreamKeyError("relog", "golive.relog");
     if (res.status === 422 && path === "/stream/start")
-      throw new StreamKeyError(
-        "banned",
-        "The TikTok account is banned from LIVE (Streamlabs 422).",
-      );
+      throw new StreamKeyError("banned", "golive.banned");
     if (!res.ok)
-      throw new StreamKeyError("error", `Streamlabs replied ${res.status}: ${clean(text)}`);
+      throw new StreamKeyError("error", "streamlabs.httpError", {
+        status: res.status,
+        body: clean(text),
+      });
     try {
       return JSON.parse(text) as T;
     } catch {
-      throw new StreamKeyError("error", "Streamlabs sent a reply that is not JSON.");
+      throw new StreamKeyError("error", "streamlabs.notJson");
     }
   }
 
@@ -107,12 +102,12 @@ export function createStreamlabsProvider({
         if (!access)
           return {
             access: "error",
-            detail: `Unknown Streamlabs reason ${String(info.reason)}`,
+            detail: { code: "streamlabs.unknownReason", params: { reason: String(info.reason) } },
             user,
           };
         return user ? { access, user } : { access };
       } catch (error) {
-        if (error instanceof StreamKeyError) return { access: error.access, detail: error.message };
+        if (error instanceof StreamKeyError) return { access: error.access, detail: error.msg };
         throw error;
       }
     },
@@ -135,7 +130,7 @@ export function createStreamlabsProvider({
         body,
       });
       if (r.id === undefined || !r.rtmp || !r.key)
-        throw new StreamKeyError("error", "Streamlabs start reply has no server or key.");
+        throw new StreamKeyError("error", "streamlabs.noServerKey");
       return { sessionId: String(r.id), server: r.rtmp, key: r.key };
     },
 

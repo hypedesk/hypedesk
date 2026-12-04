@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Wires the TikTok Go Live module (BRIEF §4): provider (#73) + targets (#75) → flow and routes (#76).
+import { MessageError } from "../messages.ts";
 import type { SecretStore } from "../secrets/index.ts";
 import { goLiveRoutes } from "./api.ts";
 import { createGoLiveFlow, type GoLiveSettings } from "./flow/index.ts";
@@ -21,9 +22,7 @@ export async function createGoLive({
   });
   const loadTokenFromPc = async () => {
     if (!(await loadStreamlabsTokenFromPc({ secrets })).found)
-      throw new Error(
-        "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again",
-      );
+      throw new MessageError("golive.noStreamlabsLogin");
   };
   return { flow, routes: goLiveRoutes(flow, { loadTokenFromPc, obs }) };
 }

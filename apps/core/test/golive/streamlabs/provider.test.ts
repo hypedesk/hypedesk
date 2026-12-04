@@ -56,8 +56,9 @@ describe("streamlabs provider", () => {
       throw new Error(`connect failed for ${TOKEN}`);
     }).provider.status();
     expect(s.access).toBe("error");
-    expect(s.detail).not.toContain(TOKEN);
-    expect(s.detail).toContain(mask(TOKEN));
+    expect(s.detail?.code).toBe("streamlabs.unreachableBecause");
+    expect(JSON.stringify(s.detail)).not.toContain(TOKEN);
+    expect(JSON.stringify(s.detail)).toContain(mask(TOKEN));
   });
 
   test("categories search /info?category= and map game_mask_id/full_name", async () => {

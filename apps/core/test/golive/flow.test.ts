@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
 import { createGoLiveFlow, type GoLiveFlow } from "../../src/golive/flow/index.ts";
+import { type MessageError, toMessage } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
 let db: Db;
@@ -88,7 +89,9 @@ test("refuses to start when not approved, without touching the target", async ()
   const { flow, provider, target } = await setup({
     provider: fakeProvider({ access: "relog" }),
   });
-  await expect(flow.start(go)).rejects.toThrow(/log in to Streamlabs again/);
+  const err = (await flow.start(go).catch((e) => e)) as MessageError;
+  expect(err.msg).toEqual({ code: "golive.relog" });
+  expect(err.message).toMatch(/log in to Streamlabs again/);
   expect(provider.start).not.toHaveBeenCalled();
   expect(target.apply).not.toHaveBeenCalled();
 });
@@ -108,6 +111,8 @@ test("a failed push ends the session again and never leaks the key in the error"
   const err = await flow.start(go).catch((e: Error) => e);
   expect(String(err)).not.toContain(KEY);
   expect(String(err)).toContain("live…(30 chars)");
+  // The coded message the UI gets is redacted too.
+  expect(JSON.stringify(toMessage(err))).not.toContain(KEY);
   expect(provider.end).toHaveBeenCalledWith("s1");
   expect(target.restore).toHaveBeenCalled();
   expect((await flow.status()).session).toBeNull();
@@ -148,6 +153,10 @@ test("a failed end keeps the session id so it can be retried", async () => {
   await flow.start(go);
   provider.end.mockRejectedValueOnce(new Error("network down"));
   await expect(flow.end()).rejects.toThrow("network down");
+  expect((await flow.status()).ended?.error).toEqual({
+    code: "error.raw",
+    params: { text: "network down" },
+  });
   expect(await settings(db).get("golive.session")).toMatchObject({ sessionId: "s1" });
   expect((await flow.status()).orphan).toBe(true);
   await flow.end();
@@ -189,4 +198,15 @@ test("unknown target and no target are plain-language errors", async () => {
   const { flow } = await setup({ targets: [] });
   await expect(flow.start(go)).rejects.toThrow(/No place to stream/);
   await expect(flow.start({ ...go, target: "obs-main" })).rejects.toThrow(/not available/);
+});
+
+test("the error of a failed end is a message with the key masked in its params", async () => {
+  const { flow, provider } = await setup();
+  await flow.start(go);
+  provider.end.mockRejectedValueOnce(new Error(`end refused for ${KEY}`));
+  await expect(flow.end()).rejects.toThrow("live…(30 chars)");
+  const { ended } = await flow.status();
+  expect(ended?.error?.code).toBe("error.raw");
+  expect(JSON.stringify(ended)).not.toContain(KEY);
+  expect(ended?.error?.params?.text).toContain("live…(30 chars)");
 });
