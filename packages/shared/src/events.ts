@@ -151,5 +151,8 @@ export const ViewerStats = z.object({
   platform: Platform,
   viewers: z.number().int().nonnegative(),
   updatedAt: timestamp,
+  startedAt: z.number().int().nonnegative().optional().meta({
+    description: "Unix ms when the stream started; absent if the platform doesn't report it",
+  }),
 });
 export type ViewerStats = z.infer<typeof ViewerStats>;
