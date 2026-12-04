@@ -31,6 +31,8 @@ export interface DashboardProps {
   onLayoutChange(layout: Layout): void;
   /** Opens the settings form for one instance (#39). */
   onOpenSettings?(instanceId: string): void;
+  /** An instance to open (if this context lacks it) and make active; a new object each request (#200). */
+  focus?: { id: string };
 }
 
 // Panels and tabs render through dockview's portals; React context still reaches them.
@@ -198,7 +200,9 @@ export function Dashboard(props: DashboardProps) {
   useEffect(() => {
     const a = api.current;
     if (!a) return;
-    for (const id of unplacedInstances(props.layout)) {
+    const ids = unplacedInstances(props.layout);
+    if (props.focus) ids.push(props.focus.id);
+    for (const id of ids) {
       if (a.getPanel(id)) continue;
       const widgetId = props.layout.widgets[id]?.widget ?? id;
       const def = props.registry.get(widgetId);
@@ -213,7 +217,8 @@ export function Dashboard(props: DashboardProps) {
         }),
       });
     }
-  }, [props.layout, props.registry]);
+    if (props.focus) a.getPanel(props.focus.id)?.api.setActive();
+  }, [props.layout, props.registry, props.focus]);
 
   const onChange = () => {
     const a = api.current;

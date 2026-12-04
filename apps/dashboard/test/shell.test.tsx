@@ -4,6 +4,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
 import { setLanguage } from "../src/i18n.ts";
+import type { Layout } from "../src/layout.ts";
+import { createLayoutStore } from "../src/layouts-store.ts";
+import * as presets from "../src/presets.ts";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
 
@@ -80,7 +83,7 @@ test("status bar: says when the core is unreachable", () => {
   expect(within(status).getByText("Core offline · reconnecting")).toBeTruthy();
 });
 
-test("the Gaming preset: activity left, chat center, user card and connections right, titled by name", () => {
+test("the Gaming preset: activity left, chat center, user card right, titled by name", () => {
   setup();
   const titles = [...document.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
   expect(titles).toEqual([
@@ -89,8 +92,68 @@ test("the Gaming preset: activity left, chat center, user card and connections r
     "Unified chat",
     "Send message",
     "User card",
-    "Connection status",
   ]);
+});
+
+test("no preset duplicates the top bar's viewers or the status bar's connections (#200)", () => {
+  for (const preset of Object.values(presets)) {
+    const widgets = Object.values(preset.widgets).map((w) => w.widget);
+    expect(widgets).not.toContain("core.viewer-metrics");
+    expect(widgets).not.toContain("core.connection-status");
+  }
+});
+
+const connectionTabs = () =>
+  [...document.querySelectorAll(".hd-tab-title")].filter(
+    (t) => t.textContent === "Connection status",
+  );
+const isActive = (el: Element | undefined) =>
+  el?.closest(".dv-tab")?.classList.contains("dv-active-tab");
+
+function openConnections(status: HTMLElement) {
+  fireEvent.click(
+    within(status).getByRole("button", {
+      name: "Twitch (Streamer.bot) · connected: show connection details",
+    }),
+  );
+}
+
+test("a status bar source opens the Connection status panel once (#200)", async () => {
+  const { core, status } = setup();
+  await core.open();
+  expect(connectionTabs()).toHaveLength(0);
+  openConnections(status);
+  expect(connectionTabs()).toHaveLength(1);
+  openConnections(status);
+  expect(connectionTabs()).toHaveLength(1);
+  expect(isActive(connectionTabs()[0])).toBe(true);
+});
+
+test("a status bar source focuses a Connection status panel already open, no duplicate (#200)", async () => {
+  const layout: Layout = {
+    name: "Saved",
+    widgets: {
+      "user-1": { widget: "core.user-card", settings: {} },
+      "connections-1": { widget: "core.connection-status", settings: {} },
+    },
+    contexts: {
+      desktop: { root: { tabs: ["connections-1", "user-1"], active: "user-1" } },
+    },
+  };
+  const core = fakeCore(sources);
+  render(
+    <App
+      host={core.host}
+      coreAddress="127.0.0.1:4848"
+      themes={fakeThemes().themes}
+      layouts={createLayoutStore({ preset: layout })}
+    />,
+  );
+  await core.open();
+  expect(isActive(connectionTabs()[0])).toBe(false);
+  openConnections(screen.getByRole("contentinfo"));
+  expect(connectionTabs()).toHaveLength(1);
+  expect(isActive(connectionTabs()[0])).toBe(true);
 });
 
 test("panel titles follow the UI language", () => {

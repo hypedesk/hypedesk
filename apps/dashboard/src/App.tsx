@@ -61,6 +61,18 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
   const dock = context === "dock";
   const [catalogOpen, setCatalogOpen] = useState(false);
+  // The status bar opens the Connection status panel, or focuses the one already there (#200).
+  const [focus, setFocus] = useState<{ id: string }>();
+  const openConnections = () => {
+    const widgetId = "core.connection-status";
+    let id = Object.keys(layout.widgets).find((k) => layout.widgets[k]?.widget === widgetId);
+    if (!id) {
+      const added = addInstance(layout, widgetId);
+      setLayout(added.layout);
+      id = added.id;
+    }
+    setFocus({ id });
+  };
   const { t, i18n } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
   // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
@@ -201,6 +213,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               editMode={editMode}
               onLayoutChange={setLayout}
               onOpenSettings={setEditing}
+              focus={focus}
             />
           )}
           {editMode && (!dock || editing || catalogOpen) && sidePanel()}
@@ -211,6 +224,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           coreAddress={coreAddress}
           themeName={themeName}
           coreConnected={host.connected}
+          onOpenConnections={openConnections}
         />
         {tour && (
           <Coachmarks
