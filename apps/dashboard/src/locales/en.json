@@ -251,7 +251,7 @@
       "tiktokGift": "{{platform}} diamonds",
       "cheer": "{{platform}} bits",
       "giftSub": "{{platform}} gifted subs",
-      "kicksGift": "{{platform}} Kicks",
+      "kicksGift": "Kicks",
       "giftMembership": "{{platform}} gifted memberships",
       "superChat": "Super Chats ({{currency}})",
       "donation": "Donations ({{currency}})"
