@@ -287,6 +287,35 @@
       }
     }
   },
+  "user-card": {
+    "empty": "Click a name in the chat to see that user.",
+    "roles": {
+      "broadcaster": "Broadcaster",
+      "mod": "Moderator",
+      "vip": "VIP",
+      "subscriber": "Subscriber"
+    },
+    "messageCount_one": "{{count}} message this session",
+    "messageCount_other": "{{count}} messages this session",
+    "duration": "Timeout duration",
+    "timeout": "Timeout",
+    "ban": "Ban",
+    "confirmBan": "Confirm ban",
+    "recent": "Recent messages",
+    "deleteMessage": "Delete message",
+    "actions": {
+      "timeout": "Timeout",
+      "ban": "Ban",
+      "deleteMessage": "Delete"
+    },
+    "unsupported": "No connected source for this platform can do this.",
+    "settings": {
+      "recentMessages": {
+        "title": "Recent messages",
+        "description": "How many of the user's latest messages to show."
+      }
+    }
+  },
   "connections": {
     "sources": "Sources",
     "name": "{{platform}} ({{kind}})",
