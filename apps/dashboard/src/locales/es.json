@@ -36,6 +36,7 @@
   "platformViewers": "Espectadores en {{platform}}",
   "uptime": "Tiempo en vivo",
   "uptimeUnavailable": "Tiempo en vivo todavía no disponible",
+  "sourceDetails": "{{source}}: ver detalle de conexión",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core sin conexión · reconectando",

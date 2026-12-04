@@ -404,6 +404,17 @@ body,
   align-items: center;
   gap: calc(var(--spacing) * 1.5);
 }
+button.hd-source {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.hd-source:hover {
+  color: var(--color-text-primary);
+}
 
 /* Dock (?view=dock, ≈350 px): one tight row. */
 .hd-app[data-context="dock"] .hd-topbar {

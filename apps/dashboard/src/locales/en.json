@@ -37,6 +37,7 @@
   "uptime": "Live uptime",
   "uptimeUnavailable": "Uptime not available yet",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
+  "sourceDetails": "{{source}}: show connection details",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core offline · reconnecting",
   "themeName": "Theme: {{name}}",

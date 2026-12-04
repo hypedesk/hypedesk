@@ -161,6 +161,8 @@ export interface StatusBarProps {
   coreAddress: string;
   themeName: string;
   coreConnected: Store<boolean>;
+  /** Opens (or focuses) the Connection status panel (#200). */
+  onOpenConnections(): void;
 }
 
 export function StatusBar(props: StatusBarProps) {
@@ -179,10 +181,17 @@ export function StatusBar(props: StatusBarProps) {
             status: t(`connectionStatus.${s.status}`),
           });
           return (
-            <span key={s.id} className="hd-source" title={label}>
+            <button
+              key={s.id}
+              type="button"
+              className="hd-source"
+              title={label}
+              aria-label={t("sourceDetails", { source: label })}
+              onClick={props.onOpenConnections}
+            >
               <span className={`hd-dot hd-dot-${s.status}`} />
               {!compact && label}
-            </span>
+            </button>
           );
         })
       ) : (

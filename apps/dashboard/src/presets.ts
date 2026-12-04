@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Default layout (#133), arranged as docs/mockups/claude-design/Main.png. Viewer metrics live in
-// the top bar, so there is no metrics panel. Phase 2 panels of the mockup (goals, alert queue) are
+// the top bar and connections in the status bar (which opens their panel), so no preset has those
+// panels (#200). Phase 2 panels of the mockup (goals, alert queue) are
 // left out until their widgets exist.
 import type { Layout } from "@hypedesk/widget-sdk/layout";
 
@@ -12,7 +13,6 @@ export const gaming: Layout = {
     "chat-1": { widget: "core.chat", settings: {} },
     "send-1": { widget: "core.send-message", settings: {} },
     "user-1": { widget: "core.user-card", settings: {} },
-    "connections-1": { widget: "core.connection-status", settings: {} },
   },
   contexts: {
     desktop: {
@@ -35,14 +35,7 @@ export const gaming: Layout = {
               { size: 0.2, tabs: ["send-1"] },
             ],
           },
-          {
-            size: 0.22,
-            split: "column",
-            children: [
-              { size: 0.55, tabs: ["user-1"] },
-              { size: 0.45, tabs: ["connections-1"] },
-            ],
-          },
+          { size: 0.22, tabs: ["user-1"] },
         ],
       },
     },
@@ -54,7 +47,7 @@ export const gaming: Layout = {
         children: [
           {
             size: 0.3,
-            tabs: ["feed-1", "gifters-1", "user-1", "connections-1"],
+            tabs: ["feed-1", "gifters-1", "user-1"],
             active: "feed-1",
           },
           { size: 0.48, tabs: ["chat-1"] },
