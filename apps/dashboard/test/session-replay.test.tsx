@@ -50,8 +50,9 @@ const cheer = (id: string, name: string, amount: number): StreamEvent => ({
   },
 });
 
-async function dashboard() {
+async function dashboard(before?: (core: ReturnType<typeof fakeCore>) => Promise<void>) {
   const core = fakeCore();
+  await before?.(core);
   const [Chat, Feed, Top] = [chat.component, activityFeed.component, topGifters.component];
   const none = () => {};
   const { container } = render(
@@ -109,4 +110,22 @@ test("reload mid-session shows the same chat, feed and leaderboard", async () =>
   // The socket drops and reconnects: the same replay again changes nothing.
   for (const [type, data] of replay) reloaded.frame(type, data, true);
   expect(reloaded.view()).toBe(before);
+});
+
+test("widgets mounted after the replay arrived still show it, once (#194)", async () => {
+  const live = await dashboard();
+  for (const n of [1, 2]) live.frame("message", message(n));
+  for (const e of events) live.frame("event", e);
+  const before = live.view();
+
+  document.body.replaceChildren();
+  useChatStore.getState().clear();
+  // First load: the socket opens and the core replays before React mounts the widgets.
+  const reloaded = await dashboard(async (core) => {
+    await core.open();
+    for (const n of [1, 2]) core.frame("message", message(n), true);
+    for (const e of events) core.frame("event", e, true);
+  });
+  expect(reloaded.view()).toBe(before);
+  expect(reloaded.view().match(/hello 1/g)).toHaveLength(1);
 });

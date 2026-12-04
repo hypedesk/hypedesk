@@ -172,6 +172,37 @@ test("flags replayed frames and drops what it already delivered (#153)", () => {
   host.close();
 });
 
+test("hands the session so far to listeners that subscribe late, once (#194)", () => {
+  const { host, ws } = setup();
+  const m1 = { id: "twitch:m1", platform: "twitch" };
+  const m2 = { id: "twitch:m2", platform: "twitch" };
+  // The core replays the session as soon as the socket opens, before any widget is mounted.
+  ws().frame("message", m1, true);
+  ws().frame("message", m2, true);
+  ws().frame("event", { id: "e", platform: "twitch" }, true);
+  ws().frame("message", { id: "twitch:m3" });
+  ws().frame("delete", {
+    deletion: { scope: "message", messageId: "twitch:m2" },
+    affected: [{ ...m2, deleted: true }],
+  });
+  const msg = vi.fn();
+  const ev = vi.fn();
+  host.onMessage(msg);
+  host.onEvent(ev);
+  expect(msg.mock.calls).toEqual([
+    [m1, { replay: true }],
+    [{ ...m2, deleted: true }, { replay: true }],
+    [{ id: "twitch:m3" }, { replay: true }],
+  ]);
+  expect(ev.mock.calls).toEqual([[{ id: "e", platform: "twitch" }, { replay: true }]]);
+  // A second replay (socket reconnect) and live frames reach it once.
+  ws().frame("message", m1, true);
+  ws().frame("message", { id: "twitch:m4" });
+  expect(msg.mock.calls).toHaveLength(4);
+  expect(msg.mock.calls[3]).toEqual([{ id: "twitch:m4" }, { replay: false }]);
+  host.close();
+});
+
 test("reconnects after the core goes away and marks itself offline meanwhile", () => {
   vi.useFakeTimers();
   const { host, ws } = setup();
