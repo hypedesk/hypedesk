@@ -57,7 +57,8 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hypedesk-windows-x64-${{ github.sha }}
+          # On PRs github.sha is the merge commit; name the artifact after the commit that was pushed.
+          name: hypedesk-windows-x64-${{ github.event.pull_request.head.sha || github.sha }}
           path: apps/core/dist/hypedesk/
           retention-days: 14
           if-no-files-found: error
