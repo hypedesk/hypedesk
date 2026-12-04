@@ -106,19 +106,25 @@ export async function startApi({
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
-  const sources = new Map<
-    string,
-    { source: DataSource; status: ConnectionStatus; detail?: string }
-  >();
+  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: string };
+  const sources = new Map<string, SourceEntry>();
   const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
   const clients = new Set<(frame: string) => void>();
   const broadcast = (type: string, data: unknown) => {
     const frame = JSON.stringify({ type, data });
     for (const send of clients) send(frame);
   };
+  // Capabilities and their reasons change with the connection (e.g. Streamer.bot auth), so every
+  // status frame carries the current ones.
+  const sourceState = ({ source: s, status, detail }: SourceEntry) => ({
+    capabilities: s.capabilities,
+    ...(s.unsupported && Object.keys(s.unsupported).length ? { unsupported: s.unsupported } : {}),
+    status,
+    ...(detail ? { detail } : {}),
+  });
   const statusFrame = (id: string) => {
     const e = sources.get(id);
-    return e && { sourceId: id, status: e.status, ...(e.detail ? { detail: e.detail } : {}) };
+    return e && { sourceId: id, ...sourceState(e) };
   };
 
   const offs = [
@@ -165,13 +171,11 @@ export async function startApi({
 
   app.get("/api/sources", (c) =>
     c.json(
-      [...sources.values()].map(({ source: s, status, detail }) => ({
-        id: s.id,
-        platform: s.platform,
-        kind: s.kind,
-        capabilities: s.capabilities,
-        status,
-        ...(detail ? { detail } : {}),
+      [...sources.values()].map((e) => ({
+        id: e.source.id,
+        platform: e.source.platform,
+        kind: e.source.kind,
+        ...sourceState(e),
       })),
     ),
   );

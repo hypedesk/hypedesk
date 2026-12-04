@@ -31,8 +31,8 @@ export const gaming: Layout = {
             size: 0.56,
             split: "column",
             children: [
-              { size: 0.86, tabs: ["chat-1"] },
-              { size: 0.14, tabs: ["send-1"] },
+              { size: 0.8, tabs: ["chat-1"] },
+              { size: 0.2, tabs: ["send-1"] },
             ],
           },
           {
@@ -51,8 +51,8 @@ export const gaming: Layout = {
         split: "column",
         children: [
           { size: 0.22, tabs: ["feed-1", "gifters-1"], active: "feed-1" },
-          { size: 0.42, tabs: ["chat-1"] },
-          { size: 0.1, tabs: ["send-1"] },
+          { size: 0.38, tabs: ["chat-1"] },
+          { size: 0.14, tabs: ["send-1"] },
           { size: 0.14, tabs: ["user-1"] },
           { size: 0.12, tabs: ["connections-1"] },
         ],

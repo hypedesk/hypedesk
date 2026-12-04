@@ -37,6 +37,8 @@ export interface SourceState {
   status: ConnectionStatus;
   detail?: string;
   capabilities: Capabilities;
+  /** Readable reason for each disabled capability, for the UI. */
+  unsupported?: Partial<Record<keyof Capabilities, string>>;
 }
 
 /**

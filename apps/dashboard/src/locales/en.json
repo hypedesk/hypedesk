@@ -227,5 +227,21 @@
         "description": "Hide Super Chats and donations below this amount, in their own currency."
       }
     }
+  },
+  "send-message": {
+    "sendTo": "Send to",
+    "message": "Message",
+    "placeholder": "Type a message to every chat…",
+    "send": "Send",
+    "noPlatforms": "No chat platform connected",
+    "cannotSend": "No connected source can send messages",
+    "unavailable": "{{platform}}: {{reason}}",
+    "queued": "{{platform}}: {{n}} queued",
+    "failed": "Not sent to {{platform}} (\"{{text}}\"): {{reason}}",
+    "dismiss": "Dismiss",
+    "errors": {
+      "unsupported": "this platform can't send messages right now",
+      "no_action_source": "no connected source for {{platform}}"
+    }
   }
 }
