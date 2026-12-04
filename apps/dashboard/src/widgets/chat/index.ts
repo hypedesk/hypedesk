@@ -3,6 +3,7 @@
 import { defineWidget, platformValues } from "@hypedesk/widget-sdk";
 import { z } from "zod";
 import { Chat } from "./Chat.tsx";
+import { ChatHeader } from "./ChatHeader.tsx";
 
 // English fallbacks; the settings form shows the `chat.settings.*` translations.
 export const chatSettings = z.object({
@@ -49,4 +50,5 @@ export const chat = defineWidget<ChatSettings>({
     deletedMessages: "strike",
   },
   component: Chat,
+  header: ChatHeader,
 });

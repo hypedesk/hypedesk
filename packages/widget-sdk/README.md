@@ -48,6 +48,8 @@ A widget can be added many times; each instance has its own `instanceId` and set
 
 - `resolveSettings(def, stored)`: shallow-merges the stored settings (possibly partial, e.g. `{}`) over `defaultSettings` and validates them.
 - `settingsJsonSchema(def)`: the settings as JSON Schema, for the settings form and AI/MCP.
+- `setSettings(patch)` (a prop): changes this instance's own settings without the settings form. The patch is merged over the stored settings, validated with `settingsSchema` (it throws when invalid) and saved in the layout.
+- `header` (optional, in the definition): a component with the same props, rendered in the panel header while the instance is the active tab of its group. Keep it compact, e.g. filter chips that call `setSettings`.
 - `createWidgetRegistry()`: `register(def)` (duplicate ids throw), `get(id)`, `list()`.
 
 ## Hooks

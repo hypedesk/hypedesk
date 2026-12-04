@@ -68,11 +68,15 @@
   color: var(--color-text-secondary);
 }
 
-.hd-group-actions {
+.hd-group-actions,
+.hd-widget-header {
   display: flex;
   align-items: center;
   height: 100%;
   padding: 0 calc(var(--spacing) * 1);
+}
+.hd-group-actions .hd-widget-header {
+  padding: 0;
 }
 
 /* dockview's "locked" covers grid sashes only; floating windows must not move or resize either. */

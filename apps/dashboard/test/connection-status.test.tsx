@@ -46,7 +46,7 @@ async function setup(list: unknown[] = sources) {
   const Widget = connectionStatus.component;
   render(
     <WidgetHostProvider host={core.host}>
-      <Widget instanceId="connections-1" settings={{}} />
+      <Widget instanceId="connections-1" settings={{}} setSettings={() => {}} />
     </WidgetHostProvider>,
   );
   await core.open();
@@ -108,7 +108,7 @@ test("empty state when the core lists no sources", async () => {
   const Widget = connectionStatus.component;
   render(
     <WidgetHostProvider host={core.host}>
-      <Widget instanceId="connections-1" settings={{}} />
+      <Widget instanceId="connections-1" settings={{}} setSettings={() => {}} />
     </WidgetHostProvider>,
   );
   await core.open();

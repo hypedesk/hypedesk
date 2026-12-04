@@ -42,7 +42,11 @@ const mount = async (settings: Partial<typeof defaults> = {}) => {
   const Feed = activityFeed.component;
   render(
     <WidgetHostProvider host={core.host}>
-      <Feed instanceId="feed-1" settings={resolveSettings(activityFeed, settings)} />
+      <Feed
+        instanceId="feed-1"
+        settings={resolveSettings(activityFeed, settings)}
+        setSettings={() => {}}
+      />
     </WidgetHostProvider>,
   );
   await core.open();

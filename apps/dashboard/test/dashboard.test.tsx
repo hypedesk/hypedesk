@@ -142,3 +142,63 @@ test("tab titles use the widget's name, never its id", () => {
   const titles = [...view.container.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
   expect(titles).toEqual(["Chat", "Unknown widget"]);
 });
+
+let lastSetSettings: (patch: { count?: number }) => void = () => {};
+const counter = defineWidget({
+  id: "community.counter",
+  name: "Counter",
+  description: "",
+  icon: "chat",
+  category: "utility",
+  settingsSchema: z.object({ count: z.number().int().max(2), label: z.string() }),
+  defaultSettings: { count: 0, label: "n" },
+  component: ({ settings, setSettings }) => (
+    <button type="button" onClick={() => setSettings({ count: settings.count + 1 })}>
+      body {settings.count}
+    </button>
+  ),
+  header: ({ settings, setSettings }) => {
+    lastSetSettings = setSettings;
+    return (
+      <button type="button" onClick={() => setSettings({ count: settings.count + 1 })}>
+        header {settings.count}
+      </button>
+    );
+  },
+});
+
+function counterSetup(editMode: boolean, stored: Record<string, unknown> = { label: "kept" }) {
+  return setup(editMode, {
+    registry: { get: (id) => (id === counter.id ? counter : undefined) },
+    layout: {
+      name: "Test",
+      widgets: { "c-1": { widget: "community.counter", settings: stored } },
+      contexts: { desktop: { root: { split: "row", children: [{ size: 1, tabs: ["c-1"] }] } } },
+    },
+  });
+}
+
+test("a widget's header renders in its panel header, in and outside edit mode", () => {
+  for (const editMode of [false, true]) {
+    const { root, view } = counterSetup(editMode);
+    const header = root().querySelector(".dv-tabs-and-actions-container") as HTMLElement;
+    expect(header.textContent).toContain("header 0");
+    view.unmount();
+  }
+});
+
+test("setSettings merges a patch into the instance's stored settings and saves the layout", () => {
+  const { props } = counterSetup(false);
+  screen.getByRole("button", { name: "header 0" }).click();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.widgets["c-1"]?.settings).toEqual({ label: "kept", count: 1 });
+  screen.getByRole("button", { name: "body 0" }).click();
+  expect(vi.mocked(props.onLayoutChange)).toHaveBeenCalledTimes(2);
+});
+
+test("setSettings rejects a patch that fails the settings schema", () => {
+  const { props } = counterSetup(false, { count: 2 });
+  expect(screen.getByRole("button", { name: "header 2" })).toBeTruthy();
+  expect(() => lastSetSettings({ count: 3 })).toThrow();
+  expect(props.onLayoutChange).not.toHaveBeenCalled();
+});

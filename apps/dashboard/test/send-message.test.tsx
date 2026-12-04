@@ -35,7 +35,7 @@ function setup(sources: SourceState[]) {
   const Widget = sendMessage.component;
   render(
     <WidgetHostProvider host={fake.host}>
-      <Widget instanceId="send-1" settings={{}} />
+      <Widget instanceId="send-1" settings={{}} setSettings={() => {}} />
     </WidgetHostProvider>,
   );
   const input = () => screen.getByRole("textbox", { name: "Message" }) as HTMLInputElement;

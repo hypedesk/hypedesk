@@ -41,26 +41,38 @@ const useShared = () => {
   return props;
 };
 
-function WidgetPanel({ api }: IDockviewPanelProps) {
-  const { layout, registry } = useShared();
-  const { t } = useTranslation();
-  const instance = layout.widgets[api.id];
+/** An instance's definition and props, or why it cannot render. */
+function instanceProps({ layout, registry, onLayoutChange }: DashboardProps, id: string) {
+  const instance = layout.widgets[id];
   const def = instance && registry.get(instance.widget);
-  if (!instance || !def) {
-    return (
-      <div className="hd-panel-message">
-        {t("unknownWidget", { id: instance?.widget ?? api.id })}
-      </div>
-    );
-  }
+  if (!instance || !def) return { error: "unknown" as const, widget: instance?.widget ?? id };
   let settings: unknown;
   try {
     settings = resolveSettings(def, instance.settings);
   } catch {
-    return <div className="hd-panel-message">{t("invalidSettings", { name: def.name })}</div>;
+    return { error: "invalid" as const, def };
   }
-  const Widget = def.component;
-  return <Widget instanceId={api.id} settings={settings} />;
+  const setSettings = (patch: object) => {
+    // Stored settings stay partial (only what differs from the defaults is kept as given).
+    const stored = { ...instance.settings, ...patch };
+    resolveSettings(def, stored);
+    onLayoutChange({
+      ...layout,
+      widgets: { ...layout.widgets, [id]: { ...instance, settings: stored } },
+    });
+  };
+  return { def, props: { instanceId: id, settings, setSettings } };
+}
+
+function WidgetPanel({ api }: IDockviewPanelProps) {
+  const r = instanceProps(useShared(), api.id);
+  const { t } = useTranslation();
+  if (r.error === "unknown")
+    return <div className="hd-panel-message">{t("unknownWidget", { id: r.widget })}</div>;
+  if (r.error === "invalid")
+    return <div className="hd-panel-message">{t("invalidSettings", { name: r.def.name })}</div>;
+  const Widget = r.def.component;
+  return <Widget {...r.props} />;
 }
 
 /** Tab without a close button; settings and remove appear only in edit mode. */
@@ -108,13 +120,21 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
 }
 
 /** Group actions in edit mode: float the group, or pop it out to its own window. */
-function GroupActions({ containerApi, group }: IDockviewHeaderActionsProps) {
-  const { editMode } = useShared();
+function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActionsProps) {
+  const shared = useShared();
   const { t } = useTranslation();
-  if (!editMode) return null;
+  const active = activePanel && instanceProps(shared, activePanel.id);
+  const Header = active && !active.error ? active.def.header : undefined;
+  const header = Header && active?.props && (
+    <div className="hd-widget-header">
+      <Header {...active.props} />
+    </div>
+  );
+  if (!shared.editMode) return header ?? null;
   const floating = group.api.location.type === "floating";
   return (
     <div className="hd-group-actions">
+      {header}
       {!floating && (
         <button
           type="button"
