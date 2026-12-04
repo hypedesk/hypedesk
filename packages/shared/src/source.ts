@@ -13,6 +13,11 @@ import type {
 
 export type Unsubscribe = () => void;
 
+export interface SourceAccount {
+  login: string;
+  displayName?: string;
+}
+
 export interface DataSource {
   /** e.g. "twitch:streamerbot" */
   readonly id: string;
@@ -21,6 +26,8 @@ export interface DataSource {
   readonly capabilities: Capabilities;
   /** Readable reason for each disabled capability, for the UI. */
   readonly unsupported?: Partial<Record<keyof Capabilities, string>>;
+  /** The account the source is connected as (the streamer's own channel), once known. */
+  readonly account?: SourceAccount;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;

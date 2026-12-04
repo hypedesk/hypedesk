@@ -11,6 +11,7 @@ import {
   type ConnectionStatus,
   type DataSource,
   type MessageDeletion,
+  type SourceAccount,
   type StreamEvent,
   type Unsubscribe,
   type ViewerStats,
@@ -72,6 +73,23 @@ const NOT_YET = "Not available from Streamer.bot yet.";
 const NO_YT_BRIDGE = `The "${BRIDGE_ACTION}" action pack has no YouTube support yet.`;
 const DONATIONS_ONLY = "Donations only arrive as events: there is no chat or stream to act on.";
 
+/**
+ * The connected account from a GetBroadcaster reply (https://docs.streamer.bot/api/websocket/requests).
+ * Twitch `broadcastUser` is the login (spikes/streamerbot-actions times out by it). YouTube has a
+ * channel name but no login, and donations no account: both are left out.
+ */
+function accountOf(platform: StreamerbotPlatform, reply: Frame): SourceAccount | undefined {
+  const p = reply?.platforms?.[platform];
+  const [login, displayName] =
+    platform === "twitch"
+      ? [p?.broadcastUser, p?.broadcastUserName]
+      : platform === "kick"
+        ? [p?.broadcasterLogin, p?.broadcasterUserName]
+        : [];
+  if (typeof login !== "string" || !login) return undefined;
+  return typeof displayName === "string" && displayName ? { login, displayName } : { login };
+}
+
 export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const platform = opts.platform ?? "twitch";
   const url = opts.url ?? "ws://127.0.0.1:8080/";
@@ -95,6 +113,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   let ws: Socket | undefined;
   let authed = false;
   let bridge = false;
+  let account: SourceAccount | undefined;
   let seq = 0;
   const pending = new Map<string, (frame: Frame) => void>();
   // ponytail: grows with unique users per session; the bridge moderates by login, the API by user id.
@@ -222,6 +241,11 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       });
       const { actions = [] } = await ok(sock, { request: "GetActions" });
       bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+      // Best effort: the account only adds to the UI (e.g. the chat's mention highlight).
+      account = accountOf(
+        platform,
+        await ok(sock, { request: "GetBroadcaster" }).catch(() => undefined),
+      );
       ws = sock;
       return close;
     } catch (err) {
@@ -323,6 +347,9 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     },
     get unsupported() {
       return unsupported();
+    },
+    get account() {
+      return account;
     },
     connect: () => reconnector.connect(),
     disconnect: () => reconnector.disconnect(),

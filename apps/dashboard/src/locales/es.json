@@ -342,7 +342,7 @@
       },
       "mentionNames": {
         "title": "Tus nombres",
-        "description": "Nombres a resaltar cuando te mencionan, uno por línea, sin @. Normalmente, los nombres de tus canales."
+        "description": "Las menciones a tus cuentas conectadas se resaltan siempre. Agregá otros nombres acá, uno por línea, sin @."
       },
       "highlightFirstMessage": {
         "title": "Resaltar a quienes escriben por primera vez",

@@ -342,7 +342,7 @@
       },
       "mentionNames": {
         "title": "Your names",
-        "description": "Names to highlight when mentioned, one per line, without @. Usually your channel names."
+        "description": "Mentions of your connected accounts are always highlighted. Add other names here, one per line, without @."
       },
       "highlightFirstMessage": {
         "title": "Highlight first-time chatters",

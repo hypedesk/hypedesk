@@ -33,8 +33,8 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function setup(settings: Record<string, unknown> = {}) {
-  const core = fakeCore();
+function setup(settings: Record<string, unknown> = {}, sources: unknown[] = []) {
+  const core = fakeCore(sources);
   const Chat = chat.component;
   const view = (s: Record<string, unknown>) => (
     <WidgetHostProvider host={core.host}>
@@ -117,6 +117,28 @@ test("settings: platform filter, timestamps, mention and first-time highlights",
   expect(screen.queryByText("First message")).toBeNull();
   expect(screen.queryAllByText(/^\d\d:\d\d$/)).toHaveLength(0);
   expect(rows()[1]?.className).not.toContain("hd-chat-mention");
+});
+
+test("mentions of the connected accounts are highlighted without any setting", async () => {
+  const twitch = {
+    id: "twitch:streamerbot",
+    platform: "twitch",
+    kind: "streamerbot",
+    status: "connected",
+    capabilities: {},
+    account: { login: "Streamer_TW", displayName: "Streamer_TW" },
+  };
+  const { frame, open, rerender } = setup({}, [twitch]);
+  await open();
+  const mention = (n: number, login: string) =>
+    message(n, { fragments: [{ type: "mention", login }], text: `@${login}` });
+  frame("message", mention(1, "streamer_tw"));
+  frame("message", mention(2, "someone_else"));
+  expect(rows().map((r) => r.className.includes("hd-chat-mention"))).toEqual([true, false]);
+  rerender({ mentionNames: ["someone_else"] });
+  expect(rows().map((r) => r.className.includes("hd-chat-mention"))).toEqual([true, true]);
+  rerender({ highlightMentions: false });
+  expect(rows().map((r) => r.className.includes("hd-chat-mention"))).toEqual([false, false]);
 });
 
 test("deleted messages are struck through or hidden, per setting", () => {
