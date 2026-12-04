@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 const chat = defineWidget({
-  id: "core.chat",
+  id: "test.chat",
   name: "Chat",
   description: "",
   icon: "chat",

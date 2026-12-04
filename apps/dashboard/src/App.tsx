@@ -15,6 +15,7 @@ import { StatusBar, TopBar } from "./Shell.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
+import { chat } from "./widgets/chat/index.ts";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
@@ -22,6 +23,7 @@ import { topGifters } from "./widgets/top-gifters/index.tsx";
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
 registry.register(activityFeed);
+registry.register(chat);
 registry.register(sendMessage);
 registry.register(topGifters);
 registry.register(connectionStatus);

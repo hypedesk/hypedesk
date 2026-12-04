@@ -306,5 +306,56 @@
       "updateStreamInfo": "Update stream info",
       "polls": "Polls"
     }
+  },
+  "chat": {
+    "empty": "Waiting for chat messages…",
+    "firstMessage": "First message",
+    "deleted": "(deleted)",
+    "replyingTo": "Replying to @{{login}}: {{text}}",
+    "jumpToLatest": "Jump to latest messages",
+    "tags": {
+      "twitch": "TW",
+      "kick": "KI",
+      "tiktok": "TT",
+      "youtube": "YT",
+      "donations": "$"
+    },
+    "settings": {
+      "platforms": {
+        "title": "Platforms",
+        "description": "Show messages from these platforms only.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donations"
+        }
+      },
+      "showTimestamps": {
+        "title": "Show timestamps",
+        "description": "The time each message was sent."
+      },
+      "highlightMentions": {
+        "title": "Highlight mentions",
+        "description": "Highlight messages that mention one of your names."
+      },
+      "mentionNames": {
+        "title": "Your names",
+        "description": "Names to highlight when mentioned, one per line, without @. Usually your channel names."
+      },
+      "highlightFirstMessage": {
+        "title": "Highlight first-time chatters",
+        "description": "Mark the first message a viewer ever sends in your channel."
+      },
+      "deletedMessages": {
+        "title": "Deleted messages",
+        "description": "What to do with messages a moderator removes.",
+        "options": {
+          "strike": "Strike them through",
+          "hide": "Hide them"
+        }
+      }
+    }
   }
 }
