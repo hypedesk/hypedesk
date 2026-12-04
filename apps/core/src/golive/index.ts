@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Wires the TikTok Go Live module (BRIEF §4): provider (#73) + targets (#75) → flow and routes (#76).
-import type { StreamKeyProvider, StreamTarget } from "@hypedesk/shared";
+import type { StreamKeyProvider } from "@hypedesk/shared";
 import type { SecretStore } from "../secrets/index.ts";
 import { goLiveRoutes } from "./api.ts";
 import { createGoLiveFlow, type GoLiveSettings } from "./flow/index.ts";
+import { detectTargets } from "./targets/index.ts";
 
 const NOT_YET = "The Streamlabs provider is not built in yet (#73)";
 const pendingProvider: StreamKeyProvider = {
@@ -20,15 +21,14 @@ const pendingProvider: StreamKeyProvider = {
 
 export async function createGoLive({
   settings,
-  secrets: _secrets,
+  secrets,
 }: {
   settings: GoLiveSettings;
   secrets: SecretStore;
 }) {
   // TODO(#73): `createStreamlabsProvider({ secrets })` from "./streamlabs/index.ts".
   const provider: StreamKeyProvider = pendingProvider;
-  // TODO(#75): `() => detectTargets({ secrets })` from "./targets/index.ts".
-  const targets = async (): Promise<StreamTarget[]> => [];
+  const targets = () => detectTargets({ secrets });
   // TODO(#73): `async () => { if (!(await loadStreamlabsTokenFromPc({ secrets })).found) throw new Error("No Streamlabs Desktop login found on this PC") }`.
   const loadTokenFromPc = undefined;
   const flow = await createGoLiveFlow({ provider, targets, settings });
