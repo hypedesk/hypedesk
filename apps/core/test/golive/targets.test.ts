@@ -5,8 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aitumVerticalTarget, findAitumTikTok } from "../../src/golive/targets/aitum-vertical.ts";
-import { clipboardTarget, detectTargets, obsMainTarget } from "../../src/golive/targets/index.ts";
-import { connectObs } from "../../src/golive/targets/obs-websocket.ts";
+import {
+  clipboardTarget,
+  detectTargets,
+  obsMainTarget,
+  obsSettings,
+} from "../../src/golive/targets/index.ts";
+import { connectObs, OBS_DEFAULT_URL } from "../../src/golive/targets/obs-websocket.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
 
 const PASSWORD = "obs-pass";
@@ -345,5 +350,49 @@ describe("detectTargets", () => {
       aitumConfigPath: aitumConfig(),
     });
     expect(names).toContain("obs.password");
+  });
+});
+
+describe("obsSettings (#180)", () => {
+  const store = () => {
+    const m = new Map<string, unknown>();
+    return {
+      get: async (k: string) => m.get(k),
+      set: async (k: string, v: unknown) => void m.set(k, v),
+    };
+  };
+
+  it("defaults the URL, saves a custom one and clears it back to the default", async () => {
+    const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
+    expect(await obs.url()).toBe(OBS_DEFAULT_URL);
+    await obs.setUrl("ws://192.168.1.5:4455");
+    expect(await obs.url()).toBe("ws://192.168.1.5:4455");
+    await obs.setUrl(null);
+    expect(await obs.url()).toBe(OBS_DEFAULT_URL);
+  });
+
+  it("tests the connection: connected / wrong password / unreachable", async () => {
+    const make = (pw: string | null) =>
+      obsSettings({ settings: store(), secrets: secrets(pw), WebSocket: FakeObs as never });
+    expect(await make(PASSWORD).test("ws://fake:4455")).toBe("connected");
+    expect(FakeObs.sockets.every((s) => s.closed)).toBe(true);
+    expect(await make("wrong").test()).toBe("wrong_password");
+    expect(await make(null).test()).toBe("wrong_password");
+    state.auth = false;
+    expect(await make(null).test()).toBe("connected");
+    const Broken = class {
+      constructor() {
+        throw new Error("ECONNREFUSED");
+      }
+    };
+    const down = obsSettings({ settings: store(), secrets: secrets(), WebSocket: Broken as never });
+    expect(await down.test()).toBe("unreachable");
+  });
+
+  it("uses the saved URL for the test", async () => {
+    const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
+    await obs.setUrl("ws://10.0.0.2:4456");
+    await obs.test();
+    expect(FakeObs.sockets.at(-1)?.url).toBe("ws://10.0.0.2:4456");
   });
 });
