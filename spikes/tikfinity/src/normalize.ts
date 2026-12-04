@@ -37,8 +37,40 @@ const mappers: Record<string, (d: any) => unknown> = {
   member: () => (gaps.add("member (viewer joined): no StreamEventType; high volume (99 in 2 min at ~180 viewers) → not in the feed"), { dropped: "join" }),
   imDelete: () => (gaps.add("imDelete (a message was deleted): ChatMessage has `deleted` but needs a delete event in the bus"), { dropped: "delete" }),
   liveIntro: () => ({ dropped: "stream metadata" }),
+  streamEnd: () => ({ dropped: "stream ended" }),
 };
 
+// --- TikFinity (flat: user fields at the top of `data`, `comment`, `likeCount`, `msgId`, `createTime` in ms) ---
+const TF = "tiktok:tikfinity";
+const tfUser = (d: any): U => ({
+  platform: "tiktok", id: String(d.userId), login: d.uniqueId, displayName: d.nickname, avatarUrl: d.profilePictureUrl,
+  badges: (d.userBadges ?? []).filter((b: any) => b.url || b.name).map((b: any) => ({ id: String(b.privilegeId ?? b.type), imageUrl: b.url, label: b.name ?? b.type })),
+  roles: { broadcaster: !!d.userIdentity?.isAnchor, mod: !!d.isModerator, vip: false, subscriber: !!d.isSubscriber },
+});
+const tfT = (d: any) => Number(d.createTime) || Date.now();
+const tfId = (d: any) => `tiktok:${d.msgId}`;
+const tfMappers: Record<string, (d: any) => unknown> = {
+  chat: (d) => ({ id: tfId(d), platform: "tiktok", sourceId: TF, user: tfUser(d), text: d.comment, fragments: [{ type: "text", text: d.comment }], timestamp: tfT(d) }),
+  gift: (d) => (gaps.add("tikfinity gift: not recorded yet (no coins on the test account); TikFinity documents repeatEnd/repeatCount/diamondCount like the connector"), { dropped: "not recorded" }),
+  like: (d) => ({ id: tfId(d), platform: "tiktok", sourceId: TF, type: "like", user: tfUser(d), amount: d.likeCount, timestamp: tfT(d) }),
+  follow: (d) => ({ id: tfId(d), platform: "tiktok", sourceId: TF, type: "follow", user: tfUser(d), timestamp: tfT(d) }),
+  share: (d) => ({ id: tfId(d), platform: "tiktok", sourceId: TF, type: "share", user: tfUser(d), timestamp: tfT(d) }),
+  roomUser: (d) => ({ platform: "tiktok", viewers: Number(d.viewerCount), updatedAt: Date.now() }),
+  member: () => ({ dropped: "join" }),
+  liveStatusChange: (d) => (gaps.add("tikfinity liveStatusChange {isLive}: stream start/end signal (the connector has streamEnd instead)"), { dropped: `isLive=${d.isLive}` }),
+  state_update: () => ({ dropped: "TikFinity UI toggles (actions, sounds, TTS, chatbot)" }),
+  config: () => ({ dropped: "TikFinity event config" }),
+};
+console.log("TikFinity:");
+for (const f of readdirSync("fixtures/tikfinity").sort()) {
+  const msg = JSON.parse(readFileSync(`fixtures/tikfinity/${f}`, "utf8"));
+  const out: any = tfMappers[msg.event]?.(msg.data ?? msg);
+  const label = !out ? "no mapper" : out.dropped ? `dropped (${out.dropped})` : "text" in out ? "ChatMessage" : "viewers" in out ? `ViewerStats (${out.viewers})` : `StreamEvent.${out.type}`;
+  console.log(`${out ? "OK  " : "--  "} ${msg.event.padEnd(16)} → ${label}`);
+  if (process.argv.includes("-v") && out && !out.dropped) console.log(JSON.stringify(out, null, 1));
+}
+
+console.log("\nDirect (tiktok-live-connector):");
 for (const f of readdirSync("fixtures/tiktok-direct").sort()) {
   const { event, data } = JSON.parse(readFileSync(`fixtures/tiktok-direct/${f}`, "utf8"));
   const out: any = mappers[event]?.(data);
