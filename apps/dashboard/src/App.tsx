@@ -19,6 +19,7 @@ import { chat } from "./widgets/chat/index.ts";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
+import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
@@ -27,6 +28,7 @@ registry.register(chat);
 registry.register(sendMessage);
 registry.register(topGifters);
 registry.register(connectionStatus);
+registry.register(viewerMetrics);
 
 export interface AppProps {
   widgets?: typeof registry;

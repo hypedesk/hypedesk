@@ -14,6 +14,7 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { streamStart } from "../../viewer-metrics.ts";
 import { service } from "../activity-feed/index.tsx";
 import "./top-gifters.css";
 
@@ -107,8 +108,7 @@ function TopGifters({ settings }: { settings: Settings }) {
   useStreamEvents((e) => {
     if (isCounted(e.type)) setEvents((prev) => [...prev, e].slice(-MAX_EVENTS));
   });
-  const starts = useViewerStats().flatMap((s) => (s.startedAt === undefined ? [] : [s.startedAt]));
-  const since = starts.length ? Math.min(...starts) : undefined;
+  const since = streamStart(useViewerStats());
   const boards = leaderboards(events, settings, since);
 
   const value = (b: Leaderboard, total: number) =>

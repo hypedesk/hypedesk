@@ -403,7 +403,7 @@ body,
   gap: calc(var(--spacing) * 2);
   padding: 0 calc(var(--spacing) * 1.5);
 }
-.hd-app[data-context="dock"] .hd-stat-value {
+.hd-app[data-context="dock"] .hd-topbar .hd-stat-value {
   font-size: 12px;
 }
 .hd-app[data-context="dock"] .hd-platforms {

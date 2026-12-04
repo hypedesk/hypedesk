@@ -357,5 +357,9 @@
         }
       }
     }
+  },
+  "viewer-metrics": {
+    "label": "Métricas de espectadores",
+    "byPlatform": "Espectadores por plataforma"
   }
 }
