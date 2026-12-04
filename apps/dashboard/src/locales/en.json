@@ -243,5 +243,47 @@
       "unsupported": "this platform can't send messages right now",
       "no_action_source": "no connected source for {{platform}}"
     }
+  },
+  "top-gifters": {
+    "label": "Top gifters",
+    "empty": "No gifts yet this session",
+    "headings": {
+      "tiktokGift": "{{platform}} diamonds",
+      "cheer": "{{platform}} bits",
+      "giftSub": "{{platform}} gifted subs",
+      "kicksGift": "{{platform}} Kicks",
+      "giftMembership": "{{platform}} gifted memberships",
+      "superChat": "Super Chats ({{currency}})",
+      "donation": "Donations ({{currency}})"
+    },
+    "units": {
+      "tiktokGift_one": "{{count, number}} diamond",
+      "tiktokGift_other": "{{count, number}} diamonds",
+      "cheer_one": "{{count, number}} bit",
+      "cheer_other": "{{count, number}} bits",
+      "giftSub_one": "{{count, number}} sub",
+      "giftSub_other": "{{count, number}} subs",
+      "kicksGift_one": "{{count, number}} Kick",
+      "kicksGift_other": "{{count, number}} Kicks",
+      "giftMembership_one": "{{count, number}} membership",
+      "giftMembership_other": "{{count, number}} memberships"
+    },
+    "settings": {
+      "platforms": {
+        "title": "Platforms",
+        "description": "Only supporters on these platforms are ranked.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donations"
+        }
+      },
+      "limit": {
+        "title": "Rows per leaderboard",
+        "description": "How many supporters each leaderboard shows."
+      }
+    }
   }
 }

@@ -243,5 +243,47 @@
       "unsupported": "esta plataforma no puede enviar mensajes ahora",
       "no_action_source": "no hay ninguna fuente conectada para {{platform}}"
     }
+  },
+  "top-gifters": {
+    "label": "Top donadores",
+    "empty": "Todavía no hay regalos en esta sesión",
+    "headings": {
+      "tiktokGift": "Diamantes de {{platform}}",
+      "cheer": "Bits de {{platform}}",
+      "giftSub": "Subs regaladas en {{platform}}",
+      "kicksGift": "Kicks de {{platform}}",
+      "giftMembership": "Membresías regaladas en {{platform}}",
+      "superChat": "Super Chats ({{currency}})",
+      "donation": "Donaciones ({{currency}})"
+    },
+    "units": {
+      "tiktokGift_one": "{{count, number}} diamante",
+      "tiktokGift_other": "{{count, number}} diamantes",
+      "cheer_one": "{{count, number}} bit",
+      "cheer_other": "{{count, number}} bits",
+      "giftSub_one": "{{count, number}} sub",
+      "giftSub_other": "{{count, number}} subs",
+      "kicksGift_one": "{{count, number}} Kick",
+      "kicksGift_other": "{{count, number}} Kicks",
+      "giftMembership_one": "{{count, number}} membresía",
+      "giftMembership_other": "{{count, number}} membresías"
+    },
+    "settings": {
+      "platforms": {
+        "title": "Plataformas",
+        "description": "Solo se rankean donadores de estas plataformas.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donaciones"
+        }
+      },
+      "limit": {
+        "title": "Puestos por ranking",
+        "description": "Cuántos donadores muestra cada ranking."
+      }
+    }
   }
 }
