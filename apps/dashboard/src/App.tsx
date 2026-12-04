@@ -18,6 +18,7 @@ import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
+import { goLive } from "./widgets/go-live/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
 import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
@@ -30,6 +31,7 @@ registry.register(sendMessage);
 registry.register(topGifters);
 registry.register(connectionStatus);
 registry.register(viewerMetrics);
+registry.register(goLive);
 
 export interface AppProps {
   widgets?: typeof registry;
