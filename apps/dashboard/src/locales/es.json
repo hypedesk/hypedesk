@@ -380,6 +380,27 @@
       "tiktok_tikfinity": "TikTok (TikFinity)"
     }
   },
+  "obsSettings": {
+    "title": "OBS",
+    "subtitle": "Salir en vivo en TikTok configura la clave de transmisión en OBS vía obs-websocket (Herramientas → Configuración del servidor WebSocket en OBS).",
+    "password": "Contraseña de OBS WebSocket",
+    "passwordHint": "La contraseña del servidor en OBS. Se guarda en el llavero del sistema y nunca se muestra.",
+    "set": "Configurada",
+    "notSet": "Sin configurar",
+    "savePassword": "Guardar contraseña",
+    "clearPassword": "Borrar contraseña",
+    "url": "URL de OBS WebSocket",
+    "urlHint": "Dejala vacía para usar la predeterminada, ws://127.0.0.1:4455.",
+    "saveUrl": "Guardar URL",
+    "test": "Probar conexión",
+    "result": {
+      "testing": "Probando…",
+      "connected": "Conectado a OBS.",
+      "wrong_password": "OBS rechazó la contraseña (o necesita una).",
+      "unreachable": "No se puede llegar a OBS. ¿Está abierto con el servidor WebSocket habilitado?"
+    },
+    "error": "No se pudo guardar. ¿Está corriendo el core?"
+  },
   "go-live": {
     "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",
     "enable": "Habilitar",
