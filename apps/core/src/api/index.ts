@@ -16,6 +16,7 @@ import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
+import type { SourceStartup } from "../sources/startup.ts";
 import { themeRoutes } from "../themes/index.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
@@ -34,6 +35,8 @@ export interface ApiOptions {
   db?: Db;
   /** Dashboard build served at `/` (#166). */
   dashboardDir?: string;
+  /** Which sources start with the core (#161). */
+  startup?: Pick<SourceStartup, "available" | "enabled" | "setEnabled" | "secretChanged">;
 }
 
 export interface ApiServer {
@@ -97,6 +100,7 @@ const SourceSelection = z.object({
 });
 const SecretName = z.enum(SECRET_NAMES);
 const SecretValue = z.object({ value: z.string().min(1) });
+const StartupSelection = z.object({ enabled: z.array(z.string().min(1)).max(50) });
 
 export async function startApi({
   bus,
@@ -106,6 +110,7 @@ export async function startApi({
   detect = detectSources,
   db,
   dashboardDir = DASHBOARD_DIR,
+  startup,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -223,7 +228,20 @@ export async function startApi({
   app.get("/api/config", async (c) => {
     const status: Record<string, "set" | "not set"> = {};
     for (const name of SECRET_NAMES) status[name] = await secrets.status(name);
-    return c.json({ sources: selection, secrets: { persistent: secrets.persistent, status } });
+    return c.json({
+      sources: selection,
+      secrets: { persistent: secrets.persistent, status },
+      ...(startup ? { startup: { available: startup.available, enabled: startup.enabled() } } : {}),
+    });
+  });
+
+  app.put("/api/config/startup", async (c) => {
+    const parsed = await body(c.req.raw, StartupSelection);
+    if (!startup || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    if (parsed.data.enabled.some((id) => !startup.available.includes(id)))
+      return c.json({ error: "unknown_source" }, 400);
+    await startup.setEnabled(parsed.data.enabled);
+    return c.body(null, 204);
   });
 
   app.put("/api/config/sources/:platform", async (c) => {
@@ -250,6 +268,7 @@ export async function startApi({
     const parsed = await body(c.req.raw, SecretValue);
     if (!name.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
     await secrets.set(name.data, parsed.data.value);
+    await startup?.secretChanged(name.data);
     return c.body(null, 204);
   });
 
@@ -257,6 +276,7 @@ export async function startApi({
     const name = SecretName.safeParse(c.req.param("name"));
     if (!name.success) return c.json({ error: "invalid_request" }, 400);
     await secrets.delete(name.data);
+    await startup?.secretChanged(name.data);
     return c.body(null, 204);
   });
 
