@@ -100,30 +100,34 @@ test("events show newest first, with actor, platform, text and amount", async ()
 
 test("donations show the payment service and the message", async () => {
   const push = await mount();
-  const donor = { ...user("pipe_fps", "donations"), badges: [{ id: "kofi", label: "Ko-fi" }] };
-  // Before StreamEvent.service (BRIEF v15) the service comes as the donor's only badge.
   push(
     ev({
       type: "donation",
       platform: "donations",
+      service: "kofi",
       amount: 5,
       currency: "USD",
-      user: donor,
+      user: user("pipe_fps", "donations"),
       message: "let's go",
     }),
   );
-  // With the field, it wins.
-  push({
-    ...ev({ type: "donation", platform: "donations", amount: 3, currency: "EUR" }),
-    service: "streamelements",
-  } as StreamEvent);
-  const [withField, withBadge] = rows().map((r) => r.textContent);
-  expect(withField).toContain("StreamElements");
-  expect(withField).toContain("€3.00");
-  expect(withBadge).toContain("Ko-fi");
-  expect(withBadge).not.toContain("Donations");
-  expect(withBadge).toContain("$5.00");
-  expect(withBadge).toContain("let's go");
+  // StreamEvent.service (BRIEF v15) is the only source: a donor badge no longer names the service.
+  push(
+    ev({
+      type: "donation",
+      platform: "donations",
+      amount: 3,
+      currency: "EUR",
+      user: { ...user("anon", "donations"), badges: [{ id: "x", label: "Badge" }] },
+    }),
+  );
+  const [noService, kofi] = rows().map((r) => r.textContent);
+  expect(kofi).toContain("Ko-fi");
+  expect(kofi).not.toContain("Donations");
+  expect(kofi).toContain("$5.00");
+  expect(kofi).toContain("let's go");
+  expect(noService).not.toContain("Badge");
+  expect(noService).toContain("€3.00");
 });
 
 test("filtered out events are not shown, and an empty feed says so", async () => {
