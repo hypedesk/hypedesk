@@ -671,8 +671,8 @@
         "body": "Elegí un widget del catálogo y se abre en tu diseño."
       },
       "moderation": {
-        "title": "Moderá desde el chat",
-        "body": "Abrí el menú de un mensaje para responder, borrar, dar timeout o banear."
+        "title": "Moderá desde la ficha de usuario",
+        "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés darle timeout, banearla o borrar sus mensajes."
       }
     }
   }
