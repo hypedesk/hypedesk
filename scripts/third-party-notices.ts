@@ -205,8 +205,8 @@ if (import.meta.main) {
   const shipped = new Set(runtime.map((d) => d.name));
   const dev = new Map<string, Dep>();
   for (const dir of [".", ...workspaces]) {
-    for (const name of Object.keys(readPkg(dir).devDependencies ?? {})) {
-      if (shipped.has(name) || dev.has(name)) continue;
+    for (const [name, spec] of Object.entries(readPkg(dir).devDependencies ?? {})) {
+      if (spec.startsWith("workspace:") || shipped.has(name) || dev.has(name)) continue;
       const target = resolve(abs(dir), name);
       if (!target) throw new Error(`${dir}: devDependency ${name} is not installed`);
       const pkg = readPkg(target);
