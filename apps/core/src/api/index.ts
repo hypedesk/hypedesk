@@ -23,6 +23,7 @@ import type { SourceStartup } from "../sources/startup.ts";
 import { themeRoutes } from "../themes/index.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
+import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
 
 export interface ApiOptions {
@@ -292,6 +293,7 @@ export async function startApi({
 
   if (db) app.route("/api/layouts", layoutRoutes(db));
   if (db) app.route("/api/themes", themeRoutes(db));
+  if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (golive) app.route("/api/golive", golive);
   app.route("/overlay", overlayRoutes);
   const dashboard = dashboardRoutes(dashboardDir);
