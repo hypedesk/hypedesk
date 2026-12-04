@@ -56,8 +56,8 @@
         }
       ],
       "followInfo": {
-        "followingCount": "1024",
-        "followerCount": "5017",
+        "followingCount": "0",
+        "followerCount": "0",
         "followStatus": "1",
         "pushStatus": "0"
       },
@@ -405,7 +405,7 @@
       "hideAboveScrollArea": false
     },
     "screenTime": "0",
-    "signature": "bce10621ed422eb9b053b32835c39335",
+    "signature": "sample-signature",
     "signatureVersion": "v1",
     "ecStreamerKey": "",
     "commentLabelScores": [],

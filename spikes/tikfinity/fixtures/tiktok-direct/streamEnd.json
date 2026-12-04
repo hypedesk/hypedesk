@@ -1,0 +1,6 @@
+{
+  "event": "streamEnd",
+  "data": {
+    "action": 3
+  }
+}

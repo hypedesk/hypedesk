@@ -54,8 +54,8 @@
                 "shareQrcodeUri": "",
                 "badgeImageList": [],
                 "followInfo": {
-                  "followingCount": "1513",
-                  "followerCount": "980",
+                  "followingCount": "0",
+                  "followerCount": "0",
                   "followStatus": "0",
                   "pushStatus": "0"
                 },
@@ -323,8 +323,8 @@
       "shareQrcodeUri": "",
       "badgeImageList": [],
       "followInfo": {
-        "followingCount": "1513",
-        "followerCount": "980",
+        "followingCount": "0",
+        "followerCount": "0",
         "followStatus": "0",
         "pushStatus": "0"
       },
@@ -613,8 +613,8 @@
               "shareQrcodeUri": "",
               "badgeImageList": [],
               "followInfo": {
-                "followingCount": "1513",
-                "followerCount": "980",
+                "followingCount": "0",
+                "followerCount": "0",
                 "followStatus": "0",
                 "pushStatus": "0"
               },

@@ -54,8 +54,8 @@
                 "shareQrcodeUri": "",
                 "badgeImageList": [],
                 "followInfo": {
-                  "followingCount": "66",
-                  "followerCount": "3",
+                  "followingCount": "0",
+                  "followerCount": "0",
                   "followStatus": "0",
                   "pushStatus": "0"
                 },
@@ -181,8 +181,8 @@
       "shareQrcodeUri": "",
       "badgeImageList": [],
       "followInfo": {
-        "followingCount": "66",
-        "followerCount": "3",
+        "followingCount": "0",
+        "followerCount": "0",
         "followStatus": "0",
         "pushStatus": "0"
       },
@@ -321,7 +321,7 @@
       "adminFoldType": "1",
       "hideAboveScrollArea": false
     },
-    "signature": "ec3d7d9dba088790157226d4b80630b4",
+    "signature": "sample-signature",
     "signatureVersion": "v1",
     "showDurationMs": "0",
     "followType": 0,

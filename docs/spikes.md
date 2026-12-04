@@ -37,7 +37,6 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 
 - Will Drizzle 1.0 be stable by then? If not, use Kysely (#7).
 - What do Kick replies and `Kick.KicksGifted` look like (no documented schema), and what are the real Twitch/Kick sub, gift, cheer and raid payloads? To be recorded live (#92).
-- What format does TikFinity send during a live, and can one TikTok normalizer serve both TikFinity and the direct connector? How does sending chat through TikFinity behave (#94)?
 - How does dockview behave with touch on iPhone and with pop-out from an OBS dock (#88)?
 - Timeout/ban through the action pack on a real second account (#92).
 - Event timestamps: Kick chat has none (only Streamer.bot's), and the PC clock was 0.75 s off. Should the feed order by receive time, with platform time only for display?
@@ -47,7 +46,7 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 | Issue | What | Blocked by |
 |---|---|---|
 | #92 | Real Streamer.bot events (subs, gifts, raids, Kicks, replies, moderation on a second account) | a live stream |
-| #94 | TikFinity payloads, lag vs the direct connector, sending chat | a TikTok live |
+| #94 | TikFinity gift and subscribe payloads; why TikTok drops chatbot messages | a TikTok live with a gift |
 | #88 | dockview on iPhone + pop-out from an OBS dock | an iPhone session |
 
 ## Spike index
@@ -58,10 +57,10 @@ Phase 0 closed its report on 2026-12-01 (#14). Spikes that need a live stream st
 | Key libraries under Bun on Windows | #7 | Done | **Go for Bun**. Drizzle needs 1.0 (rc) for `node:sqlite` |
 | `bun build --compile` to `.exe` | #9 | Done; clean-machine check pending | **Go**: ~110 MB exe, ~47 ms to listening, ~21 MB RSS idle |
 | Streamer.bot: receive chat and events | #2 | Done (chat real; other events synthetic, live capture pending) | **Go**: explicit subscriptions only; normalizers built on recorded fixtures |
-| TikFinity: TikTok events | #4 | Done (endpoint confirmed; TikFinity events + send pending a live, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
+| TikFinity: TikTok events | #4, #94 | Done (real LIVE recorded; gifts and chat sending still open, #94) | **Go** for the endpoint (`ws://127.0.0.1:21213`, no auth); TikTok shapes captured via the direct connector |
 | Streamer.bot: send and moderate | #3 | Done (ban/timeout on a real target pending) | **Go**: `SendMessage` direct (auth required); reply/delete/timeout/ban via a generated action pack |
 | Kick chat via Pusher vs Streamer.bot | #5 | Done | **Streamer.bot is as fast** (median Δ 5 ms, p95 48 ms). Approved: Kick chat via Streamer.bot in Phase 1, Pusher moved to Phase 2 (BRIEF v10) |
-| Direct TikTok connector | #6 | Done (TikFinity comparison pending a live, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
+| Direct TikTok connector | #6 | Done (compared with TikFinity in a real LIVE, #94) | **Go** as fallback: no key needed to read; ~1 s lag; reconnect ≥2 s (DEVICE_BLOCKED); per-user Euler key only |
 | Minimal MCP server | #10 | Done (macOS + Windows) | **Go**: SDK web-standard transport on Hono + `Bun.serve`, stateless, Bearer token; pin Bun ≥ 1.4.5 |
 | OBS: set the main output stream key | #12 | Done | **Go**: `SetStreamServiceSettings` applies live (6 ms); back up and restore the full settings |
 | TikTok stream key via Streamlabs | #11 | Done (real LIVE, Aitum Vertical) | **Go**: Streamlabs provider, opt-in; end on stream stop; Load-from-PC token (web login pending) |
@@ -255,10 +254,10 @@ How to run: see `spikes/streamerbot/README.md`.
 | Endpoint | ✅ **`ws://127.0.0.1:21213/`**: found from the listening socket of `TikFinity.exe`. Plain HTTP answers `426 Upgrade Required` |
 | Auth | None. Loopback only |
 | On connect | `{"event":"state_update","state":{actions_toggle_state, sounds_toggle_state, tts_toggle_state, chatbot_toggle_state}}` and `{"event":"config","data":{"events":[…]}}`, the user's TikFinity event→action rules. Fixtures in `fixtures/tikfinity/` |
-| TikTok events through TikFinity | ⏳ none: they only flow while the developer is live. Pressing "Test" on a TikFinity action runs the action (an OBS scene) but **does not emit an event** on the WebSocket, the same as Streamer.bot's Test Trigger. Tracked in #94 |
+| TikTok events through TikFinity | They only flow while the developer is live. Pressing "Test" on a TikFinity action runs the action (an OBS scene) but **does not emit an event** on the WebSocket, the same as Streamer.bot's Test Trigger. ✅ Recorded in a real LIVE: see "During a live (#94)" below |
 | Real TikTok payloads (workaround) | ✅ `tiktok-live-connector` 2.5.0 connected to a public live (~180 viewers) with **no login and no API key**. In 2 min: 19 chat, 9 gift, 70 like, 99 member (joins), 58 roomUser (viewer count), 2 follow, 1 share, 1 imDelete. Fixtures in `fixtures/tiktok-direct/` (scrubbed) |
 | TikTok → app lag (direct) | ~1.1–2.0 s measured; minus the PC's ~0.75 s clock skew, **≈0.4–1.2 s** |
-| Sending chat | ⏳ not testable without a live. The only documented path is Streamer.bot → TikFinity (`CPH.WebsocketBroadcastJson` with `action: "sendChatbotMessage"`, after enabling "Allow Streamer.bot to push messages to TikFinity"). No direct third-party send endpoint is documented. Tracked in #94 |
+| Sending chat | The only documented path is Streamer.bot → TikFinity (`CPH.WebsocketBroadcastJson` with `action: "sendChatbotMessage"`, after enabling "Allow Streamer.bot to push messages to TikFinity"). No direct third-party send endpoint is documented. ⚠️ In a real LIVE, TikTok accepted the messages but did not show them (#94) |
 | Normalization | ✅ chat → `ChatMessage`; gift → `tiktokGift`; like, follow, share → `StreamEvent`; roomUser → `ViewerStats`; member, imDelete, liveIntro → dropped (see gaps) |
 
 ### Findings that change the design
@@ -276,9 +275,42 @@ How to run: see `spikes/streamerbot/README.md`.
 - `imDelete` (a message was removed) needs a delete event in the bus to set `ChatMessage.deleted`.
 - `like` carries per-user `count` and room `total`; `StreamEvent.amount` holds `count`.
 
+### During a live (#94)
+
+On 2026-12-04 the developer streamed a real 14-minute TikTok LIVE (opened through #11). Both sources were recorded at the same time on the Windows PC: TikFinity with `bun run record`, the direct connector with `bun run record:direct`. `bun src/compare.ts` matches the two recordings by TikTok's `msgId`.
+
+| What | TikFinity | Direct connector |
+|---|---|---|
+| Format | **Flat**: `{ event, data }`, with the user's fields at the top of `data` (`userId`, `uniqueId`, `nickname`, `profilePictureUrl`, `userBadges`, `isModerator`, `isSubscriber`, `followInfo`, `userDetails`) plus `msgId` and `createTime` (ms). Chat text is `comment`, with an `emotes` array; likes are `likeCount` + `totalLikeCount`; viewers are `roomUser.viewerCount` + `topViewers`. Each message also carries `tikfinityUserId` / `tikfinityUsername` | **Protobuf-shaped**: `data.user.{nickname, uniqueId, …}`, `content`, `common.msgId`, `common.createTime` |
+| Counts | chat 7, like 14, member 70, roomUser 113, follow 1, **share 1**, `liveStatusChange` 1, `state_update` 3 | chat 7, like 14, member 70, roomUser 113, follow 1, **share 0**, `streamEnd` 1 |
+| Same events? | ✅ every chat, like, follow and member matched by `msgId` (92 of 92) | |
+| Arrival (TikFinity minus direct) | **chat 0.35–1.2 s earlier** (p50 −743 ms); like, member, follow within ±0.1 s | |
+| TikTok `createTime` → received | p50 941 ms, p90 1276 ms | p50 941 ms, p90 1298 ms |
+| Stream start/end | `liveStatusChange {isLive}` | `streamEnd` |
+| Gifts, subscribe | ⏳ not recorded: the test account had no coins | (gifts recorded in #4 on a public live) |
+
+**Sending chat** (Streamer.bot → TikFinity). A Streamer.bot action whose C# calls `CPH.WebsocketBroadcastJson` with `{ action: "sendChatbotMessage", args }` was run over Streamer.bot's WebSocket (`DoAction` with `args.message`).
+
+- Streamer.bot broadcast it as a `General.Custom` event with the right payload.
+- TikFinity's chatbot log listed all three messages as sent (✓).
+- **None appeared in the TikTok chat, and neither source received them.** TikFinity's own test messages were sometimes flagged "accepted by TikTok, but not shown in chat".
+- So the integration works up to TikTok, and TikTok accepts the messages but doesn't show them. The cause is unknown (an account limit, or TikTok filtering automated messages).
+
+### Decisions for the TikFinity source (#32)
+
+1. **Its own mapper, and a shared TikTok core.** The formats differ (flat vs. protobuf-shaped), so #32 maps TikFinity's flat fields directly. The TikTok rules stay shared with the Phase 2 direct source: gift streaks on `repeatEnd`, like aggregation, joins out of the feed.
+2. **Deduplication is free.** Both sources carry the same TikTok `msgId`, so the unified id `tiktok:<msgId>` matches across sources and the bus can dedupe them when both run.
+3. **TikFinity is not slower.** Its chat arrived earlier than the direct connector's, and other events arrived at the same time.
+4. **Stream state:** map `liveStatusChange` to the live/offline status of the source.
+5. **Scrub more on the TikFinity side.** It carries bios, follower counts, `secUid`, `signature`, `topViewers` and the developer's TikFinity UUID (all replaced in the fixtures; the self-check covers both folders).
+6. **Sending chat to TikTok is unreliable.** Keep `sendMessage` for TikTok behind a capability with a visible warning, and don't promise it in the MVP until a send is seen in chat.
+
+Fixtures: `fixtures/tikfinity/` (chat, like, follow, share, member, roomUser, liveStatusChange, state_update, config) and `fixtures/tiktok-direct/streamEnd.json`.
+
 ### Pending
 
-- [ ] TikFinity's own event format, delivery lag and sending chat during a live (#94, after 2026-12-03).
+- [ ] TikFinity gift (combo and non-combo) and subscribe payloads: they need a live where someone sends a gift.
+- [ ] Why TikTok drops chat sent through TikFinity's chatbot (ask TikFinity support, or try another account).
 
 How to run: see `spikes/tikfinity/README.md`.
 
@@ -378,7 +410,7 @@ How to run: see `spikes/kick-pusher/README.md`.
 | `enableExtendedGiftInfo` (gift catalog) | ❌ "requires a Business plan" (Euler) |
 | Failure modes | offline → `UserOfflineError`; nonexistent or invalid handle → `InvalidResponseCompositeError` ("Failed to retrieve Room ID from all sources"); anti-bot → `Error … DEVICE_BLOCKED`; paid route → `SignatureMissingTokensError` / `PremiumFeatureError` |
 | Sending chat | Not testable: it needs an API key with "Premium Webcast Routes" (paid add-on on the Business plan) **and** an authenticated TikTok session (cookies) |
-| Comparison with TikFinity | ⏳ needs the developer's live (#94) |
+| Comparison with TikFinity | ✅ same events by `msgId`; TikFinity's chat arrived 0.35–1.2 s earlier, other events within ±0.1 s; `share` only via TikFinity, `streamEnd` only via the connector (#94) |
 
 ### Euler Stream: keys, limits, terms
 
