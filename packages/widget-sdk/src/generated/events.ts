@@ -214,6 +214,8 @@ export type StreamEvent = {
   message?: string;
   giftName?: string;
   giftImageUrl?: string;
+  /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
+  service?: string;
   /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
   timestamp: number;
   raw?: unknown;

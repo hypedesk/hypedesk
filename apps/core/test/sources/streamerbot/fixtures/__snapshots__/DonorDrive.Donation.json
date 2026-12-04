@@ -4,18 +4,14 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "donordrive",
     "user": {
       "platform": "donations",
       "id": "donordrive:donor6",
       "login": "donor6",
       "displayName": "Donor6",
       "avatarUrl": "https://example.invalid/avatar.png",
-      "badges": [
-        {
-          "id": "donordrive",
-          "label": "DonorDrive"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,

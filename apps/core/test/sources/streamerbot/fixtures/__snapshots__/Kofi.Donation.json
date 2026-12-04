@@ -4,17 +4,13 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "kofi",
     "user": {
       "platform": "donations",
       "id": "kofi:donor4",
       "login": "donor4",
       "displayName": "Donor4",
-      "badges": [
-        {
-          "id": "kofi",
-          "label": "Ko-fi"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,

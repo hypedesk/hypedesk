@@ -4,17 +4,13 @@
     "platform": "donations",
     "sourceId": "donations:streamerbot",
     "type": "donation",
+    "service": "streamlabs",
     "user": {
       "platform": "donations",
       "id": "streamlabs:donor3",
       "login": "donor3",
       "displayName": "Donor3",
-      "badges": [
-        {
-          "id": "streamlabs",
-          "label": "Streamlabs"
-        }
-      ],
+      "badges": [],
       "roles": {
         "broadcaster": false,
         "mod": false,
