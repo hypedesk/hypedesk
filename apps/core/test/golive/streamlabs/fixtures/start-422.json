@@ -1,0 +1,5 @@
+{
+  "_note": "Status 422 on start means the account is banned from LIVE (Streamlabs Desktop tiktok.ts, spike #11). The body was never recorded: placeholder. Replace with a recording if one happens.",
+  "status": 422,
+  "body": { "message": "placeholder" }
+}
