@@ -259,4 +259,6 @@ export type ViewerStats = {
   viewers: number;
   /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
   updatedAt: number;
+  /** Unix ms when the stream started; absent if the platform doesn't report it */
+  startedAt?: number;
 };
