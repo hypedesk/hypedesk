@@ -26,6 +26,9 @@ const msg = (id: string, platform = "twitch", userId = "u1", over: object = {}) 
   ...over,
 });
 
+// Parse with the DOM, not a regex (CodeQL js/bad-tag-filter).
+const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+
 const items = () => [...document.querySelectorAll("#chat > li")] as HTMLElement[];
 
 beforeEach(() => {
@@ -59,17 +62,38 @@ test("renders name and fragments as text, emotes as images", () => {
         { type: "text", text: "<b>x</b> " },
         { type: "emote", name: "Kappa", imageUrl: "https://cdn.example/k.png", provider: "native" },
         { type: "mention", login: "bob" },
-        { type: "emote", name: "Evil", imageUrl: "javascript:alert(1)", provider: "native" },
       ],
     }),
   );
   const [li] = items();
   expect(li?.querySelector("b")).toBeNull();
-  expect(li?.textContent).toBe("User u1<b>x</b> @bobEvil");
+  expect(li?.textContent).toBe("User u1<b>x</b> @bob");
   const imgs = li?.querySelectorAll("img") ?? [];
   expect(imgs).toHaveLength(1);
   expect(imgs[0]?.getAttribute("alt")).toBe("Kappa");
   expect(li?.dataset.platform).toBe("twitch");
+});
+
+test.each([
+  "http://cdn.example/k.png",
+  "javascript:alert(1)",
+  "data:image/png;base64,AAAA",
+  "//cdn.example/k.png",
+  "/k.png",
+  "not a url",
+])("renders an emote with a non-https URL (%s) as its name", (imageUrl) => {
+  start().frame(
+    "message",
+    msg("1", "twitch", "u1", { fragments: [{ type: "emote", name: "Kappa", imageUrl }] }),
+  );
+  const [li] = items();
+  expect(li?.querySelector("img")).toBeNull();
+  expect(li?.textContent).toBe("User u1Kappa");
+});
+
+test("CSP allows images and fonts only over https", () => {
+  expect(CHAT_CSP).toContain("img-src https:;");
+  expect(CHAT_CSP).not.toContain("http:");
 });
 
 test("falls back to the plain text when there are no fragments", () => {
@@ -116,19 +140,25 @@ test("the page is self-contained: theme tokens, transparent background, config, 
   expect(html).toContain('<html lang="es">');
   expect(html).toContain("--color-overlay-bg: #00000000");
   expect(html).toContain("background: var(--color-overlay-bg)");
-  expect(html).not.toMatch(/<script[^>]+src=/);
-  const config = html.match(/<script type="application\/json" id="config">(.*?)<\/script>/)?.[1];
+  const doc = parse(html);
+  expect(doc.querySelector("script[src]")).toBeNull();
+  const config = doc.getElementById("config")?.textContent;
   expect(JSON.parse(config ?? "")).toEqual({ platforms: ["twitch", "kick"], max: 50 });
   expect(chatPage("").includes('<html lang="en">')).toBe(true);
 });
 
 test("the inline script runs in a browser and its hash is in the CSP", async () => {
   const html = chatPage("?platforms=kick");
-  const script = html.match(/<script>(.*?)<\/script>/s)?.[1] ?? "";
+  const doc = parse(html);
+  const script = doc.querySelector("script:not([type])")?.textContent ?? "";
+  expect(script).not.toBe("");
   const { createHash } = await import("node:crypto");
   const hash = createHash("sha256").update(script).digest("base64");
   expect(CHAT_CSP).toContain(`'sha256-${hash}'`);
-  document.body.innerHTML = `<ol id="chat"></ol>${html.match(/<script type="application\/json".*?<\/script>/)?.[0]}`;
+  const config = doc.getElementById("config");
+  if (!config) throw new Error("no config");
+  document.body.innerHTML = '<ol id="chat"></ol>';
+  document.body.append(document.importNode(config, true));
   new Function(script)();
   FakeSocket.all[0]?.frame("message", msg("1", "twitch"));
   FakeSocket.all[0]?.frame("message", msg("2", "kick"));
