@@ -20,6 +20,7 @@
   "scripts": {
     "bridge-pack": "bun scripts/bridge-pack.ts",
     "dev": "bun --watch src/index.ts",
+    "build:exe": "bun scripts/build-exe.ts",
     "build": "bun scripts/bridge-pack.ts && bun build src/index.ts --target node --outdir dist"
   }
 }

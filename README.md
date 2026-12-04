@@ -37,6 +37,18 @@ On startup the core detects Streamer.bot (`127.0.0.1:8080`) and TikFinity (`127.
 
 ## Quick start
 
+### Windows pre-release
+
+A test build that runs without installing Bun. It is not a release yet: maintainers build it on demand.
+
+1. In the repository, open **Actions → Pre-release (Windows)**, pick the latest successful run and download the `hypedesk-windows-x64-<commit>` artifact (you need to be signed in to GitHub). Artifacts expire after 14 days.
+2. Unzip it anywhere. Keep `hypedesk.exe` next to the `dashboard` folder.
+3. Run `hypedesk.exe`. The build is **not code-signed yet**, so Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. Signing comes with the installer in Phase 3.
+4. The core starts on `http://127.0.0.1:4848` and HypeDesk opens in its own Microsoft Edge app window (or your default browser if Edge is missing). Closing that window, or pressing Ctrl+C in the console, stops HypeDesk.
+5. Your data lives in `%APPDATA%\HypeDesk`; passwords stay in the Windows Credential Manager. Continue from step 4 below for the OBS dock and overlays.
+
+### From source
+
 1. Install [Bun](https://bun.sh) ≥ 1.4.5 (macOS, Windows or Linux).
 2. `bun install`
 3. `bun run start` builds the dashboard and starts the core on `http://127.0.0.1:4848` (`HYPEDESK_PORT` changes the port).
