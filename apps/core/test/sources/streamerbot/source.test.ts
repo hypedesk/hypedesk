@@ -409,3 +409,49 @@ describe("streamerbot source: youtube", () => {
     await expect(source.ban?.("UC1")).rejects.toThrow(/youtube/i);
   });
 });
+
+describe("streamerbot source: donations", () => {
+  it("is its own instance subscribed to explicit donation events only", async () => {
+    const { source, sent } = await connected({}, { platform: "donations" });
+    expect(source.id).toBe("donations:streamerbot");
+    expect(source.platform).toBe("donations");
+    const [sub] = sent("Subscribe");
+    expect(sub.events).toMatchObject({
+      StreamElements: ["Tip"],
+      Streamlabs: ["Donation", "CharityDonation"],
+      Kofi: ["Donation"],
+      TipeeeStream: ["Donation"],
+    });
+    expect(Object.keys(sub.events)).not.toEqual(
+      expect.arrayContaining(["Twitch", "Kick", "YouTube"]),
+    );
+    expect(JSON.stringify(sub.events)).not.toContain("*");
+  });
+
+  it("reads events only: every other capability is off with a readable reason", async () => {
+    const { source } = await connected({}, { platform: "donations" });
+    const { readEvents, ...rest } = source.capabilities;
+    expect(readEvents).toBe(true);
+    for (const [k, on] of Object.entries(rest)) {
+      expect(on, k).toBe(false);
+      expect(source.unsupported?.[k as keyof typeof rest], k).toMatch(/donation/i);
+    }
+    await expect(source.sendMessage?.("hi")).rejects.toThrow(/donation/i);
+    await expect(source.ban?.("x")).rejects.toThrow(/donation/i);
+  });
+
+  it("emits donations as events", async () => {
+    const { source, ws } = await connected({}, { platform: "donations" });
+    const got: unknown[] = [];
+    source.onEvent(got.push.bind(got));
+    ws().recv({
+      event: { source: "Kofi", type: "Donation" },
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      data: { messageId: "k1", from: "Donor", amount: 3, currency: "USD", message: "ty" },
+    });
+    await tick();
+    expect(got).toEqual([
+      expect.objectContaining({ type: "donation", platform: "donations", amount: 3 }),
+    ]);
+  });
+});

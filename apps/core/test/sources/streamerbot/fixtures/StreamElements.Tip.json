@@ -1,0 +1,18 @@
+{
+  "_synthetic": true,
+  "_note": "No donation payload was recorded in spike #2, and https://docs.streamer.bot/api/websocket/events shows \"No Schema Available\" for donations (read 2026-12-03). Field names follow the trigger variables at https://docs.streamer.bot/api/triggers/integrations/streamelements/tip (read 2026-12-03; example values are placeholders). Replace with a recording (#92).",
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "StreamElements",
+    "type": "Tip"
+  },
+  "data": {
+    "id": "setip0001",
+    "username": "Donor1",
+    "amount": 5,
+    "currency": "EUR",
+    "message": "xxxx xxxx",
+    "avatar": "https://example.invalid/avatar.png",
+    "createdAt": "2026-12-01T18:29:59.000Z"
+  }
+}
