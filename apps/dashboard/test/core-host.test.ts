@@ -69,11 +69,13 @@ test("a status frame replaces capabilities and unsupported reasons", async () =>
     status: "connected",
     capabilities: { sendMessage: false },
     unsupported: { sendMessage: "Enable auth" },
+    account: { login: "streamer_tw" },
   });
   expect(host.sources.get()[0]).toMatchObject({
     status: "connected",
     capabilities: { sendMessage: false },
     unsupported: { sendMessage: "Enable auth" },
+    account: { login: "streamer_tw" },
   });
   ws().frame("status", {
     sourceId: "twitch:streamerbot",

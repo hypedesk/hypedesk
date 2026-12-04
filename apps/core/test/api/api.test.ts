@@ -250,6 +250,18 @@ describe("websocket", () => {
     return { ws, frames };
   };
 
+  test("a status frame carries the connected account once the source knows it", async () => {
+    const { ws, frames } = await open();
+    Object.assign(fake.source, { account: { login: "streamer_tw", displayName: "Streamer_TW" } });
+    fake.emit(fake.subs.status, "connected");
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    expect(frames[1]?.data).toMatchObject({
+      sourceId: "twitch:streamerbot",
+      account: { login: "streamer_tw", displayName: "Streamer_TW" },
+    });
+    ws.close();
+  });
+
   test("a status frame carries the current capabilities and unsupported reasons", async () => {
     const { ws, frames } = await open();
     Object.assign(fake.source, {

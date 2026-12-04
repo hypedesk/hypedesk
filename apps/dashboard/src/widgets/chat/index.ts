@@ -18,7 +18,8 @@ export const chatSettings = z.object({
   }),
   mentionNames: z.array(z.string()).meta({
     title: "Your names",
-    description: "Names to highlight when mentioned, one per line, without @.",
+    description:
+      "Mentions of your connected accounts are always highlighted. Add other names here, one per line, without @.",
   }),
   highlightFirstMessage: z.boolean().meta({
     title: "Highlight first-time chatters",

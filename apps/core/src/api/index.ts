@@ -119,6 +119,7 @@ export async function startApi({
   const sourceState = ({ source: s, status, detail }: SourceEntry) => ({
     capabilities: s.capabilities,
     ...(s.unsupported && Object.keys(s.unsupported).length ? { unsupported: s.unsupported } : {}),
+    ...(s.account ? { account: s.account } : {}),
     status,
     ...(detail ? { detail } : {}),
   });

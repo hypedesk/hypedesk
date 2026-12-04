@@ -39,6 +39,8 @@ export interface SourceState {
   capabilities: Capabilities;
   /** Readable reason for each disabled capability, for the UI. */
   unsupported?: Partial<Record<keyof Capabilities, string>>;
+  /** The account the source is connected as (the streamer's own channel), once known. */
+  account?: { login: string; displayName?: string };
 }
 
 /**

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChatMessage, WidgetProps } from "@hypedesk/widget-sdk";
+import { type ChatMessage, useSourceStatus, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +23,9 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
     const shown = new Set(platformKey.split(","));
     return all.filter((m) => shown.has(m.platform) && !(m.deleted && deletedMessages === "hide"));
   }, [all, platformKey, deletedMessages]);
-  const namesKey = highlightMentions ? mentionNames.join("\n").toLowerCase() : "";
+  // The connected accounts are "you"; `mentionNames` adds more (or stands in when none is known).
+  const accounts = useSourceStatus().flatMap((src) => (src.account ? [src.account.login] : []));
+  const namesKey = highlightMentions ? [...accounts, ...mentionNames].join("\n").toLowerCase() : "";
   const names = useMemo(() => new Set(namesKey.split("\n").filter(Boolean)), [namesKey]);
   const time = useMemo(
     () =>

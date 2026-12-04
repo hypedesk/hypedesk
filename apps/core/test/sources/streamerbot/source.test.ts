@@ -20,7 +20,29 @@ interface Server {
   bridge: boolean;
   /** Result the bridge broadcasts for each DoAction. */
   bridgeResult: { ok: boolean; error?: string } | null;
+  /** GetBroadcaster reply; null answers with an error. */
+  broadcaster?: Frame | null;
 }
+
+// Synthetic, shaped like the GetBroadcaster example in https://docs.streamer.bot/api/websocket/requests
+// (Twitch `broadcastUser` is the login: spikes/streamerbot-actions times it out by it).
+const BROADCASTER = {
+  platforms: {
+    twitch: {
+      broadcastUser: "streamer_tw",
+      broadcastUserName: "Streamer_TW",
+      broadcastUserId: 100001,
+    },
+    kick: {
+      broadcasterLogin: "streamer_kk",
+      broadcasterUserName: "Streamer_KK",
+      broadcasterUserId: "300001",
+    },
+    youtube: { broadcastUserName: "Streamer YT", broadcastUserId: "UC0000" },
+  },
+  connected: ["twitch", "kick", "youtube"],
+  disconnected: [],
+};
 
 // biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
 type Frame = any;
@@ -65,6 +87,10 @@ class FakeWS {
         reply({
           actions: s.bridge ? [{ id: "a1", name: BRIDGE_ACTION, enabled: true }] : [],
         });
+        break;
+      case "GetBroadcaster":
+        if (s.broadcaster === null) this.recv({ id: m.id, status: "error", error: "nope" });
+        else reply(s.broadcaster ?? BROADCASTER);
         break;
       case "SendMessage":
         if (s.auth) reply();
@@ -161,6 +187,29 @@ describe("streamerbot source: connection", () => {
     expect(sub.events.General).toEqual(["Custom"]);
     expect(JSON.stringify(sub.events)).not.toContain("*");
     expect(Object.keys(sub.events).sort()).toEqual(["General", "Twitch"]);
+  });
+
+  it("reads the connected account from GetBroadcaster", async () => {
+    const twitch = await connected();
+    expect(twitch.source.account).toEqual({ login: "streamer_tw", displayName: "Streamer_TW" });
+    await twitch.source.disconnect();
+    const kick = await connected({}, { platform: "kick" });
+    expect(kick.source.account).toEqual({ login: "streamer_kk", displayName: "Streamer_KK" });
+  });
+
+  it("leaves the account out when Streamer.bot cannot tell, and still connects", async () => {
+    // YouTube has a channel name but no login; donations have no account.
+    for (const platform of ["youtube", "donations"] as const) {
+      const t = await connected({}, { platform });
+      expect(t.source.account).toBeUndefined();
+      await t.source.disconnect();
+    }
+    const failed = await connected({ broadcaster: null });
+    expect(failed.source.account).toBeUndefined();
+    expect(failed.statuses.at(-1)?.[0]).toBe("connected");
+    await failed.source.disconnect();
+    const offline = await connected({ broadcaster: { platforms: {}, connected: [] } });
+    expect(offline.source.account).toBeUndefined();
   });
 
   it("reports connected", async () => {
