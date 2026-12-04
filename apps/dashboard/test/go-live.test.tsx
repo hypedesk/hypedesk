@@ -101,19 +101,40 @@ test("access other than approved disables Go live and offers Load from PC", asyn
   await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /token/load-from-pc"));
 });
 
-test("start errors are shown in plain language", async () => {
+test("start errors are translated from their code", async () => {
   mockApi({
     "GET /status": idle,
-    "POST /start": Response.json(
-      { error: "golive_error", message: "Aitum Vertical is streaming already" },
-      { status: 409 },
-    ),
+    "POST /start": Response.json({ error: "aitum.streaming" }, { status: 409 }),
   });
   setup();
   fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
   expect((await screen.findByRole("alert")).textContent).toContain(
-    "Aitum Vertical is streaming already",
+    "Aitum Vertical is already streaming: not touching its TikTok output.",
   );
+});
+
+test("the access detail and the last end error are translated from their codes", async () => {
+  mockApi({
+    "GET /status": {
+      ...idle,
+      access: {
+        access: "error",
+        detail: { code: "streamlabs.httpError", params: { status: 503, body: "busy" } },
+      },
+      ended: {
+        reason: "manual",
+        restored: false,
+        error: { code: "obs.notKeptPrevious" },
+      },
+    },
+  });
+  setup();
+  expect(await screen.findByText(/Streamlabs replied 503: busy/)).toBeTruthy();
+  expect(
+    screen.getByText(
+      /The target could not be restored\. OBS did not keep the previous stream settings\./,
+    ),
+  ).toBeTruthy();
 });
 
 test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {

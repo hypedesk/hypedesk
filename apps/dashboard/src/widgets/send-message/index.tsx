@@ -11,6 +11,7 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { errorText, messageText } from "../../messages.ts";
 import "./send-message.css";
 
 // Twitch and Kick cap chat messages at 500 characters.
@@ -42,10 +43,8 @@ function SendMessage() {
     const own = sources.filter((s) => s.platform === platform);
     if (!own.length) return [];
     const canSend = own.some((s) => s.capabilities.sendMessage);
-    const reason = canSend
-      ? undefined
-      : (own.find((s) => s.unsupported?.sendMessage)?.unsupported?.sendMessage ??
-        t("send-message.cannotSend"));
+    const why = own.find((s) => s.unsupported?.sendMessage)?.unsupported?.sendMessage;
+    const reason = canSend ? undefined : why ? messageText(t, why) : t("send-message.cannotSend");
     return [{ platform, canSend, reason }];
   });
   const targets = platforms
@@ -66,7 +65,7 @@ function SendMessage() {
   const reasonOf = (error: unknown, platform: Platform) => {
     const code = error instanceof Error ? error.message : String(error);
     return t(`send-message.errors.${code}`, {
-      defaultValue: code,
+      defaultValue: errorText(t, error),
       platform: t(`platforms.${platform}`),
     });
   };

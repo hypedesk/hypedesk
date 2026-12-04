@@ -10,6 +10,7 @@ import type {
   ViewerStats,
   WidgetHost,
 } from "@hypedesk/widget-sdk";
+import { coreError } from "./messages.ts";
 
 const RETRY_MS = 2000;
 
@@ -129,10 +130,7 @@ export function createCoreHost({
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message ?? err.error ?? `HTTP ${res.status}`);
-    }
+    if (!res.ok) throw await coreError(res);
   };
 
   return {

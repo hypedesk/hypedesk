@@ -2,10 +2,11 @@
 // Go live on TikTok (#77): drives the core's Go Live flow (#76) through /api/golive. Hidden behind
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
-import { defineWidget } from "@hypedesk/widget-sdk";
+import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { coreError, errorText, messageText } from "../../messages.ts";
 import "./go-live.css";
 
 interface Category {
@@ -18,12 +19,12 @@ interface Target {
 }
 interface Status {
   enabled: boolean;
-  access?: { access: string; detail?: string; user?: string };
+  access?: { access: string; detail?: Message; user?: string };
   targets?: Target[];
   preset?: { title: string; category: Category };
   session?: { target: Target; startedAt: number; streaming?: boolean } | null;
   orphan?: boolean;
-  ended?: { reason: "manual" | "stream_stopped"; restored: boolean; error?: string };
+  ended?: { reason: "manual" | "stream_stopped"; restored: boolean; error?: Message };
 }
 
 const OTHER: Category = { id: "", name: "Other" };
@@ -34,10 +35,7 @@ async function api<T = void>(path: string, method = "GET", body?: unknown): Prom
     ...(method === "GET" ? {} : { headers: { "content-type": "application/json" } }),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-    throw new Error(err.message ?? err.error ?? `HTTP ${res.status}`);
-  }
+  if (!res.ok) throw await coreError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
@@ -106,7 +104,7 @@ function Live({ session }: { session: NonNullable<Status["session"]> }) {
 function GoLive() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>(OTHER);
@@ -121,7 +119,7 @@ function GoLive() {
       setStatus(s);
       return s;
     } catch (e) {
-      setError((e as Error).message);
+      setError(e);
     }
   }, []);
 
@@ -149,7 +147,7 @@ function GoLive() {
     try {
       await action();
     } catch (e) {
-      setError((e as Error).message);
+      setError(e);
     } finally {
       setBusy(false);
       await refresh();
@@ -160,7 +158,7 @@ function GoLive() {
     try {
       setResults(await api<Category[]>(`/categories?q=${encodeURIComponent(query.trim())}`));
     } catch (e) {
-      setError((e as Error).message);
+      setError(e);
     }
   };
 
@@ -177,9 +175,9 @@ function GoLive() {
     );
   };
 
-  const alert = error && (
+  const alert = error != null && (
     <p role="alert" className="hd-golive-error">
-      {error}
+      {errorText(t, error)}
     </p>
   );
 
@@ -239,13 +237,17 @@ function GoLive() {
         <p className="hd-muted">
           {t(`go-live.ended.${status.ended.reason}`)}{" "}
           {status.ended.restored ? t("go-live.restored") : t("go-live.notRestored")}
-          {status.ended.error ? ` ${status.ended.error}` : ""}
+          {status.ended.error ? ` ${messageText(t, status.ended.error)}` : ""}
         </p>
       )}
       <p className={`hd-golive-access hd-golive-access-${access}`}>
-        {t(`go-live.access.${access}`, { defaultValue: status.access?.detail ?? access })}
+        {t(`go-live.access.${access}`, {
+          defaultValue: status.access?.detail ? messageText(t, status.access.detail) : access,
+        })}
         {status.access?.user ? ` · ${status.access.user}` : ""}
-        {access === "error" && status.access?.detail ? ` · ${status.access.detail}` : ""}
+        {access === "error" && status.access?.detail
+          ? ` · ${messageText(t, status.access.detail)}`
+          : ""}
       </p>
       {access !== "approved" && (
         <button

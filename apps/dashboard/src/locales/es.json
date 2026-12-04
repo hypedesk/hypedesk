@@ -440,5 +440,78 @@
     "hide": "Ocultar",
     "copyServer": "Copiar servidor",
     "copyKey": "Copiar clave"
+  },
+  "messages": {
+    "source": {
+      "notConnected": "Sin conexión con {{service}}.",
+      "notYet": "Todavía no disponible desde {{service}}.",
+      "unreachable": "No se puede conectar con {{service}} en {{url}}.",
+      "closed": "{{service}} cerró la conexión ({{code}}).",
+      "connectionClosed": "{{service}} cerró la conexión.",
+      "needsPassword": "{{service}} pide una contraseña de WebSocket. Configurala en los ajustes de HypeDesk.",
+      "wrongPassword": "{{service}} rechazó la contraseña de WebSocket. Revisala en los ajustes de HypeDesk."
+    },
+    "connection": {
+      "closed": "Cerrada ({{reason}}).",
+      "retrying": "Conexión perdida. Reintentando en {{seconds}} s (intento {{attempt}}).",
+      "retryingCause": "Conexión perdida: {{cause}} Reintentando en {{seconds}} s (intento {{attempt}})."
+    },
+    "error": {
+      "raw": "{{text}}"
+    },
+    "streamerbot": {
+      "noAuth": "Activá la autenticación de WebSocket en Streamer.bot (Servers/Clients → WebSocket Server) para enviar mensajes.",
+      "noBridge": "Importá el paquete de acciones \"{{action}}\" en Streamer.bot para responder y moderar.",
+      "noYoutubeBridge": "El paquete de acciones \"{{action}}\" todavía no soporta YouTube.",
+      "donationsOnly": "Las donaciones solo llegan como eventos: no hay chat ni stream sobre el que actuar.",
+      "noGreeting": "Streamer.bot no saludó a la conexión.",
+      "noAnswer": "Streamer.bot no respondió {{request}}.",
+      "refused": "Streamer.bot rechazó {{request}}: {{error}}.",
+      "bridgeTimeout": "Sin respuesta de la acción \"{{action}}\". ¿Está importada y activada en Streamer.bot?",
+      "actionRefused": "{{platform}} rechazó la acción {{op}}.",
+      "unknownUser": "HypeDesk todavía no vio a este usuario en el chat."
+    },
+    "tikfinity": {
+      "noSend": "TikFinity no tiene API para enviar chat, y TikTok ocultó los mensajes que su chatbot envió en las pruebas.",
+      "unreachable": "No se puede conectar con TikFinity en {{url}}. ¿Está abierto TikFinity Desktop?"
+    },
+    "tiktok": {
+      "noModeration": "TikTok no tiene API de moderación: moderá desde TikTok LIVE o la app de TikTok."
+    },
+    "golive": {
+      "disabled": "TikTok Go Live no está activado.",
+      "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
+      "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
+      "targetUnavailable": "{{target}} no está disponible.",
+      "noTarget": "No se encontró dónde transmitir a TikTok.",
+      "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
+      "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",
+      "notApproved": "Esta cuenta de TikTok no está aprobada para LIVE con Streamlabs.",
+      "banned": "Esta cuenta de TikTok tiene prohibido hacer LIVE.",
+      "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo."
+    },
+    "streamlabs": {
+      "unreachable": "No se puede conectar con Streamlabs.",
+      "unreachableBecause": "No se puede conectar con Streamlabs: {{error}}",
+      "httpError": "Streamlabs respondió {{status}}: {{body}}",
+      "notJson": "Streamlabs envió una respuesta que no es JSON.",
+      "noServerKey": "La respuesta de inicio de Streamlabs no trae servidor ni clave.",
+      "unknownReason": "Motivo de Streamlabs desconocido: {{reason}}."
+    },
+    "aitum": {
+      "noOutput": "Aitum Vertical no tiene una salida de stream llamada TikTok.",
+      "updateFailed": "Falló update_stream_{{field}} de Aitum Vertical.",
+      "updateFailedBecause": "Falló update_stream_{{field}} de Aitum Vertical: {{error}}.",
+      "streaming": "Aitum Vertical ya está transmitiendo: no se toca su salida de TikTok."
+    },
+    "obs": {
+      "streaming": "OBS ya está transmitiendo: no se tocan sus ajustes de stream.",
+      "notKeptTikTok": "OBS no conservó los ajustes de stream de TikTok.",
+      "notKeptPrevious": "OBS no conservó los ajustes de stream anteriores.",
+      "timeout": "OBS no respondió en {{url}} dentro de {{ms}} ms.",
+      "unreachable": "No se puede conectar con OBS en {{url}}. ¿Está activado el servidor WebSocket de OBS?",
+      "requestTimeout": "{{request}}: OBS no respondió dentro de {{ms}} ms.",
+      "requestFailed": "{{request}}: {{code}} {{comment}}"
+    }
   }
 }

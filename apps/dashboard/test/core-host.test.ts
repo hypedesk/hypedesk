@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, expect, test, vi } from "vitest";
 import { createCoreHost } from "../src/core-host.ts";
+import { CoreError } from "../src/messages.ts";
 
 class FakeSocket {
   static all: FakeSocket[] = [];
@@ -68,13 +69,13 @@ test("a status frame replaces capabilities and unsupported reasons", async () =>
     sourceId: "twitch:streamerbot",
     status: "connected",
     capabilities: { sendMessage: false },
-    unsupported: { sendMessage: "Enable auth" },
+    unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     account: { login: "streamer_tw" },
   });
   expect(host.sources.get()[0]).toMatchObject({
     status: "connected",
     capabilities: { sendMessage: false },
-    unsupported: { sendMessage: "Enable auth" },
+    unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     account: { login: "streamer_tw" },
   });
   ws().frame("status", {
@@ -89,7 +90,11 @@ test("a status frame replaces capabilities and unsupported reasons", async () =>
 
 test("a status frame for an unknown source refetches the list", async () => {
   const { host, ws, fetch } = setup();
-  ws().frame("status", { sourceId: "twitch:streamerbot", status: "error", detail: "auth" });
+  ws().frame("status", {
+    sourceId: "twitch:streamerbot",
+    status: "error",
+    detail: { code: "source.wrongPassword", params: { service: "Streamer.bot" } },
+  });
   await flush();
   expect(fetch).toHaveBeenCalledWith("http://127.0.0.1:4848/api/sources");
   host.close();
@@ -182,4 +187,31 @@ test("a failed action rejects with the core's error", async () => {
   ).rejects.toThrow();
   failing.close();
   host.close();
+});
+
+test("a failed action rejects with a CoreError carrying the code and params", async () => {
+  const failing = createCoreHost({
+    base: "http://x",
+    fetch: (async () =>
+      Response.json(
+        { error: "streamerbot.actionRefused", params: { platform: "kick", op: "ban" } },
+        { status: 502 },
+      )) as never,
+    WebSocket: FakeSocket as never,
+  });
+  const err = await failing.actions.ban({ platform: "kick", userId: "u" }).catch((e) => e);
+  expect(err).toBeInstanceOf(CoreError);
+  expect(err).toMatchObject({
+    message: "streamerbot.actionRefused",
+    code: "streamerbot.actionRefused",
+    params: { platform: "kick", op: "ban" },
+  });
+  const bare = createCoreHost({
+    base: "http://x",
+    fetch: (async () => new Response("oops", { status: 500 })) as never,
+    WebSocket: FakeSocket as never,
+  });
+  await expect(bare.actions.ban({ platform: "kick", userId: "u" })).rejects.toThrow("HTTP 500");
+  failing.close();
+  bare.close();
 });
