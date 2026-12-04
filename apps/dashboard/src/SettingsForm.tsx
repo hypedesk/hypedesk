@@ -44,6 +44,11 @@ export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsF
   const schema = settingsJsonSchema(def) as { properties?: Record<string, Prop> };
   const props = Object.entries(schema.properties ?? {});
   const kinds = Object.fromEntries(props.map(([key, p]) => [key, kindOf(p)]));
+  // Built-in widgets translate their settings under `<name>.settings.<field>` (core.chat →
+  // chat.settings.*: title, description, options.<value>); the schema's own text is the fallback.
+  const ns = def.id.startsWith("core.") ? `${def.id.slice("core.".length)}.settings` : null;
+  const tr = (path: string, fallback: string) =>
+    ns ? t(`${ns}.${path}`, { defaultValue: fallback }) : fallback;
 
   // String lists are edited as text (one per line) and split on save, so blank lines can be typed.
   const [values, setValues] = useState<Record<string, unknown>>(() => {
@@ -89,7 +94,9 @@ export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsF
 
   const field = (key: string, p: Prop): ReactNode => {
     const id = `${uid}-${key}`;
-    const label = p.title ?? key;
+    const label = tr(`${key}.title`, p.title ?? key);
+    const option = (o: string) => tr(`${key}.options.${o}`, o);
+    p = { ...p, description: p.description && tr(`${key}.description`, p.description) };
     const error = errors[key];
     const describedBy =
       [p.description && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") ||
@@ -140,7 +147,7 @@ export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsF
           >
             {p.enum?.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {option(o)}
               </option>
             ))}
           </select>
@@ -181,7 +188,7 @@ export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsF
                     )
                   }
                 />
-                {o}
+                {option(o)}
               </label>
             ))}
             {hint(id, p, error)}
