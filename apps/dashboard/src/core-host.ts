@@ -16,6 +16,8 @@ import { coreError } from "./messages.ts";
 const RETRY_MS = 2000;
 // More than one replay (1000 messages + 5000 events), so a replayed item is always remembered.
 const SEEN_MAX = 20_000;
+// The core's own replay bounds (#153): what a widget mounted later gets of the session.
+const HISTORY_MAX = { messages: 1000, events: 5000 };
 
 function store<T>(value: T): Store<T> & { set(next: T): void } {
   const listeners = new Set<() => void>();
@@ -91,21 +93,54 @@ export function createCoreHost({
     return true;
   };
 
+  // The session so far, for listeners that subscribe after it arrived (#194): the core replays
+  // as soon as the socket opens, usually before the widgets mount.
+  const history = {
+    messages: new Map<string, ChatMessage>(),
+    events: new Map<string, StreamEvent>(),
+  };
+  const remember = <T>(log: Map<string, T>, key: string, v: T, max: number) => {
+    log.set(key, v);
+    if (log.size > max) log.delete(log.keys().next().value as string);
+  };
+  const withHistory =
+    <T>(log: Map<string, T>, on: (cb: (v: T, d: Delivery) => void) => () => void) =>
+    (cb: (v: T, d: Delivery) => void) => {
+      for (const v of log.values()) cb(v, { replay: true });
+      return on(cb);
+    };
+
   const onFrame = ({ type, data, replay }: { type: string; data: never; replay?: true }) => {
     const d = { replay: replay === true };
     if (type === "message") {
       const m = data as ChatMessage;
-      if (firstSight(`m|${m.id}`)) messages.emit(m, d);
+      const key = `m|${m.id}`;
+      if (firstSight(key)) {
+        messages.emit(m, d);
+        remember(history.messages, key, m, HISTORY_MAX.messages);
+      }
       // Deleted while this client was away.
       else if (m.deleted) {
+        if (history.messages.has(key)) history.messages.set(key, m);
         const { id: messageId, platform, sourceId, timestamp } = m;
         deletions.emit({ scope: "message", messageId, platform, sourceId, timestamp });
       }
     } else if (type === "event") {
       const e = data as StreamEvent;
-      if (firstSight(`e|${e.platform}|${e.id}`)) events.emit(e, d);
-    } else if (type === "delete") deletions.emit((data as { deletion: MessageDeletion }).deletion);
-    else if (type === "stats") {
+      const key = `e|${e.platform}|${e.id}`;
+      if (firstSight(key)) {
+        events.emit(e, d);
+        remember(history.events, key, e, HISTORY_MAX.events);
+      }
+    } else if (type === "delete") {
+      const { deletion, affected = [] } = data as {
+        deletion: MessageDeletion;
+        affected?: ChatMessage[];
+      };
+      for (const m of affected)
+        if (history.messages.has(`m|${m.id}`)) history.messages.set(`m|${m.id}`, m);
+      deletions.emit(deletion);
+    } else if (type === "stats") {
       const s = data as ViewerStats;
       const list = stats.get();
       const i = list.findIndex((x) => x.platform === s.platform);
@@ -156,8 +191,8 @@ export function createCoreHost({
   };
 
   return {
-    onMessage: messages.on,
-    onEvent: events.on,
+    onMessage: withHistory(history.messages, messages.on),
+    onEvent: withHistory(history.events, events.on),
     onDelete: deletions.on,
     stats,
     sources,
