@@ -17,6 +17,7 @@ import type { Db } from "../db/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
 import { themeRoutes } from "../themes/index.ts";
+import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { overlayRoutes } from "./overlay.ts";
 
@@ -31,6 +32,8 @@ export interface ApiOptions {
   detect?: typeof detectSources;
   /** Persistence for configuration routes: named layouts (#40), themes (#41). Without it they are not served. */
   db?: Db;
+  /** Dashboard build served at `/` (#166). */
+  dashboardDir?: string;
 }
 
 export interface ApiServer {
@@ -102,6 +105,7 @@ export async function startApi({
   allowedOrigins = [],
   detect = detectSources,
   db,
+  dashboardDir = DASHBOARD_DIR,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -144,7 +148,10 @@ export async function startApi({
     if (origin !== undefined && origin !== `http://${host}` && !allowedOrigins.includes(origin))
       return c.json({ error: "forbidden_origin" }, 403);
     // Forces a CORS preflight (never answered) for any cross-site write.
-    if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json"))
+    if (
+      !["GET", "HEAD"].includes(c.req.method) &&
+      !c.req.header("content-type")?.startsWith("application/json")
+    )
       return c.json({ error: "json_required" }, 415);
     await next();
   });
@@ -256,6 +263,8 @@ export async function startApi({
   if (db) app.route("/api/layouts", layoutRoutes(db));
   if (db) app.route("/api/themes", themeRoutes(db));
   app.route("/overlay", overlayRoutes);
+  const dashboard = dashboardRoutes(dashboardDir);
+  if (dashboard) app.route("/", dashboard);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port, hostname: HOST }, () => resolve(s));
