@@ -50,6 +50,8 @@ export interface TopBarProps {
   layoutSwitcher: ReactNode;
   editMode: boolean;
   onToggleEdit(): void;
+  /** Opens the Add widget overlay (dock edit mode, #160). */
+  onAddWidget?(): void;
   settingsOpen: boolean;
   onToggleSettings(): void;
 }
@@ -110,28 +112,44 @@ export function TopBar(props: TopBarProps) {
         )}
       </div>
       <div className="hd-spacer" />
-      {props.layoutSwitcher}
-      <button
-        type="button"
-        className="hd-button hd-button-primary"
-        aria-pressed={props.editMode}
-        aria-label={editLabel}
-        title={editLabel}
-        onClick={props.onToggleEdit}
-      >
-        <PencilIcon />
-        {!compact && editLabel}
-      </button>
-      <button
-        type="button"
-        className="hd-icon-button"
-        aria-label={t("settings")}
-        title={t("settings")}
-        aria-pressed={props.settingsOpen}
-        onClick={props.onToggleSettings}
-      >
-        <GearIcon />
-      </button>
+      {/* One block, so a narrow dock wraps it whole onto a second row (#159). */}
+      <div className="hd-topbar-actions">
+        {props.layoutSwitcher}
+        <button
+          type="button"
+          className="hd-button hd-button-primary"
+          aria-pressed={props.editMode}
+          aria-label={editLabel}
+          title={editLabel}
+          onClick={props.onToggleEdit}
+        >
+          <PencilIcon />
+          {!compact && editLabel}
+        </button>
+        {props.onAddWidget && (
+          <button
+            type="button"
+            className="hd-icon-button"
+            aria-label={t("addWidget")}
+            title={t("addWidget")}
+            onClick={props.onAddWidget}
+          >
+            <Icon>
+              <path d="M12 5v14M5 12h14" />
+            </Icon>
+          </button>
+        )}
+        <button
+          type="button"
+          className="hd-icon-button"
+          aria-label={t("settings")}
+          title={t("settings")}
+          aria-pressed={props.settingsOpen}
+          onClick={props.onToggleSettings}
+        >
+          <GearIcon />
+        </button>
+      </div>
     </header>
   );
 }

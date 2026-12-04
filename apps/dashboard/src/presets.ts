@@ -46,15 +46,19 @@ export const gaming: Layout = {
         ],
       },
     },
+    // Fits a 400 × 600 dock (#160): three groups, the rest as tabs, so the minimum heights fit
+    // with room left to resize.
     dock: {
       root: {
         split: "column",
         children: [
-          { size: 0.22, tabs: ["feed-1", "gifters-1"], active: "feed-1" },
-          { size: 0.38, tabs: ["chat-1"] },
-          { size: 0.14, tabs: ["send-1"] },
-          { size: 0.14, tabs: ["user-1"] },
-          { size: 0.12, tabs: ["connections-1"] },
+          {
+            size: 0.3,
+            tabs: ["feed-1", "gifters-1", "user-1", "connections-1"],
+            active: "feed-1",
+          },
+          { size: 0.48, tabs: ["chat-1"] },
+          { size: 0.22, tabs: ["send-1"] },
         ],
       },
     },

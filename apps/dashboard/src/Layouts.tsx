@@ -22,8 +22,27 @@ export function LayoutSwitcher(props: { store: LayoutStore; compact: boolean; on
   const { t } = useTranslation();
   const state = useLayouts(props.store);
   return (
-    <label className="hd-chip-static hd-layout-switch" title={t("switchLayoutHint")}>
-      {!props.compact && <span className="hd-muted">{t("layout")}</span>}
+    <label
+      className={`hd-chip-static hd-layout-switch${props.compact ? " hd-layout-switch-icon" : ""}`}
+      title={t("switchLayoutHint")}
+    >
+      {props.compact ? (
+        // Narrow contexts (#159): an icon; the invisible native select on top opens the menu.
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M12 3l9 5-9 5-9-5z" />
+          <path d="M3 13l9 5 9-5" />
+        </svg>
+      ) : (
+        <span className="hd-muted">{t("layout")}</span>
+      )}
       <select
         aria-label={t("layout")}
         value={state.active}
