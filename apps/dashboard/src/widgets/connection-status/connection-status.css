@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.hd-connections {
+  list-style: none;
+  margin: 0;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  font-size: 12px;
+  overflow: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hd-connection-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.hd-connection .hd-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.hd-connection-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-connection-row .hd-muted {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.hd-connection .hd-connection-reconnect {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.hd-connection-detail {
+  margin: 0 0 0 calc(var(--spacing) * 3.75);
+  font-size: 11px;
+}
+
+.hd-connection-detail ul {
+  margin: calc(var(--spacing) * 0.5) 0 0;
+  padding-left: calc(var(--spacing) * 4);
+  color: var(--color-text-secondary);
+}
+
+.hd-connection-detail summary {
+  cursor: pointer;
+}

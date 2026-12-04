@@ -57,6 +57,8 @@ export interface WidgetActions {
   }): Promise<void>;
   ban(b: { platform: Platform; userId: string; reason?: string }): Promise<void>;
   updateStreamInfo(i: { platforms: Platform[]; title?: string; category?: string }): Promise<void>;
+  /** Manual reconnect of one source (`SourceState.id`): disconnect, then connect. */
+  reconnect(sourceId: string): Promise<void>;
 }
 
 export interface WidgetHost {

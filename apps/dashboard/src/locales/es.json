@@ -285,5 +285,26 @@
         "description": "Cuántos donadores muestra cada ranking."
       }
     }
+  },
+  "connections": {
+    "sources": "Fuentes",
+    "name": "{{platform}} ({{kind}})",
+    "empty": "No hay fuentes configuradas",
+    "reconnect": "Reconectar {{name}}",
+    "reconnectFailed": "Falló la reconexión: {{message}}",
+    "unavailable_one": "{{count}} acción no disponible",
+    "unavailable_other": "{{count}} acciones no disponibles",
+    "capabilities": {
+      "readChat": "Leer el chat",
+      "readEvents": "Leer eventos",
+      "viewerCount": "Espectadores",
+      "sendMessage": "Enviar mensajes",
+      "replyMessage": "Responder mensajes",
+      "deleteMessage": "Borrar mensajes",
+      "timeout": "Expulsión temporal",
+      "ban": "Banear",
+      "updateStreamInfo": "Editar info del stream",
+      "polls": "Encuestas"
+    }
   }
 }

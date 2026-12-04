@@ -285,5 +285,26 @@
         "description": "How many supporters each leaderboard shows."
       }
     }
+  },
+  "connections": {
+    "sources": "Sources",
+    "name": "{{platform}} ({{kind}})",
+    "empty": "No sources configured",
+    "reconnect": "Reconnect {{name}}",
+    "reconnectFailed": "Reconnect failed: {{message}}",
+    "unavailable_one": "{{count}} action unavailable",
+    "unavailable_other": "{{count}} actions unavailable",
+    "capabilities": {
+      "readChat": "Read chat",
+      "readEvents": "Read events",
+      "viewerCount": "Viewer count",
+      "sendMessage": "Send messages",
+      "replyMessage": "Reply to messages",
+      "deleteMessage": "Delete messages",
+      "timeout": "Timeout",
+      "ban": "Ban",
+      "updateStreamInfo": "Update stream info",
+      "polls": "Polls"
+    }
   }
 }
