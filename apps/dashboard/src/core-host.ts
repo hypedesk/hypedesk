@@ -89,14 +89,17 @@ export function createCoreHost({
       const i = list.findIndex((x) => x.platform === s.platform);
       stats.set(i < 0 ? [...list, s] : list.with(i, s));
     } else if (type === "status") {
-      const { sourceId, status, detail } = data as Pick<SourceState, "status" | "detail"> & {
-        sourceId: string;
-      };
+      // Carries the current status, detail and unsupported reasons, and the current capabilities.
+      const { sourceId, ...state } = data as Pick<
+        SourceState,
+        "status" | "detail" | "unsupported"
+      > &
+        Partial<Pick<SourceState, "capabilities">> & { sourceId: string };
       const list = sources.get();
       const i = list.findIndex((x) => x.id === sourceId);
       if (i < 0) return void listSources();
-      const { detail: _, ...rest } = list[i] as SourceState;
-      sources.set(list.with(i, { ...rest, status, ...(detail ? { detail } : {}) }));
+      const { id, platform, kind, capabilities } = list[i] as SourceState;
+      sources.set(list.with(i, { id, platform, kind, capabilities, ...state }));
     }
   };
 

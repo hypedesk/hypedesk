@@ -60,6 +60,31 @@ test("connects to the core WebSocket and lists sources on open", async () => {
   host.close();
 });
 
+test("a status frame replaces capabilities and unsupported reasons", async () => {
+  const { host, ws } = setup();
+  ws().onopen?.();
+  await flush();
+  ws().frame("status", {
+    sourceId: "twitch:streamerbot",
+    status: "connected",
+    capabilities: { sendMessage: false },
+    unsupported: { sendMessage: "Enable auth" },
+  });
+  expect(host.sources.get()[0]).toMatchObject({
+    status: "connected",
+    capabilities: { sendMessage: false },
+    unsupported: { sendMessage: "Enable auth" },
+  });
+  ws().frame("status", {
+    sourceId: "twitch:streamerbot",
+    status: "connected",
+    capabilities: { sendMessage: true },
+  });
+  expect(host.sources.get()[0]?.capabilities).toEqual({ sendMessage: true });
+  expect(host.sources.get()[0]?.unsupported).toBeUndefined();
+  host.close();
+});
+
 test("a status frame for an unknown source refetches the list", async () => {
   const { host, ws, fetch } = setup();
   ws().frame("status", { sourceId: "twitch:streamerbot", status: "error", detail: "auth" });
