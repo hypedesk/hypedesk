@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 16 — December 4, 2026 (#42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 17 — December 4, 2026 (TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -103,20 +103,22 @@ Key concept: a **platform** (Twitch, Kick…) can have **multiple sources** (Str
 - **Actions through Streamer.bot:** sending messages and moderating through Streamer.bot depends on actions configured there. Verify in Phase 0 what works with direct WebSocket requests and what requires imported actions; if needed, generate an importable action pack from the app.
 ### TikTok Go Live module (stream key)
 
-TikTok issues a **new RTMP server URL + stream key for every LIVE session**, and the official way to get one (LIVE Center → Producer) is region- and account-limited. Today the developer uses the third-party tool *StreamLabsTikTokStreamKeyGenerator*, which obtains the key through the Streamlabs TikTok integration, to avoid the heavy TikTok LIVE Studio. HypeDesk brings this into the app as an **optional, opt-in module**.
+TikTok issues a **new RTMP server URL + stream key for every LIVE session**, and the official way to get one (LIVE Center → Producer) is region- and account-limited. Today the developer uses the third-party tool *StreamLabsTikTokStreamKeyGenerator*, which obtains the key through the Streamlabs TikTok integration, to avoid the heavy TikTok LIVE Studio. HypeDesk brings this into the app as an **optional, opt-in module**, so the developer can stop depending on that tool.
+
+**Phase:** the Streamlabs provider, title/category presets, push to OBS / Aitum / clipboard, end-of-session handling and the "Go live on TikTok" widget are **Phase 1 (MVP)**: spike #11 proved the flow end to end in a real LIVE. The Manual provider and the web login are Phase 2.
 
 **Flow ("Go live on TikTok" button):**
-1. User picks title and category (saved presets).
+1. Before going live, HypeDesk asks for the **title** and the **category** (category search; *Other* by default for non-game streams). It pre-fills the values saved last time and offers **"Save for the next lives"**.
 2. HypeDesk starts the TikTok LIVE session through the Streamlabs API using the user's Streamlabs token (requires Streamlabs TikTok LIVE access, granted by Streamlabs).
 3. HypeDesk receives the RTMP server URL + stream key and **pushes them into OBS via obs-websocket**:
    - If TikTok is OBS's main output → set stream service settings directly.
-   - If TikTok goes through an **Aitum Multistream** output → update that output's server/key if Aitum exposes a way to do it (vendor requests or config), validated in Phase 0.
+   - If TikTok goes through an **Aitum Vertical** output → update that output's server/key with Aitum's vendor requests (spike #13). Aitum **Multistream** has no key API → clipboard.
    - **Fallback:** copy URL and key to the clipboard with one click and show them in a copyable panel.
-4. Optionally start streaming; on stop, end the TikTok LIVE session.
+4. Optionally start streaming. When the target output **stops streaming**, end the TikTok LIVE session automatically and restore the output's previous server/key; a manual "End TikTok LIVE" action is always available, and the session id is persisted so a crash can still end it (spike #11).
 
-**Token:** "Load from PC" (read the token from a local Streamlabs Desktop install where the user is logged in with TikTok) or "Log in from web". Stored in the OS keychain.
+**Token:** "Load from PC" (read the token from a local Streamlabs Desktop install where the user is logged in with TikTok; Phase 1) or "Log in from web" (Phase 2). Stored in the OS keychain.
 
-**Official path:** a "Manual" provider that opens LIVE Center → Producer in the browser and lets the user paste URL + key; HypeDesk then pushes them to OBS the same way.
+**Official path (Phase 2):** a "Manual" provider that opens LIVE Center → Producer in the browser and lets the user paste URL + key; HypeDesk then pushes them to OBS the same way.
 
 **Constraints:**
 - **Own implementation preferred.** The reference tool is GPL-3.0, which is compatible with our AGPL-3.0 core, so reusing parts is legally possible with attribution and license notices. Still prefer writing our own implementation (study behavior and requests) for code quality and maintainability; if any code is reused, keep its copyright notice and document it in `THIRD_PARTY_NOTICES.md`. Never place GPL-derived code in the MIT packages.
@@ -294,7 +296,7 @@ A widget can be added **multiple times** with different settings (e.g. a TikTok-
 | Active viewers | 2 |
 | Goals (follows, subs, gifts) | 2 |
 | Quick notes, clock | 2 |
-| Go live on TikTok (stream key → OBS/Aitum or clipboard) | 2 |
+| Go live on TikTok (stream key → OBS/Aitum or clipboard) | 1 |
 
 ### Layouts
 
@@ -445,7 +447,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [x] Compare `react-grid-layout` vs `dockview` for the modular system → **dockview** (#8). Mobile touch and pop-out from an OBS dock follow in #88.
 - [x] "Hello world" packaged with `bun build --compile` to `.exe`. → #9
 - [x] Minimal MCP server exposing one tool, connected from Claude. → #10
-- [ ] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated.
+- [x] TikTok stream key: obtain URL + key through the Streamlabs API with the developer's token (clean-room); push them into OBS via obs-websocket (main output) and test whether an **Aitum Multistream** output can be updated programmatically. Document the result; clipboard fallback if Aitum can't be automated. → #11, #12, #13 (go: works in a real LIVE through the Aitum Vertical output; Multistream → clipboard)
 - [ ] Report in `docs/spikes.md`.
 
 ### Phase 1 — MVP
@@ -457,7 +459,8 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
 - [ ] OBS chat overlay using the theme.
 - [ ] Automatic reconnection with backoff and visible status.
-- [ ] Secrets in the OS keychain: Streamer.bot and obs-websocket passwords first (§3, #52).
+- [ ] Secrets in the OS keychain: Streamer.bot and obs-websocket passwords first (§3, #52), then the Streamlabs token.
+- [ ] **TikTok Go Live module** (section 4): Streamlabs provider, title/category presets with "Save for the next lives", push to OBS / Aitum Vertical or clipboard fallback, end-of-session handling, "Go live on TikTok" widget.
 - [ ] Normalization tests with fixtures per source.
 - [ ] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
 
@@ -469,7 +472,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] TTS, keyboard shortcuts and Stream Deck endpoints.
 - [ ] Additional official themes and theming guide.
 - [ ] Optional Tauri v2 shell (native window + tray).
-- [ ] **TikTok Go Live module** (section 4): Streamlabs and Manual providers, title/category presets, auto-push to OBS / Aitum or clipboard fallback, end-session handling, "Go live on TikTok" widget.
+- [ ] TikTok Go Live: Manual provider (LIVE Center → Producer) and Streamlabs web login.
 
 ### Phase 3 — Community and product (do not start without an explicit decision)
 Theme/widget gallery, cloud relay for remote mods, signed installer, built-in AI (summaries/translation/moderation), analytics.
