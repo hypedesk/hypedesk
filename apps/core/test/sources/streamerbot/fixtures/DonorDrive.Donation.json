@@ -1,0 +1,16 @@
+{
+  "_synthetic": true,
+  "_note": "No donation payload was recorded in spike #2, and https://docs.streamer.bot/api/websocket/events shows \"No Schema Available\" for donations (read 2026-12-03). Field names follow the trigger variables at https://docs.streamer.bot/api/triggers/integrations/donordrive/donation (read 2026-12-03; example values are placeholders). Replace with a recording (#92).",
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "DonorDrive",
+    "type": "Donation"
+  },
+  "data": {
+    "donorName": "Donor6",
+    "donorAmount": 25,
+    "donorMessage": "xxxx",
+    "donorAvatarUrl": "https://example.invalid/avatar.png",
+    "donorIsAnonymous": false
+  }
+}
