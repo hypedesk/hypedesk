@@ -45,7 +45,13 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
   useChatFeed();
   const { t } = useTranslation();
   const user = useChatStore(selectSelectedUser);
-  if (!user) return <p className="hd-muted hd-user-empty">{t("user-card.empty")}</p>;
+  // The tour's moderation stop (#49) points here, with or without a user selected.
+  if (!user)
+    return (
+      <p className="hd-muted hd-user-empty" data-coachmark="moderation">
+        {t("user-card.empty")}
+      </p>
+    );
   return <Card key={`${user.platform}:${user.id}`} user={user} limit={settings.recentMessages} />;
 }
 
@@ -101,7 +107,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
   const reasons = [...new Set(Object.values(off).filter(Boolean))];
 
   return (
-    <div className="hd-user">
+    <div className="hd-user" data-coachmark="moderation">
       <header className="hd-user-head">
         {user.avatarUrl ? (
           <img className="hd-user-avatar" src={user.avatarUrl} alt="" />

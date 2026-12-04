@@ -689,8 +689,8 @@
         "body": "Pick a widget from the catalog and it opens in your layout."
       },
       "moderation": {
-        "title": "Moderate from the chat",
-        "body": "Open a message's menu to reply, delete, time out or ban."
+        "title": "Moderate from the user card",
+        "body": "Click a name in the chat to see that user here, then time them out, ban them or delete their messages."
       }
     }
   }
