@@ -1,0 +1,17 @@
+{
+  "timeStamp": "2026-12-05T04:02:13.958Z",
+  "event": {
+    "source": "Twitch",
+    "type": "ViewerCountUpdate"
+  },
+  "data": {
+    "broadcaster": {
+      "id": "100104",
+      "login": "user104",
+      "name": "User104",
+      "type": "twitch"
+    },
+    "viewerCount": 4,
+    "isTest": false
+  }
+}

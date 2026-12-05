@@ -2,30 +2,14 @@
   "event": "member",
   "data": {
     "actionId": 1,
-    "userId": "900000000000000056",
-    "secUid": "900000000000000057",
-    "uniqueId": "viewer_58",
-    "nickname": "Viewer 59",
+    "userId": "900000000000000064",
+    "secUid": "900000000000000065",
+    "uniqueId": "viewer_66",
+    "nickname": "Viewer 67",
     "profilePictureUrl": "https://example.invalid/avatar.webp",
-    "followRole": 2,
-    "userBadges": [
-      {
-        "badgeSceneType": 1,
-        "type": "pm_mt_moderator_im",
-        "name": "Moderator"
-      },
-      {
-        "type": "privilege",
-        "privilegeId": "7196929090442513157",
-        "level": 7,
-        "badgeSceneType": 10
-      }
-    ],
-    "userSceneTypes": [
-      1,
-      10,
-      1
-    ],
+    "followRole": 0,
+    "userBadges": [],
+    "userSceneTypes": [],
     "userDetails": {
       "createTime": "0",
       "bioDescription": "",
@@ -36,18 +20,18 @@
     "followInfo": {
       "followingCount": 0,
       "followerCount": 0,
-      "followStatus": 2,
+      "followStatus": 0,
       "pushStatus": 0
     },
-    "isModerator": true,
+    "isModerator": false,
     "isNewGifter": false,
     "isSubscriber": false,
-    "topGifterRank": 1,
+    "topGifterRank": 0,
     "gifterLevel": 0,
-    "teamMemberLevel": 7,
-    "msgId": "900000000000000060",
-    "createTime": "1796384280545",
-    "tikfinityUserId": "900000000000000054",
-    "tikfinityUsername": "viewer_55"
+    "teamMemberLevel": 0,
+    "msgId": "900000000000000068",
+    "createTime": "1796445174990",
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
   }
 }

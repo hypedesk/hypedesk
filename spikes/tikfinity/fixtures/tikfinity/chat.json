@@ -6,7 +6,7 @@
     "fullScreenTextColor": "",
     "inputType": 0,
     "emotes": [],
-    "contentLanguage": "un",
+    "contentLanguage": "es",
     "quickChatScene": 0,
     "communityflaggedStatus": 0,
     "commentQualityScores": [
@@ -16,15 +16,15 @@
       },
       {
         "version": "community-flagged",
-        "score": "2319762"
+        "score": "6021612"
       },
       {
         "version": "commentator_id",
-        "score": "900000000000000056"
+        "score": "900000000000000054"
       },
       {
         "version": "default",
-        "score": "1796383792053000"
+        "score": "1796444637512000"
       },
       {
         "version": "default_app",
@@ -32,35 +32,35 @@
       },
       {
         "version": "rankV3",
-        "score": "1796383800000099"
+        "score": "1796444640000099"
       },
       {
         "version": "ttp_rule_rerank",
-        "score": "1796383802054000"
+        "score": "1796444647513000"
       },
       {
         "version": "timestamp_desc",
-        "score": "98203616207946000"
+        "score": "98203555362487000"
       },
       {
         "version": "tikcast_community_comment_18866_v7_r655069",
-        "score": "1796383800116010"
+        "score": "1796444640292488"
       },
       {
         "version": "tikcast_community_comment_18866_v7_r655069_desc",
-        "score": "1796383809883989"
+        "score": "1796444649707511"
       },
       {
         "version": "idc_rule_rerank",
-        "score": "1796383842054000"
+        "score": "1796444637513000"
       },
       {
         "version": "v13_r712088",
-        "score": "1796383840473743"
+        "score": "1796444637513000"
       }
     ],
     "userIdentity": {
-      "isGiftGiverOfAnchor": false,
+      "isGiftGiverOfAnchor": true,
       "isSubscriberOfAnchor": false,
       "isMutualFollowingWithAnchor": true,
       "isFollowerOfAnchor": true,
@@ -74,10 +74,10 @@
     "signature": "sample-signature",
     "signatureVersion": "v1",
     "ecStreamerKey": "",
-    "userId": "900000000000000056",
-    "secUid": "900000000000000057",
-    "uniqueId": "viewer_58",
-    "nickname": "Viewer 59",
+    "userId": "900000000000000054",
+    "secUid": "900000000000000055",
+    "uniqueId": "viewer_56",
+    "nickname": "Viewer 57",
     "profilePictureUrl": "https://example.invalid/avatar.webp",
     "followRole": 2,
     "userBadges": [
@@ -94,14 +94,21 @@
       },
       {
         "type": "privilege",
+        "privilegeId": "7138381176787556132",
+        "level": 8,
+        "badgeSceneType": 8
+      },
+      {
+        "type": "privilege",
         "privilegeId": "7196929090442513157",
-        "level": 7,
+        "level": 8,
         "badgeSceneType": 10
       }
     ],
     "userSceneTypes": [
       1,
       6,
+      8,
       10,
       6,
       1
@@ -123,11 +130,11 @@
     "isNewGifter": false,
     "isSubscriber": false,
     "topGifterRank": 1,
-    "gifterLevel": 0,
-    "teamMemberLevel": 7,
-    "msgId": "900000000000000061",
-    "createTime": "1796383792138",
-    "tikfinityUserId": "900000000000000054",
-    "tikfinityUsername": "viewer_55"
+    "gifterLevel": 8,
+    "teamMemberLevel": 8,
+    "msgId": "900000000000000069",
+    "createTime": "1796444637613",
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
   }
 }
