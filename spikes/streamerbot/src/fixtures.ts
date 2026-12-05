@@ -22,6 +22,15 @@ const fake = (kind: string) => `${kind}${++n}`;
     tokens.set(v.id, String(100000 + n));
     for (const k of ["login", "name"]) if (v[k]) tokens.set(String(v[k]), k === "login" ? alias : alias[0].toUpperCase() + alias.slice(1));
   }
+  // EventSub-style flat users (RewardRedemption, AdRun…): <prefix>user_id / user_login / user_name.
+  for (const k of Object.keys(v)) {
+    const m = /^(.*)user_login$/.exec(k);
+    if (!m || typeof v[k] !== "string") continue;
+    const alias = fake("user");
+    if (v[`${m[1]}user_id`]) tokens.set(String(v[`${m[1]}user_id`]), String(100000 + n));
+    tokens.set(v[k], alias);
+    if (v[`${m[1]}user_name`]) tokens.set(String(v[`${m[1]}user_name`]), alias[0].toUpperCase() + alias.slice(1));
+  }
   for (const k of Object.keys(v)) walk(v[k]);
 })(events);
 // Channel emotes carry the channel name as prefix (e.g. "<login>KAWAI"): scrub their ids too.
@@ -42,6 +51,7 @@ function scrub(text: string) {
   return text
     .replace(/https:\/\/files\.kick\.com\/images\/user\/[^"]+/g, "https://example.invalid/avatar.webp")
     .replace(/https:\/\/static-cdn\.jtvnw\.net\/jtv_user_pictures\/[^"]+/g, "https://example.invalid/avatar.png")
+    .replace(/"user_input": "(?:[^"\\]|\\.)+"/g, '"user_input": "sample redemption text"')
     .replace(/"instanceId":"[^"]+"/g, '"instanceId":"00000000-0000-0000-0000-000000000000"');
 }
 

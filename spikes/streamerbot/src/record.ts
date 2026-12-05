@@ -23,6 +23,8 @@ const counts = new Map<string, number>();
 const client = new StreamerbotClient({
   host: "127.0.0.1",
   port: 8080,
+  // WebSocket auth is on since spike #3: run with `bun --env-file=../../.env` so STREAMERBOT_PASSWORD is set.
+  password: process.env.STREAMERBOT_PASSWORD,
   immediate: false,
   logLevel: "none",
   onConnect: async () => {

@@ -6,9 +6,9 @@
   },
   "data": {
     "id": "bb1962fc-e777-45a7-997a-77645080cdbb",
-    "user_id": "100018",
-    "user_login": "user19",
-    "user_name": "User19",
+    "user_id": "100104",
+    "user_login": "user104",
+    "user_name": "User104",
     "user_input": "",
     "status": "unfulfilled",
     "reward": {
@@ -18,9 +18,9 @@
       "prompt": "Hay que hidratarse gente"
     },
     "redeemed_at": "2026-12-01T18:08:45.9143345Z",
-    "broadcaster_user_id": "100018",
-    "broadcaster_user_login": "user19",
-    "broadcaster_user_name": "User19",
+    "broadcaster_user_id": "100104",
+    "broadcaster_user_login": "user104",
+    "broadcaster_user_name": "User104",
     "message_timestamp": "2026-12-01T18:08:45.9743466Z",
     "is_test": false
   }

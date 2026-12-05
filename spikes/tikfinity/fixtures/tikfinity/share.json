@@ -1,10 +1,10 @@
 {
   "event": "share",
   "data": {
-    "userId": "900000000000000062",
-    "secUid": "900000000000000063",
-    "uniqueId": "viewer_55",
-    "nickname": "Viewer 64",
+    "userId": "900000000000000071",
+    "secUid": "900000000000000072",
+    "uniqueId": "viewer_63",
+    "nickname": "Viewer 73",
     "profilePictureUrl": "https://example.invalid/avatar.webp",
     "followRole": 0,
     "userBadges": [],
@@ -28,9 +28,9 @@
     "topGifterRank": 0,
     "gifterLevel": 0,
     "teamMemberLevel": 0,
-    "msgId": "900000000000000066",
+    "msgId": "900000000000000074",
     "createTime": "1796383770255",
-    "tikfinityUserId": "900000000000000054",
-    "tikfinityUsername": "viewer_55"
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
   }
 }

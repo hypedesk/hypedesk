@@ -1,10 +1,61 @@
 {
   "event": "roomUser",
   "data": {
-    "topViewers": [],
-    "viewerCount": 1,
+    "topViewers": [
+      {
+        "user": {
+          "userId": "900000000000000054",
+          "secUid": "900000000000000055",
+          "uniqueId": "viewer_56",
+          "nickname": "Viewer 57",
+          "profilePictureUrl": "https://example.invalid/avatar.webp",
+          "userBadges": [],
+          "userSceneTypes": [],
+          "userDetails": {
+            "createTime": "0",
+            "bioDescription": "",
+            "profilePictureUrls": [
+              "https://example.invalid/avatar.webp"
+            ]
+          },
+          "isModerator": false,
+          "isNewGifter": false,
+          "isSubscriber": false,
+          "topGifterRank": null,
+          "gifterLevel": 0,
+          "teamMemberLevel": 0
+        },
+        "coinCount": 72
+      },
+      {
+        "user": {
+          "userId": "900000000000000058",
+          "secUid": "900000000000000059",
+          "uniqueId": "viewer_60",
+          "nickname": "Viewer 61",
+          "profilePictureUrl": "https://example.invalid/avatar.webp",
+          "userBadges": [],
+          "userSceneTypes": [],
+          "userDetails": {
+            "createTime": "0",
+            "bioDescription": "",
+            "profilePictureUrls": [
+              "https://example.invalid/avatar.webp"
+            ]
+          },
+          "isModerator": false,
+          "isNewGifter": false,
+          "isSubscriber": false,
+          "topGifterRank": null,
+          "gifterLevel": 0,
+          "teamMemberLevel": 0
+        },
+        "coinCount": 0
+      }
+    ],
+    "viewerCount": 5,
     "topGifterRank": 0,
-    "tikfinityUserId": "900000000000000054",
-    "tikfinityUsername": "viewer_55"
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
   }
 }

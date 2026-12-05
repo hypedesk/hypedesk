@@ -1,16 +1,47 @@
 {
   "event": "like",
   "data": {
-    "likeCount": 15,
-    "totalLikeCount": 257,
-    "userId": "900000000000000062",
-    "secUid": "900000000000000063",
-    "uniqueId": "viewer_55",
-    "nickname": "Viewer 64",
+    "likeCount": 2,
+    "totalLikeCount": 1930,
+    "userId": "900000000000000054",
+    "secUid": "900000000000000055",
+    "uniqueId": "viewer_56",
+    "nickname": "Viewer 57",
     "profilePictureUrl": "https://example.invalid/avatar.webp",
-    "followRole": 0,
-    "userBadges": [],
-    "userSceneTypes": [],
+    "followRole": 2,
+    "userBadges": [
+      {
+        "badgeSceneType": 1,
+        "type": "pm_mt_moderator_im",
+        "name": "Moderator"
+      },
+      {
+        "type": "image",
+        "badgeSceneType": 6,
+        "displayType": 1,
+        "url": "https://p19-webcast.tiktokcdn.com/webcast-sg/new_top_gifter_version_2.png~tplv-obj.image"
+      },
+      {
+        "type": "privilege",
+        "privilegeId": "7138381176787556132",
+        "level": 8,
+        "badgeSceneType": 8
+      },
+      {
+        "type": "privilege",
+        "privilegeId": "7196929090442513157",
+        "level": 8,
+        "badgeSceneType": 10
+      }
+    ],
+    "userSceneTypes": [
+      1,
+      6,
+      8,
+      10,
+      6,
+      1
+    ],
     "userDetails": {
       "createTime": "0",
       "bioDescription": "",
@@ -21,18 +52,18 @@
     "followInfo": {
       "followingCount": 0,
       "followerCount": 0,
-      "followStatus": 0,
+      "followStatus": 2,
       "pushStatus": 0
     },
-    "isModerator": false,
+    "isModerator": true,
     "isNewGifter": false,
     "isSubscriber": false,
-    "topGifterRank": 0,
-    "gifterLevel": 0,
-    "teamMemberLevel": 0,
-    "msgId": "900000000000000065",
-    "createTime": "1796383691211",
-    "tikfinityUserId": "900000000000000054",
-    "tikfinityUsername": "viewer_55"
+    "topGifterRank": 1,
+    "gifterLevel": 8,
+    "teamMemberLevel": 8,
+    "msgId": "900000000000000070",
+    "createTime": "1796445150511",
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
   }
 }

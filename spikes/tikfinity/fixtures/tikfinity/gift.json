@@ -1,0 +1,85 @@
+{
+  "event": "gift",
+  "data": {
+    "giftId": 5655,
+    "repeatCount": 10,
+    "repeatEnd": true,
+    "groupId": "900000000000000076",
+    "monitorExtra": "",
+    "userId": "900000000000000054",
+    "secUid": "900000000000000055",
+    "uniqueId": "viewer_56",
+    "nickname": "Viewer 57",
+    "profilePictureUrl": "https://example.invalid/avatar.webp",
+    "followRole": 0,
+    "userBadges": [
+      {
+        "badgeSceneType": 1,
+        "type": "pm_mt_moderator_im",
+        "name": "Moderator"
+      },
+      {
+        "type": "image",
+        "badgeSceneType": 6,
+        "displayType": 1,
+        "url": "https://p19-webcast.tiktokcdn.com/webcast-sg/new_top_gifter_version_2.png~tplv-obj.image"
+      },
+      {
+        "type": "privilege",
+        "privilegeId": "7138381176787556132",
+        "level": 8,
+        "badgeSceneType": 8
+      },
+      {
+        "type": "privilege",
+        "privilegeId": "7196929090442513157",
+        "level": 7,
+        "badgeSceneType": 10
+      }
+    ],
+    "userSceneTypes": [
+      1,
+      6,
+      8,
+      10,
+      6,
+      1
+    ],
+    "userDetails": {
+      "createTime": "0",
+      "bioDescription": "",
+      "profilePictureUrls": [
+        "https://example.invalid/avatar.webp"
+      ]
+    },
+    "followInfo": {
+      "followingCount": 0,
+      "followerCount": 0,
+      "followStatus": 0,
+      "pushStatus": 0
+    },
+    "isModerator": true,
+    "isNewGifter": false,
+    "isSubscriber": false,
+    "topGifterRank": 1,
+    "gifterLevel": 8,
+    "teamMemberLevel": 7,
+    "msgId": "900000000000000077",
+    "createTime": "1796443574797",
+    "gift": {
+      "gift_id": 5655,
+      "repeat_count": 10,
+      "repeat_end": 1,
+      "gift_type": 1
+    },
+    "giftName": "Rose",
+    "describe": "Sent Rose",
+    "giftType": 1,
+    "diamondCount": 1,
+    "giftPictureUrl": "https://p19-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.png",
+    "timestamp": 1796443574797,
+    "receiverUserId": "900000000000000071",
+    "tikfinityUserId": "900000000000000062",
+    "tikfinityUsername": "viewer_63"
+  }
+}

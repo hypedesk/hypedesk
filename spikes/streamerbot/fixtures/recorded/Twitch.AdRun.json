@@ -1,0 +1,20 @@
+{
+  "timeStamp": "2026-12-05T04:17:22.694Z",
+  "event": {
+    "source": "Twitch",
+    "type": "AdRun"
+  },
+  "data": {
+    "length_seconds": 60,
+    "timestamp": "0001-01-01T00:00:00",
+    "is_automatic": true,
+    "requester_user_id": "100104",
+    "requester_user_login": "user104",
+    "requester_user_name": "User104",
+    "broadcaster_user_id": "100104",
+    "broadcaster_user_login": "user104",
+    "broadcaster_user_name": "User104",
+    "message_timestamp": "2026-12-05T04:17:22.360512Z",
+    "is_test": false
+  }
+}
