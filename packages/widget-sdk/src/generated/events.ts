@@ -172,7 +172,8 @@ export type StreamEvent = {
     | "membership"
     | "giftMembership"
     | "kicksGift"
-    | "donation";
+    | "donation"
+    | "redemption";
   /** The actor (gifter, cheerer, raider…); absent for anonymous gifts. */
   user?: {
     platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
@@ -221,6 +222,11 @@ export type StreamEvent = {
   giftImageUrl?: string;
   /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
   service?: string;
+  /** Channel point reward behind a redemption. */
+  reward?: {
+    id: string;
+    title: string;
+  };
   /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
   timestamp: number;
   raw?: unknown;
@@ -240,6 +246,7 @@ export const streamEventTypeValues = [
   "giftMembership",
   "kicksGift",
   "donation",
+  "redemption",
 ] as const;
 export type StreamEventType = (typeof streamEventTypeValues)[number];
 export type UnifiedUser = {

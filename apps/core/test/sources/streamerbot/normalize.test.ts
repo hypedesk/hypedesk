@@ -64,6 +64,43 @@ describe("normalize", () => {
     expect(out).toMatchObject([{ replyTo: { id: "twitch:m1", login: "bob", text: "hi" } }]);
   });
 
+  describe("channel point redemptions (#203)", () => {
+    // The real payload is EventSub snake_case (recorded in #92), not the camelCase shape in the docs.
+    const redemption = (over: object = {}) =>
+      envelope("RewardRedemption", {
+        id: "r1",
+        user_id: "200004",
+        user_login: "viewer4",
+        user_name: "Viewer4",
+        user_input: "",
+        status: "unfulfilled",
+        reward: { id: "rw1", title: "Hydrate", cost: 100, prompt: "Drink water" },
+        redeemed_at: "2026-12-01T18:30:01.5Z",
+        ...over,
+      });
+
+    it("maps the redeemer, the cost in points and the reward", () => {
+      expect(normalize(redemption())).toEqual([
+        {
+          id: "twitch:r1",
+          platform: "twitch",
+          sourceId: "twitch:streamerbot",
+          type: "redemption",
+          user: expect.objectContaining({ id: "200004", login: "viewer4", displayName: "Viewer4" }),
+          amount: 100,
+          reward: { id: "rw1", title: "Hydrate" },
+          timestamp: Date.parse("2026-12-01T18:30:01.5Z"),
+        },
+      ]);
+    });
+
+    it("keeps the viewer's input as the message", () => {
+      expect(normalize(redemption({ user_input: "play the song" }))).toMatchObject([
+        { message: "play the song" },
+      ]);
+    });
+  });
+
   describe("kick", () => {
     const kick = (type: string, data: object) => ({
       timeStamp: "2026-12-01T18:30:00.000Z",
