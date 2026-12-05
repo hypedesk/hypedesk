@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 18 — December 4, 2026 (#181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 19 — December 5, 2026 (#203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -199,7 +199,8 @@ interface ChatMessage {
 
 type StreamEventType =
   | 'follow' | 'sub' | 'resub' | 'giftSub' | 'cheer' | 'raid'
-  | 'tiktokGift' | 'like' | 'share' | 'superChat' | 'membership' | 'giftMembership' | 'kicksGift' | 'donation';
+  | 'tiktokGift' | 'like' | 'share' | 'superChat' | 'membership' | 'giftMembership' | 'kicksGift' | 'donation'
+  | 'redemption';
 
 interface StreamEvent {
   id: string; platform: Platform; sourceId: string;
@@ -209,6 +210,7 @@ interface StreamEvent {
   amount?: number;          // bits, diamonds, sub/gift count, raid viewers, months, likes, money…
   currency?: string; message?: string; giftName?: string; giftImageUrl?: string;
   service?: string;         // payment service behind a 'donation' (e.g. 'kofi', 'streamelements')
+  reward?: { id: string; title: string }; // channel point reward behind a 'redemption'
   timestamp: number;
 }
 
@@ -236,6 +238,7 @@ interface ViewerStats {
 Mapping notes from the Phase 0 spikes:
 
 - **Gift bombs:** a Twitch community gift arrives as one `GiftBomb` plus N `GiftSub` events (`fromCommunitySubGift`); emit one `giftSub` with `amount = total` and drop the individual ones (group by `communityGiftId`). Kick `MassGiftSubscription` → one `giftSub` with `amount = recipients.length`.
+- **Channel point redemptions** (Twitch `RewardRedemption`) → `redemption` with `user` = the redeemer, `amount` = the cost in points, `message` = the viewer's input, `reward` = id and title. Redemptions are not money: top gifters and money totals ignore them.
 - **YouTube gifted memberships** → `giftMembership` with `amount = count`; a new member → `membership`.
 - **First-time chatter:** `isFirstMessage` comes only from a platform's first-ever flag (Twitch `meta.firstMessage`). Streamer.bot's per-session `FirstWord(s)` events duplicate the chat message and are dropped.
 
