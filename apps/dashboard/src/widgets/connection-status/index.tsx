@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { errorText, messageText } from "../../messages.ts";
 import "./connection-status.css";
 
 function SourceRow({ source: s }: { source: SourceState }) {
@@ -29,7 +30,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
     try {
       await reconnect(s.id);
     } catch (error) {
-      setFailure((error as Error).message);
+      setFailure(errorText(t, error));
     } finally {
       setPending(false);
     }
@@ -67,7 +68,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
           </svg>
         </button>
       </div>
-      {s.detail && <p className="hd-connection-detail hd-muted">{s.detail}</p>}
+      {s.detail && <p className="hd-connection-detail hd-muted">{messageText(t, s.detail)}</p>}
       {failure && (
         <p className="hd-connection-detail hd-error" role="alert">
           {t("connections.reconnectFailed", { message: failure })}
@@ -81,7 +82,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
           <ul>
             {unsupported.map(([cap, reason]) => (
               <li key={cap}>
-                {t(`connections.capabilities.${cap}`)}: {reason}
+                {t(`connections.capabilities.${cap}`)}: {messageText(t, reason)}
               </li>
             ))}
           </ul>

@@ -1,0 +1,10 @@
+{
+  "event": "roomUser",
+  "data": {
+    "topViewers": [],
+    "viewerCount": 1,
+    "topGifterRank": 0,
+    "tikfinityUserId": "900000000000000054",
+    "tikfinityUsername": "viewer_55"
+  }
+}

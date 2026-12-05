@@ -10,6 +10,8 @@ import {
   type ChatMessage,
   type ConnectionStatus,
   type DataSource,
+  type Message,
+  type MessageCode,
   type MessageDeletion,
   type SourceAccount,
   type StreamEvent,
@@ -17,6 +19,7 @@ import {
   type ViewerStats,
   withRaw,
 } from "@hypedesk/shared";
+import { MessageError } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 import { challengeResponse } from "../protocol-auth.ts";
 import { createReconnector, FatalConnectionError, type Timers } from "../reconnect.ts";
@@ -64,14 +67,17 @@ const listeners = <T extends unknown[]>() => {
   };
 };
 
-const NOT_CONNECTED = "Not connected to Streamer.bot.";
-const NO_AUTH =
-  "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.";
-const NO_BRIDGE = `Import the "${BRIDGE_ACTION}" action pack into Streamer.bot to reply and moderate.`;
-const NOT_YET = "Not available from Streamer.bot yet.";
+const SERVICE = { service: "Streamer.bot" };
+const NOT_CONNECTED: Message = { code: "source.notConnected", params: SERVICE };
+const NO_AUTH: Message = { code: "streamerbot.noAuth" };
+const NO_BRIDGE: Message = { code: "streamerbot.noBridge", params: { action: BRIDGE_ACTION } };
+const NOT_YET: Message = { code: "source.notYet", params: SERVICE };
 // spikes/streamerbot-actions: YouTube CPH calls were left out untested (spike #3).
-const NO_YT_BRIDGE = `The "${BRIDGE_ACTION}" action pack has no YouTube support yet.`;
-const DONATIONS_ONLY = "Donations only arrive as events: there is no chat or stream to act on.";
+const NO_YT_BRIDGE: Message = {
+  code: "streamerbot.noYoutubeBridge",
+  params: { action: BRIDGE_ACTION },
+};
+const DONATIONS_ONLY: Message = { code: "streamerbot.donationsOnly" };
 
 /**
  * The connected account from a GetBroadcaster reply (https://docs.streamer.bot/api/websocket/requests).
@@ -120,7 +126,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   const logins = new Map<string, string>();
   let nextSendAt = 0;
 
-  const wait = <T>(register: (done: (v: T) => void) => () => void, ms: number, why: string) =>
+  const wait = <T>(register: (done: (v: T) => void) => () => void, ms: number, why: () => Error) =>
     new Promise<T>((resolve, reject) => {
       const unregister = register((v) => {
         timers.clearTimeout(timer);
@@ -129,7 +135,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       });
       const timer = timers.setTimeout(() => {
         unregister();
-        reject(new Error(why));
+        reject(why());
       }, ms);
     });
 
@@ -142,7 +148,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         return () => pending.delete(id);
       },
       actionTimeoutMs,
-      `Streamer.bot did not answer ${req.request}.`,
+      () => new MessageError("streamerbot.noAnswer", { request: String(req.request) }),
     );
     sock.send(JSON.stringify({ ...req, id }));
     return reply;
@@ -150,8 +156,12 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
 
   const ok = async (sock: Socket, req: Frame) => {
     const r = await request(sock, req);
+    if (r.closed) throw new MessageError("source.connectionClosed", SERVICE);
     if (r.status !== "ok")
-      throw new Error(`Streamer.bot refused ${req.request}: ${r.error ?? r.status}.`);
+      throw new MessageError("streamerbot.refused", {
+        request: String(req.request),
+        error: String(r.error ?? r.status),
+      });
     return r;
   };
 
@@ -181,6 +191,12 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     for (const item of normalize(frame)) emit(item, frame);
   };
 
+  /** Whether the bridge action is imported and enabled (GetActions). */
+  async function readBridge(sock: Socket) {
+    const { actions = [] } = await ok(sock, { request: "GetActions" });
+    bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+  }
+
   async function open(onClose: (reason?: string) => void) {
     const sock = new WS(url);
     let hello: (f: Frame) => void = () => {};
@@ -197,14 +213,13 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       else onFrame(e.data);
     };
     const helloTimer = timers.setTimeout(
-      () => fail(new Error("Streamer.bot did not greet the connection.")),
+      () => fail(new MessageError("streamerbot.noGreeting")),
       actionTimeoutMs,
     );
-    sock.onerror = () => fail(new Error(`Cannot reach Streamer.bot at ${url}.`));
+    sock.onerror = () => fail(new MessageError("source.unreachable", { ...SERVICE, url }));
     sock.onclose = (e) => {
-      for (const done of pending.values())
-        done({ status: "error", ok: false, error: "Streamer.bot closed the connection." });
-      fail(new Error(`Streamer.bot closed the connection (${e.code}).`));
+      for (const done of pending.values()) done({ status: "error", ok: false, closed: true });
+      fail(new MessageError("source.closed", { ...SERVICE, code: e.code }));
       if (ws === sock) {
         ws = undefined;
         onClose(e.reason || `code ${e.code}`);
@@ -221,26 +236,21 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       authed = false;
       if (h.authentication) {
         const password = await opts.secrets.get("streamerbot.password");
-        if (!password)
-          throw new FatalConnectionError(
-            "Streamer.bot requires a WebSocket password. Set it in HypeDesk settings.",
-          );
+        if (!password) throw new FatalConnectionError("source.needsPassword", SERVICE);
         const { salt, challenge } = h.authentication;
         const r = await request(sock, {
           request: "Authenticate",
           authentication: challengeResponse(password, salt, challenge),
         }).catch(() => ({ status: "error" }));
         // ponytail: any failed Authenticate is fatal (the server's bad-password reply is undocumented).
-        if (r.status !== "ok")
-          throw new FatalConnectionError("Streamer.bot rejected the WebSocket password.");
+        if (r.status !== "ok") throw new FatalConnectionError("source.wrongPassword", SERVICE);
         authed = true;
       }
       await ok(sock, {
         request: "Subscribe",
         events: { ...EVENTS[platform], General: ["Custom"] },
       });
-      const { actions = [] } = await ok(sock, { request: "GetActions" });
-      bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+      await readBridge(sock);
       // Best effort: the account only adds to the UI (e.g. the chat's mention highlight).
       account = accountOf(
         platform,
@@ -256,12 +266,12 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
 
   const reconnector = createReconnector({ open, timers });
 
-  const unsupported = (): Partial<Record<Action, string>> => {
-    const off = (on: boolean, why: string) => (on ? undefined : why);
+  const unsupported = (): Partial<Record<Action, Message>> => {
+    const off = (on: boolean, why: Message) => (on ? undefined : why);
     const connected = ws !== undefined;
     const bridgeWhy =
       platform === "youtube" ? NO_YT_BRIDGE : connected ? off(bridge, NO_BRIDGE) : NOT_CONNECTED;
-    const reasons: Partial<Record<Action, string | undefined>> = {
+    const reasons: Partial<Record<Action, Message | undefined>> = {
       readChat: undefined,
       // StatisticsUpdated carries concurrentViewers; Twitch and Kick aren't subscribed to stats yet.
       viewerCount: platform === "youtube" ? undefined : NOT_YET,
@@ -276,13 +286,16 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     if (platform === "donations")
       for (const k of Object.keys(reasons)) reasons[k as Action] = DONATIONS_ONLY;
     return Object.fromEntries(Object.entries(reasons).filter(([, v]) => v)) as Partial<
-      Record<Action, string>
+      Record<Action, Message>
     >;
   };
 
   const ensure = (action: Action) => {
     const why = unsupported()[action];
-    if (why || !ws) throw new Error(why ?? NOT_CONNECTED);
+    if (why || !ws) {
+      const { code, params } = why ?? NOT_CONNECTED;
+      throw new MessageError(code as MessageCode, params);
+    }
     return ws;
   };
 
@@ -307,7 +320,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         return () => pending.delete(`bridge:${id}`);
       },
       actionTimeoutMs,
-      `No answer from the "${BRIDGE_ACTION}" action. Is it imported and enabled in Streamer.bot?`,
+      () => new MessageError("streamerbot.bridgeTimeout", { action: BRIDGE_ACTION }),
     );
     result.catch(() => {}); // awaited below; avoid an unhandled rejection if DoAction throws first
     await ok(sock, {
@@ -317,12 +330,16 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     });
     const r = await result;
     // The CPH calls return only true/false: a refusal has no reason (spike #3).
-    if (!r.ok) throw new Error(r.error || `${platform} refused the ${op}.`);
+    if (r.closed) throw new MessageError("source.connectionClosed", SERVICE);
+    if (!r.ok)
+      throw r.error
+        ? new MessageError("error.raw", { text: String(r.error) })
+        : new MessageError("streamerbot.actionRefused", { platform, op });
   }
 
   const loginOf = (userId: string) => {
     const login = logins.get(userId);
-    if (!login) throw new Error("HypeDesk has not seen this user in chat yet.");
+    if (!login) throw new MessageError("streamerbot.unknownUser");
     return login;
   };
 
@@ -351,9 +368,13 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     get account() {
       return account;
     },
+    // "Check again" after importing the pack (#191): no reconnect, chat keeps flowing.
+    refreshCapabilities: async () => {
+      if (ws) await readBridge(ws);
+    },
     connect: () => reconnector.connect(),
     disconnect: () => reconnector.disconnect(),
-    onStatus: (cb: (s: ConnectionStatus, detail?: string) => void) => reconnector.onStatus(cb),
+    onStatus: (cb: (s: ConnectionStatus, detail?: Message) => void) => reconnector.onStatus(cb),
     onMessage: out.message.on,
     onEvent: out.event.on,
     onStats: out.stats.on,

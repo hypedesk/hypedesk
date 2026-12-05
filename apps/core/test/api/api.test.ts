@@ -4,13 +4,16 @@ import type {
   ChatMessage,
   ConnectionStatus,
   DataSource,
+  Message,
   MessageDeletion,
   ViewerStats,
 } from "@hypedesk/shared";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { type Bus, createBus } from "../../src/bus/index.ts";
+import { MessageError } from "../../src/messages.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
+import { BRIDGE_PACK } from "../../src/sources/streamerbot/bridge/pack.generated.ts";
 
 const SECRET = "hunter2-very-secret";
 
@@ -30,7 +33,7 @@ const caps = (over: Partial<Capabilities> = {}): Capabilities => ({
 
 function fakeSource(id = "twitch:streamerbot", capabilities = caps()) {
   const subs = {
-    status: new Set<(s: ConnectionStatus, d?: string) => void>(),
+    status: new Set<(s: ConnectionStatus, d?: Message) => void>(),
     message: new Set<(m: ChatMessage) => void>(),
     stats: new Set<(s: ViewerStats) => void>(),
     del: new Set<(d: MessageDeletion) => void>(),
@@ -57,7 +60,7 @@ function fakeSource(id = "twitch:streamerbot", capabilities = caps()) {
     sendMessage: vi.fn(async () => {}),
     deleteMessage: vi.fn(async () => {}),
     timeout: vi.fn(async () => {
-      throw new Error("Authentication required");
+      throw new MessageError("streamerbot.unknownUser");
     }),
     ban: vi.fn(async () => {}),
   } satisfies DataSource;
@@ -161,7 +164,7 @@ describe("actions", () => {
     expect(fake.source.deleteMessage).toHaveBeenCalledWith("twitch:m1");
     const t = await json("/api/actions/twitch/timeout", { userId: "u1", seconds: 60 });
     expect(t.status).toBe(502);
-    expect(await t.json()).toEqual({ error: "source_error", message: "Authentication required" });
+    expect(await t.json()).toEqual({ error: "streamerbot.unknownUser" });
     expect(fake.source.timeout).toHaveBeenCalledWith("u1", 60, undefined);
   });
 
@@ -187,8 +190,11 @@ describe("actions", () => {
 
 describe("sources", () => {
   test("lists sources with their last status and unsupported reasons", async () => {
-    Object.assign(fake.source, { unsupported: { ban: "No bridge" } });
-    fake.emit(fake.subs.status, "error", "auth failed");
+    Object.assign(fake.source, { unsupported: { ban: { code: "streamerbot.noAuth" } } });
+    fake.emit(fake.subs.status, "error", {
+      code: "source.wrongPassword",
+      params: { service: "Streamer.bot" },
+    });
     const list = await (await fetch(`${base}/api/sources`)).json();
     expect(list).toEqual([
       {
@@ -196,9 +202,9 @@ describe("sources", () => {
         platform: "twitch",
         kind: "streamerbot",
         capabilities: caps(),
-        unsupported: { ban: "No bridge" },
+        unsupported: { ban: { code: "streamerbot.noAuth" } },
         status: "error",
-        detail: "auth failed",
+        detail: { code: "source.wrongPassword", params: { service: "Streamer.bot" } },
       },
     ]);
   });
@@ -207,6 +213,74 @@ describe("sources", () => {
     expect((await json("/api/sources/twitch:streamerbot/reconnect", {})).status).toBe(204);
     expect(fake.calls).toEqual(["disconnect", "connect"]);
     expect((await json("/api/sources/nope/reconnect", {})).status).toBe(404);
+  });
+});
+
+describe("streamerbot bridge pack (#191)", () => {
+  test("serves the import string and the .sb download", async () => {
+    const text = await fetch(`${base}/api/streamerbot/bridge`);
+    expect(text.headers.get("content-type")).toMatch(/^text\/plain/);
+    expect(await text.text()).toBe(BRIDGE_PACK);
+    const file = await fetch(`${base}/api/streamerbot/bridge.sb`);
+    expect(file.headers.get("content-disposition")).toBe(
+      'attachment; filename="HypeDeskBridge.sb"',
+    );
+    expect(await file.text()).toBe(BRIDGE_PACK);
+  });
+
+  test("check re-reads the pack on Streamer.bot sources and reports its status", async () => {
+    Object.assign(fake.source, {
+      capabilities: caps({ deleteMessage: false }),
+      unsupported: { deleteMessage: { code: "streamerbot.noBridge", params: { action: "A" } } },
+      refreshCapabilities: vi.fn(async () => {
+        Object.assign(fake.source, { capabilities: caps(), unsupported: {} });
+      }),
+    });
+    const res = await json("/api/streamerbot/bridge/check", {});
+    expect(await res.json()).toEqual({
+      installed: true,
+      status: { code: "streamerbot.bridgeInstalled", params: { action: "HypeDesk Bridge" } },
+    });
+    expect(
+      (fake.source as unknown as { refreshCapabilities: () => void }).refreshCapabilities,
+    ).toHaveBeenCalledOnce();
+  });
+
+  test("check reports a missing pack, or no connection", async () => {
+    const noBridge = { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } };
+    Object.assign(fake.source, {
+      capabilities: caps({ deleteMessage: false }),
+      unsupported: { deleteMessage: noBridge },
+    });
+    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
+      installed: false,
+      status: noBridge,
+    });
+    Object.assign(fake.source, {
+      unsupported: { deleteMessage: { code: "source.notConnected" } },
+    });
+    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
+      installed: false,
+      status: { code: "source.notConnected", params: { service: "Streamer.bot" } },
+    });
+  });
+
+  test("check sends a status frame with the new capabilities, without a reconnect", async () => {
+    const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`);
+    const frames: { type: string; data: { capabilities?: Capabilities } }[] = [];
+    ws.onmessage = (e) => frames.push(JSON.parse(String(e.data)));
+    await new Promise((r) => {
+      ws.onopen = r;
+    });
+    Object.assign(fake.source, {
+      refreshCapabilities: async () =>
+        Object.assign(fake.source, { capabilities: caps({ ban: true }) }),
+    });
+    await json("/api/streamerbot/bridge/check", {});
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    expect(frames[1]?.data.capabilities?.ban).toBe(true);
+    expect(fake.calls).toEqual([]);
+    ws.close();
   });
 });
 
@@ -230,11 +304,50 @@ describe("config and secrets", () => {
     expect(text).not.toContain(SECRET);
     expect(JSON.parse(text).secrets).toEqual({
       persistent: true,
-      status: { "streamerbot.password": "not set", "obs.password": "set" },
+      status: {
+        "streamerbot.password": "not set",
+        "obs.password": "set",
+        "streamlabs.token": "not set",
+      },
     });
     expect((await json("/api/secrets/obs.password", {}, "DELETE")).status).toBe(204);
     expect((await json("/api/secrets/aws.key", { value: "x" }, "PUT")).status).toBe(400);
     expect((await json("/api/secrets/obs.password", { value: "" }, "PUT")).status).toBe(400);
+  });
+
+  test("startup selection is read and changed; secret writes reconnect sources (#161)", async () => {
+    await api.close();
+    const calls: unknown[] = [];
+    let enabled = ["twitch:streamerbot"];
+    api = await startApi({
+      bus,
+      secrets: new SecretStore(memoryBackend()),
+      port: 0,
+      startup: {
+        available: ["twitch:streamerbot", "kick:streamerbot"],
+        enabled: () => enabled,
+        setEnabled: async (ids) => {
+          if (ids.includes("evil")) throw new RangeError("Unknown source: evil");
+          enabled = ids;
+        },
+        secretChanged: async (name) => void calls.push(name),
+      },
+    });
+    base = `http://127.0.0.1:${api.port}`;
+    const config = async () => (await (await fetch(`${base}/api/config`)).json()).startup;
+    expect(await config()).toEqual({
+      available: ["twitch:streamerbot", "kick:streamerbot"],
+      enabled: ["twitch:streamerbot"],
+    });
+    expect(
+      (await json("/api/config/startup", { enabled: ["kick:streamerbot"] }, "PUT")).status,
+    ).toBe(204);
+    expect((await config()).enabled).toEqual(["kick:streamerbot"]);
+    expect((await json("/api/config/startup", { enabled: ["evil"] }, "PUT")).status).toBe(400);
+    expect((await json("/api/config/startup", { enabled: "x" }, "PUT")).status).toBe(400);
+    await json("/api/secrets/streamerbot.password", { value: SECRET }, "PUT");
+    await json("/api/secrets/streamerbot.password", {}, "DELETE");
+    expect(calls).toEqual(["streamerbot.password", "streamerbot.password"]);
   });
 });
 
@@ -266,7 +379,7 @@ describe("websocket", () => {
     const { ws, frames } = await open();
     Object.assign(fake.source, {
       capabilities: caps({ sendMessage: false }),
-      unsupported: { sendMessage: "Enable auth" },
+      unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });
     fake.emit(fake.subs.status, "connected");
     await vi.waitFor(() => expect(frames).toHaveLength(2));
@@ -274,7 +387,7 @@ describe("websocket", () => {
       sourceId: "twitch:streamerbot",
       status: "connected",
       capabilities: caps({ sendMessage: false }),
-      unsupported: { sendMessage: "Enable auth" },
+      unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });
     ws.close();
   });
@@ -301,6 +414,45 @@ describe("websocket", () => {
     const del = frames[4]?.data as { affected: ChatMessage[] } | undefined;
     expect(del?.affected[0]?.deleted).toBe(true);
     ws.close();
+  });
+
+  test("a new client gets the session as replay frames before live ones (#153)", async () => {
+    const at = Date.now();
+    const m1 = { ...message, timestamp: at, raw: { x: "payload" } };
+    const m2 = { ...message, id: "twitch:m2", timestamp: at };
+    const before = await open();
+    fake.emit(fake.subs.message, m1);
+    fake.emit(fake.subs.message, m2);
+    fake.emit(fake.subs.stats, { platform: "twitch", viewers: 3, updatedAt: at });
+    fake.emit(fake.subs.del, {
+      scope: "message",
+      messageId: "twitch:m1",
+      platform: "twitch",
+      sourceId: "twitch:streamerbot",
+      timestamp: at,
+    });
+    await vi.waitFor(() => expect(before.frames).toHaveLength(5));
+
+    // Reload mid-session: the replay shows what the first client ended up with.
+    const after = await open();
+    await vi.waitFor(() => expect(after.frames).toHaveLength(4));
+    expect(after.frames.map((f) => [f.type, (f as { replay?: true }).replay])).toEqual([
+      ["status", undefined],
+      ["stats", true],
+      ["message", true],
+      ["message", true],
+    ]);
+    expect(after.frames.slice(2).map((f) => f.data)).toEqual([
+      { ...message, timestamp: at, deleted: true },
+      m2,
+    ]);
+    expect(after.frames[1]?.data).toEqual(before.frames[3]?.data);
+
+    fake.emit(fake.subs.message, { ...message, id: "twitch:m3", timestamp: at });
+    await vi.waitFor(() => expect(after.frames).toHaveLength(5));
+    expect(after.frames[4]).toEqual({ type: "message", data: { ...m2, id: "twitch:m3" } });
+    before.ws.close();
+    after.ws.close();
   });
 });
 

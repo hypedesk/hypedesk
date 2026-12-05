@@ -65,6 +65,8 @@ Widgets render inside `<WidgetHostProvider host={host}>`, provided by the dashbo
 | `useSourceStatus()`       | `SourceState[]`: id, platform, kind, status, detail, capabilities, unsupported, account |
 | `useWidgetActions()`      | `sendMessage`, `deleteMessage`, `timeout`, `ban`, `updateStreamInfo`, `reconnect`       |
 
+`SourceState.detail` and each `unsupported` reason are a `Message` (`{ code, params? }`): a stable code to translate, not a sentence (BRIEF §4).
+
 Callbacks may change between renders without resubscribing. Filter by platform in the widget. Actions are addressed by platform (except `reconnect(sourceId)`, one source); the core picks the source and rate-limits sends, and an action rejects when no connected source supports it.
 
 ## Event types

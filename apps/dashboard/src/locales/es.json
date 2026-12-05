@@ -36,6 +36,7 @@
   "platformViewers": "Espectadores en {{platform}}",
   "uptime": "Tiempo en vivo",
   "uptimeUnavailable": "Tiempo en vivo todavía no disponible",
+  "sourceDetails": "{{source}}: ver detalle de conexión",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core sin conexión · reconectando",
@@ -68,7 +69,8 @@
       "user-card": "Ficha de usuario",
       "send-message": "Enviar mensaje",
       "connection-status": "Estado de conexiones",
-      "top-gifters": "Top donadores"
+      "top-gifters": "Top donadores",
+      "go-live": "Salir en vivo en TikTok"
     }
   },
   "layout": "Diseño",
@@ -286,6 +288,35 @@
       }
     }
   },
+  "user-card": {
+    "empty": "Hacé clic en un nombre del chat para ver a ese usuario.",
+    "roles": {
+      "broadcaster": "Streamer",
+      "mod": "Moderador",
+      "vip": "VIP",
+      "subscriber": "Suscriptor"
+    },
+    "messageCount_one": "{{count}} mensaje en esta sesión",
+    "messageCount_other": "{{count}} mensajes en esta sesión",
+    "duration": "Duración de la expulsión",
+    "timeout": "Expulsión temporal",
+    "ban": "Banear",
+    "confirmBan": "Confirmar ban",
+    "recent": "Mensajes recientes",
+    "deleteMessage": "Borrar mensaje",
+    "actions": {
+      "timeout": "Expulsión temporal",
+      "ban": "Banear",
+      "deleteMessage": "Borrar"
+    },
+    "unsupported": "Ninguna fuente conectada de esta plataforma puede hacerlo.",
+    "settings": {
+      "recentMessages": {
+        "title": "Mensajes recientes",
+        "description": "Cuántos de los últimos mensajes del usuario mostrar."
+      }
+    }
+  },
   "connections": {
     "sources": "Fuentes",
     "name": "{{platform}} ({{kind}})",
@@ -361,5 +392,308 @@
   "viewer-metrics": {
     "label": "Métricas de espectadores",
     "byPlatform": "Espectadores por plataforma"
+  },
+  "bridgePack": {
+    "title": "Paquete de acciones de Streamer.bot",
+    "intro": "Responder y moderar en Twitch y Kick pasa por la acción \"HypeDesk Bridge\". Importala una vez en Streamer.bot, y de nuevo cuando HypeDesk se actualice.",
+    "copy": "Copiar cadena de importación",
+    "copied": "Copiado",
+    "download": "Descargar .sb",
+    "steps": {
+      "get": "Copiá la cadena de importación o descargá el archivo .sb.",
+      "import": "En Streamer.bot, hacé clic en Import en la barra superior, pegá la cadena (o soltá el archivo) y hacé clic en Import.",
+      "check": "De vuelta acá, hacé clic en Verificar de nuevo. Responder, borrar, timeout y ban se activan sin reiniciar."
+    },
+    "checking": "Consultando Streamer.bot…",
+    "checkAgain": "Verificar de nuevo",
+    "errors": {
+      "check": "No se pudo consultar Streamer.bot. ¿Está corriendo el core?",
+      "copy": "No se pudo copiar. Usá Descargar .sb."
+    }
+  },
+  "sourceSettings": {
+    "title": "Fuentes",
+    "subtitle": "A qué plataformas se conecta HypeDesk al iniciar. Twitch, Kick, YouTube y donaciones llegan por Streamer.bot; TikTok por TikFinity.",
+    "password": "Contraseña de Streamer.bot",
+    "passwordHint": "La contraseña del WebSocket Server de Streamer.bot. Se guarda en el llavero del sistema y nunca se muestra.",
+    "set": "Configurada",
+    "notSet": "Sin configurar",
+    "save": "Guardar",
+    "error": "No se pudo guardar. ¿Está corriendo el core?",
+    "ids": {
+      "twitch_streamerbot": "Twitch (Streamer.bot)",
+      "kick_streamerbot": "Kick (Streamer.bot)",
+      "youtube_streamerbot": "YouTube (Streamer.bot)",
+      "donations_streamerbot": "Donaciones (Streamer.bot)",
+      "tiktok_tikfinity": "TikTok (TikFinity)"
+    }
+  },
+  "obsSettings": {
+    "title": "OBS",
+    "subtitle": "Salir en vivo en TikTok configura la clave de transmisión en OBS vía obs-websocket (Herramientas → Configuración del servidor WebSocket en OBS).",
+    "password": "Contraseña de OBS WebSocket",
+    "passwordHint": "La contraseña del servidor en OBS. Se guarda en el llavero del sistema y nunca se muestra.",
+    "set": "Configurada",
+    "notSet": "Sin configurar",
+    "savePassword": "Guardar contraseña",
+    "clearPassword": "Borrar contraseña",
+    "url": "URL de OBS WebSocket",
+    "urlHint": "Dejala vacía para usar la predeterminada, ws://127.0.0.1:4455.",
+    "saveUrl": "Guardar URL",
+    "test": "Probar conexión",
+    "result": {
+      "testing": "Probando…",
+      "connected": "Conectado a OBS.",
+      "wrong_password": "OBS rechazó la contraseña (o necesita una).",
+      "unreachable": "No se puede llegar a OBS. ¿Está abierto con el servidor WebSocket habilitado?"
+    },
+    "error": "No se pudo guardar. ¿Está corriendo el core?"
+  },
+  "go-live": {
+    "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",
+    "enable": "Habilitar",
+    "disable": "Deshabilitar salir en vivo en TikTok",
+    "access": {
+      "approved": "Aprobada para TikTok LIVE",
+      "relog": "La sesión de Streamlabs expiró: volvé a iniciar sesión y recargá el token",
+      "not_approved": "Esta cuenta no está aprobada para TikTok LIVE",
+      "no_token": "Todavía no hay token de Streamlabs",
+      "banned": "Esta cuenta está bloqueada para TikTok LIVE",
+      "error": "Streamlabs no está disponible"
+    },
+    "loadToken": "Cargar token desde esta PC",
+    "title": "Título",
+    "category": "Categoría",
+    "other": "Otra",
+    "searchCategories": "Buscar categorías",
+    "search": "Buscar",
+    "noCategories": "No se encontraron categorías. TikTok solo lista juegos: usá Otra para streams que no son de juegos.",
+    "targetLabel": "Transmitir desde",
+    "target": "Destino: {{target}}",
+    "noTarget": "No se encontró una salida de OBS: se mostrarán el servidor y la clave para copiar",
+    "save": "Guardar para los próximos lives",
+    "goLive": "Salir en vivo",
+    "live": "EN VIVO",
+    "startHint": "Iniciá tu transmisión en {{target}}",
+    "end": "Terminar TikTok LIVE",
+    "orphan": "Quedó abierta una sesión de TikTok LIVE anterior.",
+    "ended": {
+      "manual": "El TikTok LIVE terminó.",
+      "stream_stopped": "La transmisión se detuvo, así que el TikTok LIVE terminó."
+    },
+    "restored": "Se restauró el destino.",
+    "notRestored": "No se pudo restaurar el destino.",
+    "server": "Servidor",
+    "key": "Clave de transmisión",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "copyServer": "Copiar servidor",
+    "copyKey": "Copiar clave"
+  },
+  "messages": {
+    "source": {
+      "notConnected": "Sin conexión con {{service}}.",
+      "notYet": "Todavía no disponible desde {{service}}.",
+      "unreachable": "No se puede conectar con {{service}} en {{url}}.",
+      "closed": "{{service}} cerró la conexión ({{code}}).",
+      "connectionClosed": "{{service}} cerró la conexión.",
+      "needsPassword": "{{service}} pide una contraseña de WebSocket. Configurala en los ajustes de HypeDesk.",
+      "wrongPassword": "{{service}} rechazó la contraseña de WebSocket. Revisala en los ajustes de HypeDesk."
+    },
+    "connection": {
+      "closed": "Cerrada ({{reason}}).",
+      "retrying": "Conexión perdida. Reintentando en {{seconds}} s (intento {{attempt}}).",
+      "retryingCause": "Conexión perdida: {{cause}} Reintentando en {{seconds}} s (intento {{attempt}})."
+    },
+    "error": {
+      "raw": "{{text}}"
+    },
+    "streamerbot": {
+      "noAuth": "Activá la autenticación de WebSocket en Streamer.bot (Servers/Clients → WebSocket Server) para enviar mensajes.",
+      "noBridge": "Importá el paquete de acciones \"{{action}}\" en Streamer.bot para responder y moderar.",
+      "bridgeInstalled": "El paquete de acciones \"{{action}}\" está instalado: responder y moderar están activos.",
+      "noYoutubeBridge": "El paquete de acciones \"{{action}}\" todavía no soporta YouTube.",
+      "donationsOnly": "Las donaciones solo llegan como eventos: no hay chat ni stream sobre el que actuar.",
+      "noGreeting": "Streamer.bot no saludó a la conexión.",
+      "noAnswer": "Streamer.bot no respondió {{request}}.",
+      "refused": "Streamer.bot rechazó {{request}}: {{error}}.",
+      "bridgeTimeout": "Sin respuesta de la acción \"{{action}}\". ¿Está importada y activada en Streamer.bot?",
+      "actionRefused": "{{platform}} rechazó la acción {{op}}.",
+      "unknownUser": "HypeDesk todavía no vio a este usuario en el chat."
+    },
+    "tikfinity": {
+      "noSend": "TikFinity no tiene API para enviar chat, y TikTok ocultó los mensajes que su chatbot envió en las pruebas.",
+      "unreachable": "No se puede conectar con TikFinity en {{url}}. ¿Está abierto TikFinity Desktop?"
+    },
+    "tiktok": {
+      "noModeration": "TikTok no tiene API de moderación: moderá desde TikTok LIVE o la app de TikTok."
+    },
+    "golive": {
+      "disabled": "TikTok Go Live no está activado.",
+      "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
+      "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
+      "targetUnavailable": "{{target}} no está disponible.",
+      "noTarget": "No se encontró dónde transmitir a TikTok.",
+      "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
+      "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",
+      "notApproved": "Esta cuenta de TikTok no está aprobada para LIVE con Streamlabs.",
+      "banned": "Esta cuenta de TikTok tiene prohibido hacer LIVE.",
+      "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo."
+    },
+    "streamlabs": {
+      "unreachable": "No se puede conectar con Streamlabs.",
+      "unreachableBecause": "No se puede conectar con Streamlabs: {{error}}",
+      "httpError": "Streamlabs respondió {{status}}: {{body}}",
+      "notJson": "Streamlabs envió una respuesta que no es JSON.",
+      "noServerKey": "La respuesta de inicio de Streamlabs no trae servidor ni clave.",
+      "unknownReason": "Motivo de Streamlabs desconocido: {{reason}}."
+    },
+    "aitum": {
+      "noOutput": "Aitum Vertical no tiene una salida de stream llamada TikTok.",
+      "updateFailed": "Falló update_stream_{{field}} de Aitum Vertical.",
+      "updateFailedBecause": "Falló update_stream_{{field}} de Aitum Vertical: {{error}}.",
+      "streaming": "Aitum Vertical ya está transmitiendo: no se toca su salida de TikTok."
+    },
+    "obs": {
+      "streaming": "OBS ya está transmitiendo: no se tocan sus ajustes de stream.",
+      "notKeptTikTok": "OBS no conservó los ajustes de stream de TikTok.",
+      "notKeptPrevious": "OBS no conservó los ajustes de stream anteriores.",
+      "timeout": "OBS no respondió en {{url}} dentro de {{ms}} ms.",
+      "unreachable": "No se puede conectar con OBS en {{url}}. ¿Está activado el servidor WebSocket de OBS?",
+      "requestTimeout": "{{request}}: OBS no respondió dentro de {{ms}} ms.",
+      "requestFailed": "{{request}}: {{code}} {{comment}}"
+    }
+  },
+  "onboarding": {
+    "title": "Configuración inicial",
+    "stepOf": "Paso {{n}} de {{total}}",
+    "skip": "Saltar el recorrido",
+    "back": "Atrás",
+    "next": "Siguiente: {{step}}",
+    "finish": "Abrir mi panel",
+    "preview": "Vista previa",
+    "rerun": "Repetir la configuración inicial",
+    "rerunHint": "Te guía por plataformas, fuentes, diseño y tema. Agrega un diseño nuevo; los actuales se mantienen.",
+    "widgetCount_one": "{{count}} widget",
+    "widgetCount_other": "{{count}} widgets",
+    "steps": {
+      "welcome": "Bienvenida",
+      "platforms": "Plataformas",
+      "sources": "Fuentes",
+      "start": "Punto de partida",
+      "widgets": "Widgets",
+      "arrangement": "Disposición",
+      "theme": "Tema",
+      "done": "Listo"
+    },
+    "welcome": {
+      "title": "Te damos la bienvenida a HypeDesk",
+      "subtitle": "Un solo panel para todo lo que pasa en tu stream.",
+      "body": "HypeDesk reúne el chat y los eventos de Twitch, Kick, TikTok y YouTube en un lugar que organizás a tu gusto, en tu PC, en un dock de OBS o en tu teléfono. Esta configuración lleva unos dos minutos; podés saltearla ahora y repetirla desde Ajustes."
+    },
+    "platforms": {
+      "title": "¿Dónde transmitís?",
+      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Ajustes.",
+      "twitch": "Chat, follows, subs, bits y raids, vía Streamer.bot",
+      "kick": "Chat, follows y subs, vía Streamer.bot",
+      "tiktok": "Chat, regalos, likes y follows, vía TikFinity (API no oficial)",
+      "youtube": "Chat y super chats, vía Streamer.bot"
+    },
+    "sources": {
+      "title": "Conectá tus fuentes",
+      "subtitle": "HypeDesk busca las herramientas que ya están corriendo en esta PC.",
+      "detected": "Detectado en esta PC",
+      "rescan": "Buscar de nuevo",
+      "scanning": "Buscando en puertos locales…",
+      "status": {
+        "detected": "Encontrado",
+        "auth_required": "Encontrado · requiere contraseña",
+        "not_found": "No encontrado"
+      },
+      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Ajustes",
+      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Ajustes",
+      "streamerbot": {
+        "name": "Streamer.bot",
+        "covers": "Twitch, Kick, YouTube y donaciones",
+        "missing": "Abrí Streamer.bot con el servidor WebSocket activado (Servers/Clients → WebSocket Server) y buscá de nuevo.",
+        "auth": "Activá la autenticación en Servers/Clients → WebSocket Server → Authentication, poné una contraseña e ingresala acá. Sin ella no se puede enviar chat.",
+        "password": "Contraseña del WebSocket de Streamer.bot",
+        "passwordPlaceholder": "Contraseña del WebSocket",
+        "save": "Guardar contraseña"
+      },
+      "tikfinity": {
+        "name": "TikFinity Desktop",
+        "covers": "TikTok LIVE",
+        "missing": "Abrí TikFinity Desktop en esta PC y buscá de nuevo."
+      }
+    },
+    "start": {
+      "title": "Elegí un punto de partida",
+      "subtitle": "Un diseño predefinido que podés cambiar por completo después.",
+      "selected": "Predefinido {{name}} elegido",
+      "streamer": {
+        "name": "Streamer",
+        "description": "Chat, actividad y métricas"
+      },
+      "moderator": {
+        "name": "Moderador",
+        "description": "Chat, ficha de usuario y actividad"
+      },
+      "dock": {
+        "name": "Dock de OBS compacto",
+        "description": "Una sola columna angosta para un dock de OBS"
+      },
+      "mobile": {
+        "name": "Móvil",
+        "description": "Diseño apilado para el teléfono"
+      },
+      "blank": {
+        "name": "En blanco",
+        "description": "Elegí tus widgets uno por uno"
+      }
+    },
+    "widgets": {
+      "title": "¿Qué querés ver?",
+      "subtitle": "Elegí los widgets de tu diseño. Partimos del predefinido {{name}}; después podés moverlos, cambiarles el tamaño o agregar más en el modo edición.",
+      "selected_one": "{{count}} widget elegido",
+      "selected_other": "{{count}} widgets elegidos",
+      "none": "Elegí al menos un widget"
+    },
+    "arrangement": {
+      "title": "Organizá tu diseño",
+      "subtitle": "Arrastrá las pestañas para mover paneles y los bordes para cambiar su tamaño."
+    },
+    "theme": {
+      "title": "Elegí un tema",
+      "subtitle": "Cada cambio se ve al instante. También podés importar un tema."
+    },
+    "done": {
+      "title": "¡Todo listo!",
+      "subtitle": "Tu diseño {{name}} está listo.",
+      "body": "Sigue un recorrido corto por el panel: modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Ajustes."
+    },
+    "tour": {
+      "label": "Recorrido del panel",
+      "count": "{{n}} / {{total}}",
+      "next": "Siguiente",
+      "done": "Listo",
+      "skip": "Saltar recorrido",
+      "layout": {
+        "title": "Cambiá de diseño",
+        "body": "Tené un diseño por tipo de stream y cambiá acá, o con Alt+1…9."
+      },
+      "edit": {
+        "title": "Personalizá todo",
+        "body": "El modo edición te deja arrastrar, cambiar el tamaño, agregar o quitar widgets. Cada diseño es tuyo."
+      },
+      "add": {
+        "title": "Agregá widgets",
+        "body": "Elegí un widget del catálogo y se abre en tu diseño."
+      },
+      "moderation": {
+        "title": "Moderá desde la ficha de usuario",
+        "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés darle timeout, banearla o borrar sus mensajes."
+      }
+    }
   }
 }

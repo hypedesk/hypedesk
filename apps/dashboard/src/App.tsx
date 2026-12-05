@@ -3,22 +3,28 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+import { ObsSettings } from "./ObsSettings.tsx";
+import { Onboarding } from "./Onboarding.tsx";
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
+import { SourceSettings } from "./SourceSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
+import { goLive } from "./widgets/go-live/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
+import { userCard } from "./widgets/user-card/index.tsx";
 import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
@@ -29,6 +35,8 @@ registry.register(sendMessage);
 registry.register(topGifters);
 registry.register(connectionStatus);
 registry.register(viewerMetrics);
+registry.register(goLive);
+registry.register(userCard);
 
 export interface AppProps {
   widgets?: typeof registry;
@@ -50,8 +58,34 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
+  // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
+  const dock = context === "dock";
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  // The status bar opens the Connection status panel, or focuses the one already there (#200).
+  const [focus, setFocus] = useState<{ id: string }>();
+  const openConnections = () => {
+    const widgetId = "core.connection-status";
+    let id = Object.keys(layout.widgets).find((k) => layout.widgets[k]?.widget === widgetId);
+    if (!id) {
+      const added = addInstance(layout, widgetId);
+      setLayout(added.layout);
+      id = added.id;
+    }
+    setFocus({ id });
+  };
   const { t, i18n } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
+  // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
+  // then the tour over the real UI.
+  const [onboarding, setOnboarding] = useState(false);
+  const [tour, setTour] = useState(false);
+  useEffect(() => {
+    if (context !== "desktop") return;
+    fetch(`${location.origin}/api/onboarding`)
+      .then((res) => (res.ok ? res.json() : { done: true }))
+      .then((s: { done: boolean }) => !s.done && setOnboarding(true))
+      .catch(() => undefined);
+  }, [context]);
 
   // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
   useEffect(() => {
@@ -84,6 +118,22 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           ))}
         </select>
       </label>
+      <section aria-labelledby="hd-onb-rerun">
+        <h3 id="hd-onb-rerun">{t("onboarding.title")}</h3>
+        <p className="hd-muted">{t("onboarding.rerunHint")}</p>
+        <button
+          type="button"
+          className="hd-button"
+          onClick={() => {
+            setSettingsOpen(false);
+            setOnboarding(true);
+          }}
+        >
+          {t("onboarding.rerun")}
+        </button>
+      </section>
+      <SourceSettings />
+      <ObsSettings />
       <ThemeSettings themes={themes} />
     </aside>
   );
@@ -112,7 +162,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     return (
       <AddWidgetPanel
         widgets={widgets.list()}
-        onAdd={(widgetId) => setLayout(addInstance(layout, widgetId).layout)}
+        onAdd={(widgetId) => {
+          setLayout(addInstance(layout, widgetId).layout);
+          setCatalogOpen(false);
+        }}
+        onClose={dock ? () => setCatalogOpen(false) : undefined}
       />
     );
   };
@@ -135,8 +189,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             />
           }
           editMode={editMode}
+          onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
           onToggleEdit={() => {
             setEditMode(!editMode);
+            setCatalogOpen(false);
             setEditing(null);
             setSettingsOpen(false);
           }}
@@ -157,9 +213,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               editMode={editMode}
               onLayoutChange={setLayout}
               onOpenSettings={setEditing}
+              focus={focus}
             />
           )}
-          {editMode && sidePanel()}
+          {editMode && (!dock || editing || catalogOpen) && sidePanel()}
           {settingsOpen && settingsPanel}
         </main>
         <StatusBar
@@ -167,7 +224,42 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           coreAddress={coreAddress}
           themeName={themeName}
           coreConnected={host.connected}
+          onOpenConnections={openConnections}
         />
+        {tour && (
+          <Coachmarks
+            steps={[
+              { id: "layout" },
+              { id: "edit" },
+              {
+                id: "add",
+                target: "add-widget",
+                enter: () => {
+                  setEditMode(true);
+                  setCatalogOpen(true);
+                },
+              },
+              { id: "moderation" },
+            ]}
+            onClose={() => {
+              setTour(false);
+              setEditMode(false);
+              setCatalogOpen(false);
+            }}
+          />
+        )}
+        {onboarding && (
+          <Onboarding
+            registry={widgets}
+            themes={themes}
+            onSkip={() => setOnboarding(false)}
+            onFinish={(next) => {
+              if (next) store.add(next, true);
+              setOnboarding(false);
+              setTour(true);
+            }}
+          />
+        )}
       </div>
     </WidgetHostProvider>
   );

@@ -7,6 +7,7 @@ import { createNodeWebSocket } from "@hono/node-ws";
 import {
   type ConnectionStatus,
   type DataSource,
+  type Message,
   Platform,
   type Unsubscribe,
 } from "@hypedesk/shared";
@@ -14,10 +15,17 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
+import { errorBody } from "../messages.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+import { createSession } from "../session/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
+import type { SourceStartup } from "../sources/startup.ts";
+import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
+import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { themeRoutes } from "../themes/index.ts";
+import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
+import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
 
 export interface ApiOptions {
@@ -31,6 +39,12 @@ export interface ApiOptions {
   detect?: typeof detectSources;
   /** Persistence for configuration routes: named layouts (#40), themes (#41). Without it they are not served. */
   db?: Db;
+  /** Dashboard build served at `/` (#166). */
+  dashboardDir?: string;
+  /** Which sources start with the core (#161). */
+  startup?: Pick<SourceStartup, "available" | "enabled" | "setEnabled" | "secretChanged">;
+  /** TikTok Go Live routes (#76), mounted at /api/golive. */
+  golive?: Hono;
 }
 
 export interface ApiServer {
@@ -94,6 +108,7 @@ const SourceSelection = z.object({
 });
 const SecretName = z.enum(SECRET_NAMES);
 const SecretValue = z.object({ value: z.string().min(1) });
+const StartupSelection = z.object({ enabled: z.array(z.string().min(1)).max(50) });
 
 export async function startApi({
   bus,
@@ -102,11 +117,14 @@ export async function startApi({
   allowedOrigins = [],
   detect = detectSources,
   db,
+  dashboardDir = DASHBOARD_DIR,
+  startup,
+  golive,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
-  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: string };
+  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: Message };
   const sources = new Map<string, SourceEntry>();
   const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
   const clients = new Set<(frame: string) => void>();
@@ -128,7 +146,10 @@ export async function startApi({
     return e && { sourceId: id, ...sourceState(e) };
   };
 
+  // Session replay (#153): sent to each new client before it joins the live stream.
+  const session = createSession(bus);
   const offs = [
+    session.close,
     bus.onMessage((m) => broadcast("message", m)),
     bus.onEvent((e) => broadcast("event", e)),
     bus.onStats((s) => broadcast("stats", s)),
@@ -144,7 +165,10 @@ export async function startApi({
     if (origin !== undefined && origin !== `http://${host}` && !allowedOrigins.includes(origin))
       return c.json({ error: "forbidden_origin" }, 403);
     // Forces a CORS preflight (never answered) for any cross-site write.
-    if (c.req.method !== "GET" && !c.req.header("content-type")?.startsWith("application/json"))
+    if (
+      !["GET", "HEAD"].includes(c.req.method) &&
+      !c.req.header("content-type")?.startsWith("application/json")
+    )
       return c.json({ error: "json_required" }, 415);
     await next();
   });
@@ -162,6 +186,7 @@ export async function startApi({
           clients.add(send);
           for (const id of sources.keys())
             ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
+          for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
         },
         onClose: () => {
           if (send) clients.delete(send);
@@ -190,9 +215,39 @@ export async function startApi({
       await entry.source.disconnect();
       await entry.source.connect();
     } catch (error) {
-      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+      return c.json(errorBody(error), 502);
     }
     return c.body(null, 204);
+  });
+
+  // HypeDesk Bridge action pack (#191, spike #3): the import string, the .sb file, and "Check again".
+  app.get("/api/streamerbot/bridge", (c) => c.text(BRIDGE_PACK));
+  app.get("/api/streamerbot/bridge.sb", (c) =>
+    c.body(BRIDGE_PACK, 200, {
+      "content-type": "application/octet-stream",
+      "content-disposition": 'attachment; filename="HypeDeskBridge.sb"',
+    }),
+  );
+  app.post("/api/streamerbot/bridge/check", async (c) => {
+    // Twitch and Kick are the platforms the pack serves (YouTube and donations never have it).
+    const list = [...sources.values()]
+      .map((e) => e.source)
+      .filter((s) => s.kind === "streamerbot" && ["twitch", "kick"].includes(s.platform));
+    for (const s of list) {
+      // A failed GetActions keeps the last known state; the source reports its own errors.
+      await s.refreshCapabilities?.().catch(() => undefined);
+      broadcast("status", statusFrame(s.id));
+    }
+    const installed = list.some((s) => s.capabilities.deleteMessage);
+    const status: Message = installed
+      ? { code: "streamerbot.bridgeInstalled", params: { action: BRIDGE_ACTION } }
+      : (list
+          .map((s) => s.unsupported?.deleteMessage)
+          .find((m) => m?.code === "streamerbot.noBridge") ?? {
+          code: "source.notConnected",
+          params: { service: "Streamer.bot" },
+        });
+    return c.json({ installed, status });
   });
 
   app.post("/api/actions/:platform/:action", async (c) => {
@@ -208,7 +263,7 @@ export async function startApi({
     try {
       await act.run(source, parsed.data as never);
     } catch (error) {
-      return c.json({ error: "source_error", message: (error as Error).message }, 502);
+      return c.json(errorBody(error), 502);
     }
     return c.body(null, 204);
   });
@@ -216,7 +271,20 @@ export async function startApi({
   app.get("/api/config", async (c) => {
     const status: Record<string, "set" | "not set"> = {};
     for (const name of SECRET_NAMES) status[name] = await secrets.status(name);
-    return c.json({ sources: selection, secrets: { persistent: secrets.persistent, status } });
+    return c.json({
+      sources: selection,
+      secrets: { persistent: secrets.persistent, status },
+      ...(startup ? { startup: { available: startup.available, enabled: startup.enabled() } } : {}),
+    });
+  });
+
+  app.put("/api/config/startup", async (c) => {
+    const parsed = await body(c.req.raw, StartupSelection);
+    if (!startup || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    if (parsed.data.enabled.some((id) => !startup.available.includes(id)))
+      return c.json({ error: "unknown_source" }, 400);
+    await startup.setEnabled(parsed.data.enabled);
+    return c.body(null, 204);
   });
 
   app.put("/api/config/sources/:platform", async (c) => {
@@ -243,6 +311,7 @@ export async function startApi({
     const parsed = await body(c.req.raw, SecretValue);
     if (!name.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
     await secrets.set(name.data, parsed.data.value);
+    await startup?.secretChanged(name.data);
     return c.body(null, 204);
   });
 
@@ -250,12 +319,17 @@ export async function startApi({
     const name = SecretName.safeParse(c.req.param("name"));
     if (!name.success) return c.json({ error: "invalid_request" }, 400);
     await secrets.delete(name.data);
+    await startup?.secretChanged(name.data);
     return c.body(null, 204);
   });
 
   if (db) app.route("/api/layouts", layoutRoutes(db));
   if (db) app.route("/api/themes", themeRoutes(db));
+  if (db) app.route("/api/onboarding", onboardingRoutes(db));
+  if (golive) app.route("/api/golive", golive);
   app.route("/overlay", overlayRoutes);
+  const dashboard = dashboardRoutes(dashboardDir);
+  if (dashboard) app.route("/", dashboard);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port, hostname: HOST }, () => resolve(s));

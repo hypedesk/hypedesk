@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// User card (#45): the chatter last clicked in the chat, with moderation through the WidgetHost
+// actions. Layout follows the User panel of docs/mockups/claude-design/Main.png.
+import {
+  type Capabilities,
+  defineWidget,
+  useSourceStatus,
+  useWidgetActions,
+} from "@hypedesk/widget-sdk";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { z } from "zod";
+import { useShallow } from "zustand/react/shallow";
+import { errorText, messageText } from "../../messages.ts";
+import {
+  type ChatUser,
+  selectRecentMessages,
+  selectSelectedUser,
+  useChatFeed,
+  useChatStore,
+} from "../chat/store.ts";
+import "./user-card.css";
+
+// Common timeout lengths, in seconds.
+const DURATIONS = [60, 300, 600, 3600, 86_400, 604_800];
+const UNITS = [
+  ["week", 604_800],
+  ["day", 86_400],
+  ["hour", 3600],
+  ["minute", 60],
+] as const;
+const ROLES = ["broadcaster", "mod", "vip", "subscriber"] as const;
+type Moderation = "deleteMessage" | "timeout" | "ban";
+
+// English fallbacks; the settings form shows the `user-card.settings.*` translations (PR 147 convention).
+export const userCardSettings = z.object({
+  recentMessages: z.number().int().min(1).max(200).meta({
+    title: "Recent messages",
+    description: "How many of the user's latest messages to show.",
+  }),
+});
+export type UserCardSettings = z.infer<typeof userCardSettings>;
+
+function UserCard({ settings }: { settings: UserCardSettings }) {
+  useChatFeed();
+  const { t } = useTranslation();
+  const user = useChatStore(selectSelectedUser);
+  // The tour's moderation stop (#49) points here, with or without a user selected.
+  if (!user)
+    return (
+      <p className="hd-muted hd-user-empty" data-coachmark="moderation">
+        {t("user-card.empty")}
+      </p>
+    );
+  return <Card key={`${user.platform}:${user.id}`} user={user} limit={settings.recentMessages} />;
+}
+
+function Card({ user, limit }: { user: ChatUser; limit: number }) {
+  const { t, i18n } = useTranslation();
+  const actions = useWidgetActions();
+  const sources = useSourceStatus().filter(
+    (s) => s.platform === user.platform && s.status === "connected",
+  );
+  const recent = useChatStore(useShallow(selectRecentMessages(user, limit)));
+  const total = useChatStore(
+    (s) => s.messages.filter((m) => m.platform === user.platform && m.user.id === user.id).length,
+  );
+  const [seconds, setSeconds] = useState(600);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string>();
+
+  // Why each moderation action is off, or undefined when a connected source can do it.
+  const reason = (cap: Moderation) => {
+    if (sources.some((s) => s.capabilities[cap as keyof Capabilities])) return undefined;
+    const why = sources.find((s) => s.unsupported?.[cap])?.unsupported?.[cap];
+    return why ? messageText(t, why) : t("user-card.unsupported");
+  };
+  const off = {
+    deleteMessage: reason("deleteMessage"),
+    timeout: reason("timeout"),
+    ban: reason("ban"),
+  };
+  const run = (p: Promise<void>) => {
+    setError(undefined);
+    p.catch((e) => setError(errorText(t, e)));
+  };
+  const guard = (cap: Moderation, button: ReactNode) => (
+    <span className="hd-user-action" title={off[cap]}>
+      {button}
+    </span>
+  );
+
+  const duration = (s: number) => {
+    const [unit, size] = UNITS.find(([, size]) => s % size === 0) ?? ["second", 1];
+    return new Intl.NumberFormat(i18n.language, {
+      style: "unit",
+      unit,
+      unitDisplay: "short",
+    }).format(s / size);
+  };
+  const time = new Intl.DateTimeFormat(i18n.language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const roles = ROLES.filter((r) => user.roles[r]).map((r) => t(`user-card.roles.${r}`));
+  const reasons = [...new Set(Object.values(off).filter(Boolean))];
+
+  return (
+    <div className="hd-user" data-coachmark="moderation">
+      <header className="hd-user-head">
+        {user.avatarUrl ? (
+          <img className="hd-user-avatar" src={user.avatarUrl} alt="" />
+        ) : (
+          <span className="hd-user-avatar" aria-hidden="true">
+            {user.displayName.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <div className="hd-user-who">
+          <h3>{user.displayName}</h3>
+          <p className="hd-muted">{[t(`platforms.${user.platform}`), ...roles].join(" · ")}</p>
+          {user.badges.length > 0 && (
+            <p className="hd-user-badges">
+              {user.badges.map((b) =>
+                b.imageUrl ? (
+                  <img key={b.id} src={b.imageUrl} alt={b.label} title={b.label} />
+                ) : (
+                  <span key={b.id} className="hd-badge">
+                    {b.label}
+                  </span>
+                ),
+              )}
+            </p>
+          )}
+        </div>
+      </header>
+      <p className="hd-user-count">{t("user-card.messageCount", { count: total })}</p>
+
+      <div className="hd-user-actions">
+        <select
+          className="hd-input"
+          aria-label={t("user-card.duration")}
+          value={seconds}
+          disabled={!!off.timeout}
+          onChange={(e) => setSeconds(Number(e.target.value))}
+        >
+          {DURATIONS.map((s) => (
+            <option key={s} value={s}>
+              {duration(s)}
+            </option>
+          ))}
+        </select>
+        {guard(
+          "timeout",
+          <button
+            type="button"
+            className="hd-button"
+            disabled={!!off.timeout}
+            onClick={() =>
+              run(actions.timeout({ platform: user.platform, userId: user.id, seconds }))
+            }
+          >
+            {t("user-card.timeout")}
+          </button>,
+        )}
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              className="hd-button hd-user-danger"
+              onClick={() => {
+                setConfirming(false);
+                run(actions.ban({ platform: user.platform, userId: user.id }));
+              }}
+            >
+              {t("user-card.confirmBan")}
+            </button>
+            <button type="button" className="hd-button" onClick={() => setConfirming(false)}>
+              {t("cancel")}
+            </button>
+          </>
+        ) : (
+          guard(
+            "ban",
+            <button
+              type="button"
+              className="hd-button hd-user-danger"
+              disabled={!!off.ban}
+              onClick={() => setConfirming(true)}
+            >
+              {t("user-card.ban")}
+            </button>,
+          )
+        )}
+      </div>
+      {/* Disabled buttons show no tooltip on touch or keyboard: the reasons stay visible too. */}
+      {reasons.map((r) => (
+        <p key={r} className="hd-muted hd-user-reason">
+          {(["timeout", "ban", "deleteMessage"] as const)
+            .filter((cap) => off[cap] === r)
+            .map((cap) => t(`user-card.actions.${cap}`))
+            .join(", ")}
+          : {r}
+        </p>
+      ))}
+      {error && (
+        <p role="alert" className="hd-error">
+          {error}
+        </p>
+      )}
+
+      <h4 className="hd-user-heading">{t("user-card.recent")}</h4>
+      <ul className="hd-user-messages" aria-label={t("user-card.recent")}>
+        {recent.map((m) => (
+          <li key={m.id} className={m.deleted ? "hd-user-deleted" : undefined}>
+            <time className="hd-muted" dateTime={new Date(m.timestamp).toISOString()}>
+              {time.format(m.timestamp)}
+            </time>
+            <q>{m.text}</q>
+            {guard(
+              "deleteMessage",
+              <button
+                type="button"
+                className="hd-button hd-user-delete"
+                aria-label={t("user-card.deleteMessage")}
+                disabled={!!off.deleteMessage || m.deleted}
+                onClick={() => run(actions.deleteMessage(m.id))}
+              >
+                ×
+              </button>,
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export const userCard = defineWidget<UserCardSettings>({
+  id: "core.user-card",
+  name: "User card",
+  description: "The chatter you click: info, recent messages and moderation.",
+  icon: "user",
+  category: "chat",
+  minSize: { width: 240, height: 160 },
+  settingsSchema: userCardSettings,
+  defaultSettings: { recentMessages: 20 },
+  component: UserCard,
+});

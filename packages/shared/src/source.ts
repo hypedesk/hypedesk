@@ -4,6 +4,7 @@ import type {
   Capabilities,
   ChatMessage,
   ConnectionStatus,
+  Message,
   MessageDeletion,
   Platform,
   SourceKind,
@@ -24,13 +25,13 @@ export interface DataSource {
   readonly platform: Platform;
   readonly kind: SourceKind;
   readonly capabilities: Capabilities;
-  /** Readable reason for each disabled capability, for the UI. */
-  readonly unsupported?: Partial<Record<keyof Capabilities, string>>;
+  /** Reason for each disabled capability, as a message code the UI translates. */
+  readonly unsupported?: Partial<Record<keyof Capabilities, Message>>;
   /** The account the source is connected as (the streamer's own channel), once known. */
   readonly account?: SourceAccount;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
-  onStatus(cb: (s: ConnectionStatus, detail?: string) => void): Unsubscribe;
+  onStatus(cb: (s: ConnectionStatus, detail?: Message) => void): Unsubscribe;
   onMessage(cb: (m: ChatMessage) => void): Unsubscribe;
   onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
   onStats(cb: (s: ViewerStats) => void): Unsubscribe;
@@ -40,4 +41,6 @@ export interface DataSource {
   timeout?(userId: string, seconds: number, reason?: string): Promise<void>;
   ban?(userId: string, reason?: string): Promise<void>;
   updateStreamInfo?(info: { title?: string; category?: string }): Promise<void>;
+  /** Re-reads what the upstream app offers (e.g. an imported action) and updates `capabilities`. */
+  refreshCapabilities?(): Promise<void>;
 }

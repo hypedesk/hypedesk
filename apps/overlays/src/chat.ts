@@ -19,6 +19,15 @@ export interface ChatConfig {
  */
 export function chatClient(config: ChatConfig): void {
   const list = document.getElementById("chat") as HTMLElement;
+  // Emote URLs come from chat: only absolute https URLs become images.
+  const httpsUrl = (raw?: string) => {
+    try {
+      const url = new URL(raw ?? "");
+      return url.protocol === "https:" ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
   const fragmentNode = (f: {
     type: string;
     text?: string;
@@ -26,10 +35,11 @@ export function chatClient(config: ChatConfig): void {
     imageUrl?: string;
     login?: string;
   }) => {
-    if (f.type === "emote" && /^https?:\/\//.test(f.imageUrl ?? "")) {
+    const src = f.type === "emote" ? httpsUrl(f.imageUrl) : null;
+    if (src) {
       const img = document.createElement("img");
       img.className = "emote";
-      img.src = f.imageUrl as string;
+      img.src = src;
       img.alt = f.name ?? "";
       return img;
     }
@@ -42,8 +52,13 @@ export function chatClient(config: ChatConfig): void {
     text: string;
     user: { id: string; displayName: string };
     fragments: { type: string }[];
+    deleted?: boolean;
   }) => {
     if (config.platforms.length && !config.platforms.includes(m.platform)) return;
+    // The core replays the session on every (re)connect: skip what is shown, drop what was deleted.
+    const shown = ([...list.children] as HTMLElement[]).find((li) => li.dataset.id === m.id);
+    if (m.deleted) shown?.remove();
+    if (m.deleted || shown) return;
     const li = document.createElement("li");
     li.dataset.id = m.id;
     li.dataset.platform = m.platform;
@@ -87,8 +102,8 @@ export const CHAT_CSP = [
   "default-src 'none'",
   `script-src 'sha256-${createHash("sha256").update(SCRIPT).digest("base64")}'`,
   "style-src 'unsafe-inline'",
-  "img-src https: http:",
-  "font-src https: http: data:",
+  "img-src https:",
+  "font-src https: data:",
   "connect-src 'self'",
 ].join("; ");
 

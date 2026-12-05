@@ -15,3 +15,6 @@
 *.pdb binary
 *.webm binary
 *.woff2 binary
+
+# Recorded LevelDB folders used as test fixtures
+apps/core/test/golive/streamlabs/fixtures/leveldb/** binary

@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { z } from "zod";
+import "../src/i18n.ts";
+import type { Layout } from "../src/layout.ts";
+import { Onboarding } from "../src/Onboarding.tsx";
+import { fakeThemes } from "./fake-themes.ts";
+
+const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+function fakeApi(streamerbot = "auth_required") {
+  const calls: { method: string; path: string; body?: unknown }[] = [];
+  const fetch = async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    const method = init?.method ?? "GET";
+    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    if (path === "/api/streamerbot/bridge/check")
+      return Response.json({
+        installed: false,
+        status: { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } },
+      });
+    if (method !== "GET") return new Response(null, { status: 204 });
+    if (path === "/api/detect")
+      return Response.json({
+        streamerbot: { status: streamerbot, url: "ws://127.0.0.1:8080/" },
+        tikfinity: { status: "not_found", url: "ws://127.0.0.1:21213/" },
+      });
+    return Response.json({
+      secrets: { persistent: true, status: { "streamerbot.password": "not set" } },
+      startup: {
+        available: ["twitch:streamerbot", "kick:streamerbot", "tiktok:tikfinity"],
+        enabled: ["twitch:streamerbot"],
+      },
+    });
+  };
+  return { calls, fetch: fetch as typeof globalThis.fetch };
+}
+
+function registry() {
+  const widgets = createWidgetRegistry();
+  for (const [id, name] of [
+    ["core.chat", "Chat"],
+    ["core.send-message", "Send message"],
+    ["core.activity-feed", "Activity feed"],
+    ["core.top-gifters", "Top gifters"],
+  ] as const)
+    widgets.register(
+      defineWidget({
+        id,
+        name,
+        description: `${name} description`,
+        icon: "",
+        category: "chat",
+        settingsSchema: z.object({}),
+        defaultSettings: {},
+        component: () => null,
+      }),
+    );
+  return widgets;
+}
+
+const next = () => fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+
+async function setup(streamerbot?: string) {
+  const api = fakeApi(streamerbot);
+  const onFinish = vi.fn<(layout: Layout | null) => void>();
+  const onSkip = vi.fn();
+  render(
+    <Onboarding
+      registry={registry()}
+      themes={fakeThemes().themes}
+      base="http://127.0.0.1:4848"
+      fetch={api.fetch}
+      onFinish={onFinish}
+      onSkip={onSkip}
+    />,
+  );
+  await settle();
+  return { api, onFinish, onSkip };
+}
+
+test("is a full-screen dialog that starts on Welcome and can be skipped", async () => {
+  const { api, onSkip } = await setup();
+  expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
+  expect(screen.getByText("Step 1 of 8")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Welcome to HypeDesk" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Skip the tour" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/onboarding",
+    body: { done: true },
+  });
+  expect(onSkip).toHaveBeenCalled();
+});
+
+test("walks every step: platforms pick sources, Streamer.bot asks for its password", async () => {
+  const { api, onFinish } = await setup();
+  next();
+  // Platforms start from the sources already enabled.
+  const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;
+  expect(twitch.checked).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: /Kick/ }));
+  next();
+  await settle();
+  expect(screen.getByText("Found · password required")).toBeTruthy();
+  expect(screen.getByText("Not found")).toBeTruthy();
+  // The HypeDesk Bridge pack (#191): copy / download and its live status.
+  expect(screen.getByRole("button", { name: "Copy import string" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Download .sb" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("Import the");
+  fireEvent.change(screen.getByLabelText("Streamer.bot WebSocket password"), {
+    target: { value: "hunter2" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/secrets/streamerbot.password",
+    body: { value: "hunter2" },
+  });
+  next();
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/config/startup",
+    body: { enabled: ["twitch:streamerbot", "kick:streamerbot"] },
+  });
+
+  // Starting point → Widgets: Compact OBS dock checks its three widgets.
+  fireEvent.click(screen.getByRole("radio", { name: /Compact OBS dock/ }));
+  next();
+  const checked = () =>
+    screen
+      .getAllByRole("checkbox")
+      .filter((c) => (c as HTMLInputElement).checked)
+      .map((c) => c.getAttribute("name"));
+  expect(checked()).toEqual(["core.chat", "core.send-message", "core.activity-feed"]);
+  fireEvent.click(screen.getByRole("checkbox", { name: /Top gifters/ }));
+  expect(screen.getByText("4 widgets selected")).toBeTruthy();
+  next(); // Arrangement
+  next(); // Theme
+  expect(screen.getByRole("heading", { name: "Pick a theme" })).toBeTruthy();
+  next(); // Done
+  fireEvent.click(screen.getByRole("button", { name: "Open my dashboard" }));
+  await settle();
+  const layout = onFinish.mock.calls[0]?.[0];
+  expect(layout?.name).toBe("Compact OBS dock");
+  expect(Object.values(layout?.widgets ?? {}).map((w) => w.widget)).toContain("core.top-gifters");
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/onboarding",
+    body: { done: true },
+  });
+});
+
+test("Blank needs at least one widget", async () => {
+  await setup("detected");
+  next();
+  next();
+  await settle();
+  next();
+  await settle();
+  fireEvent.click(screen.getByRole("radio", { name: /Blank/ }));
+  next();
+  const button = screen.getByRole("button", { name: /^Next/ }) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: /Unified chat/ }));
+  expect(button.disabled).toBe(false);
+});
+
+test("the app opens the wizard on first launch only, and Settings runs it again", async () => {
+  const { App } = await import("../src/App.tsx");
+  const { fakeCore } = await import("./fake-core.ts");
+  const original = globalThis.fetch;
+  let done = false;
+  globalThis.fetch = (async (url: string) =>
+    new URL(url).pathname === "/api/onboarding"
+      ? Response.json({ done })
+      : new Promise<Response>(() => {})) as typeof fetch;
+  try {
+    const view = render(
+      <App host={fakeCore().host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+    );
+    await settle();
+    expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
+    view.unmount();
+
+    done = true;
+    render(
+      <App host={fakeCore().host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+    );
+    await settle();
+    expect(screen.queryByRole("dialog", { name: "Initial setup" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run the setup again" }));
+    expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
+  } finally {
+    globalThis.fetch = original;
+  }
+});

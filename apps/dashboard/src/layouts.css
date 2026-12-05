@@ -501,9 +501,18 @@
   cursor: pointer;
 }
 
-.hd-app[data-context="dock"] .hd-layout-switch,
-.hd-app[data-context="mobile"] .hd-layout-switch {
-  max-width: 120px;
+/* Dock and mobile (#159): the switcher is an icon; the native select covers it, invisible. */
+.hd-app[data-context] .hd-topbar .hd-layout-switch-icon {
+  position: relative;
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+}
+.hd-layout-switch-icon select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
 }
 
 .hd-layouts-preview-header h2 {

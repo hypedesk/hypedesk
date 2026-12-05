@@ -1,0 +1,65 @@
+{
+  "event": "config",
+  "data": {
+    "events": [
+      {
+        "type": "event",
+        "enabled": true,
+        "trigger": {
+          "type": "subscribe",
+          "availableFor": "any"
+        },
+        "actions": [
+          {
+            "type": "action",
+            "name": "Sub Alert"
+          }
+        ]
+      },
+      {
+        "type": "event",
+        "enabled": true,
+        "trigger": {
+          "type": "min_coins",
+          "availableFor": "any",
+          "minCoinsValue": 1
+        },
+        "actions": [
+          {
+            "type": "action",
+            "name": "Gift Alert"
+          }
+        ]
+      },
+      {
+        "type": "event",
+        "enabled": true,
+        "trigger": {
+          "type": "likes",
+          "availableFor": "any",
+          "minLikesAmount": 100
+        },
+        "actions": [
+          {
+            "type": "action",
+            "name": "Like Alert"
+          }
+        ]
+      },
+      {
+        "type": "event",
+        "enabled": true,
+        "trigger": {
+          "type": "follow",
+          "availableFor": "any"
+        },
+        "actions": [
+          {
+            "type": "action",
+            "name": "Follow Alert"
+          }
+        ]
+      }
+    ]
+  }
+}

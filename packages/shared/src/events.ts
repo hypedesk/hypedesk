@@ -159,3 +159,11 @@ export const ViewerStats = z.object({
   }),
 });
 export type ViewerStats = z.infer<typeof ViewerStats>;
+
+// User-facing text as a stable code plus parameters (BRIEF §4, #181). The UI translates the code;
+// the codes are listed in messages.ts.
+export const Message = z.object({
+  code: z.string().meta({ description: "Stable code, e.g. `source.notConnected`." }),
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+});
+export type Message = z.infer<typeof Message>;

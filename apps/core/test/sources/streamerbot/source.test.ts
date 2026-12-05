@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Streamer.bot source against a fake WebSocket server that speaks the documented protocol
 // (https://docs.streamer.bot/api/websocket/guide/authentication, .../api/websocket/requests).
-import type { ChatMessage, ConnectionStatus, DataSource, MessageDeletion } from "@hypedesk/shared";
+import type {
+  ChatMessage,
+  ConnectionStatus,
+  DataSource,
+  Message,
+  MessageDeletion,
+} from "@hypedesk/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BRIDGE_ACTION,
@@ -137,7 +143,7 @@ function setup(server: Partial<Server> = {}, opts: Partial<StreamerbotOptions> =
     actionTimeoutMs: 50,
     ...opts,
   });
-  const statuses: [ConnectionStatus, string | undefined][] = [];
+  const statuses: [ConnectionStatus, Message | undefined][] = [];
   source.onStatus((s, d) => statuses.push([s, d]));
   const ws = () => FakeWS.sockets.at(-1) as FakeWS;
   const sent = (request: string) => ws().sent.filter((m) => m.request === request);
@@ -225,8 +231,10 @@ describe("streamerbot source: connection", () => {
     await t.source.connect();
     await tick(20);
     expect(t.statuses.at(-1)?.[0]).toBe("error");
-    expect(t.statuses.at(-1)?.[1]).toMatch(/password/i);
-    expect(t.statuses.at(-1)?.[1]).not.toContain("wrong");
+    expect(t.statuses.at(-1)?.[1]).toEqual({
+      code: "source.wrongPassword",
+      params: { service: "Streamer.bot" },
+    });
     expect(FakeWS.sockets).toHaveLength(1);
   });
 
@@ -234,7 +242,10 @@ describe("streamerbot source: connection", () => {
     const t = setup({}, { secrets: { get: async () => null } });
     cleanup = () => t.source.disconnect();
     await t.source.connect();
-    expect(t.statuses.at(-1)).toEqual(["error", expect.stringMatching(/password/i)]);
+    expect(t.statuses.at(-1)).toEqual([
+      "error",
+      { code: "source.needsPassword", params: { service: "Streamer.bot" } },
+    ]);
   });
 
   it("reconnects after the server drops the socket", async () => {
@@ -342,7 +353,10 @@ describe("streamerbot source: actions", () => {
       timeout: false,
       ban: false,
     });
-    expect(source.unsupported?.ban).toMatch(/HypeDesk Bridge/);
+    expect(source.unsupported?.ban).toEqual({
+      code: "streamerbot.noBridge",
+      params: { action: "HypeDesk Bridge" },
+    });
     await expect(source.ban?.("200021")).rejects.toThrow(/HypeDesk Bridge/);
   });
 
@@ -350,13 +364,16 @@ describe("streamerbot source: actions", () => {
     const { source, statuses } = await connected({ auth: false });
     expect(statuses.at(-1)?.[0]).toBe("connected");
     expect(source.capabilities.sendMessage).toBe(false);
-    expect(source.unsupported?.sendMessage).toMatch(/authentication/i);
+    expect(source.unsupported?.sendMessage).toEqual({ code: "streamerbot.noAuth" });
   });
 
   it("before connecting, actions are disabled", () => {
     const { source } = setup();
     expect(source.capabilities.sendMessage).toBe(false);
-    expect(source.unsupported?.sendMessage).toMatch(/not connected/i);
+    expect(source.unsupported?.sendMessage).toEqual({
+      code: "source.notConnected",
+      params: { service: "Streamer.bot" },
+    });
   });
 
   it("rate-limits sends", async () => {
@@ -451,11 +468,28 @@ describe("streamerbot source: youtube", () => {
     expect(got).toEqual([expect.objectContaining({ platform: "youtube", viewers: 42 })]);
   });
 
+  it("refreshCapabilities re-reads GetActions without reconnecting (#191)", async () => {
+    const { source, sent } = await connected({ bridge: false });
+    expect(source.capabilities.deleteMessage).toBe(false);
+    expect(source.unsupported?.deleteMessage?.code).toBe("streamerbot.noBridge");
+    FakeWS.server.bridge = true;
+    await source.refreshCapabilities?.();
+    expect(source.capabilities).toMatchObject({ deleteMessage: true, timeout: true, ban: true });
+    expect(sent("GetActions")).toHaveLength(2);
+    expect(FakeWS.sockets).toHaveLength(1);
+  });
+
+  it("refreshCapabilities while disconnected changes nothing", async () => {
+    const { source } = setup();
+    await source.refreshCapabilities?.();
+    expect(source.unsupported?.deleteMessage?.code).toBe("source.notConnected");
+  });
+
   it("disables bridge actions: the pack has no YouTube calls yet", async () => {
     const { source } = await connected({}, { platform: "youtube" });
     for (const a of ["replyMessage", "deleteMessage", "timeout", "ban"] as const) {
       expect(source.capabilities[a]).toBe(false);
-      expect(source.unsupported?.[a]).toMatch(/youtube/i);
+      expect(source.unsupported?.[a]?.code).toBe("streamerbot.noYoutubeBridge");
     }
     await expect(source.ban?.("UC1")).rejects.toThrow(/youtube/i);
   });
@@ -485,7 +519,9 @@ describe("streamerbot source: donations", () => {
     expect(readEvents).toBe(true);
     for (const [k, on] of Object.entries(rest)) {
       expect(on, k).toBe(false);
-      expect(source.unsupported?.[k as keyof typeof rest], k).toMatch(/donation/i);
+      expect(source.unsupported?.[k as keyof typeof rest], k).toEqual({
+        code: "streamerbot.donationsOnly",
+      });
     }
     await expect(source.sendMessage?.("hi")).rejects.toThrow(/donation/i);
     await expect(source.ban?.("x")).rejects.toThrow(/donation/i);

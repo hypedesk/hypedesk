@@ -68,7 +68,7 @@ test("the manager lists layouts and renames, duplicates, exports and deletes the
   const rows = within(list).getAllByRole("listitem");
   expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual(["Gaming", "Mod"]);
   expect(within(rows[0] as HTMLElement).getByText("Active")).toBeTruthy();
-  expect(within(rows[0] as HTMLElement).getByText("desktop dock · 6 widgets")).toBeTruthy();
+  expect(within(rows[0] as HTMLElement).getByText("desktop dock · 5 widgets")).toBeTruthy();
 
   const menu = (name: string) => {
     fireEvent.click(within(list).getByRole("button", { name: `${name} actions` }));
@@ -123,8 +123,8 @@ test("import shows validation errors, warnings and a preview, then stores the la
   fireEvent.change(text, { target: { value: JSON.stringify(layout) } });
   expect(within(dialog).getByRole("heading", { name: "Valorant Pro" })).toBeTruthy();
   expect(within(dialog).getByText("desktop yes · dock yes · mobile no")).toBeTruthy();
-  expect(within(dialog).getByText("Widgets (6)")).toBeTruthy();
-  expect(within(dialog).getAllByText("not installed")).toHaveLength(5);
+  expect(within(dialog).getByText("Widgets (5)")).toBeTruthy();
+  expect(within(dialog).getAllByText("not installed")).toHaveLength(4);
   expect(within(dialog).getByText(/^feed-1 · settings\.minAmount: /)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("tab", { name: "OBS dock" }));
   expect(within(dialog).getByRole("tab", { name: "Mobile" }).getAttribute("aria-disabled")).toBe(

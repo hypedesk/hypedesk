@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Go live on TikTok (#77). Built for an OBS dock (~350 px): one column, tokens only. */
+.hd-golive {
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: calc(var(--spacing) * 2);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  font-size: 12px;
+}
+.hd-golive p {
+  margin: 0;
+}
+.hd-golive-form {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+}
+.hd-golive-form label {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  color: var(--color-text-secondary);
+}
+.hd-golive-form .hd-golive-save {
+  flex-direction: row;
+  align-items: center;
+}
+.hd-golive-search {
+  display: flex;
+  gap: calc(var(--spacing) * 1);
+}
+.hd-golive-search input {
+  flex: 1;
+  min-width: 0;
+}
+.hd-golive-warning {
+  border-left: 3px solid var(--color-warning);
+  padding-left: calc(var(--spacing) * 1.5);
+}
+.hd-golive-error {
+  color: var(--color-danger);
+}
+.hd-golive-access-approved {
+  color: var(--color-success);
+}
+.hd-golive-access-relog,
+.hd-golive-access-not_approved,
+.hd-golive-access-no_token {
+  color: var(--color-warning);
+}
+.hd-golive-access-banned,
+.hd-golive-access-error {
+  color: var(--color-danger);
+}
+.hd-golive-orphan {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  border-left: 3px solid var(--color-warning);
+  padding-left: calc(var(--spacing) * 1.5);
+}
+.hd-golive-live {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+}
+.hd-golive-badge {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+.hd-golive-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.hd-golive-end {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.hd-golive-copy {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+}
+.hd-golive-copy dt {
+  color: var(--color-text-secondary);
+}
+.hd-golive-copy dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+}
+.hd-golive-copy code {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.hd-golive-disable {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
