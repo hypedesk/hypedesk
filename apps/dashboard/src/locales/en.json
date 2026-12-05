@@ -155,6 +155,7 @@
     "empty": "No activity yet",
     "anonymous": "Anonymous",
     "aGift": "a gift",
+    "aReward": "a reward",
     "withMessage": "{{text}}: “{{message}}”",
     "events": {
       "follow": "New follower",
@@ -178,7 +179,9 @@
       "giftMembership_other": "Gifted {{count, number}} memberships",
       "kicksGift_one": "Sent {{count, number}} Kick",
       "kicksGift_other": "Sent {{count, number}} Kicks",
-      "donation": "Donation"
+      "donation": "Donation",
+      "redemption_one": "Redeemed {{reward}} ({{count, number}} point)",
+      "redemption_other": "Redeemed {{reward}} ({{count, number}} points)"
     },
     "settings": {
       "types": {
@@ -198,7 +201,8 @@
           "membership": "Membership",
           "giftMembership": "Gifted memberships",
           "kicksGift": "Kicks",
-          "donation": "Donation"
+          "donation": "Donation",
+          "redemption": "Channel points"
         }
       },
       "platforms": {

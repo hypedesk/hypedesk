@@ -155,6 +155,7 @@
     "empty": "Todavía no hay actividad",
     "anonymous": "Anónimo",
     "aGift": "un regalo",
+    "aReward": "una recompensa",
     "withMessage": "{{text}}: “{{message}}”",
     "events": {
       "follow": "Nuevo seguidor",
@@ -178,7 +179,9 @@
       "giftMembership_other": "Regaló {{count, number}} membresías",
       "kicksGift_one": "Envió {{count, number}} Kick",
       "kicksGift_other": "Envió {{count, number}} Kicks",
-      "donation": "Donación"
+      "donation": "Donación",
+      "redemption_one": "Canjeó {{reward}} ({{count, number}} punto)",
+      "redemption_other": "Canjeó {{reward}} ({{count, number}} puntos)"
     },
     "settings": {
       "types": {
@@ -198,7 +201,8 @@
           "membership": "Membresía",
           "giftMembership": "Membresías regaladas",
           "kicksGift": "Kicks",
-          "donation": "Donación"
+          "donation": "Donación",
+          "redemption": "Puntos del canal"
         }
       },
       "platforms": {

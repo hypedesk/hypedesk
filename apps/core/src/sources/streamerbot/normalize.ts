@@ -32,6 +32,7 @@ export const EVENTS = {
       "ChatMessageDeleted",
       "UserBanned",
       "UserTimedOut",
+      "RewardRedemption",
     ],
   },
   // Not Kick.FirstWords: Streamer.bot's per-session first message duplicates the chat message (spike #2).
@@ -248,6 +249,22 @@ const MAPPERS: Record<string, Mapper> = {
   "Twitch.ChatMessageDeleted": (d, env) => deletion("twitch", d, env),
   "Twitch.UserBanned": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
   "Twitch.UserTimedOut": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
+  // EventSub snake_case, not the camelCase shape in the docs (recorded in #92). amount = cost in points (#203).
+  "Twitch.RewardRedemption": (d, env) => {
+    const redeemer = {
+      id: d.user_id,
+      login: d.user_login,
+      name: d.user_name,
+      role: d.user_id && d.user_id === d.broadcaster_user_id ? 4 : 1,
+    };
+    return event("twitch", "redemption", { ...d, createdAt: d.redeemed_at }, env, redeemer, {
+      ...(typeof d.reward?.cost === "number" ? { amount: d.reward.cost } : {}),
+      ...(d.user_input ? { message: String(d.user_input) } : {}),
+      ...(d.reward?.id
+        ? { reward: { id: String(d.reward.id), title: String(d.reward.title ?? "") } }
+        : {}),
+    });
+  },
   // Not mapped: Twitch.FirstWord duplicates the chat message; other events wait for their issue.
 
   // Kick chat has no platform timestamp and no first-ever flag (spike #2): time it at reception.

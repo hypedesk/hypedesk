@@ -15,6 +15,7 @@
     "membership",
     "giftMembership",
     "kicksGift",
-    "donation"
+    "donation",
+    "redemption"
   ]
 }

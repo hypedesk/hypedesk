@@ -134,6 +134,24 @@ test("donations show the payment service and the message", async () => {
   expect(noService).toContain("€3.00");
 });
 
+test("channel point redemptions show the reward, its cost in points and the input (#203)", async () => {
+  const push = await mount();
+  push(ev({ type: "redemption", amount: 100, reward: { id: "rw1", title: "Hydrate" } }));
+  push(
+    ev({
+      type: "redemption",
+      amount: 1,
+      reward: { id: "rw2", title: "Song request" },
+      message: "lofi please",
+    }),
+  );
+  const [song, hydrate] = rows().map((r) => r.textContent);
+  expect(hydrate).toContain("Redeemed Hydrate (100 points)");
+  expect(song).toContain("Redeemed Song request (1 point): “lofi please”");
+  act(() => setLanguage("es"));
+  expect(rows()[1]?.textContent).toContain("Canjeó Hydrate (100 puntos)");
+});
+
 test("filtered out events are not shown, and an empty feed says so", async () => {
   const push = await mount({ types: ["donation"] });
   expect(screen.getByText("No activity yet")).toBeTruthy();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Activity feed (#43): follows, subs, gifts, bits, raids, TikTok gifts/likes/shares, Kicks, Super
-// Chats, memberships and donations from every source in one list, newest first.
+// Chats, memberships, donations and channel point redemptions (issue 203) from every source in one list, newest first.
 import {
   defineWidget,
   platformValues,
@@ -118,6 +118,7 @@ function ActivityFeed({ settings }: { settings: Settings }) {
     const line = t(`activity-feed.events.${key}`, {
       count: e.amount ?? 1,
       gift: e.giftName ?? t("activity-feed.aGift"),
+      reward: e.reward?.title ?? t("activity-feed.aReward"),
       recipient: e.recipient?.displayName,
     });
     return e.message ? t("activity-feed.withMessage", { text: line, message: e.message }) : line;
@@ -160,7 +161,7 @@ export const activityFeed = defineWidget<Settings>({
   id: "core.activity-feed",
   name: "Activity feed",
   description:
-    "Follows, subs, gifts, bits, raids, TikTok gifts, Kicks, Super Chats, memberships and donations in one list.",
+    "Follows, subs, gifts, bits, raids, TikTok gifts, Kicks, Super Chats, memberships, donations and channel point redemptions in one list.",
   icon: "activity",
   category: "events",
   minSize: { width: 220, height: 160 },
