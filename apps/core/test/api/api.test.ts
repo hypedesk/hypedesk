@@ -113,6 +113,7 @@ const json = (path: string, body: unknown, method = "POST", headers: Record<stri
 
 describe("binding and hardening", () => {
   test("listens on 127.0.0.1 only", () => {
+    // `address` comes from the bound socket (server.address()), not from the configuration.
     expect(api.address).toBe("127.0.0.1");
   });
 
@@ -137,9 +138,26 @@ describe("binding and hardening", () => {
     expect(fake.source.sendMessage).not.toHaveBeenCalled();
   });
 
-  test("accepts same-origin and explicitly allowed origins", async () => {
+  test("accepts same-origin", async () => {
     const res = await json("/api/actions/twitch/send", { text: "x" }, "POST", { origin: base });
     expect(res.status).toBe(204);
+  });
+
+  test("accepts only the explicitly allowed extra origins", async () => {
+    const dev = "http://localhost:5173";
+    const extra = await startApi({
+      bus: createBus(),
+      secrets: new SecretStore(memoryBackend()),
+      port: 0,
+      allowedOrigins: [dev],
+    });
+    try {
+      const url = `http://127.0.0.1:${extra.port}/api/sources`;
+      expect((await fetch(url, { headers: { origin: dev } })).status).toBe(200);
+      expect((await fetch(url, { headers: { origin: "http://localhost:1" } })).status).toBe(403);
+    } finally {
+      await extra.close();
+    }
   });
 
   test("mutations require a JSON content type", async () => {

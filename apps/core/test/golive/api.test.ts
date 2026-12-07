@@ -18,9 +18,10 @@ const obs = {
   },
   test: vi.fn(async (_url?: string) => "wrong_password" as const),
 };
-const provider = fakeProvider();
+let provider: ReturnType<typeof fakeProvider>;
 
 beforeEach(async () => {
+  provider = fakeProvider();
   db = await openDb();
   targets = [fakeTarget(), fakeTarget("clipboard")];
   flow = await createGoLiveFlow({ provider, targets: async () => targets, settings: settings(db) });
