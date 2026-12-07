@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { PlatformIcon } from "@hypedesk/ui";
 import { type ChatMessage, useSourceStatus, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
@@ -95,15 +96,33 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                       {time.format(m.timestamp)}
                     </time>
                   )}
-                  <abbr className="hd-chat-tag" title={t(`platforms.${m.platform}`)}>
-                    {t(`chat.tags.${m.platform}`)}
-                  </abbr>
+                  <PlatformIcon
+                    className="hd-chat-tag"
+                    platform={m.platform}
+                    label={t(`platforms.${m.platform}`)}
+                  />
                   <div className="hd-chat-body">
                     {m.replyTo && (
                       <div className="hd-chat-reply">
                         {t("chat.replyingTo", { login: m.replyTo.login, text: m.replyTo.text })}
                       </div>
                     )}
+                    {settings.showBadges &&
+                      m.user.badges.map((b) =>
+                        b.imageUrl ? (
+                          <img
+                            key={b.id}
+                            className="hd-chat-ubadge"
+                            src={b.imageUrl}
+                            alt={b.label}
+                            title={b.label}
+                          />
+                        ) : (
+                          <span key={b.id} className="hd-chat-ubadge hd-chat-ubadge-text">
+                            {b.label}
+                          </span>
+                        ),
+                      )}
                     <button type="button" className="hd-chat-name" onClick={() => select(m.user)}>
                       {m.user.displayName}
                     </button>
