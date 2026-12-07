@@ -2,13 +2,11 @@
 // @vitest-environment happy-dom
 import { type SourceState, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
 import "../src/i18n.ts";
 import { CoreError } from "../src/messages.ts";
 import { sendMessage } from "../src/widgets/send-message/index.tsx";
-
-afterEach(() => document.body.replaceChildren());
 
 const source = (
   platform: SourceState["platform"],

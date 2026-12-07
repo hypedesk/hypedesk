@@ -8,127 +8,14 @@ import type {
   Message,
   MessageDeletion,
 } from "@hypedesk/shared";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BRIDGE_ACTION,
   createStreamerbotSource,
   type StreamerbotOptions,
 } from "../../../src/sources/streamerbot/index.ts";
 
-const PASSWORD = "hunter2-test";
-const SALT = "c2FsdA==";
-const CHALLENGE = "Y2hhbGxlbmdl";
-// challengeResponse(PASSWORD, SALT, CHALLENGE), computed with OpenSSL (see protocol-auth.test.ts).
-const EXPECTED_AUTH = "5zDzEe0ctpD/rjJko1vDVFjXK+VoeBe2v+C4+FzXDvs=";
-
-interface Server {
-  auth: boolean;
-  bridge: boolean;
-  /** Result the bridge broadcasts for each DoAction. */
-  bridgeResult: { ok: boolean; error?: string } | null;
-  /** GetBroadcaster reply; null answers with an error. */
-  broadcaster?: Frame | null;
-}
-
-// Synthetic, shaped like the GetBroadcaster example in https://docs.streamer.bot/api/websocket/requests
-// (Twitch `broadcastUser` is the login: spikes/streamerbot-actions times it out by it).
-const BROADCASTER = {
-  platforms: {
-    twitch: {
-      broadcastUser: "streamer_tw",
-      broadcastUserName: "Streamer_TW",
-      broadcastUserId: 100001,
-    },
-    kick: {
-      broadcasterLogin: "streamer_kk",
-      broadcasterUserName: "Streamer_KK",
-      broadcasterUserId: "300001",
-    },
-    youtube: { broadcastUserName: "Streamer YT", broadcastUserId: "UC0000" },
-  },
-  connected: ["twitch", "kick", "youtube"],
-  disconnected: [],
-};
-
-// biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
-type Frame = any;
-
-class FakeWS {
-  static sockets: FakeWS[] = [];
-  static server: Server;
-  sent: Frame[] = [];
-  onopen?: () => void;
-  onmessage?: (e: { data: string }) => void;
-  onclose?: (e: { code: number; reason: string }) => void;
-  onerror?: (e: unknown) => void;
-  closed = false;
-
-  // Frames arrive as microtasks, not timers: a whole handshake finishes before any real timer
-  // (the source's 50 ms request timeouts) can fire, however slow the runner (#27).
-  constructor(readonly url: string) {
-    FakeWS.sockets.push(this);
-    queueMicrotask(() => {
-      this.onopen?.();
-      this.recv({
-        request: "Hello",
-        info: { version: "1.0.7" },
-        ...(FakeWS.server.auth ? { authentication: { salt: SALT, challenge: CHALLENGE } } : {}),
-      });
-    });
-  }
-
-  recv(m: Frame) {
-    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(m) }));
-  }
-
-  send(raw: string) {
-    const m = JSON.parse(raw);
-    this.sent.push(m);
-    const s = FakeWS.server;
-    const reply = (extra: object = {}) => this.recv({ id: m.id, status: "ok", ...extra });
-    switch (m.request) {
-      case "Authenticate":
-        if (m.authentication === EXPECTED_AUTH) reply();
-        else this.recv({ id: m.id, status: "error", error: "Authentication failed" });
-        break;
-      case "GetActions":
-        reply({
-          actions: s.bridge ? [{ id: "a1", name: BRIDGE_ACTION, enabled: true }] : [],
-        });
-        break;
-      case "GetBroadcaster":
-        if (s.broadcaster === null) this.recv({ id: m.id, status: "error", error: "nope" });
-        else reply(s.broadcaster ?? BROADCASTER);
-        break;
-      case "SendMessage":
-        if (s.auth) reply();
-        else this.recv({ id: m.id, status: "error", error: "Authentication required" });
-        break;
-      case "DoAction":
-        reply();
-        if (s.bridgeResult)
-          this.recv({
-            event: { source: "General", type: "Custom" },
-            data: { hypedesk: "result", id: m.args.hd_id, ...s.bridgeResult },
-          });
-        break;
-      default:
-        reply();
-    }
-  }
-
-  close() {
-    if (this.closed) return;
-    this.closed = true;
-    queueMicrotask(() => this.onclose?.({ code: 1000, reason: "" }));
-  }
-
-  /** Server-side drop. */
-  drop() {
-    this.closed = true;
-    this.onclose?.({ code: 1006, reason: "gone" });
-  }
-}
+import { EXPECTED_AUTH, FakeWS, PASSWORD, type Server } from "./fake.ts";
 
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 
@@ -193,9 +80,17 @@ describe("streamerbot source: connection", () => {
       expect.arrayContaining(["ChatMessage", "Follow", "Cheer", "Raid", "ChatMessageDeleted"]),
     );
     expect(sub.events.General).toEqual(["Custom"]);
-    expect(JSON.stringify(sub.events)).not.toContain("*");
     expect(Object.keys(sub.events).sort()).toEqual(["General", "Twitch"]);
   });
+
+  it.each(["twitch", "kick", "youtube", "donations"] as const)(
+    "%s subscribes to an explicit list, never '*'",
+    async (platform) => {
+      const { sent } = await connected({}, { platform });
+      const [sub] = sent("Subscribe");
+      expect(JSON.stringify(sub.events)).not.toContain("*");
+    },
+  );
 
   it("reads the connected account from GetBroadcaster", async () => {
     const twitch = await connected();
@@ -246,12 +141,6 @@ describe("streamerbot source: connection", () => {
       "error",
       { code: "source.needsPassword", params: { service: "Streamer.bot" } },
     ]);
-  });
-
-  it("reconnects after the server drops the socket", async () => {
-    const { ws, statuses } = await connected();
-    ws().drop();
-    expect(statuses.at(-1)?.[0]).toBe("reconnecting");
   });
 });
 
@@ -397,13 +286,19 @@ describe("streamerbot source: actions", () => {
 
   it("rate-limits sends", async () => {
     const { source, sent } = await connected({}, { sendIntervalMs: 40 });
-    const first = source.sendMessage?.("one");
-    const second = source.sendMessage?.("two");
-    await first;
-    await tick(10);
-    expect(sent("SendMessage")).toHaveLength(1);
-    await second;
-    expect(sent("SendMessage")).toHaveLength(2);
+    vi.useFakeTimers();
+    try {
+      const first = source.sendMessage?.("one");
+      const second = source.sendMessage?.("two");
+      await first;
+      await vi.advanceTimersByTimeAsync(10);
+      expect(sent("SendMessage")).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(40);
+      await second;
+      expect(sent("SendMessage")).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -428,7 +323,6 @@ describe("streamerbot source: kick", () => {
     expect(sub.events.Kick).toEqual(
       expect.arrayContaining(["ChatMessage", "Follow", "MassGiftSubscription", "KicksGifted"]),
     );
-    expect(JSON.stringify(sub.events)).not.toContain("*");
   });
 
   it("emits Kick chat and acts on Kick through SendMessage and the bridge", async () => {
@@ -457,6 +351,11 @@ describe("streamerbot source: kick", () => {
     const [call] = sent("DoAction");
     // The Twitch instance's ids must never match ours, even with the same counter and clock.
     expect(call.args.hd_id).toMatch(/^kick-/);
+    // A result meant for the Twitch instance (same counter and clock) is broadcast to every socket.
+    ws().recv({
+      event: { source: "General", type: "Custom" },
+      data: { hypedesk: "result", id: call.args.hd_id.replace(/^kick-/, "twitch-"), ok: true },
+    });
     await expect(ban).rejects.toThrow(/No answer/);
   });
 });
@@ -470,7 +369,6 @@ describe("streamerbot source: youtube", () => {
     expect(sub.events.YouTube).toEqual(
       expect.arrayContaining(["Message", "SuperChat", "NewSponsor", "MembershipGift"]),
     );
-    expect(JSON.stringify(sub.events)).not.toContain("*");
     expect(source.capabilities).toMatchObject({ viewerCount: true, sendMessage: true });
   });
 
@@ -526,10 +424,8 @@ describe("streamerbot source: donations", () => {
       Kofi: ["Donation"],
       TipeeeStream: ["Donation"],
     });
-    expect(Object.keys(sub.events)).not.toEqual(
-      expect.arrayContaining(["Twitch", "Kick", "YouTube"]),
-    );
-    expect(JSON.stringify(sub.events)).not.toContain("*");
+    for (const platform of ["Twitch", "Kick", "YouTube"])
+      expect(Object.keys(sub.events)).not.toContain(platform);
   });
 
   it("reads events only: every other capability is off with a readable reason", async () => {

@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import "../src/i18n.ts";
 import type { Layout } from "../src/layout.ts";
 import { Onboarding } from "../src/Onboarding.tsx";
 import { fakeThemes } from "./fake-themes.ts";
-
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+import { settle } from "./helpers.ts";
 
 function fakeApi(streamerbot = "auth_required") {
   const calls: { method: string; path: string; body?: unknown }[] = [];

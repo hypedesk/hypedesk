@@ -43,12 +43,28 @@ const MEASURE = `(() => {
   };
 })()`;
 
-const WAIT = `new Promise((resolve) => {
+/** Poll in the page until `cond` (a JS expression) is truthy; reject after 15 s. */
+const until = (cond: string, what: string) => `new Promise((resolve, reject) => {
   const t0 = Date.now();
-  const tick = () => document.querySelector(".hd-chat-chip") && document.querySelector(".dv-groupview")
-    ? setTimeout(resolve, 300) : Date.now() - t0 > 15000 ? resolve() : setTimeout(tick, 50);
+  const tick = () => {
+    if (${cond}) return resolve();
+    if (Date.now() - t0 > 15000) return reject(new Error("Timed out waiting for ${what}"));
+    setTimeout(tick, 50);
+  };
   tick();
 })`;
+
+/** The dashboard is up: chat chip rendered and a dock group laid out. */
+const WAIT = until(
+  `document.querySelector(".hd-chat-chip") && document.querySelector(".dv-groupview")?.getBoundingClientRect().height > 0`,
+  "the dock to render",
+);
+/** Edit mode is on: every sash is draggable. */
+const EDITING = until(
+  `document.querySelector(".hd-dockview .dv-sash:not(.dv-disabled)") && !document.querySelector(".hd-dockview .dv-sash.dv-disabled")`,
+  "edit mode",
+);
+const CATALOG = until(`document.querySelector(".hd-side-panel")`, "the Add widget panel");
 
 describe.skipIf(!chromePath)("dock at 400 × 600", () => {
   let server: ViteDevServer;
@@ -105,7 +121,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       const page = await open(`lang=${lang}`);
       try {
         await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
-        await page.eval("new Promise((r) => setTimeout(r, 300))");
+        await page.eval(EDITING);
         await shot(page, `dock-edit-${lang}`);
         const m = await page.eval<Record<string, number | unknown[]>>(MEASURE);
         expect(m.overflowX).toEqual([]);
@@ -139,7 +155,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
 
         // Add widget opens over the layout without shrinking it.
         await page.eval(`document.querySelector(".hd-topbar-actions .hd-icon-button").click()`);
-        await page.eval("new Promise((r) => setTimeout(r, 300))");
+        await page.eval(CATALOG);
         await shot(page, `dock-catalog-${lang}`);
         const c = await page.eval<Record<string, number | unknown[]>>(MEASURE);
         expect(await page.eval<boolean>(`!!document.querySelector(".hd-side-panel")`)).toBe(true);

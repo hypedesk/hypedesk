@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): top bar (viewers, uptime, layout, edit, settings) and status bar (sources,
 // core address, theme). Data comes from the same host hooks widgets use.
-import { type Store, useSourceStatus } from "@hypedesk/widget-sdk";
+import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "./layout.ts";
@@ -161,6 +161,8 @@ export interface StatusBarProps {
   coreAddress: string;
   themeName: string;
   coreConnected: Store<boolean>;
+  /** A failing (or just recovered) layout save (#209), from the layout store. */
+  saveMessage?: Message;
   /** Opens (or focuses) the Connection status panel (#200). */
   onOpenConnections(): void;
 }
@@ -198,6 +200,14 @@ export function StatusBar(props: StatusBarProps) {
         <span className="hd-source">
           <span className="hd-dot hd-dot-error" />
           {t("coreOffline")}
+        </span>
+      )}
+      {props.saveMessage && (
+        <span className="hd-source" role="status">
+          <span
+            className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}`}
+          />
+          {t(props.saveMessage.code, props.saveMessage.params ?? {})}
         </span>
       )}
       <div className="hd-spacer" />

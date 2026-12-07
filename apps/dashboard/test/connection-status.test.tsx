@@ -2,16 +2,11 @@
 // @vitest-environment happy-dom
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { setLanguage } from "../src/i18n.ts";
 import { CoreError } from "../src/messages.ts";
 import { connectionStatus } from "../src/widgets/connection-status/index.tsx";
 import { fakeCore } from "./fake-core.ts";
-
-afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
-});
 
 const sources = [
   {
@@ -90,6 +85,8 @@ test("details and reasons are translated from their codes", async () => {
   expect(row("Twitch (Streamer.bot)").textContent).toContain(
     "Todavía no disponible desde Streamer.bot.",
   );
+  expect(row("Twitch (Streamer.bot)").textContent).toContain("conectado");
+  expect(screen.getByRole("button", { name: "Reconectar Kick (Streamer.bot)" })).toBeTruthy();
 });
 
 test("status updates from the core show up live", async () => {
@@ -144,11 +141,4 @@ test("empty state when the core lists no sources", async () => {
   );
   await core.open();
   expect(screen.getByText("No sources configured")).toBeTruthy();
-});
-
-test("translated", async () => {
-  act(() => setLanguage("es"));
-  await setup();
-  expect(row("Twitch (Streamer.bot)").textContent).toContain("conectado");
-  expect(screen.getByRole("button", { name: "Reconectar Kick (Streamer.bot)" })).toBeTruthy();
 });

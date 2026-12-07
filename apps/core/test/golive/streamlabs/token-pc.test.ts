@@ -2,11 +2,11 @@
 // The LevelDB folders in fixtures/leveldb were written by a real LevelDB (classic-level, Snappy on):
 // a Chromium-style localStorage with fake tokens. `ldb-only` has the token only in a compacted,
 // Snappy-compressed .ldb table; `ldb-and-log` adds a newer UTF-16 value in the .log.
-import { cpSync, mkdtempSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { readLevelDb, snappyDecompress } from "../../../src/golive/streamlabs/leveldb.ts";
 import {
   findStreamlabsToken,
@@ -35,6 +35,11 @@ describe("LevelDB reader", () => {
 });
 
 describe("Load from PC", () => {
+  const appDirs: string[] = [];
+  afterEach(() => {
+    for (const d of appDirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
   test("finds the token inside a Snappy .ldb table", () => {
     expect(findStreamlabsToken(dir("ldb-only"))).toBe("FAKE-old-token-in-ldb-0001");
   });
@@ -45,6 +50,7 @@ describe("Load from PC", () => {
 
   test("stores the token in the keychain and never returns it", async () => {
     const appData = mkdtempSync(join(tmpdir(), "hd-sl-"));
+    appDirs.push(appData);
     cpSync(dir("ldb-and-log"), join(appData, "slobs-client", "Local Storage", "leveldb"), {
       recursive: true,
     });

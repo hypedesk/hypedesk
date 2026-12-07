@@ -7,7 +7,12 @@ import { afterEach } from "vitest";
 if (typeof document !== "undefined") {
   // Testing Library only cleans up by itself with `globals: true`; unmount every root after each test.
   const { cleanup } = await import("@testing-library/react");
-  afterEach(cleanup);
+  const { setLanguage } = await import("../src/i18n.ts");
+  // Unmount first, then reset the UI language so no mounted tree re-renders outside `act`.
+  afterEach(() => {
+    cleanup();
+    void setLanguage("en");
+  });
   // No network in tests: a component left on its default `fetch` (Settings → Sources inside <App>)
   // gets a request that never settles instead of a real one to happy-dom's localhost:3000.
   // Plain assignment, not vi.stubGlobal, so a test's vi.unstubAllGlobals() keeps it.

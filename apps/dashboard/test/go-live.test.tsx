@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
 import "../src/i18n.ts";
@@ -18,10 +18,8 @@ const idle = {
 };
 
 afterEach(() => {
-  cleanup(); // unmount: the widget polls with intervals that must not outlive happy-dom
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  document.body.replaceChildren();
 });
 
 /** Mocked /api/golive: `routes["GET /status"]` etc. return JSON (or a Response). */

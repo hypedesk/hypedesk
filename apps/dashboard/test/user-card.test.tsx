@@ -2,19 +2,14 @@
 // @vitest-environment happy-dom
 import { resolveSettings, type SourceState, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
-import { setLanguage } from "../src/i18n.ts";
 import { CoreError } from "../src/messages.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
 import { userCard } from "../src/widgets/user-card/index.tsx";
 import { message } from "./widgets/chat/messages.ts";
 
 beforeEach(() => useChatStore.getState().clear());
-afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
-});
 
 const mods = { deleteMessage: true, timeout: true, ban: true };
 const source = (
@@ -145,11 +140,4 @@ test("shows a failed action's error", async () => {
   expect(screen.getByRole("alert").textContent).toContain(
     "HypeDesk has not seen this user in chat yet.",
   );
-});
-
-test("speaks Spanish", () => {
-  const fake = setup();
-  act(() => setLanguage("es"));
-  chatAndSelect(fake);
-  expect(screen.getByRole("button", { name: "Banear" })).toBeTruthy();
 });

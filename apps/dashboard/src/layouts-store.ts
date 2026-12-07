@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Named layouts (#40): the dashboard's copy of the core's /api/layouts. Changes apply here first,
-// then go to the core. Without a core (or on a failed write) they last for this session only.
-import type { Store } from "@hypedesk/widget-sdk";
+// then go to the core. Without a core they last for this session only; a failed write is retried.
+import type { Message, Store } from "@hypedesk/widget-sdk";
 import { LAYOUT_SCHEMA_URL, type Layout } from "@hypedesk/widget-sdk/layout";
 
 export interface LayoutsState {
   ready: boolean;
-  /** No core behind the store: changes are not saved. */
+  /** No core behind the store (none given, or the first load failed): changes are not saved. */
   offline: boolean;
+  /** A dashboard message code (a locale key): `layoutSave.failing` while a write is retried, then
+   * `layoutSave.recovered` for a few seconds; `layoutSave.rejected` when the core refused a write. */
+  saveMessage?: Message;
   active: string;
   layouts: Record<string, Layout>;
 }
@@ -30,6 +33,8 @@ export interface LayoutStoreOptions {
   fetch?: typeof fetch;
   /** Edits fire on every drag; only the last one within this delay is sent. */
   saveDelay?: number;
+  /** First retry delay of a failed write; it doubles up to 30 s. */
+  retryDelay?: number;
 }
 
 const PRESET_ID = "gaming";
@@ -52,6 +57,7 @@ export function createLayoutStore({
   base,
   fetch: http = globalThis.fetch,
   saveDelay = 300,
+  retryDelay = 1000,
 }: LayoutStoreOptions): LayoutStore {
   let state: LayoutsState = {
     ready: !base,
@@ -72,22 +78,53 @@ export function createLayoutStore({
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`${method} /api/layouts${path}: ${res.status}`);
+    if (!res.ok)
+      throw Object.assign(new Error(`${method} /api/layouts${path}: ${res.status}`), {
+        status: res.status,
+      });
     return res;
   };
-  // One write at a time, in order: a new layout is stored before it is activated.
+  // One write at a time, in order: a new layout is stored before it is activated. A failed write
+  // is retried with backoff and holds the queue, so later edits wait and are sent after it. A write
+  // the core refuses (a 4xx other than 408/429, e.g. invalid_layout) is permanent: it is dropped.
   let queue = Promise.resolve();
+  const latest = new Map<string, unknown>();
+  let clearMessage: ReturnType<typeof setTimeout> | undefined;
+  const showFor = (message: Message, ms: number) => {
+    set({ saveMessage: message });
+    clearTimeout(clearMessage);
+    clearMessage = setTimeout(() => set({ saveMessage: undefined }), ms);
+  };
   const write = (path: string, method: string, body?: unknown) => {
     if (!base || state.offline) return;
-    queue = queue
-      .then(() => call(path, method, body))
-      .then(
-        () => undefined,
-        (error) => {
+    const key = `${method} ${path}`;
+    const token = {};
+    latest.set(key, token);
+    queue = queue.then(async () => {
+      for (let attempt = 1, delay = retryDelay; ; attempt++, delay = Math.min(delay * 2, 30_000)) {
+        // A newer write of the same layout is queued: this one is stale (the latest layout wins).
+        if (latest.get(key) !== token) return;
+        try {
+          await call(path, method, body);
+          if (latest.get(key) === token) latest.delete(key);
+          if (state.saveMessage?.code === "layoutSave.failing")
+            showFor({ code: "layoutSave.recovered" }, 4000);
+          return;
+        } catch (error) {
           console.error(error);
-          set({ offline: true });
-        },
-      );
+          const status = (error as { status?: number }).status;
+          if (status && status < 500 && status !== 408 && status !== 429) {
+            if (latest.get(key) === token) latest.delete(key);
+            showFor({ code: "layoutSave.rejected", params: { status } }, 10_000);
+            return;
+          }
+          clearTimeout(clearMessage);
+          const seconds = Math.ceil(delay / 1000);
+          set({ saveMessage: { code: "layoutSave.failing", params: { seconds, attempt } } });
+          await new Promise((r) => setTimeout(r, delay));
+        }
+      }
+    });
   };
   const put = (id: string, layout: Layout) => write(`/${encodeURIComponent(id)}`, "PUT", layout);
   const activate = (id: string) => {

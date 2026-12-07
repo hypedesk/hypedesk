@@ -2,36 +2,24 @@
 // @vitest-environment happy-dom
 import { resolveSettings, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { setLanguage } from "../../../src/i18n.ts";
 import { SettingsForm } from "../../../src/SettingsForm.tsx";
 import { chat } from "../../../src/widgets/chat/index.ts";
 import { useChatStore } from "../../../src/widgets/chat/store.ts";
 import { fakeCore } from "../../fake-core.ts";
+import { mockLayout } from "../../helpers.ts";
 import { message } from "./messages.ts";
 
 // happy-dom has no layout: give the list a 600 px viewport and every row 28 px.
 beforeAll(() => {
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(28);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return { width: 400, height: this.getAttribute("role") === "log" ? 600 : 28 } as DOMRect;
-  });
-  // Its callbacks report 0 × 0 in happy-dom.
-  vi.stubGlobal("ResizeObserver", undefined);
+  mockLayout();
 });
 afterAll(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 beforeEach(() => useChatStore.getState().clear());
-afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
-});
 
 function setup(settings: Record<string, unknown> = {}, sources: unknown[] = []) {
   const core = fakeCore(sources);

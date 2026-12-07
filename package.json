@@ -18,7 +18,8 @@
     "lint": "biome check . && bun scripts/check-spdx.ts && bun scripts/check-colors.ts && bun scripts/third-party-notices.ts",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --exclude apps/dashboard/test/dock.test.ts",
+    "test:dock": "vitest run apps/dashboard/test/dock.test.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

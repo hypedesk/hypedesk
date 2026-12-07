@@ -2,16 +2,11 @@
 // @vitest-environment happy-dom
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import { setLanguage } from "../src/i18n.ts";
 import { SettingsForm } from "../src/SettingsForm.tsx";
 import { leaderboards, topGifters } from "../src/widgets/top-gifters/index.tsx";
 import { fakeCore } from "./fake-core.ts";
-
-afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
-});
 
 const user = (displayName: string, platform: StreamEvent["platform"] = "twitch") => ({
   platform,
