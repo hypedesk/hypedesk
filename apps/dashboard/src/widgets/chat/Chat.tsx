@@ -5,7 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatSettings } from "./index.ts";
-import { selectMessages, useChatFeed, useChatStore } from "./store.ts";
+import { type ChatRow, selectMessages, useChatFeed, useChatStore } from "./store.ts";
 import "./chat.css";
 
 // Within this distance of the bottom the list follows new messages.
@@ -71,7 +71,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
         ) : (
           <div className="hd-chat-inner" style={{ height: list.getTotalSize() }}>
             {list.getVirtualItems().map((row) => {
-              const m = messages[row.index] as ChatMessage;
+              const m = messages[row.index] as ChatRow;
               const mention =
                 names.size > 0 &&
                 m.fragments.some((f) => f.type === "mention" && names.has(f.login));
@@ -80,6 +80,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
               if (mention) classes.push("hd-chat-mention");
               if (first) classes.push("hd-chat-first");
               if (m.deleted) classes.push("hd-chat-deleted");
+              if (m.event) classes.push("hd-chat-event");
               return (
                 <article
                   key={row.key}
@@ -127,6 +128,14 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                       {m.user.displayName}
                     </button>
                     {first && <span className="hd-chat-badge">{t("chat.firstMessage")}</span>}{" "}
+                    {m.event && (
+                      <span className="hd-chat-note">
+                        {t(`chat.events.${m.event.type}`, {
+                          count: m.event.amount ?? 1,
+                          reward: m.event.reward?.title ?? "",
+                        })}{" "}
+                      </span>
+                    )}
                     <span className="hd-chat-text">{fragments(m)}</span>
                     {m.deleted && <span className="hd-chat-note"> {t("chat.deleted")}</span>}
                   </div>

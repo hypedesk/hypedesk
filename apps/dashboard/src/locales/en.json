@@ -358,6 +358,12 @@
     "deleted": "(deleted)",
     "replyingTo": "Replying to @{{login}}: {{text}}",
     "jumpToLatest": "Jump to latest messages",
+    "events": {
+      "redemption": "🎁 redeemed {{reward}}:",
+      "sub": "⭐ subscribed:",
+      "resub_one": "⭐ resubscribed ({{count, number}} month):",
+      "resub_other": "⭐ resubscribed ({{count, number}} months):"
+    },
     "tags": {
       "twitch": "TW",
       "kick": "KI",

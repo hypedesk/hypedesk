@@ -5,21 +5,43 @@ import {
   type ChatMessage,
   type MessageDeletion,
   type Platform,
+  type StreamEvent,
   useChatMessages,
   useMessageDeletions,
+  useStreamEvents,
 } from "@hypedesk/widget-sdk";
 import { create } from "zustand";
 
 export type ChatUser = ChatMessage["user"];
+/** A chat row: a message, or an event that carries one (`event` set, issue 216). */
+export type ChatRow = ChatMessage & { event?: StreamEvent };
+
+// Events whose message the viewer wrote for the streamer to read: they also show in chat (issue 216).
+const CHAT_EVENTS = new Set<StreamEvent["type"]>(["redemption", "sub", "resub"]);
+
+/** The chat row for an event that carries a message, or undefined when it doesn't belong in chat. */
+export const eventRow = (e: StreamEvent): ChatRow | undefined =>
+  CHAT_EVENTS.has(e.type) && e.user && e.message?.trim()
+    ? {
+        id: e.id,
+        platform: e.platform,
+        sourceId: e.sourceId,
+        user: e.user,
+        text: e.message,
+        fragments: [],
+        timestamp: e.timestamp,
+        event: e,
+      }
+    : undefined;
 
 /** Newest messages kept, across platforms. */
 export const MAX_MESSAGES = 10_000;
 
 export interface ChatState {
-  messages: readonly ChatMessage[];
+  messages: readonly ChatRow[];
   /** The user whose name was clicked last, for the user card. */
   selectedUser: ChatUser | null;
-  add(m: ChatMessage): void;
+  add(m: ChatRow): void;
   remove(d: MessageDeletion): void;
   select(user: ChatUser | null): void;
   clear(): void;
@@ -28,7 +50,7 @@ export interface ChatState {
 // Ids currently in `messages`. Outside the state: it only answers "seen it?".
 const ids = new Set<string>();
 
-const deletes = (d: MessageDeletion) => (m: ChatMessage) =>
+const deletes = (d: MessageDeletion) => (m: ChatRow) =>
   d.scope === "message"
     ? m.id === d.messageId
     : m.platform === d.platform && m.user.id === d.userId;
@@ -61,6 +83,10 @@ export const useChatStore = create<ChatState>()((set) => ({
 export function useChatFeed() {
   useChatMessages(useChatStore.getState().add);
   useMessageDeletions(useChatStore.getState().remove);
+  useStreamEvents((e) => {
+    const row = eventRow(e);
+    if (row) useChatStore.getState().add(row);
+  });
 }
 
 export const selectMessages = (s: ChatState) => s.messages;
@@ -72,10 +98,10 @@ export const selectSelectedUser = (s: ChatState) => s.selectedUser;
  */
 export const selectRecentMessages =
   (user: { platform: Platform; id: string }, limit = 50) =>
-  (s: ChatState): ChatMessage[] => {
-    const out: ChatMessage[] = [];
+  (s: ChatState): ChatRow[] => {
+    const out: ChatRow[] = [];
     for (let i = s.messages.length - 1; i >= 0 && out.length < limit; i--) {
-      const m = s.messages[i] as ChatMessage;
+      const m = s.messages[i] as ChatRow;
       if (m.platform === user.platform && m.user.id === user.id) out.push(m);
     }
     return out;

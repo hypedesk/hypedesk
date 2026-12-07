@@ -67,6 +67,11 @@
   background: var(--color-bg-hover);
 }
 
+/* A redemption or sub that carries a message (issue 216). */
+.hd-chat-event {
+  background: var(--color-bg-hover);
+}
+
 .hd-chat-time {
   width: 34px;
   flex-shrink: 0;
