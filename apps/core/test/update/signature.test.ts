@@ -35,8 +35,8 @@ describe("release signature (ed25519)", () => {
     expect(verifyRelease(installer, sig, "not a key")).toBe(false);
   });
   test("signing refuses a key that is not ed25519", () => {
-    const rsa = generateKeyPairSync("rsa", { modulusLength: 1024 });
-    const pem = rsa.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const ec = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const pem = ec.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
     expect(() => signRelease(installer, pem)).toThrow(/ed25519/);
   });
 });
