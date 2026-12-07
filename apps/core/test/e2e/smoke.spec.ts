@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // E2E smoke flows (#134). Few on purpose: each UI issue adds its main flow, not every detail.
-import { expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { gaming } from "../../../dashboard/src/presets.ts";
 import { emit, streamerbotRequests, twitchChat, uid } from "./fake.ts";
 
 const chatLog = (page: Page) => page.getByRole("log", { name: "Unified chat" });
@@ -82,25 +83,40 @@ test("sending a message goes out through the source", async ({ page, request }) 
     .toMatchObject({ request: "SendMessage", platform: "twitch", message: text });
 });
 
-test("edit mode: add a widget, change a setting, and the layout is saved", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("time.hd-chat-time").first()).toBeAttached();
-  await page.getByRole("button", { name: "Edit layout" }).click();
+test.describe("edit mode", () => {
+  // The core is shared by every spec (and kept between local runs): start from, and leave, the
+  // default layout.
+  const resetLayout = async ({ request }: { request: APIRequestContext }) => {
+    expect((await request.put("/api/layouts/gaming", { data: gaming })).ok()).toBe(true);
+    expect((await request.post("/api/layouts/gaming/activate", { data: {} })).ok()).toBe(true);
+  };
+  test.beforeEach(resetLayout);
+  test.afterEach(resetLayout);
 
-  await page.getByRole("button", { name: "Add Connection status" }).click();
-  await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
+  test("add a widget, change a setting, and the layout is saved", async ({ page, request }) => {
+    const text = uid("timestamped");
+    await emit(request, "streamerbot", "Twitch.ChatMessage.json", twitchChat(uid("tw"), text));
+    await page.goto("/");
+    await expect(dashboardRow(page, text).locator("time.hd-chat-time")).toBeAttached();
+    await page.getByRole("button", { name: "Edit layout" }).click();
 
-  await page.getByRole("button", { name: "Unified chat settings" }).click();
-  await page.getByRole("checkbox", { name: "Show timestamps" }).uncheck();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Add Connection status" }).click();
+    await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
 
-  // Saved in the core: a reload comes back with both changes.
-  await expect
-    .poll(async () => JSON.stringify(await (await page.request.get("/api/layouts/gaming")).json()))
-    .toContain("core.connection-status");
-  await page.reload();
-  await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
-  await expect(chatLog(page)).toBeVisible();
-  await expect(page.locator("time.hd-chat-time")).toHaveCount(0);
+    await page.getByRole("button", { name: "Unified chat settings" }).click();
+    await page.getByRole("checkbox", { name: "Show timestamps" }).uncheck();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // Saved in the core: a reload comes back with both changes.
+    await expect
+      .poll(async () =>
+        JSON.stringify(await (await page.request.get("/api/layouts/gaming")).json()),
+      )
+      .toContain("core.connection-status");
+    await page.reload();
+    await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
+    await expect(dashboardRow(page, text)).toBeVisible();
+    await expect(page.locator("time.hd-chat-time")).toHaveCount(0);
+  });
 });

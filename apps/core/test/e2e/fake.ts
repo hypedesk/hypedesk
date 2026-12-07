@@ -2,8 +2,9 @@
 // Spec-side client for the harness's fake sources (harness.ts).
 import { type APIRequestContext, expect } from "@playwright/test";
 
-export const CORE = "http://127.0.0.1:4850";
-export const FAKE = "http://127.0.0.1:4851";
+// Same env vars and defaults as harness.ts.
+export const CORE = `http://127.0.0.1:${process.env.E2E_CORE_PORT ?? 4850}`;
+export const FAKE = `http://127.0.0.1:${process.env.E2E_FAKE_PORT ?? 4851}`;
 
 let n = 0;
 /** A per-run unique id, so specs sharing one core never see each other's messages. */

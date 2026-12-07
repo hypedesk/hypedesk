@@ -111,8 +111,15 @@ fake.post("/emit/:kind", async (c) => {
   const { fixture, data } = await c.req.json();
   const frame = JSON.parse(readFileSync(new URL(basename(fixture), FIXTURES[kind]), "utf8"));
   frame.data = merge(frame.data, data);
-  // TikFinity drops events created before the socket opened (initial replay): make them new.
-  if (kind === "tikfinity") frame.data.createTime = String(Date.now());
+  // Replayed fixtures happen now: TikFinity drops events created before the socket opened, and
+  // the session replay (#153) leaves out old items.
+  const now = new Date();
+  if (kind === "tikfinity") frame.data.createTime = String(now.getTime());
+  else {
+    frame.timeStamp = now.toISOString();
+    if (frame.data.meta?.createdAt) frame.data.meta.createdAt = now.toISOString();
+    if (frame.data.createdAt) frame.data.createdAt = now.toISOString();
+  }
   const raw = JSON.stringify(frame);
   for (const ws of peers[kind]) ws.send(raw);
   return c.json({ sent: peers[kind].size });
