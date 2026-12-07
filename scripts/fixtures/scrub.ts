@@ -8,11 +8,13 @@ import { parseArgs } from "node:util";
 // biome-ignore lint/suspicious/noExplicitAny: walks arbitrary upstream JSON
 type Any = any;
 
-const ID = ["id", "userId"];
-const LOGIN = ["login", "userName", "username", "uniqueId", "user_login"];
-const NAME = ["name", "displayName", "nickname", "user_name"];
+// `user_id` / `channel_slug`: Kick webhook users (https://docs.kick.com/events/event-types).
+const ID = ["id", "userId", "user_id"];
+const LOGIN = ["login", "userName", "username", "uniqueId", "channel_slug"];
+const NAME = ["name", "displayName", "nickname"];
 const AVATAR = /^(profilePicture|profilePictureUrl|profileImageUrl|avatar|avatarUrl)$/;
-const TEXT = /^(text|message|comment|content|msgBody)$/;
+// `user_input`: viewer text of an EventSub channel point redemption.
+const TEXT = /^(text|message|comment|content|msgBody|user_input)$/;
 const MIN = 3; // shorter values are too common to replace or check safely
 const AVATAR_URL = "https://example.invalid/avatar.png";
 
@@ -38,16 +40,26 @@ export function scrub(payloads: unknown[]): { out: unknown[]; secrets: string[] 
   walk(data, (o, k, parentKey) => {
     const v = o[k];
     if (!v || typeof v !== "object" || Array.isArray(v)) return;
-    const id = ID.map((f) => v[f]).find((x) => x != null);
-    if (id != null && LOGIN.some((f) => typeof v[f] === "string")) {
-      const logins = LOGIN.map((f) => v[f]).filter((x) => typeof x === "string");
-      const keys = [String(id), ...logins.map((l) => l.toLowerCase())];
+    const user = (id: unknown, logins: unknown[], names: unknown[]) => {
+      const ls = logins.filter((x): x is string => typeof x === "string");
+      if (id == null || !ls.length) return;
+      const keys = [String(id), ...ls.map((l) => l.toLowerCase())];
       // The same person on two platforms (different ids, same login) keeps one alias.
       const n = keys.map((x) => users.get(x)).find((x) => x != null) ?? ++count;
       for (const x of keys) users.set(x, n);
       aliases.set(String(id), String(100000 + n));
-      for (const f of [...LOGIN, ...NAME])
-        if (typeof v[f] === "string") aliases.set(v[f], `user${n}`);
+      for (const x of [...ls, ...names]) if (typeof x === "string") aliases.set(x, `user${n}`);
+    };
+    user(
+      ID.map((f) => v[f]).find((x) => x != null),
+      LOGIN.map((f) => v[f]),
+      NAME.map((f) => v[f]),
+    );
+    // EventSub flattens users into `<prefix>_id`, `<prefix>_login`, `<prefix>_name` (user_, chatter_user_,
+    // from_broadcaster_user_, recipient_user_…): what Streamer.bot sends for Twitch events (#206).
+    for (const k of Object.keys(v).filter((k) => k.endsWith("_login"))) {
+      const p = k.slice(0, -"login".length);
+      user(v[`${p}id`], [v[k]], [v[`${p}name`]]);
     }
     if (parentKey === "emotes" || v.type === "emote") emotes.push(v);
   });

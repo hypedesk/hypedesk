@@ -281,6 +281,25 @@ describe("streamerbot source: data", () => {
     await tick();
     expect(messages[0]?.raw).toEqual(chat());
   });
+
+  it("hands every event frame to the capture, unmapped ones without items (#206)", async () => {
+    const calls: unknown[][] = [];
+    const { ws } = await connected({}, { capture: (...a) => calls.push(a) });
+    const hype = { event: { source: "Twitch", type: "HypeTrainStart" }, data: {} };
+    ws().recv(chat());
+    ws().recv(hype);
+    ws().recv({ event: { source: "General", type: "Custom" }, data: {} });
+    await tick();
+    expect(calls).toEqual([
+      [
+        "twitch:streamerbot",
+        "Twitch.ChatMessage",
+        chat(),
+        [expect.objectContaining({ id: "twitch:m1" })],
+      ],
+      ["twitch:streamerbot", "Twitch.HypeTrainStart", hype, undefined],
+    ]);
+  });
 });
 
 describe("streamerbot source: actions", () => {

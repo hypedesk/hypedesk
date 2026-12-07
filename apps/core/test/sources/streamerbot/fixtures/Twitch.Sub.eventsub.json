@@ -1,0 +1,26 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "Sub"
+  },
+  "data": {
+    "broadcaster_user_id": "100001",
+    "broadcaster_user_login": "streamer",
+    "broadcaster_user_name": "Streamer",
+    "chatter_user_id": "200002",
+    "chatter_user_login": "viewer2",
+    "chatter_user_name": "Viewer2",
+    "chatter_is_anonymous": false,
+    "message_id": "syn-sub",
+    "notice_type": "sub",
+    "system_message": "Viewer2 subscribed at Tier 1.",
+    "sub": {
+      "sub_tier": "1000",
+      "is_prime": false,
+      "duration_months": 1
+    },
+    "message_timestamp": "2026-12-01T18:30:00.000Z"
+  }
+}

@@ -15,8 +15,9 @@ import type {
 } from "@hypedesk/shared";
 import { withRaw } from "@hypedesk/shared";
 import { MessageError } from "../../messages.ts";
+import type { Capture } from "../capture.ts";
 import { createReconnector, type Timers } from "../reconnect.ts";
-import { createdAt, msgIdOf, normalize, SOURCE_ID } from "./normalize.ts";
+import { createdAt, KNOWN_EVENTS, msgIdOf, normalize, SOURCE_ID } from "./normalize.ts";
 
 type Socket = {
   close(): void;
@@ -30,6 +31,8 @@ export interface TikfinityOptions {
   url?: string;
   /** Attach upstream payloads to emitted items (docs/fixtures.md). */
   debug?: boolean;
+  /** Keeps unmapped or incomplete event payloads for new fixtures (#206). */
+  capture?: Capture;
   WebSocket?: new (url: string) => Socket;
   timers?: Timers;
   /** One like entry per user per window (BRIEF §4: 30 s). */
@@ -139,7 +142,15 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
       seen.add(id);
       if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value as string);
     }
-    for (const item of normalize(frame, now)) {
+    const items = normalize(frame, now);
+    if (typeof frame?.event === "string")
+      opts.capture?.(
+        SOURCE_ID,
+        frame.event,
+        frame,
+        KNOWN_EVENTS.has(frame.event) ? items : undefined,
+      );
+    for (const item of items) {
       const x = withRaw(debug, item, frame);
       if ("viewers" in x) {
         viewers = x.viewers;

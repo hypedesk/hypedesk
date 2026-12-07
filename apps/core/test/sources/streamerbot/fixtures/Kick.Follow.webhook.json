@@ -1,0 +1,28 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "Follow"
+  },
+  "data": {
+    "broadcaster": {
+      "is_anonymous": false,
+      "user_id": 100001,
+      "username": "Streamer",
+      "is_verified": false,
+      "profile_picture": null,
+      "channel_slug": "streamer",
+      "identity": null
+    },
+    "follower": {
+      "is_anonymous": false,
+      "user_id": 300001,
+      "username": "KViewer1",
+      "is_verified": false,
+      "profile_picture": null,
+      "channel_slug": "kviewer1",
+      "identity": null
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "ReSub"
+  },
+  "data": {
+    "broadcaster_user_id": "100001",
+    "broadcaster_user_login": "streamer",
+    "broadcaster_user_name": "Streamer",
+    "chatter_user_id": "200003",
+    "chatter_user_login": "viewer3",
+    "chatter_user_name": "Viewer3",
+    "chatter_is_anonymous": false,
+    "message_id": "syn-resub",
+    "notice_type": "resub",
+    "message": {
+      "text": "6 months!",
+      "fragments": [
+        {
+          "type": "text",
+          "text": "6 months!"
+        }
+      ]
+    },
+    "resub": {
+      "cumulative_months": 6,
+      "duration_months": 1,
+      "streak_months": 6,
+      "sub_tier": "1000",
+      "is_prime": false,
+      "is_gift": false
+    },
+    "message_timestamp": "2026-12-01T18:30:00.000Z"
+  }
+}
