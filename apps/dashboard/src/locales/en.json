@@ -2,6 +2,11 @@
   "editLayout": "Edit layout",
   "doneEditing": "Done",
   "language": "Language",
+  "viewerMode": {
+    "title": "Top bar viewers",
+    "platforms": "Per platform",
+    "unified": "Unified total"
+  },
   "float": "Float",
   "popOut": "Pop out",
   "widgetSettings": "{{title}} settings",
