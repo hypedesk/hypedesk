@@ -46,7 +46,9 @@ export async function runDesktop(argv = process.argv) {
   const bundled = join(dirname(process.execPath), "dashboard");
   let app: Awaited<ReturnType<typeof main>>;
   try {
-    app = await main(undefined, existsSync(join(bundled, "index.html")) ? bundled : undefined);
+    app = await main({
+      dashboardDir: existsSync(join(bundled, "index.html")) ? bundled : undefined,
+    });
   } catch (error) {
     console.error("HypeDesk could not start:", error);
     // Keep a double-clicked console window open long enough to read the error.

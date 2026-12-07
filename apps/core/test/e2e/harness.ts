@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// E2E harness (#134): the real core (sources, bus, API, dashboard build, overlay) wired to fake
+// E2E harness (#134): the production core (main(), #211) with its dashboard build, wired to fake
 // Streamer.bot and TikFinity sockets that replay recorded fixtures on demand. Playwright starts it
 // as its webServer (playwright.config.ts); specs drive it over the control routes below.
 //
@@ -7,18 +7,18 @@
 //                                         that kind, with `data` deep-merged into its `data`.
 //   GET  /requests                        every request the core sent to the fake Streamer.bot.
 //   GET  /ready                           200 once both sources are connected.
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
 import { Hono } from "hono";
 import type { WSContext } from "hono/ws";
-import { startApi } from "../../src/api/index.ts";
-import { createBus } from "../../src/bus/index.ts";
 import { openDb, settings } from "../../src/db/index.ts";
+import { main } from "../../src/index.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
-import { createSourceStartup, ENABLED_KEY } from "../../src/sources/startup.ts";
+import { ENABLED_KEY } from "../../src/sources/startup.ts";
 import { BRIDGE_ACTION, createStreamerbotSource } from "../../src/sources/streamerbot/index.ts";
 import { createTikfinitySource } from "../../src/sources/tikfinity/index.ts";
 
@@ -135,45 +135,46 @@ fake.get("/ready", (c) =>
 const fakeServer = serve({ fetch: fake.fetch, port: FAKE_PORT, hostname: "127.0.0.1" });
 injectWebSocket(fakeServer);
 
-// The core, as main() wires it, minus the OS keychain (an in-memory store), auto-detection and
-// Go Live.
-const db = await openDb();
-await settings(db).set("onboarding.done", true);
-await settings(db).set(ENABLED_KEY, ["twitch:streamerbot", "tiktok:tikfinity"]);
+// The production core (main()), with a throwaway data folder, an in-memory secret store instead of
+// the OS keychain, and the two sources pointed at the fakes. The settings are seeded before main()
+// opens the db, so its startup connects the sources instead of running auto-detection.
+const dbPath = join(mkdtempSync(join(tmpdir(), "hypedesk-e2e-")), "hypedesk.db");
+const seed = await openDb(dbPath);
+await settings(seed).set("onboarding.done", true);
+await settings(seed).set(ENABLED_KEY, ["twitch:streamerbot", "tiktok:tikfinity"]);
+await seed.destroy();
 const memory = new Map([["streamerbot.password", PASSWORD]]);
-const secrets = new SecretStore({
-  get: async (n) => memory.get(n) ?? null,
-  set: async (n, v) => void memory.set(n, v),
-  delete: async (n) => memory.delete(n),
-});
-const bus = createBus();
-const sources = createSourceStartup({
-  bus,
-  secrets,
-  settings: settings(db),
+const core = await main({
+  port: CORE_PORT,
+  dbPath,
+  secrets: new SecretStore({
+    get: async (n) => memory.get(n) ?? null,
+    set: async (n, v) => void memory.set(n, v),
+    delete: async (n) => memory.delete(n),
+  }),
   factories: {
     "twitch:streamerbot": {
-      create: ({ secrets }) =>
+      secret: "streamerbot.password",
+      create: ({ secrets, capture }) =>
         createStreamerbotSource({
           platform: "twitch",
           url: `ws://127.0.0.1:${FAKE_PORT}/streamerbot`,
           secrets,
+          capture,
           sendIntervalMs: 0,
         }),
     },
     "tiktok:tikfinity": {
-      create: () => createTikfinitySource({ url: `ws://127.0.0.1:${FAKE_PORT}/tikfinity` }),
+      create: ({ capture }) =>
+        createTikfinitySource({ url: `ws://127.0.0.1:${FAKE_PORT}/tikfinity`, capture }),
     },
   },
 });
-const api = await startApi({ bus, secrets, port: CORE_PORT, db, startup: sources });
-await sources.start(api.addSource);
-console.log(`E2E core on http://127.0.0.1:${api.port}, fakes on :${FAKE_PORT}`);
+console.log(`E2E fakes on :${FAKE_PORT}`);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, async () => {
-    await sources.stop();
-    await api.close();
+    await core.stop();
     fakeServer.close();
     process.exit(0);
   });
