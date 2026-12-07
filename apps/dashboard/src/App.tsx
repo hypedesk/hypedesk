@@ -18,6 +18,7 @@ import { StatusBar, TopBar } from "./Shell.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
+import { UpdateBanner } from "./UpdateBanner.tsx";
 import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metrics.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
@@ -221,6 +222,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             setEditing(null);
           }}
         />
+        {context === "desktop" && <UpdateBanner />}
         <main className="hd-main">
           {state.ready && (
             <Dashboard

@@ -2,6 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, win32 } from "node:path";
+import type { Hono } from "hono";
 import { startApi } from "./api/index.ts";
 import { createBus } from "./bus/index.ts";
 import { openDb, settings } from "./db/index.ts";
@@ -30,6 +31,8 @@ export interface MainOptions {
   secrets?: SecretStore;
   /** Defaults to SOURCE_FACTORIES; tests point sources at fake sockets. */
   factories?: SourceFactories;
+  /** In-app updater routes (#227); only the packaged Windows build passes them. */
+  update?: Hono;
 }
 
 /** Production defaults; tests (E2E harness, smoke test) replace what they need (#211). */
@@ -39,6 +42,7 @@ export async function main({
   dbPath = process.env.HYPEDESK_DB ?? join(dataDir(), "hypedesk.db"),
   secrets = new SecretStore(),
   factories,
+  update,
 }: MainOptions = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new RangeError(`Invalid port: ${port}`);
@@ -65,6 +69,7 @@ export async function main({
     dashboardDir,
     startup: sources,
     golive: golive.routes,
+    update,
   });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
   void logDetection();

@@ -22,6 +22,7 @@ on:
       - apps/core/scripts/build-exe.ts
       - apps/core/src/app.ts
       - apps/core/src/desktop.ts
+      - apps/core/src/update/**
       - apps/core/installer/**
       - apps/core/package.json
 
@@ -95,6 +96,9 @@ jobs:
             $config = Invoke-RestMethod "$base/api/config"
             if (-not $config.secrets.persistent) { throw "OS keychain not available in the binary" }
             if (-not (Test-Path $db)) { throw "No database in %APPDATA%\HypeDesk" }
+            $update = Invoke-RestMethod "$base/api/update"
+            Write-Output "GET /api/update: $($update | ConvertTo-Json -Compress)"
+            if (-not $update.status) { throw "No updater in the installed build" }
 
             # Upgrade over the running app: setup closes it and keeps the data.
             Install

@@ -46,6 +46,8 @@ export interface ApiOptions {
   startup?: Pick<SourceStartup, "available" | "enabled" | "setEnabled" | "secretChanged">;
   /** TikTok Go Live routes (#76), mounted at /api/golive. */
   golive?: Hono;
+  /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
+  update?: Hono;
 }
 
 export interface ApiServer {
@@ -121,6 +123,7 @@ export async function startApi({
   dashboardDir = DASHBOARD_DIR,
   startup,
   golive,
+  update,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
@@ -329,6 +332,7 @@ export async function startApi({
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db));
   if (golive) app.route("/api/golive", golive);
+  if (update) app.route("/api/update", update);
   app.route("/overlay", overlayRoutes);
   const dashboard = dashboardRoutes(dashboardDir);
   if (dashboard) app.route("/", dashboard);

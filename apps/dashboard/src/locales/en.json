@@ -589,6 +589,11 @@
     },
     "capture": {
       "saved": "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere)."
+    },
+    "update": {
+      "none": "There is no update to install.",
+      "downloadFailed": "Could not download the update. Check the connection and try again.",
+      "badSignature": "The update's signature does not match: it was not installed. Download it from GitHub instead."
     }
   },
   "onboarding": {
@@ -722,5 +727,13 @@
         "body": "Click a name in the chat to see that user here, then time them out, ban them or delete their messages."
       }
     }
+  },
+  "update": {
+    "available": "Version {{version}} available",
+    "notes": "What's new",
+    "install": "Install",
+    "later": "Later",
+    "downloading": "Downloading version {{version}}…",
+    "installing": "Installing the update. HypeDesk restarts by itself."
   }
 }
