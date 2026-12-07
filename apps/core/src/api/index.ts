@@ -23,6 +23,7 @@ import type { SourceStartup } from "../sources/startup.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { themeRoutes } from "../themes/index.ts";
+import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { onboardingRoutes } from "./onboarding.ts";
@@ -326,6 +327,7 @@ export async function startApi({
   if (db) app.route("/api/layouts", layoutRoutes(db));
   if (db) app.route("/api/themes", themeRoutes(db));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
+  if (db) app.route("/api/captures", captureRoutes(db));
   if (golive) app.route("/api/golive", golive);
   app.route("/overlay", overlayRoutes);
   const dashboard = dashboardRoutes(dashboardDir);

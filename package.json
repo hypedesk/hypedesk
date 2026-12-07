@@ -18,10 +18,12 @@
     "lint": "biome check . && bun scripts/check-spdx.ts && bun scripts/check-colors.ts && bun scripts/third-party-notices.ts",
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

@@ -1,0 +1,31 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "Subscription"
+  },
+  "data": {
+    "broadcaster": {
+      "is_anonymous": false,
+      "user_id": 100001,
+      "username": "Streamer",
+      "is_verified": false,
+      "profile_picture": null,
+      "channel_slug": "streamer",
+      "identity": null
+    },
+    "subscriber": {
+      "is_anonymous": false,
+      "user_id": 300002,
+      "username": "KViewer2",
+      "is_verified": false,
+      "profile_picture": null,
+      "channel_slug": "kviewer2",
+      "identity": null
+    },
+    "duration": 1,
+    "created_at": "2026-12-01T18:30:00.000Z",
+    "expires_at": "2027-01-01T18:30:00.000Z"
+  }
+}

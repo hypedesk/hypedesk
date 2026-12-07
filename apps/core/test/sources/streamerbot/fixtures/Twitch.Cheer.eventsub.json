@@ -1,0 +1,35 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "Cheer"
+  },
+  "data": {
+    "broadcaster_user_id": "100001",
+    "broadcaster_user_login": "streamer",
+    "broadcaster_user_name": "Streamer",
+    "chatter_user_id": "200012",
+    "chatter_user_login": "viewer12",
+    "chatter_user_name": "Viewer12",
+    "chatter_is_anonymous": false,
+    "message_id": "syn-cheer",
+    "message": {
+      "text": "Cheer100 gg",
+      "fragments": [
+        {
+          "type": "cheermote",
+          "text": "Cheer100"
+        },
+        {
+          "type": "text",
+          "text": " gg"
+        }
+      ]
+    },
+    "cheer": {
+      "bits": 100
+    },
+    "message_timestamp": "2026-12-01T18:30:00.000Z"
+  }
+}

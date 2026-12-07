@@ -1,0 +1,24 @@
+[
+  {
+    "id": "twitch:syn-cheer",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "cheer",
+    "user": {
+      "platform": "twitch",
+      "id": "200012",
+      "login": "viewer12",
+      "displayName": "Viewer12",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 100,
+    "message": "Cheer100 gg"
+  }
+]

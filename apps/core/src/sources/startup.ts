@@ -8,13 +8,14 @@ import type { DataSource, Unsubscribe } from "@hypedesk/shared";
 import type { Bus } from "../bus/index.ts";
 import type { settings } from "../db/index.ts";
 import type { SecretName, SecretStore } from "../secrets/index.ts";
+import type { Capture } from "./capture.ts";
 import { type DetectionResult, detectSources } from "./detect/index.ts";
 import { createStreamerbotSource } from "./streamerbot/index.ts";
 import type { StreamerbotPlatform } from "./streamerbot/normalize.ts";
 import { createTikfinitySource } from "./tikfinity/index.ts";
 
 export interface SourceFactory {
-  create(ctx: { secrets: SecretStore }): DataSource;
+  create(ctx: { secrets: SecretStore; capture?: Capture }): DataSource;
   /** Secret the source reads on connect: changing it reconnects the source. */
   secret?: SecretName;
 }
@@ -22,7 +23,7 @@ export type SourceFactories = Record<string, SourceFactory>;
 
 const streamerbot = (platform: StreamerbotPlatform): SourceFactory => ({
   secret: "streamerbot.password",
-  create: ({ secrets }) => createStreamerbotSource({ platform, secrets }),
+  create: ({ secrets, capture }) => createStreamerbotSource({ platform, secrets, capture }),
 });
 
 /** Ordered: the dashboard lists them in this order. */
@@ -31,7 +32,7 @@ export const SOURCE_FACTORIES: SourceFactories = {
   "kick:streamerbot": streamerbot("kick"),
   "youtube:streamerbot": streamerbot("youtube"),
   "donations:streamerbot": streamerbot("donations"),
-  "tiktok:tikfinity": { create: () => createTikfinitySource() },
+  "tiktok:tikfinity": { create: ({ capture }) => createTikfinitySource({ capture }) },
 };
 
 export const ENABLED_KEY = "sources.enabled";
@@ -41,6 +42,7 @@ export interface SourceStartupOptions {
   secrets: SecretStore;
   settings: ReturnType<typeof settings>;
   factories?: SourceFactories;
+  capture?: Capture;
   detect?: () => Promise<DetectionResult>;
 }
 
@@ -51,6 +53,7 @@ export function createSourceStartup({
   secrets,
   settings,
   factories = SOURCE_FACTORIES,
+  capture,
   detect = () => detectSources(),
 }: SourceStartupOptions) {
   const running = new Map<string, { source: DataSource; off: Unsubscribe[] }>();
@@ -77,7 +80,7 @@ export function createSourceStartup({
     for (const id of [...running.keys()]) if (!enabled.includes(id)) await stopOne(id);
     for (const id of enabled) {
       if (running.has(id)) continue;
-      const source = (factories[id] as SourceFactory).create({ secrets });
+      const source = (factories[id] as SourceFactory).create({ secrets, capture });
       running.set(id, { source, off: [bus.addSource(source), track(source)] });
       // Never rejects for connection failures: the status (error, reconnecting) carries them.
       void source.connect().catch(() => {});
