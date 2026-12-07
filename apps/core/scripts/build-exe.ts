@@ -27,6 +27,10 @@ run([
   join(core, "src", "app.ts"),
   "--outfile",
   exe,
+  // Bun sets the executable icon only when building on Windows (CI); the installer has its own.
+  ...(target.includes("windows") && process.platform === "win32"
+    ? [`--windows-icon=${join(core, "installer", "hypedesk.ico")}`]
+    : []),
 ]);
 cpSync(DASHBOARD_DIR, join(out, "dashboard"), { recursive: true });
 for (const file of ["LICENSE", "THIRD_PARTY_NOTICES.md"])
