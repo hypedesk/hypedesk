@@ -4,7 +4,6 @@ import { join } from "node:path";
 import {
   Capabilities,
   ChatMessage,
-  ConnectionStatus,
   MessageDeletion,
   StreamEvent,
   UnifiedUser,
@@ -222,7 +221,7 @@ test("ViewerStats.startedAt is optional Unix ms", () => {
   expect(ViewerStats.safeParse({ ...base, startedAt: 1.5 }).success).toBe(false);
 });
 
-test("Capabilities and ConnectionStatus", () => {
+test("Capabilities", () => {
   const caps = {
     readChat: true,
     readEvents: true,
@@ -238,12 +237,5 @@ test("Capabilities and ConnectionStatus", () => {
   expect(Capabilities.parse(caps)).toEqual(caps);
   const { polls: _, ...missing } = caps;
   expect(Capabilities.safeParse(missing).success).toBe(false);
-  expect(ConnectionStatus.options).toEqual([
-    "disconnected",
-    "connecting",
-    "connected",
-    "reconnecting",
-    "error",
-  ]);
   expect(UnifiedUser.safeParse({}).success).toBe(false);
 });
