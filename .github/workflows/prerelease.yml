@@ -60,7 +60,9 @@ jobs:
             if ($s.ExitCode -ne 0) { throw "Setup exited with $($s.ExitCode)" }
           }
           function Start-App {
-            $p = Start-Process $exe -ArgumentList "--no-window" -PassThru -NoNewWindow `
+            # Own console, not -NoNewWindow: setup closes the app through the Restart Manager,
+            # which signals the whole console and would stop this shell too.
+            $p = Start-Process $exe -ArgumentList "--no-window" -PassThru `
               -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt"
             $base = "http://127.0.0.1:4848"
             for ($i = 0; $i -lt 60; $i++) {
