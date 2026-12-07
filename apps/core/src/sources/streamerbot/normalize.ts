@@ -185,6 +185,62 @@ function deletion(platform: Platform, d: Any, env: Any): MessageDeletion {
 
 type Mapper = (d: Any, env: Any) => Normalized | undefined;
 
+/** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
+const money = (v: unknown) => {
+  const n =
+    typeof v === "string" ? Number(v.trim() || Number.NaN) : typeof v === "number" ? v : Number.NaN;
+  return Number.isFinite(n) ? n : undefined;
+};
+/** `{ amount }` from the first candidate that is a number, or nothing: a missing amount is not 0. */
+const amount = (...candidates: unknown[]) => {
+  const n = candidates.map(money).find((x) => x !== undefined);
+  return n === undefined ? {} : { amount: n };
+};
+
+// EventSub flattens a user into `<prefix>_id`, `<prefix>_login`, `<prefix>_name` (e.g. `user_login`).
+const flat = (d: Any, prefix = "user") => {
+  const id = d?.[`${prefix}_id`];
+  if (id == null) return undefined;
+  return {
+    id,
+    login: d[`${prefix}_login`],
+    name: d[`${prefix}_name`],
+    role: id === d.broadcaster_user_id ? 4 : 1,
+  };
+};
+/** The Twitch actor: Streamer.bot's `user` object, else EventSub's flat event or chat-notification user. */
+const actor = (d: Any) => d.user ?? flat(d) ?? flat(d, "chatter_user");
+const anonymous = (d: Any) => !!(d.anonymous ?? d.is_anonymous ?? d.chatter_is_anonymous);
+const recipient = (d: Any) => {
+  const r = d.recipient ?? flat(d, "recipient_user") ?? flat(d.sub_gift, "recipient_user");
+  return r ? { recipient: user("twitch", r) } : {};
+};
+// The message is `text` in the docs, a string or `{ text }` in EventSub.
+const text = (d: Any) => {
+  const t = d.text ?? (typeof d.message === "string" ? d.message : d.message?.text);
+  return t ? { message: String(t) } : {};
+};
+/** EventSub id and time fields where event() reads the documented ones. */
+const eventsub = (d: Any) => ({
+  ...d,
+  messageId: d.messageId ?? d.message_id,
+  createdAt: d.createdAt ?? d.followed_at ?? d.message_timestamp,
+});
+
+// Kick webhook users (https://docs.kick.com/events/event-types, read 2026-12-07): `user_id`, `username`, `profile_picture`.
+const kickUser = (u: Any) =>
+  u?.user_id == null
+    ? undefined
+    : {
+        id: u.user_id,
+        login: u.channel_slug ?? u.username,
+        name: u.username,
+        profilePicture: u.profile_picture,
+      };
+const kickGifter = (d: Any) =>
+  (d.isAnonymous ?? d.gifter?.is_anonymous) ? undefined : (d.user ?? kickUser(d.gifter));
+const kick = (d: Any) => ({ ...d, timestamp: d.timestamp ?? d.created_at });
+
 // YouTube ids and times live in `eventId` and `publishedAt`.
 const youtube = (
   type: StreamEventType,
@@ -223,41 +279,50 @@ const MAPPERS: Record<string, Mapper> = {
         }
       : {}),
   }),
-  "Twitch.Follow": (d, env) => event("twitch", "follow", d, env, d.targetUser ?? d.user),
-  "Twitch.Sub": (d, env) => event("twitch", "sub", d, env, d.user, { amount: 1 }),
+  // Each Twitch event reads the documented camelCase and the EventSub snake_case Streamer.bot sends
+  // (recorded for RewardRedemption in #92; the rest synthetic until a live one arrives, #206).
+  "Twitch.Follow": (d, env) =>
+    event("twitch", "follow", eventsub(d), env, d.targetUser ?? d.user ?? flat(d)),
+  "Twitch.Sub": (d, env) => event("twitch", "sub", eventsub(d), env, actor(d), { amount: 1 }),
   "Twitch.ReSub": (d, env) =>
-    event("twitch", "resub", d, env, d.user, {
-      amount: d.cumulativeMonths,
-      ...(d.text ? { message: d.text } : {}),
+    event("twitch", "resub", eventsub(d), env, actor(d), {
+      ...amount(d.cumulativeMonths, d.cumulative_months, d.resub?.cumulative_months),
+      ...text(d),
     }),
   // A gift bomb also arrives as one GiftSub per recipient: count the bomb, drop the parts.
   "Twitch.GiftSub": (d, env) =>
-    d.fromCommunitySubGift
+    d.fromCommunitySubGift || d.community_gift_id || d.sub_gift?.community_gift_id
       ? undefined
-      : event("twitch", "giftSub", d, env, d.anonymous ? undefined : d.user, {
+      : event("twitch", "giftSub", eventsub(d), env, anonymous(d) ? undefined : actor(d), {
           amount: 1,
-          ...(d.recipient ? { recipient: user("twitch", d.recipient) } : {}),
+          ...recipient(d),
         }),
   "Twitch.GiftBomb": (d, env) =>
-    event("twitch", "giftSub", d, env, d.anonymous ? undefined : d.user, { amount: d.total }),
-  "Twitch.Cheer": (d, env) =>
-    event("twitch", "cheer", d, env, d.anonymous ? undefined : d.user, {
-      amount: d.bits,
-      ...(d.text ? { message: d.text } : {}),
+    event("twitch", "giftSub", eventsub(d), env, anonymous(d) ? undefined : actor(d), {
+      ...amount(d.total, d.community_sub_gift?.total),
     }),
-  "Twitch.Raid": (d, env) => event("twitch", "raid", d, env, d.raider, { amount: d.viewers }),
+  "Twitch.Cheer": (d, env) =>
+    event("twitch", "cheer", eventsub(d), env, anonymous(d) ? undefined : actor(d), {
+      ...amount(d.bits, d.cheer?.bits, d.message?.bits),
+      ...text(d),
+    }),
+  "Twitch.Raid": (d, env) =>
+    event(
+      "twitch",
+      "raid",
+      eventsub(d),
+      env,
+      d.raider ?? flat(d, "from_broadcaster_user") ?? flat(d.raid),
+      {
+        ...amount(d.viewers, d.viewer_count, d.raid?.viewer_count),
+      },
+    ),
   "Twitch.ChatMessageDeleted": (d, env) => deletion("twitch", d, env),
   "Twitch.UserBanned": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
   "Twitch.UserTimedOut": (d, env) => deletion("twitch", { ...d, messageId: undefined }, env),
   // EventSub snake_case, not the camelCase shape in the docs (recorded in #92). amount = cost in points (#203).
   "Twitch.RewardRedemption": (d, env) => {
-    const redeemer = {
-      id: d.user_id,
-      login: d.user_login,
-      name: d.user_name,
-      role: d.user_id && d.user_id === d.broadcaster_user_id ? 4 : 1,
-    };
-    return event("twitch", "redemption", { ...d, createdAt: d.redeemed_at }, env, redeemer, {
+    return event("twitch", "redemption", { ...d, createdAt: d.redeemed_at }, env, flat(d), {
       ...(typeof d.reward?.cost === "number" ? { amount: d.reward.cost } : {}),
       ...(d.user_input ? { message: String(d.user_input) } : {}),
       ...(d.reward?.id
@@ -277,18 +342,26 @@ const MAPPERS: Record<string, Mapper> = {
     fragments: fragments(d.parts),
     timestamp: time(env.timeStamp),
   }),
-  "Kick.Follow": (d, env) => event("kick", "follow", d, env, d.user),
-  "Kick.Subscription": (d, env) => event("kick", "sub", d, env, d.user, { amount: 1 }),
-  "Kick.Resubscription": (d, env) => event("kick", "resub", d, env, d.user, { amount: d.duration }),
-  "Kick.GiftSubscription": (d, env) =>
-    event("kick", "giftSub", d, env, d.isAnonymous ? undefined : d.user, {
-      amount: 1,
-      ...(d.recipient ? { recipient: user("kick", d.recipient) } : {}),
+  // Kick events also read the snake_case of Kick's webhooks (`subscriber`, `gifter`, `giftees`), in case
+  // Streamer.bot passes them through as it does Twitch EventSub (#206).
+  "Kick.Follow": (d, env) => event("kick", "follow", kick(d), env, d.user ?? kickUser(d.follower)),
+  "Kick.Subscription": (d, env) =>
+    event("kick", "sub", kick(d), env, d.user ?? kickUser(d.subscriber), { amount: 1 }),
+  "Kick.Resubscription": (d, env) =>
+    event("kick", "resub", kick(d), env, d.user ?? kickUser(d.subscriber), {
+      ...amount(d.duration),
     }),
+  "Kick.GiftSubscription": (d, env) => {
+    const to = d.recipient ?? kickUser(d.giftees?.[0]);
+    return event("kick", "giftSub", kick(d), env, kickGifter(d), {
+      amount: 1,
+      ...(to ? { recipient: user("kick", to) } : {}),
+    });
+  },
   // ponytail: assumes Kick doesn't also send one GiftSubscription per recipient; #92 confirms.
   "Kick.MassGiftSubscription": (d, env) =>
-    event("kick", "giftSub", d, env, d.isAnonymous ? undefined : d.user, {
-      amount: d.recipients?.length ?? 0,
+    event("kick", "giftSub", kick(d), env, kickGifter(d), {
+      ...amount((d.recipients ?? d.giftees)?.length),
     }),
   // No documented schema: `gift.*` follows Kick's kicks.gifted webhook; flat fields as a fallback (#92).
   "Kick.KicksGifted": (d, env) => {
@@ -332,13 +405,6 @@ const MAPPERS: Record<string, Mapper> = {
 };
 
 const first = (d: Any, keys: string[]) => keys.map((k) => d[k]).find((v) => v != null && v !== "");
-/** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
-const money = (v: unknown) => {
-  const n =
-    typeof v === "string" ? Number(v.trim() || Number.NaN) : typeof v === "number" ? v : Number.NaN;
-  return Number.isFinite(n) ? n : undefined;
-};
-
 // `service` is the Streamer.bot event source, lowercased: "kofi", "streamelements"… (BRIEF §4, #30).
 function donation(source: string, d: Any, env: Any): StreamEvent {
   const service = source.toLowerCase();

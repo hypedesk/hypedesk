@@ -3,12 +3,34 @@
 // `"_synthetic": true` (all of YouTube) until a live stream records the real payload (#92).
 import { fileURLToPath } from "node:url";
 import { StreamEvent } from "@hypedesk/shared";
-import { testFixtures } from "@hypedesk/shared/testing";
+import { loadFixtures, testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
 import { normalize } from "../../../src/sources/streamerbot/normalize.ts";
 
 describe("streamerbot fixtures", () => {
   testFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)), normalize);
+});
+
+// `<Name>.eventsub.json` (Twitch EventSub snake_case) and `<Name>.webhook.json` (Kick webhook shape) are
+// synthetic variants of `<Name>.json`: whichever shape Streamer.bot sends, the unified event is the same (#206).
+describe("streamerbot payload shapes", () => {
+  const fixtures = loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)));
+  const byName = new Map(fixtures.map((f) => [f.name, f.payload]));
+  // Platform user extras (color, badges, roles) only exist in the documented shape.
+  const essence = (p: unknown) =>
+    normalize(p).map((x) => {
+      const e = x as StreamEvent;
+      const who = (u: StreamEvent["user"]) => u && { id: u.id, login: u.login, name: u.displayName };
+      return { ...e, user: who(e.user), recipient: who(e.recipient) };
+    });
+  for (const { name, payload } of fixtures) {
+    const doc = name.replace(/\.(eventsub|webhook)\.json$/, ".json");
+    if (doc === name) continue;
+    it(`${name} normalizes like ${doc}`, () => {
+      expect(essence(payload)).not.toEqual([]);
+      expect(essence(payload)).toEqual(essence(byName.get(doc)));
+    });
+  }
 });
 
 describe("normalize", () => {

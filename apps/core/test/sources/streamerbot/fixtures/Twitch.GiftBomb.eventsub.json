@@ -1,0 +1,26 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "GiftBomb"
+  },
+  "data": {
+    "broadcaster_user_id": "100001",
+    "broadcaster_user_login": "streamer",
+    "broadcaster_user_name": "Streamer",
+    "chatter_user_id": "200006",
+    "chatter_user_login": "viewer6",
+    "chatter_user_name": "Viewer6",
+    "chatter_is_anonymous": false,
+    "message_id": "syn-giftbomb",
+    "notice_type": "community_sub_gift",
+    "community_sub_gift": {
+      "id": "syn-community-1",
+      "total": 5,
+      "sub_tier": "1000",
+      "cumulative_total": 25
+    },
+    "message_timestamp": "2026-12-01T18:30:00.000Z"
+  }
+}
