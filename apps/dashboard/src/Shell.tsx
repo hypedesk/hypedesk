@@ -205,7 +205,7 @@ export function StatusBar(props: StatusBarProps) {
       {props.saveMessage && (
         <span className="hd-source" role="status">
           <span
-            className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.failing" ? "error" : "connected"}`}
+            className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}`}
           />
           {t(props.saveMessage.code, props.saveMessage.params ?? {})}
         </span>

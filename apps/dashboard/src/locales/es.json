@@ -97,7 +97,8 @@
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
-    "recovered": "Cambios de diseño guardados"
+    "recovered": "Cambios de diseño guardados",
+    "rejected": "El core rechazó un cambio de diseño (HTTP {{status}}): no se guardó"
   },
   "preview": "Vista previa",
   "useLayout": "Usar este diseño",

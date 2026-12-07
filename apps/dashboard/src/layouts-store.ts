@@ -9,7 +9,7 @@ export interface LayoutsState {
   /** No core behind the store (none given, or the first load failed): changes are not saved. */
   offline: boolean;
   /** A dashboard message code (a locale key): `layoutSave.failing` while a write is retried, then
-   * `layoutSave.recovered` for a few seconds. */
+   * `layoutSave.recovered` for a few seconds; `layoutSave.rejected` when the core refused a write. */
   saveMessage?: Message;
   active: string;
   layouts: Record<string, Layout>;
@@ -78,14 +78,23 @@ export function createLayoutStore({
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`${method} /api/layouts${path}: ${res.status}`);
+    if (!res.ok)
+      throw Object.assign(new Error(`${method} /api/layouts${path}: ${res.status}`), {
+        status: res.status,
+      });
     return res;
   };
   // One write at a time, in order: a new layout is stored before it is activated. A failed write
-  // is retried with backoff and holds the queue, so later edits wait and are sent after it.
+  // is retried with backoff and holds the queue, so later edits wait and are sent after it. A write
+  // the core refuses (a 4xx other than 408/429, e.g. invalid_layout) is permanent: it is dropped.
   let queue = Promise.resolve();
   const latest = new Map<string, unknown>();
-  let recovered: ReturnType<typeof setTimeout> | undefined;
+  let clearMessage: ReturnType<typeof setTimeout> | undefined;
+  const showFor = (message: Message, ms: number) => {
+    set({ saveMessage: message });
+    clearTimeout(clearMessage);
+    clearMessage = setTimeout(() => set({ saveMessage: undefined }), ms);
+  };
   const write = (path: string, method: string, body?: unknown) => {
     if (!base || state.offline) return;
     const key = `${method} ${path}`;
@@ -98,15 +107,18 @@ export function createLayoutStore({
         try {
           await call(path, method, body);
           if (latest.get(key) === token) latest.delete(key);
-          if (state.saveMessage?.code === "layoutSave.failing") {
-            set({ saveMessage: { code: "layoutSave.recovered" } });
-            clearTimeout(recovered);
-            recovered = setTimeout(() => set({ saveMessage: undefined }), 4000);
-          }
+          if (state.saveMessage?.code === "layoutSave.failing")
+            showFor({ code: "layoutSave.recovered" }, 4000);
           return;
         } catch (error) {
           console.error(error);
-          clearTimeout(recovered);
+          const status = (error as { status?: number }).status;
+          if (status && status < 500 && status !== 408 && status !== 429) {
+            if (latest.get(key) === token) latest.delete(key);
+            showFor({ code: "layoutSave.rejected", params: { status } }, 10_000);
+            return;
+          }
+          clearTimeout(clearMessage);
           const seconds = Math.ceil(delay / 1000);
           set({ saveMessage: { code: "layoutSave.failing", params: { seconds, attempt } } });
           await new Promise((r) => setTimeout(r, delay));

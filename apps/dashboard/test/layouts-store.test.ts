@@ -143,6 +143,39 @@ test("a failed PUT is retried, later edits still reach the core, and the user is
   error.mockRestore();
 });
 
+test("a write the core refuses (4xx) is not retried and the next edit still reaches the core", async () => {
+  const core = fakeCore({ a: gaming }, "a");
+  const calls: string[] = [];
+  const http = (async (url: string, init?: RequestInit) => {
+    const body = init?.body ? (JSON.parse(String(init.body)) as Layout) : undefined;
+    if (body?.name === "Bad") {
+      calls.push("PUT bad");
+      return Response.json({ error: "invalid_layout" }, { status: 400 });
+    }
+    return core.http(url, init);
+  }) as typeof fetch;
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: http,
+    saveDelay: 0,
+    retryDelay: 5,
+  });
+  await store.load();
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  store.save("a", { ...gaming, name: "Bad" });
+  await wait(20);
+  expect(calls).toEqual(["PUT bad"]);
+  expect(store.get().saveMessage).toEqual({ code: "layoutSave.rejected", params: { status: 400 } });
+
+  const id = store.add(mod);
+  await wait(20);
+  expect(calls).toEqual(["PUT bad"]);
+  expect(core.stored[id]).toEqual(mod);
+  error.mockRestore();
+});
+
 test("export adds $schema and validates", () => {
   const json = JSON.parse(exportLayoutJson(gaming));
   expect(Object.keys(json)[0]).toBe("$schema");
