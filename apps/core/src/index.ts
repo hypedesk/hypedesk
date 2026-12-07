@@ -9,7 +9,7 @@ import { createGoLive } from "./golive/index.ts";
 import { SecretStore } from "./secrets/index.ts";
 import { CAPTURE_KEY, createCapture } from "./sources/capture.ts";
 import { logDetection } from "./sources/detect/index.ts";
-import { createSourceStartup } from "./sources/startup.ts";
+import { createSourceStartup, type SourceFactories } from "./sources/startup.ts";
 
 /** Per-user data folder (#185): `%APPDATA%\HypeDesk` on Windows, `~/.hypedesk` elsewhere. */
 export const dataDir = (
@@ -20,23 +20,42 @@ export const dataDir = (
     ? win32.join(env.APPDATA, "HypeDesk")
     : join(homedir(), ".hypedesk");
 
-/** `dashboardDir` defaults to `apps/dashboard/dist`; the packaged binary passes its own copy. */
-export async function main(
+export interface MainOptions {
+  port?: number;
+  /** Defaults to `apps/dashboard/dist`; the packaged binary passes its own copy. */
+  dashboardDir?: string;
+  /** Raw captures go to `captures/` next to it. */
+  dbPath?: string;
+  /** Defaults to the OS keychain. */
+  secrets?: SecretStore;
+  /** Defaults to SOURCE_FACTORIES; tests point sources at fake sockets. */
+  factories?: SourceFactories;
+}
+
+/** Production defaults; tests (E2E harness, smoke test) replace what they need (#211). */
+export async function main({
   port = Number(process.env.HYPEDESK_PORT ?? 4848),
-  dashboardDir?: string,
-) {
+  dashboardDir,
+  dbPath = process.env.HYPEDESK_DB ?? join(dataDir(), "hypedesk.db"),
+  secrets = new SecretStore(),
+  factories,
+}: MainOptions = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new RangeError(`Invalid port: ${port}`);
-  const dbPath = process.env.HYPEDESK_DB ?? join(dataDir(), "hypedesk.db");
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = await openDb(dbPath);
   const bus = createBus();
-  const secrets = new SecretStore();
   const capture = createCapture({
     dir: join(dirname(dbPath), "captures"),
     enabled: async () => (await settings(db).get(CAPTURE_KEY)) !== false,
   });
-  const sources = createSourceStartup({ bus, secrets, settings: settings(db), capture });
+  const sources = createSourceStartup({
+    bus,
+    secrets,
+    settings: settings(db),
+    capture,
+    factories,
+  });
   const golive = await createGoLive({ settings: settings(db), secrets });
   const api = await startApi({
     bus,
