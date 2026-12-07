@@ -83,6 +83,38 @@ test("status bar: says when the core is unreachable", () => {
   expect(within(status).getByText("Core offline · reconnecting")).toBeTruthy();
 });
 
+test("status bar: says while layout changes fail to save, and when they are saved again (#209)", async () => {
+  let down = true;
+  const http = (async (_url: string, init?: RequestInit) => {
+    if ((init?.method ?? "GET") === "GET") return Response.json({ active: null, layouts: [] });
+    return new Response(null, { status: down ? 503 : 204 });
+  }) as typeof fetch;
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const layouts = createLayoutStore({
+    preset: presets.gaming,
+    base: "http://core",
+    fetch: http,
+    retryDelay: 20,
+  });
+  const core = fakeCore(sources);
+  render(
+    <App
+      host={core.host}
+      layouts={layouts}
+      coreAddress="127.0.0.1:4848"
+      themes={fakeThemes().themes}
+    />,
+  );
+  const status = screen.getByRole("contentinfo");
+  void layouts.load();
+  expect(
+    await within(status).findByText("Layout changes not saved: retrying in 1 s (attempt 1)"),
+  ).toBeTruthy();
+  down = false;
+  expect(await within(status).findByText("Layout changes saved")).toBeTruthy();
+  error.mockRestore();
+});
+
 test("the Gaming preset: activity left, chat center, user card right, titled by name", () => {
   setup();
   const titles = [...document.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);

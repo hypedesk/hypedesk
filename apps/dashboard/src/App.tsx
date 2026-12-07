@@ -224,6 +224,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           coreAddress={coreAddress}
           themeName={themeName}
           coreConnected={host.connected}
+          saveMessage={state.saveMessage}
           onOpenConnections={openConnections}
         />
         {tour && (
