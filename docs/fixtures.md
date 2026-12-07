@@ -36,6 +36,24 @@ One test per fixture. Every output item must validate against the zod schemas (`
 
    `.json` files with a single payload are accepted too.
 
+## Captures
+
+Events we only know from the docs can't be produced on demand (Streamer.bot's Test Trigger doesn't broadcast over the WebSocket, #92). So the core keeps the first real one itself (#206): when a Streamer.bot or TikFinity event has no mapper, or maps without its actor or amount, the raw frame is appended to `captures/<source>-<date>.jsonl` in the data folder (`~/.hypedesk`, `%APPDATA%\HypeDesk` on Windows), once per event per run, and the core logs a `capture.saved` line naming the file (never the payload).
+
+- Local only: nothing is sent anywhere. Files stop growing at 5 MB and the last 5 per source are kept.
+- On by default. Switch it off with `PUT /api/captures {"enabled": false}` (settings key `captures.enabled`).
+
+A capture holds personal data, exactly like a recording. To turn it into a fixture:
+
+1. Copy the file into a `recordings/` folder (gitignored).
+2. Scrub it like any recording:
+
+   ```sh
+   bun scripts/fixtures/scrub.ts --out apps/core/test/sources/streamerbot/fixtures --key event.source,event.type recordings/twitch-streamerbot-*.jsonl
+   ```
+
+3. Read the result, replace the synthetic fixture of the same name (drop `"_synthetic": true`, and the `*.eventsub.json` / `*.webhook.json` variants once a real payload settles the shape), fix the mapper if needed, run `bunx vitest run -u` and review the snapshot diff.
+
 ## Scrubbing
 
 `scripts/fixtures/scrub.ts` replaces, across every input payload:

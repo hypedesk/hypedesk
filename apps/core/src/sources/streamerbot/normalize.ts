@@ -452,10 +452,14 @@ function donation(source: string, d: Any, env: Any): StreamEvent {
 for (const [source, types] of Object.entries(EVENTS.donations))
   for (const type of types) MAPPERS[`${source}.${type}`] = (d, env) => donation(source, d, env);
 
+const keyOf = (env: Any) => `${env?.event?.source}.${env?.event?.type}`;
+/** Whether a mapper knows this frame's event. */
+export const mapped = (payload: unknown) => Object.hasOwn(MAPPERS, keyOf(payload));
+
 /** One Streamer.bot WebSocket frame → unified items. Non-event frames and unmapped events give `[]`. */
 export function normalize(payload: unknown): Normalized[] {
   const env = payload as Any;
-  const key = `${env?.event?.source}.${env?.event?.type}`;
+  const key = keyOf(env);
   // Own keys only: the frame is untrusted, so "constructor" and friends must not resolve.
   const out = Object.hasOwn(MAPPERS, key) ? MAPPERS[key]?.(env.data ?? {}, env) : undefined;
   return out ? [out] : [];

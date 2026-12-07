@@ -566,6 +566,9 @@
       "unreachable": "No se puede conectar con OBS en {{url}}. ¿Está activado el servidor WebSocket de OBS?",
       "requestTimeout": "{{request}}: OBS no respondió dentro de {{ms}} ms.",
       "requestFailed": "{{request}}: {{code}} {{comment}}"
+    },
+    "capture": {
+      "saved": "Se capturó un payload desconocido de {{event}} en captures/{{file}} (carpeta de datos, nunca se envía a ningún lado)."
     }
   },
   "onboarding": {

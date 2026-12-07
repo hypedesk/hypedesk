@@ -69,6 +69,8 @@ export const EN: Record<MessageCode, string> = {
   "obs.unreachable": "Cannot connect to OBS at {{url}}. Is the OBS WebSocket server enabled?",
   "obs.requestTimeout": "{{request}}: OBS did not answer within {{ms}} ms.",
   "obs.requestFailed": "{{request}}: {{code}} {{comment}}",
+  "capture.saved":
+    "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere).",
 };
 
 type Params = NonNullable<Message["params"]>;

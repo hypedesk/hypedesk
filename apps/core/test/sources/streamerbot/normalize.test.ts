@@ -20,7 +20,8 @@ describe("streamerbot payload shapes", () => {
   const essence = (p: unknown) =>
     normalize(p).map((x) => {
       const e = x as StreamEvent;
-      const who = (u: StreamEvent["user"]) => u && { id: u.id, login: u.login, name: u.displayName };
+      const who = (u: StreamEvent["user"]) =>
+        u && { id: u.id, login: u.login, name: u.displayName };
       return { ...e, user: who(e.user), recipient: who(e.recipient) };
     });
   for (const { name, payload } of fixtures) {

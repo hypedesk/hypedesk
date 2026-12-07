@@ -7,6 +7,7 @@ import { createBus } from "./bus/index.ts";
 import { openDb, settings } from "./db/index.ts";
 import { createGoLive } from "./golive/index.ts";
 import { SecretStore } from "./secrets/index.ts";
+import { CAPTURE_KEY, createCapture } from "./sources/capture.ts";
 import { logDetection } from "./sources/detect/index.ts";
 import { createSourceStartup } from "./sources/startup.ts";
 
@@ -31,7 +32,11 @@ export async function main(
   const db = await openDb(dbPath);
   const bus = createBus();
   const secrets = new SecretStore();
-  const sources = createSourceStartup({ bus, secrets, settings: settings(db) });
+  const capture = createCapture({
+    dir: join(dirname(dbPath), "captures"),
+    enabled: async () => (await settings(db).get(CAPTURE_KEY)) !== false,
+  });
+  const sources = createSourceStartup({ bus, secrets, settings: settings(db), capture });
   const golive = await createGoLive({ settings: settings(db), secrets });
   const api = await startApi({
     bus,
