@@ -21,9 +21,16 @@ import {
 } from "@hypedesk/shared";
 import { MessageError } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
+import type { Capture } from "../capture.ts";
 import { challengeResponse } from "../protocol-auth.ts";
 import { createReconnector, FatalConnectionError, type Timers } from "../reconnect.ts";
-import { EVENTS, type Normalized, normalize, type StreamerbotPlatform } from "./normalize.ts";
+import {
+  EVENTS,
+  mapped,
+  type Normalized,
+  normalize,
+  type StreamerbotPlatform,
+} from "./normalize.ts";
 
 /** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
 export const BRIDGE_ACTION = "HypeDesk Bridge";
@@ -41,6 +48,8 @@ export interface StreamerbotOptions {
   secrets: Pick<SecretStore, "get">;
   /** Attach upstream payloads to emitted items (docs/fixtures.md). */
   debug?: boolean;
+  /** Keeps unmapped or incomplete event payloads for new fixtures (#206). */
+  capture?: Capture;
   WebSocket?: new (url: string) => Socket;
   timers?: Timers;
   /** Minimum gap between chat sends (BRIEF §10). Streamer.bot doesn't throttle them (spike #3). */
@@ -188,7 +197,16 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       if (pending.has(key)) pending.get(key)?.(frame.data);
       return;
     }
-    for (const item of normalize(frame)) emit(item, frame);
+    const items = normalize(frame);
+    // General.Custom is other actions' traffic, not an event we subscribed to.
+    if (typeof frame?.event?.source === "string" && frame.event.source !== "General")
+      opts.capture?.(
+        `${platform}:streamerbot`,
+        `${frame.event.source}.${frame.event.type}`,
+        frame,
+        mapped(frame) ? items : undefined,
+      );
+    for (const item of items) emit(item, frame);
   };
 
   /** Whether the bridge action is imported and enabled (GetActions). */

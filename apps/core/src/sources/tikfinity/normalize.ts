@@ -8,6 +8,19 @@
 import type { ChatMessage, StreamEvent, UnifiedUser, ViewerStats } from "@hypedesk/shared";
 
 export const SOURCE_ID = "tiktok:tikfinity";
+/** Events normalize() maps or drops on purpose: anything else is unmapped (#206). */
+export const KNOWN_EVENTS: ReadonlySet<string> = new Set([
+  "chat",
+  "gift",
+  "like",
+  "follow",
+  "share",
+  "roomUser",
+  "member",
+  "liveStatusChange",
+  "state_update",
+  "config",
+]);
 
 /** What the normalizer emits. Likes are raw per-message here; the source aggregates them per user. */
 export type Normalized = ChatMessage | StreamEvent | ViewerStats;

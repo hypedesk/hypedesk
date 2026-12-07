@@ -1,0 +1,17 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "Follow"
+  },
+  "data": {
+    "user_id": "200001",
+    "user_login": "viewer1",
+    "user_name": "Viewer1",
+    "broadcaster_user_id": "100001",
+    "broadcaster_user_login": "streamer",
+    "broadcaster_user_name": "Streamer",
+    "followed_at": "2026-12-01T18:30:00.000Z"
+  }
+}

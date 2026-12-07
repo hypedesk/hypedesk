@@ -3,12 +3,35 @@
 // `"_synthetic": true` (all of YouTube) until a live stream records the real payload (#92).
 import { fileURLToPath } from "node:url";
 import { StreamEvent } from "@hypedesk/shared";
-import { testFixtures } from "@hypedesk/shared/testing";
+import { loadFixtures, testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
 import { normalize } from "../../../src/sources/streamerbot/normalize.ts";
 
 describe("streamerbot fixtures", () => {
   testFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)), normalize);
+});
+
+// `<Name>.eventsub.json` (Twitch EventSub snake_case) and `<Name>.webhook.json` (Kick webhook shape) are
+// synthetic variants of `<Name>.json`: whichever shape Streamer.bot sends, the unified event is the same (#206).
+describe("streamerbot payload shapes", () => {
+  const fixtures = loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)));
+  const byName = new Map(fixtures.map((f) => [f.name, f.payload]));
+  // Platform user extras (color, badges, roles) only exist in the documented shape.
+  const essence = (p: unknown) =>
+    normalize(p).map((x) => {
+      const e = x as StreamEvent;
+      const who = (u: StreamEvent["user"]) =>
+        u && { id: u.id, login: u.login, name: u.displayName };
+      return { ...e, user: who(e.user), recipient: who(e.recipient) };
+    });
+  for (const { name, payload } of fixtures) {
+    const doc = name.replace(/\.(eventsub|webhook)\.json$/, ".json");
+    if (doc === name) continue;
+    it(`${name} normalizes like ${doc}`, () => {
+      expect(essence(payload)).not.toEqual([]);
+      expect(essence(payload)).toEqual(essence(byName.get(doc)));
+    });
+  }
 });
 
 describe("normalize", () => {
@@ -18,6 +41,32 @@ describe("normalize", () => {
     data,
   });
   const viewer = { id: "200004", login: "Viewer4", name: "Viewer4", type: "twitch", role: 1 };
+
+  it("drops an EventSub gifted sub (GiftSub counts it, the user is the recipient)", () => {
+    const gifted = {
+      user_id: "200005",
+      user_login: "viewer5",
+      user_name: "Viewer5",
+      tier: "1000",
+      is_gift: true,
+    };
+    expect(normalize(envelope("Sub", gifted))).toEqual([]);
+    expect(normalize(envelope("Sub", { ...gifted, is_gift: false }))).toMatchObject([
+      { type: "sub", amount: 1, user: { login: "viewer5" } },
+    ]);
+  });
+
+  it("counts every giftee of a Kick webhook GiftSubscription, naming a single one", () => {
+    const giftee = (n: number) => ({ user_id: n, username: `K${n}`, channel_slug: `k${n}` });
+    const kick = (giftees: object[]) =>
+      normalize({
+        ...envelope("x", { gifter: giftee(1), giftees }),
+        event: { source: "Kick", type: "GiftSubscription" },
+      });
+    expect(kick([giftee(2), giftee(3)])).toMatchObject([{ type: "giftSub", amount: 2 }]);
+    expect(kick([giftee(2), giftee(3)])[0]).not.toHaveProperty("recipient");
+    expect(kick([giftee(2)])).toMatchObject([{ amount: 1, recipient: { login: "k2" } }]);
+  });
 
   it("drops the per-recipient GiftSub of a gift bomb (the GiftBomb counts them)", () => {
     const gift = {

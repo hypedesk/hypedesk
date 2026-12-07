@@ -61,5 +61,7 @@ export const MESSAGE_CODES = [
   "obs.unreachable", // {url}
   "obs.requestTimeout", // {request, ms}
   "obs.requestFailed", // {request, code, comment}
+  // Raw capture of unmapped payloads (#206)
+  "capture.saved", // {event, file}
 ] as const;
 export type MessageCode = (typeof MESSAGE_CODES)[number];

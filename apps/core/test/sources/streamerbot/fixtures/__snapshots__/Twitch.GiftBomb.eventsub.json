@@ -1,0 +1,23 @@
+[
+  {
+    "id": "twitch:syn-giftbomb",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "giftSub",
+    "user": {
+      "platform": "twitch",
+      "id": "200006",
+      "login": "viewer6",
+      "displayName": "Viewer6",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 5
+  }
+]
