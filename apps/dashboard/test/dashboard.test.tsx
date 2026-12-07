@@ -2,12 +2,10 @@
 // @vitest-environment happy-dom
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { Dashboard, type DashboardProps } from "../src/Dashboard.tsx";
 import type { Layout } from "../src/layout.ts";
-
-afterEach(() => document.body.replaceChildren());
 
 const chat = defineWidget({
   id: "community.chat",

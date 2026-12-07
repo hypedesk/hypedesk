@@ -10,19 +10,12 @@ import { chat } from "../src/widgets/chat/index.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
 import { topGifters } from "../src/widgets/top-gifters/index.tsx";
 import { fakeCore } from "./fake-core.ts";
+import { mockLayout } from "./helpers.ts";
 import { message } from "./widgets/chat/messages.ts";
 
 // happy-dom has no layout: give the chat a viewport and every row a height (as in chat.test).
 beforeAll(() => {
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(28);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return { width: 400, height: this.getAttribute("role") === "log" ? 600 : 28 } as DOMRect;
-  });
-  vi.stubGlobal("ResizeObserver", undefined);
+  mockLayout();
 });
 afterAll(() => {
   vi.restoreAllMocks();
@@ -30,7 +23,6 @@ afterAll(() => {
 });
 beforeEach(() => {
   useChatStore.getState().clear();
-  document.body.replaceChildren();
 });
 
 const cheer = (id: string, name: string, amount: number): StreamEvent => ({

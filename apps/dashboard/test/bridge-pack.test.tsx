@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { BridgePack } from "../src/BridgePack.tsx";
 import "../src/i18n.ts";
+import { settle, stubClipboard } from "./helpers.ts";
 
-afterEach(() => document.body.replaceChildren());
-
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
 const BASE = "http://127.0.0.1:4848";
 const NO_BRIDGE = { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } };
 const INSTALLED = { code: "streamerbot.bridgeInstalled", params: { action: "HypeDesk Bridge" } };
@@ -43,7 +41,7 @@ test("shows the 3 import steps, the download link and the live status", async ()
 test("copies the import string to the clipboard", async () => {
   const api = fakeApi();
   const writeText = vi.fn(async () => {});
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  stubClipboard({ writeText });
   render(<BridgePack base={BASE} fetch={api.fetch} />);
   fireEvent.click(screen.getByRole("button", { name: "Copy import string" }));
   await settle();

@@ -66,7 +66,8 @@ const STATE = {
   state: { actions_toggle_state: 1, sounds_toggle_state: 1, tts_toggle_state: 0 },
 };
 const CONFIG = { event: "config", data: { events: [] } };
-const T = { timeoutMs: 300 };
+const TIMEOUT = 150;
+const T = { timeoutMs: TIMEOUT };
 
 describe("probeStreamerbot", () => {
   test("detected from its Hello frame", async () => {
@@ -125,8 +126,11 @@ describe("detectSources", () => {
     const streamerbot = await fakeWs([]);
     const tikfinity = await fakeWs([]);
     const start = performance.now();
-    const result = await detectSources({ streamerbot, tikfinity, timeoutMs: 300 });
-    expect(performance.now() - start).toBeLessThan(550);
+    // A longer timeout here keeps the margin wide: one after the other, the two silent probes
+    // would take at least 2 x timeoutMs; in parallel, about 1 x.
+    const timeoutMs = 2 * TIMEOUT;
+    const result = await detectSources({ streamerbot, tikfinity, timeoutMs });
+    expect(performance.now() - start).toBeLessThan(2 * timeoutMs);
     expect(result).toEqual({
       streamerbot: { status: "not_found", url: streamerbot },
       tikfinity: { status: "not_found", url: tikfinity },

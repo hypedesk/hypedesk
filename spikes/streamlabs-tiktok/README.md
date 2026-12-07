@@ -31,7 +31,8 @@ bun run categories -- "just chat"  # find a game_mask_id
 bun run golive                     # asks for title + category, then goes live
 bun run golive -- --title "Test" --category <game_mask_id> [--target auto|aitum|main|clipboard] [--yes]
 bun run end                        # only if a session was left open (recordings/session.json)
-bun test
 ```
+
+The spike is frozen. Its unit tests moved to `apps/core/test/golive/streamlabs/`, which covers the product implementation.
 
 `golive` asks for the title and the category, like the reference tool. The category question searches as you type text; a number picks a result and `-` means *Other*. Your answer is saved in `recordings/golive.json` (gitignored) and offered as the default next time; `--title`/`--category` skip the questions. Then it opens a **real** TikTok LIVE session after a confirmation prompt. It pushes the server and key to the target: `auto` picks the Aitum Vertical output named "TikTok" (spike #13) and falls back to the clipboard. Then it waits: when that output stops streaming (or on Enter, Ctrl+C or a `recordings/stop` file) it ends the session and restores the target's original server and key. The key is only ever printed masked.

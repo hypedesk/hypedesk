@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
 import "../src/i18n.ts";
 import { SourceSettings } from "../src/SourceSettings.tsx";
-
-afterEach(() => document.body.replaceChildren());
-
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+import { settle } from "./helpers.ts";
 
 function fakeApi() {
   const state = {

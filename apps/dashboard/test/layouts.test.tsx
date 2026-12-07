@@ -11,7 +11,6 @@ import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
-  document.body.replaceChildren();
   vi.restoreAllMocks();
 });
 

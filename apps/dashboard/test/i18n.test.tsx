@@ -2,20 +2,18 @@
 // @vitest-environment happy-dom
 
 import { MESSAGE_CODES } from "@hypedesk/shared";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { EN } from "../../core/src/messages.ts";
 import { App } from "../src/App.tsx";
-import { i18n, initialLanguage, setLanguage } from "../src/i18n.ts";
+import { i18n, initialLanguage } from "../src/i18n.ts";
 import en from "../src/locales/en.json";
 import es from "../src/locales/es.json";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
-  act(() => setLanguage("en"));
   localStorage.clear();
-  document.body.replaceChildren();
 });
 
 test("English by default, unsupported or missing choices fall back to it", () => {

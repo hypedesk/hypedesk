@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import type { ChatMessage, ConnectionStatus, DataSource } from "@hypedesk/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBus } from "../../src/bus/index.ts";
-import { openDb, settings } from "../../src/db/index.ts";
+import { type Db, openDb, settings } from "../../src/db/index.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
 import {
   createSourceStartup,
@@ -14,50 +14,11 @@ import {
   type SourceFactories,
 } from "../../src/sources/startup.ts";
 import { createStreamerbotSource } from "../../src/sources/streamerbot/index.ts";
+import { FakeWS, PASSWORD } from "./streamerbot/fake.ts";
 
-const PASSWORD = "hunter2-test";
-const SALT = "c2FsdA==";
-const CHALLENGE = "Y2hhbGxlbmdl";
-// challengeResponse(PASSWORD, SALT, CHALLENGE), see protocol-auth.test.ts.
-const EXPECTED_AUTH = "5zDzEe0ctpD/rjJko1vDVFjXK+VoeBe2v+C4+FzXDvs=";
-
-// biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
-type Frame = any;
 const CHAT = JSON.parse(
   readFileSync(new URL("./streamerbot/fixtures/Twitch.ChatMessage.json", import.meta.url), "utf8"),
 );
-
-class FakeWS {
-  static sockets: FakeWS[] = [];
-  onmessage?: (e: { data: string }) => void;
-  onclose?: (e: { code: number; reason: string }) => void;
-  onerror?: () => void;
-  onopen?: () => void;
-  closed = false;
-  constructor(readonly url: string) {
-    FakeWS.sockets.push(this);
-    this.recv({ request: "Hello", info: {}, authentication: { salt: SALT, challenge: CHALLENGE } });
-  }
-  recv(m: Frame) {
-    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(m) }));
-  }
-  send(raw: string) {
-    const m = JSON.parse(raw);
-    const ok = { id: m.id, status: "ok" };
-    if (m.request === "Authenticate")
-      this.recv(m.authentication === EXPECTED_AUTH ? ok : { id: m.id, status: "error" });
-    else if (m.request === "GetActions") this.recv({ ...ok, actions: [] });
-    else this.recv(ok);
-  }
-  close() {
-    if (this.closed) return;
-    this.closed = true;
-    queueMicrotask(() => this.onclose?.({ code: 1000, reason: "" }));
-  }
-  chat() {
-    this.recv(CHAT);
-  }
-}
 
 const memory = (): SecretBackend => {
   const m = new Map<string, string>();
@@ -68,7 +29,10 @@ const memory = (): SecretBackend => {
   };
 };
 
-const settle = () => new Promise((r) => setTimeout(r, 20));
+// The fake delivers every frame as a microtask: flushing them is enough, no real sleep.
+const settle = async () => {
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+};
 
 const sb = (platform: "twitch" | "kick") => ({
   secret: "streamerbot.password" as const,
@@ -81,9 +45,13 @@ const sb = (platform: "twitch" | "kick") => ({
     }),
 });
 
+const dbs: Db[] = [];
+
 async function setup(stored?: string[], detected = true) {
   FakeWS.sockets = [];
+  FakeWS.server = { auth: true, bridge: false, bridgeResult: null };
   const db = await openDb();
+  dbs.push(db);
   const store = settings(db);
   if (stored) await store.set("sources.enabled", stored);
   const secrets = new SecretStore(memory());
@@ -119,6 +87,7 @@ let cleanup: (() => Promise<void>) | undefined;
 afterEach(async () => {
   await cleanup?.();
   cleanup = undefined;
+  await Promise.all(dbs.splice(0).map((d) => d.destroy()));
 });
 
 describe("source startup", () => {
@@ -132,7 +101,7 @@ describe("source startup", () => {
     expect(t.status.get("twitch:streamerbot")).toBe("connected");
     const got: ChatMessage[] = [];
     t.bus.onMessage((m) => got.push(m));
-    FakeWS.sockets[0]?.chat();
+    FakeWS.sockets[0]?.recv(CHAT);
     await settle();
     expect(got).toHaveLength(1);
   });

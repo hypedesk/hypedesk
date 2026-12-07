@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Go Live targets (#75) against a fake obs-websocket v5 server (protocol from spikes #12 and #13).
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { aitumVerticalTarget, findAitumTikTok } from "../../src/golive/targets/aitum-vertical.ts";
 import {
   clipboardTarget,
@@ -147,8 +147,14 @@ class FakeObs {
 
 const AITUM_ORIGINAL = { server: "rtmps://old.invalid/game", key: "old-aitum-key-1234567890" };
 
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const d of tempDirs) rmSync(d, { recursive: true, force: true });
+});
+
 function aitumConfig(outputs = [{ name: "Kick" }, { name: "My TikTok", ...AITUM_ORIGINAL }]) {
   const dir = mkdtempSync(join(tmpdir(), "hd-aitum-"));
+  tempDirs.push(dir);
   const path = join(dir, "config.json");
   writeFileSync(
     path,

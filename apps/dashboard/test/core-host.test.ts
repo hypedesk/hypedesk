@@ -241,23 +241,6 @@ test("reconnect posts to the core's manual reconnect for that source", async () 
   );
 });
 
-test("a failed action rejects with the core's error", async () => {
-  const { host } = setup();
-  const failing = createCoreHost({
-    base: "http://x",
-    fetch: (async () => new Response('{"error":"unsupported"}', { status: 501 })) as never,
-    WebSocket: FakeSocket as never,
-  });
-  await expect(
-    failing.actions.timeout({ platform: "kick", userId: "u", seconds: 5 }),
-  ).rejects.toThrow("unsupported");
-  await expect(
-    failing.actions.updateStreamInfo({ platforms: ["kick"], title: "t" }),
-  ).rejects.toThrow();
-  failing.close();
-  host.close();
-});
-
 test("a failed action rejects with a CoreError carrying the code and params", async () => {
   const failing = createCoreHost({
     base: "http://x",
@@ -275,6 +258,9 @@ test("a failed action rejects with a CoreError carrying the code and params", as
     code: "streamerbot.actionRefused",
     params: { platform: "kick", op: "ban" },
   });
+  await expect(
+    failing.actions.updateStreamInfo({ platforms: ["kick"], title: "t" }),
+  ).rejects.toThrow("unsupported");
   const bare = createCoreHost({
     base: "http://x",
     fetch: (async () => new Response("oops", { status: 500 })) as never,

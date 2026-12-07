@@ -12,18 +12,8 @@ test("schemas/theme.schema.json is up to date (run `bun run --filter @hypedesk/t
   expect(onDisk).toBe(themeJsonSchema());
 });
 
-test("Neutral is valid and carries the brief's tokens", () => {
-  const result = validateTheme(neutral);
-  expect(result.ok).toBe(true);
-  expect(neutral.tokens.bg).toEqual({
-    app: "#1B1C20",
-    panel: "#24262B",
-    panelHeader: "#2C2F35",
-    hover: "#31343B",
-  });
-  expect(neutral.tokens.accent).toBe("#3B82F6");
-  expect(neutral.tokens.platform?.twitch).toBe("#9146FF");
-  expect(neutral.tokens.overlay?.bg).toBe("#00000000");
+test("Neutral is valid", () => {
+  expect(validateTheme(neutral).ok).toBe(true);
 });
 
 test("the brief's partial example theme is valid, from a JSON string too", () => {

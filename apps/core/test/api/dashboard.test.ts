@@ -7,14 +7,19 @@ import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
 
+const SENTINEL = "sentinel-outside-the-served-dir";
 const INDEX = '<!doctype html><script type="module" src="/assets/app.js"></script>';
+let root: string;
 let dir: string;
 let api: ApiServer;
 let base: string;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "hypedesk-dash-"));
-  mkdirSync(join(dir, "assets"));
+  root = mkdtempSync(join(tmpdir(), "hypedesk-dash-"));
+  dir = join(root, "site");
+  mkdirSync(join(dir, "assets"), { recursive: true });
+  // Outside the served directory: only a traversal could reach it.
+  writeFileSync(join(root, "secret.txt"), SENTINEL);
   writeFileSync(join(dir, "index.html"), INDEX);
   writeFileSync(join(dir, "assets", "app.js"), "console.log(1)");
   writeFileSync(join(dir, "assets", "app.css"), "body{}");
@@ -30,7 +35,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await api.close();
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(root, { recursive: true, force: true });
 });
 
 test("serves index.html at / with a strict CSP", async () => {
@@ -73,7 +78,13 @@ test("keeps the API and overlays, and the Host/Origin checks (#22)", async () =>
   expect((await fetch(`${base}/`, { headers: { origin: base } })).status).toBe(200);
 });
 
-test("rejects path traversal", async () => {
-  const res = await fetch(`${base}/assets/..%2f..%2fetc%2fpasswd`);
-  expect(await res.text()).not.toContain("root:");
+test.each([
+  "/assets/..%2f..%2fsecret.txt",
+  "/..%2fsecret.txt",
+  "/assets/%2e%2e%2f..%2fsecret.txt",
+  "/assets/..%5c..%5csecret.txt",
+])("does not serve files outside the dashboard dir: %s", async (path) => {
+  const res = await fetch(base + path);
+  expect(await res.text()).not.toContain(SENTINEL);
+  expect([400, 404]).toContain(res.status);
 });

@@ -7,7 +7,6 @@
     "categories": "bun src/main.ts categories",
     "golive": "bun src/main.ts golive",
     "end": "bun src/main.ts end",
-    "token:pc": "bun src/token-pc.ts",
-    "test": "bun test"
+    "token:pc": "bun src/token-pc.ts"
   }
 }
