@@ -353,6 +353,12 @@
     "deleted": "(borrado)",
     "replyingTo": "Respondiendo a @{{login}}: {{text}}",
     "jumpToLatest": "Ir a los últimos mensajes",
+    "events": {
+      "redemption": "🎁 canjeó {{reward}}:",
+      "sub": "⭐ se suscribió:",
+      "resub_one": "⭐ renovó la suscripción ({{count, number}} mes):",
+      "resub_other": "⭐ renovó la suscripción ({{count, number}} meses):"
+    },
     "tags": {
       "twitch": "TW",
       "kick": "KI",

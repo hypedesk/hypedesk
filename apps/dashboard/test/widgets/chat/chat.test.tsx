@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { resolveSettings, WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { normalize } from "../../../../core/src/sources/streamerbot/normalize.ts";
 import { setLanguage } from "../../../src/i18n.ts";
 import { SettingsForm } from "../../../src/SettingsForm.tsx";
 import { chat } from "../../../src/widgets/chat/index.ts";
@@ -215,4 +218,38 @@ test("header chips show and toggle the platforms that have a chat source", async
   expect(setSettings).toHaveBeenLastCalledWith({
     platforms: ["twitch", "kick", "tiktok", "youtube"],
   });
+});
+
+// Recorded (or synthetic, until #92) Streamer.bot payloads run through the core normalizer (issue 216).
+const fixture = (name: string, data: Record<string, unknown> = {}) => {
+  const p = JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8"));
+  return normalize({ ...p, data: { ...p.data, ...data } })[0] as StreamEvent;
+};
+const FIXTURES = join(import.meta.dirname, "../../../../core/test/sources/streamerbot/fixtures");
+
+test("redemptions, subs and resubs with a message show as highlighted rows; without one they don't", () => {
+  const { frame } = setup({ platforms: ["twitch"] });
+  frame("event", fixture("Twitch.RewardRedemption")); // recorded with an empty user_input
+  frame("event", fixture("Twitch.Sub"));
+  frame("event", fixture("Twitch.Follow"));
+  expect(rows()).toHaveLength(0);
+
+  frame("event", fixture("Twitch.RewardRedemption", { id: "r2", user_input: "read this please" }));
+  frame("event", fixture("Twitch.ReSub"));
+  frame("event", { ...fixture("Kick.Resubscription"), message: "kick resub" }); // Twitch only
+  const [redemption, resub] = rows();
+  expect(rows()).toHaveLength(2);
+  expect(redemption?.classList.contains("hd-chat-event")).toBe(true);
+  expect(redemption?.textContent).toContain("User104 🎁 redeemed Aguita: read this please");
+  expect(resub?.textContent).toMatch(/resubscribed \(\d+ months\): 6 months!$/);
+});
+
+test("Kick event rows follow the platform filter too", () => {
+  const { frame } = setup({ platforms: ["kick"] });
+  frame("event", fixture("Twitch.ReSub"));
+  frame("event", { ...fixture("Kick.Resubscription"), message: "kick resub" });
+  const [row] = rows();
+  expect(rows()).toHaveLength(1);
+  expect(row?.dataset.platform).toBe("kick");
+  expect(row?.textContent).toContain("⭐ resubscribed (4 months): kick resub");
 });
