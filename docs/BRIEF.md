@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 19 — December 5, 2026 (#203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 20 — December 7, 2026 (#224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -76,7 +76,7 @@ docs/
 | Onboarding tour | Custom wizard + coachmarks (`driver.js` or similar) | Guided setup |
 | MCP | `@modelcontextprotocol/sdk` (streamable HTTP on localhost + stdio) | Reference MCP SDK |
 | Tests | Vitest; fixtures with real recorded events per source | Detect upstream API changes |
-| Packaging | `bun build --compile` to `.exe`/binary; optional native window and tray via **Tauri v2** (Phase 2) | No Electron (hundreds of MB of RAM while gaming) |
+| Packaging | `bun build --compile` to `.exe`/binary, shipped on Windows with a per-user **Inno Setup** installer; in-app updater fed by GitHub pre-releases (#224); optional native window and tray via **Tauri v2** (Phase 2, with global shortcuts #68) | No Electron (hundreds of MB of RAM while gaming) |
 
 If a choice doesn't hold up during the spikes, propose an alternative and justify it before switching.
 
@@ -437,6 +437,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - `README` with screenshots, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, `good first issue` labels.
 - Dedicated guides: "Building a widget", "Building a theme", "Adding a data source".
 - CI: lint, typecheck, tests, builds on Windows/macOS/Linux; automated releases with binaries.
+- **Pre-releases (#224):** published as **GitHub Releases marked pre-release**. The installer stays unsigned until Phase 3 (#81), so the first install shows SmartScreen. Update payloads **are** signed (ed25519) and the app verifies the signature before running them.
 - **Code scanning (CodeQL):** some protocols mandate a fast hash in their auth challenge-response (obs-websocket v5 and Streamer.bot use SHA-256 over password + salt + challenge), which trips `js/insufficient-password-hash`. These are not password storage. Handle each alert individually: a code comment that cites the protocol, and a maintainer dismisses the alert as a false positive with that justification. Never disable the rule or exclude paths globally (spike #12).
 - i18n with translation files (English default, Spanish included).
 
@@ -469,6 +470,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [x] **TikTok Go Live module** (section 4): Streamlabs provider, title/category presets with "Save for the next lives", push to OBS / Aitum Vertical or clipboard fallback, end-of-session handling, "Go live on TikTok" widget.
 - [x] Normalization tests with fixtures per source. (E2E smoke suite: #134)
 - [x] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
+- [ ] Installable build for testers: per-user Inno Setup installer, pre-release workflow publishing GitHub pre-releases, and an in-app updater with signed payloads (§3, §8). → #225, #226, #227
 
 ### Phase 2 — v1
 - [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
