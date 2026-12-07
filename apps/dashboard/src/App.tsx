@@ -18,6 +18,7 @@ import { StatusBar, TopBar } from "./Shell.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
+import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metrics.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
@@ -56,6 +57,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [managing, setManaging] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
@@ -116,6 +118,21 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               {name}
             </option>
           ))}
+        </select>
+      </label>
+      <label className="hd-form-field">
+        {t("viewerMode.title")}
+        <select
+          className="hd-input"
+          value={viewerMode}
+          onChange={(e) => {
+            const mode = e.target.value as ViewerMode;
+            setViewerMode(mode);
+            saveViewerMode(mode);
+          }}
+        >
+          <option value="platforms">{t("viewerMode.platforms")}</option>
+          <option value="unified">{t("viewerMode.unified")}</option>
         </select>
       </label>
       <section aria-labelledby="hd-onb-rerun">
@@ -197,6 +214,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             setSettingsOpen(false);
           }}
           settingsOpen={settingsOpen}
+          viewerMode={viewerMode}
           onToggleSettings={() => {
             setSettingsOpen(!settingsOpen);
             setEditMode(false);

@@ -37,3 +37,24 @@ export function useViewerMetrics() {
     uptime: useUptime(streamStart(stats)),
   };
 }
+
+/** Top bar viewer display (#218): a total only, or a count per platform. */
+export type ViewerMode = "platforms" | "unified";
+// ponytail: localStorage like the language, until settings persistence lands (#24).
+const MODE_KEY = "hypedesk.viewerMode";
+
+export function readViewerMode(): ViewerMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "unified" ? "unified" : "platforms";
+  } catch {
+    return "platforms";
+  }
+}
+
+export function saveViewerMode(mode: ViewerMode) {
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // The choice then lasts for this session only.
+  }
+}

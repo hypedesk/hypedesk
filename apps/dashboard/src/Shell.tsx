@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): top bar (viewers, uptime, layout, edit, settings) and status bar (sources,
 // core address, theme). Data comes from the same host hooks widgets use.
+import { PlatformIcon } from "@hypedesk/ui";
 import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "./layout.ts";
-import { useViewerMetrics } from "./viewer-metrics.ts";
+import { useViewerMetrics, type ViewerMode } from "./viewer-metrics.ts";
 
 const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
   <svg
@@ -54,6 +55,8 @@ export interface TopBarProps {
   onAddWidget?(): void;
   settingsOpen: boolean;
   onToggleSettings(): void;
+  /** Viewer count per platform or one total (#218); default per platform. */
+  viewerMode?: ViewerMode;
 }
 
 export function TopBar(props: TopBarProps) {
@@ -79,20 +82,22 @@ export function TopBar(props: TopBarProps) {
           </span>
           {!compact && <span className="hd-stat-label">{t("viewers")}</span>}
         </div>
-        <div className="hd-platforms">
-          {byPlatform.map((s) => (
-            <span key={s.platform} className="hd-platform">
-              <span className={`hd-dot hd-dot-${s.platform}`} />
-              {!compact && t(`platforms.${s.platform}`)}
-              <span
-                className="hd-mono"
-                title={t("platformViewers", { platform: t(`platforms.${s.platform}`) })}
-              >
-                {format(s.viewers)}
-              </span>
-            </span>
-          ))}
-        </div>
+        {props.viewerMode !== "unified" && (
+          <div className="hd-platforms">
+            {/* Only platforms that report stats are listed, so none shows a made-up 0. */}
+            {byPlatform.map((s) => {
+              const name = t(`platforms.${s.platform}`);
+              return (
+                <span key={s.platform} className={`hd-platform hd-platform-${s.platform}`}>
+                  <PlatformIcon platform={s.platform} label={name} />
+                  <span className="hd-mono" title={t("platformViewers", { platform: name })}>
+                    {format(s.viewers)}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="hd-stat">
         {uptime === null ? (

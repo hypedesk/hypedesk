@@ -2,6 +2,11 @@
   "editLayout": "Edit layout",
   "doneEditing": "Done",
   "language": "Language",
+  "viewerMode": {
+    "title": "Top bar viewers",
+    "platforms": "Per platform",
+    "unified": "Unified total"
+  },
   "float": "Float",
   "popOut": "Pop out",
   "widgetSettings": "{{title}} settings",
@@ -381,6 +386,10 @@
       "showTimestamps": {
         "title": "Show timestamps",
         "description": "The time each message was sent."
+      },
+      "showBadges": {
+        "title": "Show badges",
+        "description": "Badges such as moderator, VIP or subscriber before each name."
       },
       "highlightMentions": {
         "title": "Highlight mentions",

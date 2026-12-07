@@ -2,6 +2,11 @@
   "editLayout": "Editar diseño",
   "doneEditing": "Listo",
   "language": "Idioma",
+  "viewerMode": {
+    "title": "Espectadores en la barra superior",
+    "platforms": "Por plataforma",
+    "unified": "Total unificado"
+  },
   "float": "Hacer flotante",
   "popOut": "Abrir en ventana",
   "widgetSettings": "Ajustes de {{title}}",
@@ -381,6 +386,10 @@
       "showTimestamps": {
         "title": "Mostrar la hora",
         "description": "La hora en que se envió cada mensaje."
+      },
+      "showBadges": {
+        "title": "Mostrar insignias",
+        "description": "Insignias como moderador, VIP o suscriptor antes de cada nombre."
       },
       "highlightMentions": {
         "title": "Resaltar menciones",

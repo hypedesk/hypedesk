@@ -49,11 +49,35 @@ test("shows each message with its platform, name and text, and an empty state be
   frame("message", message(2, { id: "kick:m2", platform: "kick" }));
   const [twitch, kick] = rows();
   expect(twitch?.dataset.platform).toBe("twitch");
-  expect(within(twitch as HTMLElement).getByTitle("Twitch").textContent).toBe("TW");
+  expect(within(twitch as HTMLElement).getByRole("img", { name: "Twitch" }).tagName).toBe("svg");
   expect(within(twitch as HTMLElement).getByRole("button", { name: "User1" })).toBeTruthy();
   expect(twitch?.textContent).toContain("hello 1");
   expect(within(twitch as HTMLElement).getByText("21:02")).toBeTruthy();
-  expect(within(kick as HTMLElement).getByTitle("Kick").textContent).toBe("KI");
+  expect(within(kick as HTMLElement).getByRole("img", { name: "Kick" })).toBeTruthy();
+});
+
+test("shows user badges before the name, as images or text, unless hidden", () => {
+  const user = message(1).user;
+  const badged = message(1, {
+    user: {
+      ...user,
+      badges: [
+        { id: "moderator/1", imageUrl: "https://cdn.example/mod.png", label: "Moderator" },
+        { id: "founder/0", label: "Founder" },
+      ],
+    },
+  });
+  const { frame, rerender } = setup();
+  frame("message", badged);
+  const row = rows()[0] as HTMLElement;
+  const mod = within(row).getByRole("img", { name: "Moderator" });
+  expect(mod.getAttribute("src")).toBe("https://cdn.example/mod.png");
+  const founder = within(row).getByText("Founder");
+  const name = within(row).getByRole("button", { name: "User1" });
+  expect(founder.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  rerender({ showBadges: false });
+  expect(within(row).queryByRole("img", { name: "Moderator" })).toBeNull();
+  expect(within(row).queryByText("Founder")).toBeNull();
 });
 
 test("renders emotes, mentions and replies from fragments", () => {

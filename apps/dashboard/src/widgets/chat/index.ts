@@ -13,6 +13,10 @@ export const chatSettings = z.object({
   showTimestamps: z
     .boolean()
     .meta({ title: "Show timestamps", description: "The time each message was sent." }),
+  showBadges: z.boolean().meta({
+    title: "Show badges",
+    description: "Badges such as moderator, VIP or subscriber before each name.",
+  }),
   highlightMentions: z.boolean().meta({
     title: "Highlight mentions",
     description: "Highlight messages that mention one of your names.",
@@ -44,6 +48,7 @@ export const chat = defineWidget<ChatSettings>({
   defaultSettings: {
     platforms: [...platformValues],
     showTimestamps: true,
+    showBadges: true,
     highlightMentions: true,
     mentionNames: [],
     highlightFirstMessage: true,

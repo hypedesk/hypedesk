@@ -290,6 +290,23 @@ body,
   font-family: var(--font-mono);
 }
 
+.hd-platform svg {
+  width: 12px;
+  height: 12px;
+}
+.hd-platform-twitch {
+  color: var(--color-platform-twitch);
+}
+.hd-platform-kick {
+  color: var(--color-platform-kick);
+}
+.hd-platform-tiktok {
+  color: var(--color-platform-tiktok);
+}
+.hd-platform-youtube {
+  color: var(--color-platform-youtube);
+}
+
 .hd-platform .hd-mono {
   color: var(--color-text-primary);
 }
