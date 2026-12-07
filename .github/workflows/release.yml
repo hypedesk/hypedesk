@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Release
+
+# Pushing a tag like v0.1.0-alpha.1 publishes a GitHub pre-release the in-app updater consumes
+# (#226): the installer from prerelease.yml (built and smoke-tested), its ed25519 signature
+# HypeDesk-Setup-<version>.exe.sig and auto-generated notes. workflow_dispatch re-runs it on an
+# existing tag (pick the tag as the ref). How to cut a release: docs/releasing.md.
+on:
+  push:
+    tags: ["v*.*.*-alpha.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag matches apps/core/package.json
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:REF_TYPE -ne "tag") { throw "Run this workflow on a tag, not on $env:TAG" }
+          $version = (Get-Content apps/core/package.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") { throw "Tag $env:TAG does not match apps/core/package.json version $version" }
+
+  build:
+    needs: version
+    uses: ./.github/workflows/prerelease.yml
+
+  publish:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: dist
+      # The key reaches the script only through the environment; the script never prints it and
+      # refuses a key that does not match the public key committed in the core.
+      - name: Sign installer
+        shell: pwsh
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
+          bun apps/core/scripts/sign-release.ts $setup
+          if ($LASTEXITCODE -ne 0) { throw "Signing failed" }
+      - name: Publish pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
+          gh release create $env:TAG $setup "$setup.sig" --repo $env:GITHUB_REPOSITORY `
+            --prerelease --verify-tag --generate-notes --title "HypeDesk $($env:TAG.Substring(1))"
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }

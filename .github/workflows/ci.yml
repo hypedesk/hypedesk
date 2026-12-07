@@ -4,8 +4,8 @@ name: CI
 # PRs run Ubuntu + Windows. macOS runs only on push to main, nightly and on demand
 # (GitHub-hosted macOS runners kept stalling PRs): see CONTRIBUTING.
 on:
+  # Any base branch, so stacked PRs get checked too.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   schedule:

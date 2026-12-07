@@ -4,13 +4,21 @@ name: Pre-release (Windows)
 # Builds hypedesk.exe + dashboard/ and the per-user installer HypeDesk-Setup-<version>.exe (#185,
 # #225), smoke-tests the installed app and uploads both as a workflow artifact named with the commit
 # SHA. On demand, plus PRs that change the packaging (a workflow_dispatch workflow can only be
-# dispatched once it is on main). Never a GitHub Release: the binary is unsigned until Phase 3.
+# dispatched once it is on main). It publishes nothing itself: release.yml (#226) calls it, then
+# signs the installer with the update key and creates the GitHub pre-release. The binary has no
+# Authenticode signature until Phase 3.
 on:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Name of the uploaded artifact
+        value: ${{ jobs.windows.outputs.artifact }}
+  # Any base branch, so stacked PRs get checked too.
   pull_request:
-    branches: [main]
     paths:
       - .github/workflows/prerelease.yml
+      - .github/workflows/release.yml
       - apps/core/scripts/build-exe.ts
       - apps/core/src/app.ts
       - apps/core/src/desktop.ts
@@ -23,6 +31,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,10 +113,13 @@ jobs:
             Get-Content "$env:RUNNER_TEMP/out.txt", "$env:RUNNER_TEMP/err.txt" -ErrorAction SilentlyContinue
           }
 
+      # On PRs github.sha is the merge commit; name the artifact after the commit that was pushed.
+      - id: name
+        shell: bash
+        run: echo "artifact=hypedesk-windows-x64-${{ github.event.pull_request.head.sha || github.sha }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # On PRs github.sha is the merge commit; name the artifact after the commit that was pushed.
-          name: hypedesk-windows-x64-${{ github.event.pull_request.head.sha || github.sha }}
+          name: ${{ steps.name.outputs.artifact }}
           path: |
             apps/core/dist/hypedesk/
             apps/core/dist/HypeDesk-Setup-*.exe
