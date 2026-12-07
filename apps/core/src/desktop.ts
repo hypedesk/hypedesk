@@ -3,8 +3,13 @@
 // in an Edge app window, and a clean stop when that window closes or on Ctrl+C.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join, win32 } from "node:path";
+import pkg from "../package.json" with { type: "json" };
 import { dataDir, main } from "./index.ts";
+import { createUpdater } from "./update/index.ts";
+import { UPDATE_PUBLIC_KEY } from "./update/public-key.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -39,15 +44,35 @@ export function appWindowCommand(
 // An Edge that exits this fast handed the URL to a window already open on the same profile
 // (e.g. after a crash), so it is not the user closing the app.
 const HANDOFF_MS = 3000;
+const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 export async function runDesktop(argv = process.argv) {
   const dir = dataDir();
   // The release zip puts the dashboard build next to the executable.
   const bundled = join(dirname(process.execPath), "dashboard");
+  // Only the installed Windows build updates itself: the installer is Windows-only.
+  const updater =
+    process.platform === "win32"
+      ? createUpdater({
+          current: pkg.version,
+          publicKey: UPDATE_PUBLIC_KEY,
+          write: async (name, data) => {
+            const file = join(await mkdtemp(join(tmpdir(), "hypedesk-update-")), name);
+            await writeFile(file, data);
+            return file;
+          },
+          launch: (file, args) =>
+            spawn(file, args, { detached: true, stdio: "ignore" })
+              .on("error", (e) => console.error("Could not start the installer:", e))
+              .unref(),
+          stop: () => quit("update"),
+        })
+      : undefined;
   let app: Awaited<ReturnType<typeof main>>;
   try {
     app = await main({
       dashboardDir: existsSync(join(bundled, "index.html")) ? bundled : undefined,
+      update: updater?.routes,
     });
   } catch (error) {
     console.error("HypeDesk could not start:", error);
@@ -70,6 +95,10 @@ export async function runDesktop(argv = process.argv) {
   // SIGHUP: the console window was closed (Windows gives a few seconds to clean up).
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
     process.once(signal, () => quit(signal));
+  if (updater) {
+    void updater.check();
+    setInterval(() => void updater.check(), UPDATE_CHECK_MS).unref();
+  }
 
   if (argv.includes("--no-window")) return;
   const url = `http://127.0.0.1:${app.api.port}/`;

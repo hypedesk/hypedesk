@@ -589,6 +589,11 @@
     },
     "capture": {
       "saved": "Se capturó un payload desconocido de {{event}} en captures/{{file}} (carpeta de datos, nunca se envía a ningún lado)."
+    },
+    "update": {
+      "none": "No hay ninguna actualización para instalar.",
+      "downloadFailed": "No se pudo descargar la actualización. Revisá la conexión y probá de nuevo.",
+      "badSignature": "La firma de la actualización no coincide: no se instaló. Descargala desde GitHub."
     }
   },
   "onboarding": {
@@ -722,5 +727,13 @@
         "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés darle timeout, banearla o borrar sus mensajes."
       }
     }
+  },
+  "update": {
+    "available": "Versión {{version}} disponible",
+    "notes": "Novedades",
+    "install": "Instalar",
+    "later": "Más tarde",
+    "downloading": "Descargando la versión {{version}}…",
+    "installing": "Instalando la actualización. HypeDesk se reinicia solo."
   }
 }

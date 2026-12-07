@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { describe, expect, test, vi } from "vitest";
+import { signRelease } from "../../scripts/sign-release.ts";
+import {
+  compareVersions,
+  createUpdater,
+  pickRelease,
+  type Release,
+} from "../../src/update/index.ts";
+
+const releases = JSON.parse(
+  readFileSync(new URL("../fixtures/update/releases.json", import.meta.url), "utf8"),
+) as Release[];
+
+describe("compareVersions", () => {
+  test.each([
+    ["0.1.0-alpha.2", "0.1.0-alpha.1", 1],
+    ["0.1.0-alpha.10", "0.1.0-alpha.9", 1],
+    ["0.1.0", "0.1.0-alpha.9", 1],
+    ["0.1.0-beta.1", "0.1.0-alpha.9", 1],
+    ["0.1.0-alpha.1", "0.1.0-alpha", 1],
+    ["0.2.0-alpha.1", "0.1.9", 1],
+    ["1.0.0", "0.99.99", 1],
+    ["0.1.0-alpha.1", "0.1.0-alpha.1", 0],
+    ["0.1.0-alpha.1", "0.1.0-alpha.2", -1],
+  ])("%s vs %s → %i", (a, b, expected) => {
+    expect(Math.sign(compareVersions(a, b))).toBe(expected);
+  });
+  test("rejects what is not semver", () => {
+    expect(() => compareVersions("latest", "0.1.0")).toThrow();
+  });
+});
+
+describe("pickRelease", () => {
+  test("the newest published release with both assets", () => {
+    // alpha.3 is a draft and alpha.10 has no .sig: alpha.2 wins.
+    expect(pickRelease(releases, "0.1.0-alpha.1")).toMatchObject({
+      version: "0.1.0-alpha.2",
+      notesUrl: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
+      installerUrl: expect.stringMatching(/HypeDesk-Setup-0\.1\.0-alpha\.2\.exe$/),
+      signatureUrl: expect.stringMatching(/HypeDesk-Setup-0\.1\.0-alpha\.2\.exe\.sig$/),
+    });
+  });
+  test("nothing when the running version is the newest", () => {
+    expect(pickRelease(releases, "0.1.0-alpha.2")).toBeUndefined();
+    expect(pickRelease(releases, "0.2.0")).toBeUndefined();
+  });
+  test("skips tags that are not versions", () => {
+    const odd = [{ ...releases[2], tag_name: "nightly" }] as Release[];
+    expect(pickRelease(odd, "0.0.1")).toBeUndefined();
+  });
+});
+
+// A GitHub with one release, serving the installer bytes and a signature made with `privatePem`.
+function fakeGitHub(installer: Buffer, signature: string) {
+  const base = "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.2";
+  const release = {
+    tag_name: "v0.1.0-alpha.2",
+    draft: false,
+    prerelease: true,
+    html_url: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
+    assets: [
+      {
+        name: "HypeDesk-Setup-0.1.0-alpha.2.exe",
+        browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe`,
+      },
+      {
+        name: "HypeDesk-Setup-0.1.0-alpha.2.exe.sig",
+        browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe.sig`,
+      },
+    ],
+  };
+  return vi.fn(async (url: string | URL | Request) => {
+    const u = String(url);
+    if (u.startsWith("https://api.github.com/repos/hypedesk/hypedesk/releases"))
+      return Response.json([release]);
+    if (u.endsWith(".exe")) return new Response(new Uint8Array(installer));
+    if (u.endsWith(".sig")) return new Response(signature);
+    return new Response("not found", { status: 404 });
+  });
+}
+
+const keys = () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  return {
+    publicPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
+    privatePem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+  };
+};
+
+describe("createUpdater", () => {
+  const installer = Buffer.from("MZ signed installer");
+  const { publicPem, privatePem } = keys();
+  const setup = (opts: { signature?: string; publicKey?: string; fetch?: typeof fetch } = {}) => {
+    const launch = vi.fn();
+    const stop = vi.fn();
+    const written: Record<string, Buffer> = {};
+    const updater = createUpdater({
+      current: "0.1.0-alpha.1",
+      publicKey: opts.publicKey ?? publicPem,
+      fetch:
+        opts.fetch ??
+        (fakeGitHub(
+          installer,
+          opts.signature ?? signRelease(installer, privatePem),
+        ) as typeof fetch),
+      launch,
+      stop,
+      write: async (name, data) => {
+        written[name] = Buffer.from(data);
+        return `C:\\Temp\\${name}`;
+      },
+    });
+    return { updater, launch, stop, written };
+  };
+
+  test("starts with no update and finds the new release", async () => {
+    const { updater } = setup();
+    expect(updater.state()).toEqual({ status: "none" });
+    await updater.check();
+    expect(updater.state()).toEqual({
+      status: "available",
+      version: "0.1.0-alpha.2",
+      notesUrl: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
+    });
+  });
+
+  test("a network error leaves the state alone", async () => {
+    const { updater } = setup({
+      fetch: (async () => {
+        throw new TypeError("fetch failed");
+      }) as typeof fetch,
+    });
+    await expect(updater.check()).resolves.toBeUndefined();
+    expect(updater.state()).toEqual({ status: "none" });
+  });
+
+  test("an HTTP error (rate limit) leaves the state alone", async () => {
+    const { updater } = setup({
+      fetch: (async () => new Response("{}", { status: 403 })) as typeof fetch,
+    });
+    await updater.check();
+    expect(updater.state()).toEqual({ status: "none" });
+  });
+
+  test("installs a verified installer silently, then stops the core", async () => {
+    const { updater, launch, stop, written } = setup();
+    await updater.check();
+    await updater.install();
+    expect(written["HypeDesk-Setup-0.1.0-alpha.2.exe"]).toEqual(installer);
+    expect(launch).toHaveBeenCalledWith("C:\\Temp\\HypeDesk-Setup-0.1.0-alpha.2.exe", [
+      "/VERYSILENT",
+      "/SUPPRESSMSGBOXES",
+      "/NORESTART",
+    ]);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(launch.mock.invocationCallOrder[0]).toBeLessThan(stop.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  test.each([
+    ["a tampered installer", { signature: signRelease(Buffer.from("MZ other"), privatePem) }],
+    ["another key", { signature: signRelease(installer, keys().privatePem) }],
+    ["a garbage signature", { signature: "garbage" }],
+  ])("never runs %s", async (_, opts) => {
+    const { updater, launch, stop, written } = setup(opts);
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({
+      status: "error",
+      error: { code: "update.badSignature" },
+    });
+    expect(written).toEqual({});
+    expect(launch).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  test("a failed download is an error, not a crash", async () => {
+    const gh = fakeGitHub(installer, signRelease(installer, privatePem));
+    const { updater, launch } = setup({
+      fetch: (async (url: string) =>
+        url.endsWith(".exe") ? new Response("gone", { status: 404 }) : gh(url)) as typeof fetch,
+    });
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({
+      status: "error",
+      error: { code: "update.downloadFailed" },
+    });
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  test("install without an available update throws", async () => {
+    const { updater } = setup();
+    await expect(updater.install()).rejects.toThrow();
+  });
+
+  test("routes: GET state, POST install", async () => {
+    const { updater, launch } = setup();
+    await updater.check();
+    const get = await updater.routes.request("/");
+    expect(await get.json()).toMatchObject({ status: "available", version: "0.1.0-alpha.2" });
+    const post = await updater.routes.request("/install", { method: "POST" });
+    expect(post.status).toBe(202);
+    await vi.waitFor(() => expect(launch).toHaveBeenCalled());
+  });
+
+  test("routes: POST install with nothing to install is 409", async () => {
+    const { updater } = setup();
+    const post = await updater.routes.request("/install", { method: "POST" });
+    expect(post.status).toBe(409);
+    expect(await post.json()).toEqual({ error: "update.none" });
+  });
+});

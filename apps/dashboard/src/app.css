@@ -400,6 +400,23 @@ body,
   background: var(--color-danger);
 }
 
+/* In-app update banner (#227). */
+.hd-update {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border-default);
+  font-size: 12px;
+}
+
+.hd-update a {
+  color: var(--color-accent);
+}
+
 /* Status bar. */
 .hd-statusbar {
   height: 24px;

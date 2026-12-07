@@ -71,6 +71,10 @@ export const EN: Record<MessageCode, string> = {
   "obs.requestFailed": "{{request}}: {{code}} {{comment}}",
   "capture.saved":
     "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere).",
+  "update.none": "There is no update to install.",
+  "update.downloadFailed": "Could not download the update. Check the connection and try again.",
+  "update.badSignature":
+    "The update's signature does not match: it was not installed. Download it from GitHub instead.",
 };
 
 type Params = NonNullable<Message["params"]>;

@@ -63,5 +63,9 @@ export const MESSAGE_CODES = [
   "obs.requestFailed", // {request, code, comment}
   // Raw capture of unmapped payloads (#206)
   "capture.saved", // {event, file}
+  // In-app updater (#227)
+  "update.none",
+  "update.downloadFailed",
+  "update.badSignature",
 ] as const;
 export type MessageCode = (typeof MESSAGE_CODES)[number];
