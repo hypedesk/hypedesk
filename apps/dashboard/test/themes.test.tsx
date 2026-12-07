@@ -3,14 +3,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import { setLanguage } from "../src/i18n.ts";
 import { ThemeSettings } from "../src/ThemeSettings.tsx";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
+import { settle, stubClipboard } from "./helpers.ts";
 
 afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
   vi.restoreAllMocks();
 });
 
@@ -19,8 +17,6 @@ const night = JSON.stringify({
   mode: "dark",
   tokens: { accent: "#8B5CF6", font: { scale: 1.15 } },
 });
-
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
 
 async function setup() {
   const fake = fakeThemes();
@@ -116,10 +112,7 @@ test("a dropped .json file is previewed", async () => {
 
 test("the Paste button reads the clipboard", async () => {
   const fake = await setup();
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { readText: async () => night },
-  });
+  stubClipboard({ readText: async () => night });
   fireEvent.click(screen.getByRole("button", { name: "Paste" }));
   await settle();
   expect(fake.themes.get().preview?.name).toBe("Night stream");

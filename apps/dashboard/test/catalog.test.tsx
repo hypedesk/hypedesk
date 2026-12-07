@@ -2,14 +2,12 @@
 // @vitest-environment happy-dom
 import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { AddWidgetPanel } from "../src/AddWidgetPanel.tsx";
 import { App } from "../src/App.tsx";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
-
-afterEach(() => document.body.replaceChildren());
 
 const widget = (id: string, name: string, description: string, category: "chat" | "metrics") =>
   defineWidget({

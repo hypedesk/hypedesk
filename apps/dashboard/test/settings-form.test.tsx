@@ -2,15 +2,10 @@
 // @vitest-environment happy-dom
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { setLanguage } from "../src/i18n.ts";
 import { SettingsForm } from "../src/SettingsForm.tsx";
-
-afterEach(() => {
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
-});
 
 const chat = defineWidget({
   id: "test.chat",

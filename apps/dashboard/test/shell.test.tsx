@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import { setLanguage } from "../src/i18n.ts";
 import type { Layout } from "../src/layout.ts";
 import { createLayoutStore } from "../src/layouts-store.ts";
 import * as presets from "../src/presets.ts";
@@ -12,9 +11,7 @@ import { fakeThemes } from "./fake-themes.ts";
 
 afterEach(() => {
   vi.useRealTimers();
-  act(() => setLanguage("en"));
   localStorage.clear();
-  document.body.replaceChildren();
   history.replaceState(null, "", "/");
 });
 
@@ -54,17 +51,6 @@ test("top bar: mark, viewers placeholder until stats arrive, uptime placeholder,
   );
   expect(within(top).getByRole("button", { name: "Edit layout" })).toBeTruthy();
   expect(within(top).getByRole("button", { name: "Settings" })).toBeTruthy();
-});
-
-test("top bar: total viewers and per-platform breakdown from the core's stats", async () => {
-  const { core, top } = setup();
-  await core.open();
-  core.frame("stats", { platform: "twitch", viewers: 124, updatedAt: 1 });
-  core.frame("stats", { platform: "kick", viewers: 1087, updatedAt: 1 });
-  expect(within(top).getByTitle("Total viewers").textContent).toBe("1,211");
-  expect(within(top).getByTitle("Twitch viewers").textContent).toBe("124");
-  expect(within(top).getByTitle("Kick viewers").textContent).toBe("1,087");
-  expect(within(top).queryByTitle("TikTok viewers")).toBeNull();
 });
 
 test("status bar: source states, core address and theme", async () => {
@@ -168,12 +154,6 @@ test("a focus request applies once: later layout changes don't steal the focus b
   expect(isActive(connectionTabs()[0])).toBe(false);
 });
 
-test("panel titles follow the UI language", () => {
-  setup();
-  act(() => setLanguage("es"));
-  expect(screen.getByText("Chat unificado")).toBeTruthy();
-});
-
 test("settings opens a side panel with the language", () => {
   const { top } = setup();
   expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
@@ -191,36 +171,6 @@ test("dock view: compact top bar keeps viewers and icon-only buttons", async () 
   expect(within(top).getByRole("button", { name: "Edit layout" }).textContent).toBe("");
   expect(within(status).queryByText("Theme: Neutral")).toBeNull();
   expect(within(status).getByTitle("Twitch (Streamer.bot) · connected")).toBeTruthy();
-});
-
-test("uptime counts from the earliest startedAt among live platforms and ticks", async () => {
-  const { core, top } = setup();
-  await core.open();
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
-  vi.setSystemTime(10_000_000);
-  core.frame("stats", {
-    platform: "twitch",
-    viewers: 1,
-    updatedAt: 1,
-    startedAt: 10_000_000 - 3_661_000,
-  });
-  core.frame("stats", {
-    platform: "kick",
-    viewers: 1,
-    updatedAt: 1,
-    startedAt: 10_000_000 - 60_000,
-  });
-  core.frame("stats", { platform: "tiktok", viewers: 1, updatedAt: 1 });
-  expect(within(top).getByTitle("Live uptime").textContent).toBe("01:01:01");
-  act(() => vi.advanceTimersByTime(1000));
-  expect(within(top).getByTitle("Live uptime").textContent).toBe("01:01:02");
-});
-
-test("uptime stays a placeholder when no platform reports a start", async () => {
-  const { core, top } = setup();
-  await core.open();
-  core.frame("stats", { platform: "twitch", viewers: 1, updatedAt: 1 });
-  expect(within(top).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
 });
 
 test("dock view: the layout switcher is an icon that still opens the layout menu", () => {

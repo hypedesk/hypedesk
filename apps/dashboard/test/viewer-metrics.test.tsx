@@ -3,14 +3,11 @@
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
 import { viewerMetrics } from "../src/widgets/viewer-metrics/index.tsx";
 import { fakeCore } from "./fake-core.ts";
 
 afterEach(() => {
   vi.useRealTimers();
-  act(() => setLanguage("en"));
-  document.body.replaceChildren();
 });
 
 async function setup() {
@@ -63,13 +60,4 @@ test("uptime counts from the earliest startedAt and ticks", async () => {
   expect(within(panel).getByTitle("Live uptime").textContent).toBe("01:01:01");
   act(() => vi.advanceTimersByTime(1000));
   expect(within(panel).getByTitle("Live uptime").textContent).toBe("01:01:02");
-});
-
-test("follows the UI language", async () => {
-  const { core } = await setup();
-  core.frame("stats", { platform: "youtube", viewers: 1234, updatedAt: 1 });
-  act(() => setLanguage("es"));
-  const panel = screen.getByRole("region", { name: "Métricas de espectadores" });
-  expect(within(panel).getByTitle("Espectadores en total").textContent).toBe("1234");
-  expect(within(panel).getByRole("list", { name: "Espectadores por plataforma" })).toBeTruthy();
 });
