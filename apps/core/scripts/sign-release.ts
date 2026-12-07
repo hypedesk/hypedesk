@@ -26,8 +26,7 @@ if (import.meta.main) {
   const signature = signRelease(data, pem);
   if (!verifyRelease(data, signature, UPDATE_PUBLIC_KEY)) {
     console.error(
-      "UPDATE_SIGNING_KEY does not match src/update/public-key.ts (still the placeholder?). " +
-        "See docs/releasing.md.",
+      "UPDATE_SIGNING_KEY does not match src/update/public-key.ts. See docs/releasing.md.",
     );
     process.exit(1);
   }

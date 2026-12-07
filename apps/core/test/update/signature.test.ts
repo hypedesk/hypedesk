@@ -2,7 +2,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
-import { PLACEHOLDER_KEY, verifyRelease } from "../../src/update/signature.ts";
+import { verifyRelease } from "../../src/update/signature.ts";
 
 // Throwaway keys: the real private key only lives in the UPDATE_SIGNING_KEY secret.
 const pair = () => {
@@ -31,8 +31,8 @@ describe("release signature (ed25519)", () => {
     expect(verifyRelease(installer, "not base64 at all!", publicPem)).toBe(false);
     expect(verifyRelease(installer, "", publicPem)).toBe(false);
   });
-  test("the placeholder key verifies nothing", () => {
-    expect(verifyRelease(installer, sig, PLACEHOLDER_KEY)).toBe(false);
+  test("a key that is not a key verifies nothing", () => {
+    expect(verifyRelease(installer, sig, "not a key")).toBe(false);
   });
   test("signing refuses a key that is not ed25519", () => {
     const rsa = generateKeyPairSync("rsa", { modulusLength: 1024 });

@@ -19,7 +19,7 @@ To re-run a failed release, open **Actions → Release → Run workflow** and pi
 
 ## Signing key
 
-The updater refuses any installer whose signature doesn't verify against the public key in [`apps/core/src/update/public-key.ts`](../apps/core/src/update/public-key.ts). Until that file holds a real key it holds a placeholder, and then both the release workflow and the updater refuse to go on.
+The updater refuses any installer whose signature doesn't verify against the public key in [`apps/core/src/update/public-key.ts`](../apps/core/src/update/public-key.ts).
 
 Format:
 
@@ -29,6 +29,8 @@ Format:
 - **Signature:** the raw 64-byte ed25519 signature of the installer file, base64-encoded, in `<installer>.sig`. Made by [`apps/core/scripts/sign-release.ts`](../apps/core/scripts/sign-release.ts), which also refuses to sign when the secret doesn't match the committed public key.
 
 ### Generate the key pair
+
+Already done for the current key; repeat only to rotate.
 
 From the repo root, on your machine (needs `gh` logged in with admin rights on the repo):
 
@@ -49,8 +51,6 @@ MCowBQYDK2VwAyEA...
 -----END PUBLIC KEY-----
 `;
 ```
-
-Remove the `PLACEHOLDER_KEY` import when you do.
 
 ### Rotate the key
 

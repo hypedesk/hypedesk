@@ -14,8 +14,8 @@ on:
       artifact:
         description: Name of the uploaded artifact
         value: ${{ jobs.windows.outputs.artifact }}
+  # Any base branch, so stacked PRs get checked too.
   pull_request:
-    branches: [main]
     paths:
       - .github/workflows/prerelease.yml
       - .github/workflows/release.yml
