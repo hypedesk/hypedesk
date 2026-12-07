@@ -229,3 +229,21 @@ test("dock view: edit mode opens Add widget on demand, as an overlay with a clos
   fireEvent.click(screen.getByRole("button", { name: "Add Connection status" }));
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
 });
+
+test("top bar viewers: per platform with icons (no data hidden) or one unified total, persisted", async () => {
+  const { core, top } = setup();
+  await core.open();
+  core.frame("stats", { platform: "tiktok", viewers: 8100, updatedAt: 1 });
+  expect(within(top).getByRole("img", { name: "TikTok" })).toBeTruthy();
+  expect(within(top).getByTitle("TikTok viewers").textContent).toBe("8,100");
+  // Twitch is connected but reports no stats: no icon, no 0.
+  expect(within(top).queryByRole("img", { name: "Twitch" })).toBeNull();
+
+  fireEvent.click(within(top).getByRole("button", { name: "Settings" }));
+  const mode = screen.getByRole("combobox", { name: "Top bar viewers" }) as HTMLSelectElement;
+  expect(mode.value).toBe("platforms");
+  fireEvent.change(mode, { target: { value: "unified" } });
+  expect(within(top).queryByTitle("TikTok viewers")).toBeNull();
+  expect(within(top).getByTitle("Total viewers").textContent).toBe("8,100");
+  expect(localStorage.getItem("hypedesk.viewerMode")).toBe("unified");
+});
