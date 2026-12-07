@@ -457,18 +457,18 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Report in `docs/spikes.md`.
 
 ### Phase 1 — MVP
-- [ ] Monorepo with `core`, `dashboard`, `overlays`, `shared`, `widget-sdk`, `theme-kit`, `ui`.
-- [ ] Sources: Streamer.bot (Twitch, Kick chat + events, YouTube, donations), TikFinity (TikTok). Deduplication in the bus.
-- [ ] Phase 1 widgets from the catalog.
-- [ ] Modular docking layout (dockview) with `desktop` / `dock` / `mobile` contexts, edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts.
-- [ ] Complete onboarding tour with Streamer.bot and TikFinity auto-detection.
-- [ ] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
-- [ ] OBS chat overlay using the theme.
-- [ ] Automatic reconnection with backoff and visible status.
-- [ ] Secrets in the OS keychain: Streamer.bot and obs-websocket passwords first (§3, #52), then the Streamlabs token.
-- [ ] **TikTok Go Live module** (section 4): Streamlabs provider, title/category presets with "Save for the next lives", push to OBS / Aitum Vertical or clipboard fallback, end-of-session handling, "Go live on TikTok" widget.
-- [ ] Normalization tests with fixtures per source.
-- [ ] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
+- [x] Monorepo with `core`, `dashboard`, `overlays`, `shared`, `widget-sdk`, `theme-kit`, `ui`.
+- [x] Sources: Streamer.bot (Twitch, Kick chat + events, YouTube, donations), TikFinity (TikTok). Deduplication in the bus. (Real payloads for Twitch subs/cheers/raids and Kick events: #92; raw capture of unmapped events: #206)
+- [x] Phase 1 widgets from the catalog.
+- [x] Modular docking layout (dockview) with `desktop` / `dock` / `mobile` contexts, edit mode, widget catalog, per-widget settings generated from the schema, savable/importable layouts. (Touch on a phone and pop-out from an OBS dock: #88)
+- [x] Complete onboarding tour with Streamer.bot and TikFinity auto-detection.
+- [x] Theme system with tokens, *Neutral* default theme, import/export with validation and preview.
+- [x] OBS chat overlay using the theme.
+- [x] Automatic reconnection with backoff and visible status.
+- [x] Secrets in the OS keychain: Streamer.bot and obs-websocket passwords first (§3, #52), then the Streamlabs token.
+- [x] **TikTok Go Live module** (section 4): Streamlabs provider, title/category presets with "Save for the next lives", push to OBS / Aitum Vertical or clipboard fallback, end-of-session handling, "Go live on TikTok" widget.
+- [x] Normalization tests with fixtures per source. (E2E smoke suite: #134)
+- [x] README, CONTRIBUTING (with DCO instructions), LICENSE files per the split (AGPL-3.0 core / MIT SDK + themes), TRADEMARK.md, CI with DCO check.
 
 ### Phase 2 — v1
 - [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
