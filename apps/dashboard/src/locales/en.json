@@ -376,6 +376,10 @@
         "title": "Show timestamps",
         "description": "The time each message was sent."
       },
+      "showBadges": {
+        "title": "Show badges",
+        "description": "Badges such as moderator, VIP or subscriber before each name."
+      },
       "highlightMentions": {
         "title": "Highlight mentions",
         "description": "Highlight messages that mention one of your names."

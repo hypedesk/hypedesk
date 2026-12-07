@@ -376,6 +376,10 @@
         "title": "Mostrar la hora",
         "description": "La hora en que se envió cada mensaje."
       },
+      "showBadges": {
+        "title": "Mostrar insignias",
+        "description": "Insignias como moderador, VIP o suscriptor antes de cada nombre."
+      },
       "highlightMentions": {
         "title": "Resaltar menciones",
         "description": "Resaltar los mensajes que mencionan alguno de tus nombres."
