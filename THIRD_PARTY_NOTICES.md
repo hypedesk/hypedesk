@@ -55,6 +55,7 @@ Used only to build and test HypeDesk. They are not part of released binaries or 
 | Package                                                                              | License           |
 | ------------------------------------------------------------------------------------ | ----------------- |
 | [`@biomejs/biome`](https://github.com/biomejs/biome)                                 | MIT OR Apache-2.0 |
+| [`@playwright/test`](https://github.com/microsoft/playwright)                        | Apache-2.0        |
 | [`@testing-library/react`](https://github.com/testing-library/react-testing-library) | MIT               |
 | [`@types/node`](https://github.com/DefinitelyTyped/DefinitelyTyped)                  | MIT               |
 | [`@types/react`](https://github.com/DefinitelyTyped/DefinitelyTyped)                 | MIT               |
