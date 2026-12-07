@@ -40,6 +40,17 @@ describe("scrub EventSub flat users (#206)", () => {
     for (const v of ["4242", "raidername", "777123", "chattername"]) expect(json).not.toContain(v);
     expect(out[0]).toMatchObject({ data: { from_broadcaster_user_login: "user1", viewers: 9 } });
   });
+
+  it("masks the viewer text of a redemption (user_input)", () => {
+    const redemption = {
+      data: { id: "r1", user_id: "4242", user_login: "redeemer", user_input: "my secret wish" },
+    };
+    const { out, secrets } = scrub([redemption]);
+    const json = JSON.stringify(out);
+    expect(json).not.toContain("secret wish");
+    expect(findLeaks(secrets, json)).toEqual([]);
+    expect(out[0]).toMatchObject({ data: { user_input: "xx xxxxxx xxxx" } });
+  });
 });
 
 describe("scrub", () => {

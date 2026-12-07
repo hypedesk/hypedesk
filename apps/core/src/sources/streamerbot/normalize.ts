@@ -283,7 +283,11 @@ const MAPPERS: Record<string, Mapper> = {
   // (recorded for RewardRedemption in #92; the rest synthetic until a live one arrives, #206).
   "Twitch.Follow": (d, env) =>
     event("twitch", "follow", eventsub(d), env, d.targetUser ?? d.user ?? flat(d)),
-  "Twitch.Sub": (d, env) => event("twitch", "sub", eventsub(d), env, actor(d), { amount: 1 }),
+  // EventSub channel.subscribe also fires for each gifted sub (user = recipient): GiftSub counts those.
+  "Twitch.Sub": (d, env) =>
+    d.is_gift === true
+      ? undefined
+      : event("twitch", "sub", eventsub(d), env, actor(d), { amount: 1 }),
   "Twitch.ReSub": (d, env) =>
     event("twitch", "resub", eventsub(d), env, actor(d), {
       ...amount(d.cumulativeMonths, d.cumulative_months, d.resub?.cumulative_months),
@@ -352,9 +356,11 @@ const MAPPERS: Record<string, Mapper> = {
       ...amount(d.duration),
     }),
   "Kick.GiftSubscription": (d, env) => {
-    const to = d.recipient ?? kickUser(d.giftees?.[0]);
+    // Kick's webhook carries every giftee: count them, name the recipient only when there is one.
+    const giftees: Any[] = Array.isArray(d.giftees) ? d.giftees : [];
+    const to = d.recipient ?? (giftees.length === 1 ? kickUser(giftees[0]) : undefined);
     return event("kick", "giftSub", kick(d), env, kickGifter(d), {
-      amount: 1,
+      amount: giftees.length || 1,
       ...(to ? { recipient: user("kick", to) } : {}),
     });
   },

@@ -13,7 +13,8 @@ const ID = ["id", "userId", "user_id"];
 const LOGIN = ["login", "userName", "username", "uniqueId", "channel_slug"];
 const NAME = ["name", "displayName", "nickname"];
 const AVATAR = /^(profilePicture|profilePictureUrl|profileImageUrl|avatar|avatarUrl)$/;
-const TEXT = /^(text|message|comment|content|msgBody)$/;
+// `user_input`: viewer text of an EventSub channel point redemption.
+const TEXT = /^(text|message|comment|content|msgBody|user_input)$/;
 const MIN = 3; // shorter values are too common to replace or check safely
 const AVATAR_URL = "https://example.invalid/avatar.png";
 
