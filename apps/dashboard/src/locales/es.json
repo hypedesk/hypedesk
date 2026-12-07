@@ -95,6 +95,10 @@
   "deleteLayoutConfirm": "¿Eliminar \"{{name}}\"?",
   "lastLayout": "No se puede eliminar el último diseño",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
+  "layoutSave": {
+    "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
+    "recovered": "Cambios de diseño guardados"
+  },
   "preview": "Vista previa",
   "useLayout": "Usar este diseño",
   "contexts": {

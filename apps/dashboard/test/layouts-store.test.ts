@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Layout } from "@hypedesk/widget-sdk/layout";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createLayoutStore, exportLayoutJson, sortedLayouts } from "../src/layouts-store.ts";
 import { gaming } from "../src/presets.ts";
 
@@ -88,6 +88,59 @@ test("saves, adds, activates and removes through the core", async () => {
   expect(core.active()).toBe("a");
   store.remove("a");
   expect(store.get().layouts.a).toBeDefined();
+});
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test("a burst of edits within saveDelay ends in one PUT of the last layout", async () => {
+  const core = fakeCore({ a: gaming }, "a");
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: core.http,
+    saveDelay: 20,
+  });
+  await store.load();
+  core.calls.length = 0;
+  for (const name of ["One", "Two", "Three"]) store.save("a", { ...gaming, name });
+  await wait(50);
+  expect(core.calls).toEqual(["PUT /a"]);
+  expect(core.stored.a?.name).toBe("Three");
+});
+
+test("a failed PUT is retried, later edits still reach the core, and the user is told (#209)", async () => {
+  const core = fakeCore({ a: gaming }, "a");
+  let down = false;
+  const http = (async (url: string, init?: RequestInit) =>
+    down ? new Response(null, { status: 503 }) : core.http(url, init)) as typeof fetch;
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: http,
+    saveDelay: 0,
+    retryDelay: 5,
+  });
+  await store.load();
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  down = true;
+  store.save("a", { ...gaming, name: "During" });
+  await wait(20);
+  expect(store.get()).toMatchObject({
+    offline: false,
+    saveMessage: { code: "layoutSave.failing", params: { seconds: 1 } },
+  });
+  // Edits made meanwhile are kept; the latest one wins.
+  store.save("a", { ...gaming, name: "Latest" });
+  const id = store.add(mod);
+  expect(store.get().layouts.a?.name).toBe("Latest");
+
+  down = false;
+  await wait(100);
+  expect(core.stored.a?.name).toBe("Latest");
+  expect(core.stored[id]).toEqual(mod);
+  expect(store.get().saveMessage).toEqual({ code: "layoutSave.recovered" });
+  error.mockRestore();
 });
 
 test("export adds $schema and validates", () => {

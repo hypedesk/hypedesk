@@ -95,6 +95,10 @@
   "deleteLayoutConfirm": "Delete \"{{name}}\"?",
   "lastLayout": "The last layout cannot be deleted",
   "layoutsOffline": "Core offline: layout changes are not saved",
+  "layoutSave": {
+    "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",
+    "recovered": "Layout changes saved"
+  },
   "preview": "Preview",
   "useLayout": "Use this layout",
   "contexts": {
