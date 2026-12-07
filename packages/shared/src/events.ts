@@ -99,6 +99,7 @@ export const StreamEventType = z.enum([
   "giftMembership",
   "kicksGift",
   "donation",
+  "redemption",
 ]);
 export type StreamEventType = z.infer<typeof StreamEventType>;
 
@@ -123,6 +124,10 @@ export const StreamEvent = z.object({
   service: z.string().optional().meta({
     description: 'Payment service behind a donation (e.g. "kofi", "streamelements").',
   }),
+  reward: z
+    .object({ id: z.string(), title: z.string() })
+    .optional()
+    .meta({ description: "Channel point reward behind a redemption." }),
   timestamp,
   raw,
 });

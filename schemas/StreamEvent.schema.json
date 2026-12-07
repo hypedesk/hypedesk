@@ -34,7 +34,8 @@
         "membership",
         "giftMembership",
         "kicksGift",
-        "donation"
+        "donation",
+        "redemption"
       ]
     },
     "user": {
@@ -228,6 +229,23 @@
     "service": {
       "description": "Payment service behind a donation (e.g. \"kofi\", \"streamelements\").",
       "type": "string"
+    },
+    "reward": {
+      "description": "Channel point reward behind a redemption.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
     },
     "timestamp": {
       "type": "integer",
