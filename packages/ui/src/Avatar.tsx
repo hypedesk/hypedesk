@@ -6,7 +6,7 @@ import { useState } from "react";
 export interface AvatarProps {
   src?: string | undefined;
   /** Display name, for the initials. */
-  name: string;
+  name?: string | undefined;
   className?: string;
 }
 
@@ -26,7 +26,10 @@ export function Avatar({ src, name, className }: AvatarProps) {
     );
   return (
     <span className={className} aria-hidden="true">
-      {name.slice(0, 2).toUpperCase()}
+      {Array.from(name ?? "")
+        .slice(0, 2)
+        .join("")
+        .toUpperCase() || "?"}
     </span>
   );
 }

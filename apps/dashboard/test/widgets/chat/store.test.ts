@@ -68,15 +68,34 @@ test("10,000 messages from a busy chat are all ingested", () => {
   expect(state().messages).toHaveLength(10_000);
 });
 
-test("refreshes the selected user's picture from a newer message (expired TikTok URLs)", () => {
-  const pic = (avatarUrl: string, n: number) => {
-    const m = message(n);
-    return { ...m, user: { ...m.user, avatarUrl } };
-  };
-  state().add(pic("https://cdn.example/old.jpg", 1));
+const by = (n: number, user: object, platform: "twitch" | "tiktok" = "twitch") => {
+  const m = message(n, { platform, id: `${platform}:m${n}` });
+  return { ...m, user: { ...m.user, platform, ...user } };
+};
+
+test("the selected user and message take the newest user object of the same user", () => {
+  state().add(by(1, { displayName: "Old" }));
+  state().selectMessage(state().messages[0] as never);
+  const mod = { broadcaster: false, mod: true, vip: false, subscriber: false };
+  state().add(by(8, { displayName: "New", roles: mod, color: "#123456" })); // same user (u1)
+  expect(selectSelectedUser(state())).toMatchObject({ displayName: "New", roles: mod });
+  expect(state().selectedMessage?.user).toMatchObject({ displayName: "New", roles: mod });
+  expect(state().selectedMessage?.id).toBe("twitch:m1");
+  state().add(by(2, { displayName: "Other" })); // another user
+  expect(selectSelectedUser(state())?.displayName).toBe("New");
+});
+
+test("refreshes TikTok pictures (signed URLs expire), keeps others and never drops one", () => {
+  state().add(by(1, { avatarUrl: "https://tt/old" }, "tiktok"));
   state().select(state().messages[0]?.user ?? null);
-  state().add(pic("https://cdn.example/new.jpg", 8)); // same user (u1)
-  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://cdn.example/new.jpg");
-  state().add(pic("https://cdn.example/other.jpg", 2)); // another user
-  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://cdn.example/new.jpg");
+  state().add(by(8, { avatarUrl: "https://tt/new" }, "tiktok"));
+  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://tt/new");
+  state().add(by(15, { avatarUrl: "" }, "tiktok"));
+  state().add(by(22, {}, "tiktok"));
+  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://tt/new");
+
+  state().add(by(29, { avatarUrl: "https://tw/a" }));
+  state().select(state().messages.at(-1)?.user ?? null);
+  state().add(by(36, { avatarUrl: "https://tw/a?size=2" })); // same picture, other URL form
+  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://tw/a");
 });

@@ -59,6 +59,11 @@ const deletes = (d: MessageDeletion) => (m: ChatRow) =>
     ? m.id === d.messageId
     : m.platform === d.platform && m.user.id === d.userId;
 
+// TikTok signs picture URLs that expire within hours, so its newest URL wins. Elsewhere the first
+// picture stays: a platform alternating URL forms would refetch it, and the card would flicker.
+const picture = (old: string | undefined, next: ChatUser) =>
+  (next.platform === "tiktok" || !old ? next.avatarUrl : undefined) || old;
+
 export const useChatStore = create<ChatState>()((set) => ({
   messages: [],
   selectedUser: null,
@@ -69,12 +74,17 @@ export const useChatStore = create<ChatState>()((set) => ({
       ids.add(m.id);
       const next = [...s.messages, m];
       for (const old of next.splice(0, next.length - MAX_MESSAGES)) ids.delete(old.id);
-      // TikTok picture URLs expire within hours: the selected user takes the newest one (issue 271).
+      // The selected user follows their newest message: roles, badges, name (issue 271).
       const u = s.selectedUser;
-      const pic = m.user.avatarUrl;
-      if (u && pic && pic !== u.avatarUrl && u.platform === m.platform && u.id === m.user.id)
-        return { messages: next, selectedUser: { ...u, avatarUrl: pic } };
-      return { messages: next };
+      if (!u || u.platform !== m.platform || u.id !== m.user.id) return { messages: next };
+      const user = { ...m.user, avatarUrl: picture(u.avatarUrl, m.user) };
+      if (!user.avatarUrl) delete user.avatarUrl;
+      const sm = s.selectedMessage;
+      return {
+        messages: next,
+        selectedUser: user,
+        selectedMessage: sm && { ...sm, user }, // selectMessage keeps it on the selected user
+      };
     }),
   remove: (d) =>
     set((s) => {

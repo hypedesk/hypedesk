@@ -133,7 +133,7 @@ const youtubeUser = (u: Any): UnifiedUser => ({
   login: String(u.login ?? "")
     .replace(/^@/, "")
     .toLowerCase(),
-  displayName: u.name ?? u.login,
+  displayName: String(u.name || u.login || u.id),
   ...(u.profileImageUrl ? { avatarUrl: u.profileImageUrl } : {}),
   badges: [],
   roles: {
@@ -152,7 +152,7 @@ function user(platform: Platform, u: Any): UnifiedUser {
     platform,
     id: String(u.id),
     login: String(u.login ?? "").toLowerCase(),
-    displayName: u.name ?? u.login,
+    displayName: String(u.name || u.login || u.id),
     // Kick sends profilePicture. Twitch chat payloads carry no picture: it needs Helix (#54, #192).
     ...(u.profilePicture ? { avatarUrl: u.profilePicture } : {}),
     ...(u.color ? { color: u.color } : {}),

@@ -25,3 +25,12 @@ test("falls back to initials when the picture fails, and retries a new URL", () 
   rerender(<Avatar src="https://cdn.example/new.jpg" name="ana" />);
   expect(container.querySelector("img")?.getAttribute("src")).toBe("https://cdn.example/new.jpg");
 });
+
+test("initials never split an emoji, and a missing name shows ?", () => {
+  const { rerender } = render(<Avatar name="😀ana" />);
+  expect(screen.getByText("😀A")).toBeTruthy();
+  rerender(<Avatar name="" />);
+  expect(screen.getByText("?")).toBeTruthy();
+  rerender(<Avatar />);
+  expect(screen.getByText("?")).toBeTruthy();
+});

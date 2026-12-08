@@ -42,6 +42,17 @@ describe("normalize", () => {
   });
   const viewer = { id: "200004", login: "Viewer4", name: "Viewer4", type: "twitch", role: 1 };
 
+  it("always names a chatter: name, else login, else id", () => {
+    const chat = (user: object) =>
+      (
+        normalize(envelope("ChatMessage", { messageId: "m1", text: "hi", user }))[0] as never as {
+          user: { displayName: unknown };
+        }
+      ).user.displayName;
+    expect(chat({ id: "200009", login: "viewer9", role: 1 })).toBe("viewer9");
+    expect(chat({ id: "200009", role: 1 })).toBe("200009");
+  });
+
   it("drops an EventSub gifted sub (GiftSub counts it, the user is the recipient)", () => {
     const gifted = {
       user_id: "200005",
