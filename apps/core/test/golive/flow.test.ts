@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
 import { createGoLiveFlow, type GoLiveFlow } from "../../src/golive/flow/index.ts";
-import { type MessageError, toMessage } from "../../src/messages.ts";
+import { MessageError, toMessage } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
 let db: Db;
@@ -243,6 +243,16 @@ test("an unavailable target fails before a TikTok session is opened", async () =
   });
   expect(provider.start).not.toHaveBeenCalled();
   expect((await flow.status()).lastTarget).toBeNull();
+});
+
+test("an unavailable target says why detection left it out (#259)", async () => {
+  const targets = Object.assign([fakeTarget("clipboard")], {
+    why: { "aitum-vertical": new MessageError("aitum.notLoaded") },
+  });
+  const { flow, provider } = await setup({ targets });
+  const error = await flow.start({ ...go, target: "aitum-vertical" }).catch((e) => e);
+  expect(toMessage(error).code).toBe("aitum.notLoaded");
+  expect(provider.start).not.toHaveBeenCalled();
 });
 
 test("the error of a failed end is a message with the key masked in its params", async () => {

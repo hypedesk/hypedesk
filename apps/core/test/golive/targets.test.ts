@@ -12,6 +12,7 @@ import {
   obsSettings,
 } from "../../src/golive/targets/index.ts";
 import { connectObs, OBS_DEFAULT_URL } from "../../src/golive/targets/obs-websocket.ts";
+import { toMessage } from "../../src/messages.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
 
 const PASSWORD = "obs-pass";
@@ -330,17 +331,48 @@ describe("detectTargets", () => {
     expect(FakeObs.sockets.every((s) => s.closed)).toBe(true);
   });
 
-  it("skips Aitum without a TikTok output or without the vendor", async () => {
+  const why = async (o: Partial<Parameters<typeof detectTargets>[0]> = {}) => {
+    const r = await detectTargets({
+      secrets: secrets(),
+      ...opts,
+      aitumConfigPath: aitumConfig(),
+      ...o,
+    });
+    return Object.fromEntries(Object.entries(r.why ?? {}).map(([id, e]) => [id, toMessage(e)]));
+  };
+
+  it("skips Aitum without a TikTok output or without the vendor, and says why (#259)", async () => {
     expect(await ids({ aitumConfigPath: "/nonexistent/config.json" })).toEqual([
       "obs-main",
       "clipboard",
     ]);
+    expect(await why({ aitumConfigPath: "/nonexistent/config.json" })).toEqual({
+      "aitum-vertical": { code: "aitum.noConfig", params: { path: "/nonexistent/config.json" } },
+    });
+    expect(await why({ aitumConfigPath: aitumConfig([{ name: "Kick" }]) })).toEqual({
+      "aitum-vertical": { code: "aitum.noOutput" },
+    });
     state.aitum = null;
     expect(await ids()).toEqual(["obs-main", "clipboard"]);
+    expect(await why()).toEqual({ "aitum-vertical": { code: "aitum.notLoaded" } });
   });
 
   it("falls back to the clipboard when OBS is unreachable or the password is wrong", async () => {
     expect(await ids({ secrets: secrets("wrong") })).toEqual(["clipboard"]);
+    const wrong = { code: "source.wrongPassword", params: { service: "OBS" } };
+    expect(await why({ secrets: secrets("wrong") })).toMatchObject({
+      "aitum-vertical": wrong,
+      "obs-main": wrong,
+    });
+    const Refused = class {
+      constructor() {
+        throw new Error("ECONNREFUSED");
+      }
+    };
+    expect((await why({ WebSocket: Refused as never }))["obs-main"]).toEqual({
+      code: "golive.obsOffline",
+      params: { url: "ws://fake:4455" },
+    });
   });
 
   it("reads the OBS password from the keychain entry obs.password", async () => {
