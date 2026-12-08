@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { neutral } from "@hypedesk/theme-kit";
+import { highContrast, neutral, neutralLight } from "@hypedesk/theme-kit";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { startApi } from "../src/api/index.ts";
 import { createBus } from "../src/bus/index.ts";
@@ -25,12 +25,24 @@ const json = (method: string, body: unknown) => ({
   body: typeof body === "string" ? body : JSON.stringify(body),
 });
 
-test("lists the built-in Neutral as active until something else is chosen", async () => {
+test("lists the official themes, Neutral active until something else is chosen", async () => {
   const res = await themeRoutes(db).request("/");
   expect(await res.json()).toEqual({
     active: "builtin:neutral",
-    themes: [{ id: "builtin:neutral", official: true, theme: neutral }],
+    themes: [
+      { id: "builtin:neutral", official: true, theme: neutral },
+      { id: "builtin:neutral-light", official: true, theme: neutralLight },
+      { id: "builtin:high-contrast", official: true, theme: highContrast },
+    ],
   });
+});
+
+test("an official theme can be made active", async () => {
+  const app = themeRoutes(db);
+  expect((await app.request("/active", json("PUT", { id: "builtin:high-contrast" }))).status).toBe(
+    204,
+  );
+  expect((await (await app.request("/")).json()).active).toBe("builtin:high-contrast");
 });
 
 test("installs a valid theme under its name's slug, with a content version", async () => {
@@ -41,7 +53,7 @@ test("installs a valid theme under its name's slug, with a content version", asy
   expect(id).toBe("night-stream");
   expect(version).toMatch(/^[0-9a-f]{12}$/);
   const list = await (await app.request("/")).json();
-  expect(list.themes[1]).toEqual({ id: "night-stream", official: false, theme: night });
+  expect(list.themes.at(-1)).toEqual({ id: "night-stream", official: false, theme: night });
   expect(list.active).toBe("builtin:neutral");
 });
 
@@ -53,8 +65,8 @@ test("re-importing a theme with the same name updates it", async () => {
   expect(second.id).toBe(first.id);
   expect(second.version).not.toBe(first.version);
   const list = await (await app.request("/")).json();
-  expect(list.themes).toHaveLength(2);
-  expect(list.themes[1].theme).toEqual(changed);
+  expect(list.themes).toHaveLength(4);
+  expect(list.themes.at(-1).theme).toEqual(changed);
 });
 
 test("refuses an invalid theme with every issue and its path", async () => {
