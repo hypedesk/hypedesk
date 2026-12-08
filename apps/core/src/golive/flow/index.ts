@@ -44,7 +44,10 @@ export interface GoLiveStartInput extends GoLivePreset {
 export interface GoLiveStatus {
   enabled: boolean;
   access?: StreamKeyStatus;
+  /** Every target, not only the reachable ones: the chosen one is checked on start. */
   targets?: { id: StreamTargetId; label: string }[];
+  /** The target of the last successful start, preselected by the widget. */
+  lastTarget?: StreamTargetId | null;
   preset?: GoLivePreset;
   session?: {
     target: { id: StreamTargetId; label: string };
@@ -65,7 +68,19 @@ interface SavedSession {
 }
 
 export const OTHER: StreamCategory = { id: "", name: "Other" };
-const K = { enabled: "golive.enabled", preset: "golive.preset", session: "golive.session" };
+const K = {
+  enabled: "golive.enabled",
+  preset: "golive.preset",
+  session: "golive.session",
+  lastTarget: "golive.lastTarget",
+};
+
+/** Listed without connecting to OBS, so starting HypeDesk before OBS still offers them all. */
+export const TARGETS: { id: StreamTargetId; label: string }[] = [
+  { id: "aitum-vertical", label: "Aitum Vertical" },
+  { id: "obs-main", label: "OBS main output" },
+  { id: "clipboard", label: "Copy server and key" },
+];
 
 /** First 4 characters plus the length (AGENTS.md). */
 export const mask = (secret: string) => `${secret.slice(0, 4)}…(${secret.length} chars)`;
@@ -179,10 +194,8 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
             .catch((e) => ({ access: "error" as const, detail: clean(e).msg })),
         }),
         ...(!live && {
-          targets: (await targets().catch(() => [])).map((t) => {
-            t.close();
-            return { id: t.id, label: t.label };
-          }),
+          targets: TARGETS,
+          lastTarget: ((await settings.get(K.lastTarget)) as StreamTargetId | null) ?? null,
         }),
         preset: await preset(),
         session: session ?? null,
@@ -213,7 +226,9 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
       for (const t of available) if (t !== target) t.close();
       if (!target)
         throw input.target
-          ? new MessageError("golive.targetUnavailable", { target: input.target })
+          ? new MessageError("golive.targetUnavailable", {
+              target: TARGETS.find((t) => t.id === input.target)?.label ?? input.target,
+            })
           : new MessageError("golive.noTarget");
       try {
         await target.check();
@@ -230,6 +245,7 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
         target.close();
         throw clean(e);
       }
+      await settings.set(K.lastTarget, target.id);
       const startedAt = Date.now();
       await settings.set(K.session, {
         sessionId: session.sessionId,

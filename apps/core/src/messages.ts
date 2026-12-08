@@ -43,7 +43,8 @@ export const EN: Record<MessageCode, string> = {
   "golive.disabled": "TikTok Go Live is not enabled.",
   "golive.alreadyLive": "You are already live on TikTok: end that LIVE first.",
   "golive.sessionOpen": "A TikTok LIVE session is still open: end it first.",
-  "golive.targetUnavailable": "{{target}} is not available.",
+  "golive.targetUnavailable":
+    "{{target}} is not available. Is OBS open and connected (Settings → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
   "golive.noTarget": "No place to stream to TikTok was found.",
   "golive.noToken": "No Streamlabs token yet: load it from this PC first.",
   "golive.relog":

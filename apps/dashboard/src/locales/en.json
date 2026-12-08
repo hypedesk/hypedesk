@@ -497,7 +497,6 @@
     "noCategories": "No categories found. TikTok only lists games: use Other for non-game streams.",
     "targetLabel": "Stream from",
     "target": "Target: {{target}}",
-    "noTarget": "No OBS output found: the server and key will be shown to copy",
     "save": "Save for the next lives",
     "goLive": "Go live",
     "live": "LIVE",
@@ -515,7 +514,14 @@
     "show": "Show",
     "hide": "Hide",
     "copyServer": "Copy server",
-    "copyKey": "Copy key"
+    "copyKey": "Copy key",
+    "copyInstead": "Copy and paste instead",
+    "cancel": "Cancel",
+    "targets": {
+      "aitum-vertical": "Aitum Vertical",
+      "obs-main": "OBS main output",
+      "clipboard": "Copy server and key"
+    }
   },
   "messages": {
     "source": {
@@ -559,7 +565,7 @@
       "disabled": "TikTok Go Live is not enabled.",
       "alreadyLive": "You are already live on TikTok: end that LIVE first.",
       "sessionOpen": "A TikTok LIVE session is still open: end it first.",
-      "targetUnavailable": "{{target}} is not available.",
+      "targetUnavailable": "{{target}} is not available. Is OBS open and connected (Settings → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
       "noTarget": "No place to stream to TikTok was found.",
       "noToken": "No Streamlabs token yet: load it from this PC first.",
       "relog": "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",

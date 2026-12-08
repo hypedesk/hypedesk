@@ -40,8 +40,14 @@
   border-left: 3px solid var(--color-warning);
   padding-left: calc(var(--spacing) * 1.5);
 }
-.hd-golive-error {
+.hd-golive-error p {
+  margin: 0;
   color: var(--color-danger);
+}
+.hd-golive-fallback {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+  margin-top: calc(var(--spacing) * 2);
 }
 .hd-golive-access-approved {
   color: var(--color-success);
