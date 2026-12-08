@@ -96,6 +96,10 @@ bun scripts/third-party-notices.ts --write
 
 A license that is not on the list needs the developer's approval before it is added to `ALLOWED` in the script.
 
+## Building a theme
+
+Themes are JSON token files; no code is needed. See [`docs/theming.md`](docs/theming.md) for every token, the export → edit → import flow, validation errors and the contrast targets of the official themes.
+
 ## No hardcoded colors in widgets
 
 Widgets only use theme tokens, never hardcoded colors ([BRIEF §6](docs/BRIEF.md#themes)), so every theme, including community ones, restyles them completely. `bun run lint` runs `scripts/check-colors.ts`, which CI enforces on widget code and styles:
@@ -113,7 +117,7 @@ It flags:
 - Named colors used as a color value: `color: red`, `border: 1px solid black`, `fill="white"`, `backgroundColor: "blue"`.
 - Tailwind palette classes: `bg-red-500`, `text-white`, `border-slate-700`.
 
-Use the theme's CSS variables instead (`color: var(--text-primary)`, or the Tailwind classes mapped to them). `currentColor`, `transparent`, `inherit` and `none` are fine.
+Use the theme's CSS variables instead (`color: var(--color-text-primary)`, or the Tailwind classes mapped to them). `currentColor`, `transparent`, `inherit` and `none` are fine.
 
 Some colors are not ours to theme, such as an official third-party logo or an external SVG that must keep its brand colors. Mark those lines with a `hardcoded-color-ok: <reason>` comment on the same line. The reason is required: a bare `hardcoded-color-ok` (or one with an empty reason) fails lint.
 

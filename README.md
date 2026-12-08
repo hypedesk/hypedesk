@@ -76,3 +76,4 @@ The licenses cover the code, not the name: forks must use a different name and l
 - [Code of Conduct](https://github.com/hypedesk/.github/blob/main/CODE_OF_CONDUCT.md)
 - [Security policy](https://github.com/hypedesk/.github/blob/main/SECURITY.md): report vulnerabilities privately to hypedesk.gg@gmail.com, not in public issues.
 - Product and architecture: [`docs/BRIEF.md`](docs/BRIEF.md).
+- Building a theme: [`docs/theming.md`](docs/theming.md).
