@@ -746,8 +746,30 @@
     "notes": "Novedades",
     "install": "Instalar",
     "later": "Más tarde",
-    "downloading": "Descargando la versión {{version}}…",
-    "installing": "Instalando la actualización. HypeDesk se reinicia solo."
+    "title": "Actualizar a {{version}}",
+    "whatsNew": "Novedades",
+    "fullNotes": "Notas completas en GitHub",
+    "installNow": "Instalar ahora",
+    "notNow": "Ahora no",
+    "retry": "Reintentar",
+    "hide": "Ocultar",
+    "details": "Detalles",
+    "updating": "Actualizando… {{detail}}",
+    "megabytes": "{{received}} de {{total}} MB",
+    "megabytesOnly": "{{received}} MB",
+    "updated": "HypeDesk se actualizó a {{version}}",
+    "steps": {
+      "download": "Descarga",
+      "verify": "Verificación de firma",
+      "install": "Instalación",
+      "restart": "Reinicio"
+    },
+    "stepHint": {
+      "download": "HypeDesk descarga el instalador desde GitHub.",
+      "verify": "Se comprueba la firma del instalador antes de ejecutarlo.",
+      "install": "HypeDesk se cierra y el instalador corre en segundo plano.",
+      "restart": "Esta página se recarga sola cuando HypeDesk vuelva."
+    }
   },
   "active-viewers": {
     "label": "Espectadores activos",

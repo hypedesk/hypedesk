@@ -1,21 +1,57 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// In-app update banner (#227): "Version X available — Install / Later". The core only serves
-// /api/update in the installed Windows build, so anywhere else (dev, macOS) this renders nothing.
-// Install: the core downloads and verifies the installer, starts it and stops; the page waits for
-// the new core to answer and reloads.
+// In-app update banner (#227, #257): "Version X available — Install / Later". Install opens a dialog
+// with the release notes and the four steps; after "Install now" the same dialog shows the progress
+// (the core downloads and verifies the installer, starts it and stops; the page waits for the new
+// core to answer and reloads). The core only serves /api/update in the installed Windows build, so
+// anywhere else (dev, macOS) this renders nothing.
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { messageText } from "./messages.ts";
 
+interface Offer {
+  current: string;
+  version: string;
+  notesUrl: string;
+  notes: string;
+  size: number;
+}
 type UpdateState =
-  | { status: "none" }
-  | { status: "available" | "downloading"; version: string; notesUrl: string }
-  | { status: "error"; version: string; notesUrl: string; error: Message };
+  | { status: "none"; current: string }
+  | ({ status: "available" } & Offer)
+  | ({
+      status: "downloading";
+      step: "download" | "verify" | "launch";
+      received: number;
+      total: number;
+    } & Offer)
+  | ({ status: "error"; error: Message } & Offer);
 
 const RECHECK_MS = 30 * 60 * 1000;
 // Module-level so it is stable: `poll` depends on it.
 const reloadPage = () => location.reload();
+
+// ponytail: localStorage like the language (i18n.ts); a blocked store just skips the notice.
+const UPDATED_KEY = "hypedesk.updatedTo";
+const readUpdated = () => {
+  try {
+    return localStorage.getItem(UPDATED_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeUpdated = (version: string | null) => {
+  try {
+    if (version) localStorage.setItem(UPDATED_KEY, version);
+    else localStorage.removeItem(UPDATED_KEY);
+  } catch {
+    // Blocked storage: no notice after the restart.
+  }
+};
+
+const STEPS = ["download", "verify", "install", "restart"] as const;
+const STEP_OF = { download: 0, verify: 1, launch: 2 } as const;
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 
 export function UpdateBanner({
   base = location.origin,
@@ -32,19 +68,28 @@ export function UpdateBanner({
   const { t } = useTranslation();
   const [state, setState] = useState<UpdateState | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [updatedTo, setUpdatedTo] = useState<string | null>(null);
   const restartingRef = useRef(false);
+  const target = useRef("");
   const installing = restarting || state?.status === "downloading";
+  const current = state?.current;
+  const status = state?.status;
 
   const poll = useCallback(async () => {
     try {
       const res = await http(`${base}/api/update`);
-      if (restartingRef.current) return reload();
+      if (restartingRef.current) {
+        writeUpdated(target.current);
+        return reload();
+      }
       setState(res.ok ? await res.json() : null);
     } catch {
       // While installing, a core that stops answering is the installer at work.
       setState((s) => {
         if (s?.status === "downloading") {
+          target.current = s.version;
           restartingRef.current = true;
           setRestarting(true);
         }
@@ -59,46 +104,190 @@ export function UpdateBanner({
     return () => clearInterval(id);
   }, [poll, installing, pollMs]);
 
+  // A failed install reopens the dialog so the reason is seen.
+  useEffect(() => {
+    if (status === "error") setOpen(true);
+  }, [status]);
+
+  // Right after the restart: confirm the version that is now running.
+  useEffect(() => {
+    if (!current) return;
+    const stored = readUpdated();
+    if (stored === null) return;
+    writeUpdated(null);
+    if (stored === current) setUpdatedTo(current);
+  }, [current]);
+
   const install = async () => {
     if (!state || state.status === "none") return;
-    setState({ status: "downloading", version: state.version, notesUrl: state.notesUrl });
+    const { version, notesUrl, notes, size } = state;
+    setState({
+      status: "downloading",
+      step: "download",
+      received: 0,
+      total: size,
+      current: state.current,
+      version,
+      notesUrl,
+      notes,
+      size,
+    });
     const res = await http(`${base}/api/update/install`, { method: "POST" }).catch(() => null);
     if (!res?.ok) void poll();
   };
 
-  if (!state || state.status === "none" || (hidden && !installing)) return null;
-  const { version } = state;
-  return (
-    <div className="hd-update">
-      <span role="status">
-        {restarting
-          ? t("update.installing")
-          : installing
-            ? t("update.downloading", { version })
-            : t("update.available", { version })}
-      </span>
-      {state.status === "error" && (
-        <span role="alert" className="hd-error">
-          {messageText(t, state.error)}
-        </span>
-      )}
-      {!installing && (
-        <>
-          <a href={state.notesUrl} target="_blank" rel="noreferrer">
-            {t("update.notes")}
-          </a>
-          <button
-            type="button"
-            className="hd-button hd-button-primary"
-            onClick={() => void install()}
-          >
-            {t("update.install")}
-          </button>
-          <button type="button" className="hd-button" onClick={() => setHidden(true)}>
-            {t("update.later")}
-          </button>
-        </>
-      )}
+  const notice = updatedTo && (
+    <div className="hd-update" role="status">
+      <span>{t("update.updated", { version: updatedTo })}</span>
+      <a
+        href={`https://github.com/hypedesk/hypedesk/releases/tag/v${updatedTo}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t("update.notes")}
+      </a>
+      <button type="button" className="hd-button" onClick={() => setUpdatedTo(null)}>
+        {t("close")}
+      </button>
     </div>
+  );
+
+  if (!state || state.status === "none" || (hidden && !installing && state.status !== "error"))
+    return notice || null;
+
+  const { version } = state;
+  const stepIndex = restarting ? 3 : state.status === "downloading" ? STEP_OF[state.step] : -1;
+  const received = state.status === "downloading" ? state.received : 0;
+  const total = state.status === "downloading" ? state.total : 0;
+  const progress = total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+  const detail =
+    stepIndex === 0 && total > 0
+      ? `${progress}%`
+      : t(`update.steps.${STEPS[Math.max(stepIndex, 0)]}`);
+
+  return (
+    <>
+      {notice}
+      <div className="hd-update">
+        <span role="status">
+          {installing ? t("update.updating", { detail }) : t("update.available", { version })}
+        </span>
+        {installing ? (
+          <button type="button" className="hd-button" onClick={() => setOpen(true)}>
+            {t("update.details")}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="hd-button hd-button-primary"
+              onClick={() => setOpen(true)}
+            >
+              {t("update.install")}
+            </button>
+            <button type="button" className="hd-button" onClick={() => setHidden(true)}>
+              {t("update.later")}
+            </button>
+          </>
+        )}
+      </div>
+      {open && (
+        <div className="hd-modal-backdrop">
+          <div
+            className="hd-modal hd-update-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hd-update-title"
+          >
+            <header className="hd-modal-header">
+              <h2 id="hd-update-title">{t("update.title", { version })}</h2>
+            </header>
+            <div className="hd-modal-body">
+              {installing ? (
+                <ol className="hd-update-steps">
+                  {STEPS.map((s, i) => (
+                    <li
+                      key={s}
+                      aria-current={i === stepIndex ? "step" : undefined}
+                      data-done={i < stepIndex}
+                    >
+                      <strong>
+                        {i < stepIndex ? "✓ " : ""}
+                        {i + 1}. {t(`update.steps.${s}`)}
+                      </strong>
+                      {i === stepIndex && (
+                        <div role="status">
+                          {s === "download" ? (
+                            <>
+                              {total > 0 && (
+                                <progress max={total} value={received}>
+                                  {progress}%
+                                </progress>
+                              )}{" "}
+                              {total > 0
+                                ? t("update.megabytes", {
+                                    received: mb(received),
+                                    total: mb(total),
+                                  })
+                                : t("update.megabytesOnly", { received: mb(received) })}
+                            </>
+                          ) : (
+                            t(`update.stepHint.${s}`)
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <>
+                  {state.notes && (
+                    <section>
+                      <h3>{t("update.whatsNew")}</h3>
+                      <div className="hd-update-notes">{state.notes}</div>
+                    </section>
+                  )}
+                  <a href={state.notesUrl} target="_blank" rel="noreferrer">
+                    {t("update.fullNotes")}
+                  </a>
+                  <ol>
+                    {STEPS.map((s) => (
+                      <li key={s}>
+                        {t(`update.steps.${s}`)}: {t(`update.stepHint.${s}`)}
+                      </li>
+                    ))}
+                  </ol>
+                  {state.status === "error" && (
+                    <p role="alert" className="hd-error">
+                      {messageText(t, state.error)}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+            <footer className="hd-modal-footer">
+              {installing ? (
+                <button type="button" className="hd-button" onClick={() => setOpen(false)}>
+                  {t("update.hide")}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="hd-button hd-button-primary"
+                    onClick={() => void install()}
+                  >
+                    {state.status === "error" ? t("update.retry") : t("update.installNow")}
+                  </button>
+                  <button type="button" className="hd-button" onClick={() => setOpen(false)}>
+                    {state.status === "error" ? t("close") : t("update.notNow")}
+                  </button>
+                </>
+              )}
+            </footer>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

@@ -1,14 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import "../src/i18n.ts";
 import { UpdateBanner } from "../src/UpdateBanner.tsx";
 import { settle } from "./helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
 const NOTES = "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2";
-const AVAILABLE = { status: "available", version: "0.1.0-alpha.2", notesUrl: NOTES };
+const MB = 1024 * 1024;
+const OFFER = {
+  current: "0.1.0-alpha.1",
+  version: "0.1.0-alpha.2",
+  notesUrl: NOTES,
+  notes: "- Faster startup\n- Fixes the chat overlay",
+  size: 48 * MB,
+};
+const AVAILABLE = { status: "available", ...OFFER };
+const downloading = (step: string, received = 0) => ({
+  status: "downloading",
+  step,
+  received,
+  total: OFFER.size,
+  ...OFFER,
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 /** A core whose /api/update answers `state` (or fails while `down`). */
 function fakeCore(state: object | null) {
@@ -18,7 +38,7 @@ function fakeCore(state: object | null) {
     if (core.down) throw new TypeError("fetch failed");
     if (!core.state) return new Response("Not Found", { status: 404 });
     if (init?.method === "POST") {
-      core.state = { ...AVAILABLE, status: "downloading" };
+      core.state = downloading("download");
       return new Response(null, { status: 202 });
     }
     return Response.json(core.state);
@@ -26,9 +46,10 @@ function fakeCore(state: object | null) {
   return { core, fetch: fetch as typeof globalThis.fetch };
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const dialog = () => screen.getByRole("dialog");
 
 test("nothing without an updater (dev mode: 404) or an update", async () => {
-  for (const state of [null, { status: "none" }]) {
+  for (const state of [null, { status: "none", current: OFFER.current }]) {
     const { fetch } = fakeCore(state);
     const { container, unmount } = render(<UpdateBanner base={BASE} fetch={fetch} />);
     await settle();
@@ -37,17 +58,31 @@ test("nothing without an updater (dev mode: 404) or an update", async () => {
   }
 });
 
-test("offers the new version with its notes; Later hides it", async () => {
+test("offers the new version; Later hides it", async () => {
   const { fetch } = fakeCore(AVAILABLE);
   render(<UpdateBanner base={BASE} fetch={fetch} />);
   await settle();
   expect(screen.getByRole("status").textContent).toContain("Version 0.1.0-alpha.2 available");
-  expect(screen.getByRole("link", { name: "What's new" }).getAttribute("href")).toBe(NOTES);
   fireEvent.click(screen.getByRole("button", { name: "Later" }));
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-test("Install downloads, waits for the restart and reloads the page", async () => {
+test("Install opens a dialog with the notes and the steps; Not now closes it", async () => {
+  const { core, fetch } = fakeCore(AVAILABLE);
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  const d = within(dialog());
+  expect(d.getByRole("heading", { name: "Update to 0.1.0-alpha.2" })).toBeTruthy();
+  expect(d.getByText(/Faster startup/).textContent).toContain("Fixes the chat overlay");
+  expect(d.getByRole("link", { name: "Full notes on GitHub" }).getAttribute("href")).toBe(NOTES);
+  expect(d.getAllByRole("listitem")).toHaveLength(4);
+  expect(core.calls).not.toContain("POST /api/update/install");
+  fireEvent.click(d.getByRole("button", { name: "Not now" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Install now shows the stepper; progress and steps advance; reload at the end", async () => {
   vi.useFakeTimers();
   try {
     const { core, fetch } = fakeCore(AVAILABLE);
@@ -55,35 +90,86 @@ test("Install downloads, waits for the restart and reloads the page", async () =
     render(<UpdateBanner base={BASE} fetch={fetch} reload={reload} pollMs={1000} />);
     await tick(0);
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
     await tick(0);
     expect(core.calls).toContain("POST /api/update/install");
-    expect(screen.getByRole("status").textContent).toContain("Downloading version 0.1.0-alpha.2");
+    const step = () => dialog().querySelector("[aria-current=step]")?.textContent ?? "";
+    expect(step()).toContain("1. Download");
+    expect(step()).toContain("0.0 of 48.0 MB");
+
+    core.state = downloading("download", 12.3 * MB);
+    await tick(1000);
+    expect(step()).toContain("12.3 of 48.0 MB");
+    expect(within(dialog()).getByRole("progressbar")).toBeTruthy();
+
+    core.state = downloading("verify", OFFER.size);
+    await tick(1000);
+    expect(step()).toContain("2. Verify signature");
+    expect(dialog().textContent).toContain("✓ 1. Download");
+
+    core.state = downloading("launch", OFFER.size);
+    await tick(1000);
+    expect(step()).toContain("HypeDesk closes and the installer runs in the background");
+
     core.down = true; // the core stopped for the installer
     await tick(1000);
-    expect(screen.getByRole("status").textContent).toContain("Installing");
+    expect(step()).toContain("4. Restart");
+    expect(step()).toContain("reloads by itself");
     expect(reload).not.toHaveBeenCalled();
     core.down = false;
-    core.state = { status: "none" }; // the new version is up
+    core.state = { status: "none", current: OFFER.version }; // the new version is up
     await tick(1000);
     expect(reload).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("hypedesk.updatedTo")).toBe(OFFER.version);
   } finally {
     vi.useRealTimers();
   }
 });
 
-test("shows a failed install as a translated error", async () => {
-  vi.useFakeTimers();
-  try {
-    const { core, fetch } = fakeCore(AVAILABLE);
-    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
-    await tick(0);
-    fireEvent.click(screen.getByRole("button", { name: "Install" }));
-    await tick(0);
-    core.state = { ...AVAILABLE, status: "error", error: { code: "update.badSignature" } };
-    await tick(1000);
-    expect(screen.getByRole("alert").textContent).toContain("signature does not match");
-    expect(screen.getByRole("button", { name: "Install" })).toBeTruthy();
-  } finally {
-    vi.useRealTimers();
-  }
+test("Hide closes the dialog; the banner shows the progress and reopens it", async () => {
+  const { fetch } = fakeCore(downloading("download", 24 * MB));
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(screen.getByRole("status").textContent).toBe("Updating… 50%");
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Hide" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Updating…");
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
+  expect(dialog()).toBeTruthy();
+});
+
+test("shows a failed install in the dialog and retries", async () => {
+  const { core, fetch } = fakeCore({
+    status: "error",
+    ...OFFER,
+    error: { code: "update.badSignature" },
+  });
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(within(dialog()).getByRole("alert").textContent).toContain("signature does not match");
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Try again" }));
+  await settle();
+  expect(core.calls).toContain("POST /api/update/install");
+  expect(within(dialog()).queryByRole("alert")).toBeNull();
+});
+
+test("after the restart, confirms the version once and clears the flag", async () => {
+  localStorage.setItem("hypedesk.updatedTo", OFFER.version);
+  const { fetch } = fakeCore({ status: "none", current: OFFER.version });
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(screen.getByRole("status").textContent).toContain("HypeDesk updated to 0.1.0-alpha.2");
+  expect(screen.getByRole("link", { name: "What's new" }).getAttribute("href")).toBe(NOTES);
+  expect(localStorage.getItem("hypedesk.updatedTo")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("no notice when the stored version is not the running one", async () => {
+  localStorage.setItem("hypedesk.updatedTo", "9.9.9");
+  const { fetch } = fakeCore({ status: "none", current: OFFER.version });
+  const { container } = render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(container.textContent).toBe("");
 });

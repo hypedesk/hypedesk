@@ -16,14 +16,30 @@ export interface Release {
   tag_name: string;
   draft: boolean;
   html_url: string;
-  assets: { name: string; browser_download_url: string }[];
+  /** Release notes (markdown). */
+  body?: string;
+  assets: { name: string; browser_download_url: string; size: number }[];
+}
+
+export type UpdateStep = "download" | "verify" | "launch";
+
+interface Offer {
+  /** The running version, so the UI can tell an update finished. */
+  current: string;
+  version: string;
+  notesUrl: string;
+  notes: string;
+  /** Installer size in bytes (0 when unknown). */
+  size: number;
 }
 
 export type UpdateState =
-  | { status: "none" }
-  | { status: "available"; version: string; notesUrl: string }
-  | { status: "downloading"; version: string; notesUrl: string }
-  | { status: "error"; version: string; notesUrl: string; error: Message };
+  | { status: "none"; current: string }
+  | ({ status: "available" } & Offer)
+  | ({ status: "downloading"; step: UpdateStep; received: number; total: number } & Offer)
+  | ({ status: "error"; error: Message } & Offer);
+
+const NOTES_MAX = 4000;
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
@@ -53,6 +69,8 @@ export function compareVersions(a: string, b: string): number {
 export interface Candidate {
   version: string;
   notesUrl: string;
+  notes: string;
+  size: number;
   installerUrl: string;
   signatureUrl: string;
 }
@@ -63,12 +81,19 @@ export function pickRelease(releases: Release[], current: string): Candidate | u
   for (const r of releases) {
     const version = r.tag_name.replace(/^v/, "");
     if (r.draft || !SEMVER.test(version) || compareVersions(version, current) <= 0) continue;
-    const url = (name: string) => r.assets.find((a) => a.name === name)?.browser_download_url;
-    const installerUrl = url(`HypeDesk-Setup-${version}.exe`);
-    const signatureUrl = url(`HypeDesk-Setup-${version}.exe.sig`);
-    if (!installerUrl || !signatureUrl) continue;
+    const asset = (name: string) => r.assets.find((a) => a.name === name);
+    const installer = asset(`HypeDesk-Setup-${version}.exe`);
+    const sig = asset(`HypeDesk-Setup-${version}.exe.sig`);
+    if (!installer || !sig) continue;
     if (!best || compareVersions(version, best.version) > 0)
-      best = { version, notesUrl: r.html_url, installerUrl, signatureUrl };
+      best = {
+        version,
+        notesUrl: r.html_url,
+        notes: (r.body ?? "").trim().slice(0, NOTES_MAX),
+        size: installer.size ?? 0,
+        installerUrl: installer.browser_download_url,
+        signatureUrl: sig.browser_download_url,
+      };
   }
   return best;
 }
@@ -93,16 +118,45 @@ export function createUpdater({
   launch,
   stop,
 }: UpdaterOptions) {
-  let state: UpdateState = { status: "none" };
+  let state: UpdateState = { status: "none", current };
+  const offer = (c: Candidate): Offer => ({
+    current,
+    version: c.version,
+    notesUrl: c.notesUrl,
+    notes: c.notes,
+    size: c.size,
+  });
   let candidate: Candidate | undefined;
   const headers = { Accept: "application/vnd.github+json", "User-Agent": `HypeDesk/${current}` };
 
-  const download = async (url: string) => {
+  const download = async (url: string, onProgress?: (received: number, total: number) => void) => {
     const res = await http(url, { headers: { "User-Agent": headers["User-Agent"] } }).catch(
       () => undefined,
     );
     if (!res?.ok) throw new MessageError("update.downloadFailed");
-    return new Uint8Array(await res.arrayBuffer());
+    const total = Number(res.headers.get("content-length")) || 0;
+    if (!res.body) return new Uint8Array(await res.arrayBuffer());
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+    const reader = res.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        onProgress?.(received, total);
+      }
+    } catch {
+      throw new MessageError("update.downloadFailed");
+    }
+    const data = new Uint8Array(received);
+    let at = 0;
+    for (const c of chunks) {
+      data.set(c, at);
+      at += c.length;
+    }
+    return data;
   };
 
   async function check() {
@@ -112,10 +166,9 @@ export function createUpdater({
       if (!res.ok) throw new Error(`GitHub replied ${res.status}`);
       candidate = pickRelease((await res.json()) as Release[], current);
       if (candidate) {
-        const { version, notesUrl } = candidate;
-        if (state.status !== "error" || state.version !== version)
-          state = { status: "available", version, notesUrl };
-      } else state = { status: "none" };
+        if (state.status !== "error" || state.version !== candidate.version)
+          state = { status: "available", ...offer(candidate) };
+      } else state = { status: "none", current };
     } catch (e) {
       console.error("Update check failed:", e instanceof Error ? e.message : e);
     }
@@ -124,16 +177,25 @@ export function createUpdater({
   async function install() {
     if (!candidate || state.status === "none" || state.status === "downloading")
       throw new MessageError("update.none");
-    const { version, notesUrl, installerUrl, signatureUrl } = candidate;
-    state = { status: "downloading", version, notesUrl };
+    const { version, installerUrl, signatureUrl } = candidate;
+    const base = offer(candidate);
+    const step = (s: UpdateStep, received = 0, total = base.size) => {
+      state = { status: "downloading", step: s, received, total, ...base };
+    };
+    step("download");
     try {
-      const [data, sig] = await Promise.all([download(installerUrl), download(signatureUrl)]);
+      const [data, sig] = await Promise.all([
+        download(installerUrl, (received, len) => step("download", received, base.size || len)),
+        download(signatureUrl),
+      ]);
+      step("verify", data.length, data.length);
       if (!verifyRelease(data, new TextDecoder().decode(sig), publicKey))
         throw new MessageError("update.badSignature");
+      step("launch", data.length, data.length);
       const file = await write(`HypeDesk-Setup-${version}.exe`, data);
       launch(file, SILENT);
     } catch (e) {
-      state = { status: "error", version, notesUrl, error: toMessage(e) };
+      state = { status: "error", ...base, error: toMessage(e) };
       console.error("Update failed:", e instanceof Error ? e.message : e);
       return;
     }

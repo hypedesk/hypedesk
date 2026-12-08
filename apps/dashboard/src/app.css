@@ -417,6 +417,29 @@ body,
   color: var(--color-accent);
 }
 
+/* Update dialog (#257). */
+.hd-update-dialog {
+  width: min(520px, 100%);
+}
+
+.hd-update-notes {
+  max-height: 200px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.hd-update-steps {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  margin: 0;
+  padding-left: calc(var(--spacing) * 4);
+}
+
+.hd-update-steps progress {
+  width: 100%;
+}
+
 /* Status bar. */
 .hd-statusbar {
   height: 24px;
