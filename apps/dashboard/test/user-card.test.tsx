@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { resolveSettings, type SourceState, WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import { fakeHost } from "../../../packages/widget-sdk/test/fake-host.ts";
 import { CoreError } from "../src/messages.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
 import { userCard } from "../src/widgets/user-card/index.tsx";

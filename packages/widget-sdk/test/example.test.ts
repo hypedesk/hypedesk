@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { expect, test } from "vitest";
 import { viewerCount } from "../examples/viewer-count.ts";
 import { createWidgetRegistry, resolveSettings, WidgetHostProvider } from "../src/index.ts";
-import { fakeHost } from "./fake-host.ts";
+import { fakeHost } from "../src/testing.ts";
 
 test("one widget added twice renders each instance with its own settings", () => {
   const registry = createWidgetRegistry();

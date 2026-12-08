@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// In-memory WidgetHost for tests: what the dashboard will implement against the core.
+// In-memory WidgetHost for tests (`@hypedesk/widget-sdk/testing`): what the dashboard implements
+// against the core. Widget authors and the dashboard use it to test widgets without a core.
 import type {
   ChatMessage,
   MessageDeletion,
@@ -7,7 +8,7 @@ import type {
   StreamEvent,
   ViewerStats,
   WidgetHost,
-} from "../src/index.ts";
+} from "./index.ts";
 
 function store<T>(value: T) {
   const listeners = new Set<() => void>();
