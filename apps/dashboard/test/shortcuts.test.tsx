@@ -166,6 +166,8 @@ test("moderation shortcuts act on the selected message where the platform allows
   const core = setup([twitch({ deleteMessage: true, timeout: true, ban: true })]);
   await core.open();
   act(() => useChatStore.getState().selectMessage(message(3)));
+  // Backspace is pressed by reflex after a field loses focus: it must not delete anything.
+  fireEvent.keyDown(window, { key: "Backspace", code: "Backspace" });
   fireEvent.keyDown(window, { key: "Delete", code: "Delete" });
   fireEvent.keyDown(window, { key: "t", code: "KeyT" });
   // A ban asks for the combo twice.

@@ -181,7 +181,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         else setNotice(t("shortcuts.noMessageBox"));
       },
     },
-    { id: "deleteMessage", keys: ["Delete", "Backspace"], run: () => moderate("deleteMessage") },
+    { id: "deleteMessage", keys: ["Delete"], run: () => moderate("deleteMessage") },
     { id: "timeout", keys: ["T"], run: () => moderate("timeout") },
     { id: "ban", keys: ["Shift+B"], run: () => moderate("ban") },
     { id: "help", keys: ["?", "Ctrl+/"], run: () => setHelpOpen(!helpOpen) },
