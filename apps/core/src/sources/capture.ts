@@ -106,8 +106,9 @@ export function createCapture({
     const file = `${prefix}-${today()}.jsonl`;
     await mkdir(dir, { recursive: true });
     // Today's file plus the newest `keep - 1` others stay. Session recordings are not theirs to delete.
-    const mine = new RegExp(`^${prefix.replace(/\./g, "\\.")}-\\d{4}-\\d{2}-\\d{2}\\.jsonl$`);
-    const others = (await readdir(dir)).filter((f) => f !== file && mine.test(f)).sort();
+    const mine = (f: string) =>
+      f.startsWith(`${prefix}-`) && /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f.slice(prefix.length + 1));
+    const others = (await readdir(dir)).filter((f) => f !== file && mine(f)).sort();
     for (const f of others.slice(0, Math.max(0, others.length - keep + 1)))
       await rm(join(dir, f), { force: true });
     if (await append(file, frame, maxBytes))
