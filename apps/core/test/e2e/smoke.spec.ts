@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // E2E smoke flows (#134). Few on purpose: each UI issue adds its main flow, not every detail.
+
+import { gaming } from "@hypedesk/dashboard/presets";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { gaming } from "../../../dashboard/src/presets.ts";
 import { emit, streamerbotRequests, twitchChat, uid } from "./fake.ts";
 
 const chatLog = (page: Page) => page.getByRole("log", { name: "Unified chat" });

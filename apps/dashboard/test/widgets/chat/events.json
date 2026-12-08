@@ -1,0 +1,139 @@
+{
+  "Twitch.RewardRedemption": {
+    "id": "twitch:bb1962fc-e777-45a7-997a-77645080cdbb",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "redemption",
+    "user": {
+      "platform": "twitch",
+      "id": "100104",
+      "login": "user104",
+      "displayName": "User104",
+      "badges": [],
+      "roles": {
+        "broadcaster": true,
+        "mod": true,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796148525914,
+    "amount": 100,
+    "reward": {
+      "id": "c0bb8ae6-a27f-40e4-84f6-d88ab7dfa205",
+      "title": "Aguita"
+    }
+  },
+  "Twitch.RewardRedemption.withInput": {
+    "id": "twitch:r2",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "redemption",
+    "user": {
+      "platform": "twitch",
+      "id": "100104",
+      "login": "user104",
+      "displayName": "User104",
+      "badges": [],
+      "roles": {
+        "broadcaster": true,
+        "mod": true,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796148525914,
+    "amount": 100,
+    "message": "read this please",
+    "reward": {
+      "id": "c0bb8ae6-a27f-40e4-84f6-d88ab7dfa205",
+      "title": "Aguita"
+    }
+  },
+  "Twitch.Sub": {
+    "id": "twitch:syn-sub",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "sub",
+    "user": {
+      "platform": "twitch",
+      "id": "200002",
+      "login": "viewer2",
+      "displayName": "Viewer2",
+      "color": "#1E90FF",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 1
+  },
+  "Twitch.Follow": {
+    "id": "twitch:follow-200001-1796149800000",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "follow",
+    "user": {
+      "platform": "twitch",
+      "id": "200001",
+      "login": "viewer1",
+      "displayName": "Viewer1",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000
+  },
+  "Twitch.ReSub": {
+    "id": "twitch:syn-resub",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "type": "resub",
+    "user": {
+      "platform": "twitch",
+      "id": "200003",
+      "login": "viewer3",
+      "displayName": "Viewer3",
+      "color": "#1E90FF",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": true
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 6,
+    "message": "6 months!"
+  },
+  "Kick.Resubscription": {
+    "id": "kick:resub-300003-1796149800000",
+    "platform": "kick",
+    "sourceId": "kick:streamerbot",
+    "type": "resub",
+    "user": {
+      "platform": "kick",
+      "id": "300003",
+      "login": "kviewer3",
+      "displayName": "KViewer3",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 4
+  }
+}
