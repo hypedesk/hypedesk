@@ -6,6 +6,7 @@ import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk"
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "./layout.ts";
+import { RecordingBadge } from "./RecordSession.tsx";
 import { useViewerMetrics, type ViewerMode } from "./viewer-metrics.ts";
 
 const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
@@ -116,6 +117,7 @@ export function TopBar(props: TopBarProps) {
           </span>
         )}
       </div>
+      <RecordingBadge />
       <div className="hd-spacer" />
       {/* One block, so a narrow dock wraps it whole onto a second row (#159). */}
       <div className="hd-topbar-actions">

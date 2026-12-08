@@ -854,5 +854,16 @@
       "timeout": "{{name}} timed out for 10 minutes.",
       "ban": "{{name}} banned."
     }
+  },
+  "recordSession": {
+    "title": "Record session (debug)",
+    "toggle": "Record session (debug)",
+    "hint": "While on, every raw event from every source is saved to a file in the captures folder (up to about 100 MB per source and day), to turn a real live into test fixtures.",
+    "warning": "The file holds chat messages and names of real people. It stays on this PC, and you share it only if you want to.",
+    "folder": "Folder:",
+    "copy": "Copy folder path",
+    "copyShort": "Copy",
+    "badge": "Recording",
+    "error": "Could not change the session recording."
   }
 }

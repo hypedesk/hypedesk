@@ -54,6 +54,26 @@ A capture holds personal data, exactly like a recording. To turn it into a fixtu
 
 3. Read the result, replace the synthetic fixture of the same name (drop `"_synthetic": true`, and the `*.eventsub.json` / `*.webhook.json` variants once a real payload settles the shape), fix the mapper if needed, run `bunx vitest run -u` and review the snapshot diff.
 
+## Session recordings
+
+To debug a real live end to end (#264), switch on **Settings → Record session (debug)** (`PUT /api/captures {"recording": true}`, settings key `captures.session`, off by default). While it is on, every raw frame of every source, mapped or not, is appended to `captures/<source>-session-<date>.jsonl` in the same folder, next to the first-of-a-kind captures, which keep working. Each file stops growing at about 100 MB, and the capture rotation never deletes session files: delete them yourself once you are done. The top bar shows **Recording** with the folder path while it is on.
+
+While recording, the YouTube Streamer.bot connection subscribes to every YouTube event (`YOUTUBE_ALL`), not just the mapped ones; switching the recording reconnects it. Only event frames are recorded: request replies (authentication, GetBroadcaster) and the bridge's `General.Custom` results never reach the file, so no password, token or stream key does.
+
+A session file holds the chat messages and names of real people. It stays on the PC where it was recorded; share it only if you choose to. To turn it into fixtures:
+
+1. Copy the file into a `recordings/` folder (gitignored).
+2. Scrub it, one fixture per event name (the largest payload of each):
+
+   ```sh
+   # Streamer.bot (YouTube, Twitch, Kick, donations)
+   bun scripts/fixtures/scrub.ts --out apps/core/test/sources/streamerbot/fixtures --key event.source,event.type recordings/youtube-streamerbot-session-*.jsonl
+   # TikFinity
+   bun scripts/fixtures/scrub.ts --out apps/core/test/sources/tikfinity/fixtures --key event recordings/tiktok-tikfinity-session-*.jsonl
+   ```
+
+3. Read every fixture before committing it, then continue as with a capture (step 3 above). To replay a whole session instead of single payloads, keep the scrubbed file in `recordings/` only: never commit a full session.
+
 ## Scrubbing
 
 `scripts/fixtures/scrub.ts` replaces, across every input payload:
