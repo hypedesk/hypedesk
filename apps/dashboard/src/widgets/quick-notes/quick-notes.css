@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Quick notes (#65): the whole panel is the textarea. Tokens only. */
+.hd-notes {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+  border: none;
+  resize: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hd-notes::placeholder {
+  color: var(--color-text-secondary);
+}
+.hd-notes:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}

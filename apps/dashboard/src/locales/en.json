@@ -76,6 +76,8 @@
       "connection-status": "Connection status",
       "top-gifters": "Top gifters",
       "go-live": "Go live on TikTok",
+      "quick-notes": "Quick notes",
+      "clock": "Clock",
       "active-viewers": "Active viewers"
     }
   },
@@ -760,6 +762,36 @@
       "minutes": {
         "title": "Idle minutes",
         "description": "A user drops out after this many minutes without activity."
+      }
+    }
+  },
+  "quick-notes": {
+    "label": "Quick notes",
+    "placeholder": "Notes for this stream…",
+    "settings": {
+      "text": {
+        "title": "Text",
+        "description": "The notes themselves."
+      }
+    }
+  },
+  "clock": {
+    "label": "Clock",
+    "settings": {
+      "format": {
+        "title": "Time format",
+        "description": "24-hour or 12-hour (AM/PM) clock.",
+        "options": {
+          "24h": "24-hour",
+          "12h": "12-hour"
+        }
+      },
+      "seconds": {
+        "title": "Show seconds"
+      },
+      "uptime": {
+        "title": "Show stream uptime",
+        "description": "A second line with how long the stream has been live."
       }
     }
   }
