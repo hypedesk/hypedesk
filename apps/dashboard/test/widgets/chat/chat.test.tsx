@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { StreamEvent as StreamEventSchema } from "@hypedesk/shared";
+import events from "@hypedesk/shared/fixtures/chat-events.json";
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -10,7 +11,6 @@ import { chat } from "../../../src/widgets/chat/index.ts";
 import { useChatStore } from "../../../src/widgets/chat/store.ts";
 import { fakeCore } from "../../fake-core.ts";
 import { mockLayout } from "../../helpers.ts";
-import events from "./events.json";
 import { message } from "./messages.ts";
 
 // happy-dom has no layout: give the list a 600 px viewport and every row 28 px.
@@ -244,8 +244,7 @@ test("header chips show and toggle the platforms that have a chat source", async
 });
 
 // Recorded (or synthetic, until #92) Streamer.bot payloads, as the core normalizes them (issue 216):
-// apps/core/test/sources/streamerbot/fixtures through its normalizer. Parsed with the shared schema
-// so the file cannot drift from the event contract.
+// a snapshot in @hypedesk/shared that a core test keeps equal to the normalizer's output.
 const fixture = (name: keyof typeof events) => StreamEventSchema.parse(events[name]) as StreamEvent;
 
 test("redemptions, subs and resubs with a message show as highlighted rows; without one they don't", () => {

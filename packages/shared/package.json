@@ -6,7 +6,8 @@
   "license": "AGPL-3.0-only",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./fixtures/chat-events.json": "./test/fixtures/chat-events.json"
   },
   "dependencies": {
     "zod": "4.6.7"
