@@ -33,6 +33,7 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 ## Working in parallel (several sessions or machines)
 
 - Build the shared base serially first: the monorepo, the event model and schemas (#21), and the bus (#23). Then split work by package or source.
+- **Monorepo boundaries (BRIEF §10):** import other packages only through `@hypedesk/<name>` and its public exports, never through relative paths, tests included. MIT platform packages never depend on AGPL product code. `apps/desktop` talks to the core only over HTTP. Keep every package movable to its own repo.
 - **Avoid hotspot files across parallel branches.** `docs/BRIEF.md` changes only in dedicated `docs/` PRs. `docs/spikes.md` is the Phase 0 record; don't use it as a shared notes file.
 - Before opening a PR, merge or rebase the latest `main`. If a PR becomes unmergeable because another session merged first, resolve the conflict keeping both sides and re-check.
 - Line endings are LF everywhere (`.gitattributes`). Never commit CRLF churn.
