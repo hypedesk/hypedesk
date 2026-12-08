@@ -6,7 +6,7 @@ import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { coreError, errorText, messageText } from "../../messages.ts";
+import { CoreError, coreError, errorText, messageText } from "../../messages.ts";
 import "./go-live.css";
 
 interface Category {
@@ -21,6 +21,7 @@ interface Status {
   enabled: boolean;
   access?: { access: string; detail?: Message; user?: string };
   targets?: Target[];
+  lastTarget?: string | null;
   preset?: { title: string; category: Category };
   session?: { target: Target; startedAt: number; streaming?: boolean } | null;
   orphan?: boolean;
@@ -113,7 +114,10 @@ function GoLive() {
   const [searching, setSearching] = useState(false);
   const [noResults, setNoResults] = useState(false);
   const [save, setSave] = useState(false);
-  const [target, setTarget] = useState("");
+  /** null: not touched yet, so the last target (or automatic) is shown. "": automatic. */
+  const [target, setTarget] = useState<string | null>(null);
+  /** The target of the last start request, named by the "not available" question. */
+  const [sent, setSent] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -172,10 +176,9 @@ function GoLive() {
     }
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const chosen = target || status?.targets?.[0]?.id;
-    void run(() =>
+  const start = (chosen: string) => {
+    setSent(chosen);
+    return run(() =>
       api("/start", "POST", {
         title: title.trim(),
         category,
@@ -184,11 +187,42 @@ function GoLive() {
       }),
     );
   };
+  const last = status?.targets?.some((o) => o.id === status.lastTarget) ? status.lastTarget : "";
+  const chosenTarget = target ?? last ?? "";
+  const targetLabel = (id: string) =>
+    t(`go-live.targets.${id}`, {
+      defaultValue: status?.targets?.find((o) => o.id === id)?.label ?? id,
+    });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void start(chosenTarget);
+  };
+  const copyInstead = () => {
+    setTarget("clipboard");
+    void start("clipboard");
+  };
 
+  // The chosen target is checked only on Go live (OBS may open after HypeDesk): when it is not
+  // there, ask instead of blocking.
+  const unavailable = error instanceof CoreError && error.code === "golive.targetUnavailable";
   const alert = error != null && (
-    <p role="alert" className="hd-golive-error">
-      {errorText(t, error)}
-    </p>
+    <div role="alert" className="hd-golive-error">
+      <p>
+        {unavailable
+          ? t("messages.golive.targetUnavailable", { target: targetLabel(sent) })
+          : errorText(t, error)}
+      </p>
+      {unavailable && (
+        <div className="hd-golive-fallback">
+          <button type="button" className="hd-button" disabled={busy} onClick={copyInstead}>
+            {t("go-live.copyInstead")}
+          </button>
+          <button type="button" className="hd-button" onClick={() => setError(null)}>
+            {t("go-live.cancel")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 
   if (!status) return <div className="hd-golive">{alert}</div>;
@@ -318,26 +352,21 @@ function GoLive() {
             ))}
           </select>
         </label>
-        {targets.length > 1 ? (
-          <label>
-            {t("go-live.targetLabel")}
-            <select
-              className="hd-input"
-              value={target || targets[0]?.id}
-              onChange={(e) => setTarget(e.target.value)}
-            >
-              {targets.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <p className="hd-muted">
-            {targets[0] ? t("go-live.target", { target: targets[0].label }) : t("go-live.noTarget")}
-          </p>
-        )}
+        <label>
+          {t("go-live.targetLabel")}
+          <select
+            className="hd-input"
+            value={chosenTarget}
+            onChange={(e) => setTarget(e.target.value)}
+          >
+            <option value="">{t("go-live.targetAuto")}</option>
+            {targets.map((o) => (
+              <option key={o.id} value={o.id}>
+                {targetLabel(o.id)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="hd-golive-save">
           <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
           {t("go-live.save")}

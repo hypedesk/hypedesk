@@ -497,7 +497,6 @@
     "noCategories": "No se encontraron categorías. TikTok solo lista juegos: usá Otra para streams que no son de juegos.",
     "targetLabel": "Transmitir desde",
     "target": "Destino: {{target}}",
-    "noTarget": "No se encontró una salida de OBS: se mostrarán el servidor y la clave para copiar",
     "save": "Guardar para los próximos lives",
     "goLive": "Salir en vivo",
     "live": "EN VIVO",
@@ -515,7 +514,15 @@
     "show": "Mostrar",
     "hide": "Ocultar",
     "copyServer": "Copiar servidor",
-    "copyKey": "Copiar clave"
+    "copyKey": "Copiar clave",
+    "copyInstead": "Copiar y pegar",
+    "cancel": "Cancelar",
+    "targets": {
+      "aitum-vertical": "Aitum Vertical",
+      "obs-main": "Salida principal de OBS",
+      "clipboard": "Copiar servidor y clave"
+    },
+    "targetAuto": "Automático (el mejor disponible)"
   },
   "messages": {
     "source": {
@@ -559,7 +566,7 @@
       "disabled": "TikTok Go Live no está activado.",
       "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
       "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
-      "targetUnavailable": "{{target}} no está disponible.",
+      "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Ajustes → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
       "noTarget": "No se encontró dónde transmitir a TikTok.",
       "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
       "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",

@@ -11,7 +11,12 @@ const KEY = "live_0123456789abcdefSECRETKEY";
 const idle = {
   enabled: true,
   access: { access: "approved", user: "streamer" },
-  targets: [{ id: "aitum-vertical", label: 'Aitum Vertical "TikTok"' }],
+  targets: [
+    { id: "aitum-vertical", label: "Aitum Vertical" },
+    { id: "obs-main", label: "OBS main output" },
+    { id: "clipboard", label: "Copy server and key" },
+  ],
+  lastTarget: null,
   preset: { title: "Saved title", category: { id: "42", name: "Chess" } },
   session: null,
   orphan: false,
@@ -64,7 +69,9 @@ test("form pre-filled with the preset; Go live sends title, category, save, targ
   });
   setup();
   expect(await screen.findByText(/Approved/)).toBeTruthy();
-  expect(screen.getByText(/Aitum Vertical "TikTok"/)).toBeTruthy();
+  const target = screen.getByRole("combobox", { name: "Stream from" }) as HTMLSelectElement;
+  expect(target.selectedOptions[0]?.textContent).toBe("Automatic (best available)");
+  fireEvent.change(target, { target: { value: "aitum-vertical" } });
   const title = screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement;
   expect(title.value).toBe("Saved title");
   const category = screen.getByRole("combobox", { name: "Category" }) as HTMLSelectElement;
@@ -142,7 +149,11 @@ test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
   const calls = mockApi({
     "GET /status": {
       ...idle,
-      session: { target: idle.targets[0], startedAt, streaming: false },
+      session: {
+        target: { id: "aitum-vertical", label: 'Aitum Vertical "TikTok"' },
+        startedAt,
+        streaming: false,
+      },
     },
   });
   setup();
@@ -239,4 +250,75 @@ test("search errors are still shown", async () => {
   setup();
   await searchFor("chess");
   expect((await screen.findByRole("alert")).textContent).toContain("Streamlabs replied 503: busy");
+});
+
+test("automatic sends no target, so the core picks the best one OBS has", async () => {
+  const calls = mockApi({ "GET /status": idle });
+  setup();
+  fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.route === "POST /start")?.body).not.toHaveProperty("target"),
+  );
+});
+
+test("a saved target that is no longer listed falls back to automatic", async () => {
+  const calls = mockApi({ "GET /status": { ...idle, lastTarget: "gone" } });
+  setup();
+  const target = (await screen.findByRole("combobox", {
+    name: "Stream from",
+  })) as HTMLSelectElement;
+  expect(target.value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+  await waitFor(() =>
+    expect(calls.find((c) => c.route === "POST /start")?.body).not.toHaveProperty("target"),
+  );
+});
+
+test("the last target used is preselected", async () => {
+  mockApi({ "GET /status": { ...idle, lastTarget: "obs-main" } });
+  setup();
+  const target = (await screen.findByRole("combobox", {
+    name: "Stream from",
+  })) as HTMLSelectElement;
+  expect(target.value).toBe("obs-main");
+});
+
+test("an unavailable target offers copy and paste or cancel", async () => {
+  const unavailable = () =>
+    Response.json(
+      { error: "golive.targetUnavailable", params: { target: "Aitum Vertical" } },
+      { status: 409 },
+    );
+  const calls = mockApi({
+    "GET /status": { ...idle, lastTarget: "aitum-vertical" },
+    "POST /start": unavailable,
+  });
+  setup();
+  fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "Aitum Vertical is not available",
+  );
+  // The question names the target that was sent, not whatever the select shows now.
+  fireEvent.change(screen.getByRole("combobox", { name: "Stream from" }), {
+    target: { value: "obs-main" },
+  });
+  expect(screen.getByRole("alert").textContent).toContain("Aitum Vertical is not available");
+  fireEvent.change(screen.getByRole("combobox", { name: "Stream from" }), {
+    target: { value: "aitum-vertical" },
+  });
+  // Cancel clears the question and starts nothing else.
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(calls.filter((c) => c.route === "POST /start")).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Copy and paste instead" }));
+  await waitFor(() =>
+    expect(calls.filter((c) => c.route === "POST /start").at(-1)?.body).toMatchObject({
+      target: "clipboard",
+    }),
+  );
+  expect((screen.getByRole("combobox", { name: "Stream from" }) as HTMLSelectElement).value).toBe(
+    "clipboard",
+  );
 });
