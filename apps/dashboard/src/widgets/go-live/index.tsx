@@ -3,7 +3,8 @@
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { CoreError, coreError, errorText, messageText } from "../../messages.ts";
@@ -99,6 +100,62 @@ function Live({ session }: { session: NonNullable<Status["session"]> }) {
       )}
       {session.target.id === "clipboard" && <CopyPanel />}
     </div>
+  );
+}
+
+/**
+ * Asks what to do when the chosen target is not there (OBS closed, Aitum not loaded). Modal: the
+ * rest of the app is inert until it is answered, so the choice cannot change underneath it. Portaled
+ * to <body> because grid items are transformed (position: fixed would stay inside the widget).
+ */
+function Unavailable({
+  target,
+  busy,
+  onCopy,
+  onCancel,
+}: {
+  target: string;
+  busy: boolean;
+  onCopy: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const copy = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const root = document.getElementById("root");
+    root?.setAttribute("inert", "");
+    copy.current?.focus();
+    return () => root?.removeAttribute("inert");
+  }, []);
+  return createPortal(
+    <div className="hd-modal-backdrop">
+      <div
+        className="hd-modal hd-golive-unavailable"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="hd-golive-unavailable-text"
+        onKeyDown={(e) => e.key === "Escape" && onCancel()}
+      >
+        <p id="hd-golive-unavailable-text" className="hd-modal-body">
+          {t("messages.golive.targetUnavailable", { target })}
+        </p>
+        <footer className="hd-modal-footer">
+          <button type="button" className="hd-button" onClick={onCancel}>
+            {t("go-live.cancel")}
+          </button>
+          <button
+            ref={copy}
+            type="button"
+            className="hd-button hd-button-primary"
+            disabled={busy}
+            onClick={onCopy}
+          >
+            {t("go-live.copyInstead")}
+          </button>
+        </footer>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -203,26 +260,21 @@ function GoLive() {
   };
 
   // The chosen target is checked only on Go live (OBS may open after HypeDesk): when it is not
-  // there, ask instead of blocking.
+  // there, ask instead of blocking the button.
   const unavailable = error instanceof CoreError && error.code === "golive.targetUnavailable";
-  const alert = error != null && (
-    <div role="alert" className="hd-golive-error">
-      <p>
-        {unavailable
-          ? t("messages.golive.targetUnavailable", { target: targetLabel(sent) })
-          : errorText(t, error)}
+  const alert = unavailable ? (
+    <Unavailable
+      target={targetLabel(sent)}
+      busy={busy}
+      onCopy={copyInstead}
+      onCancel={() => setError(null)}
+    />
+  ) : (
+    error != null && (
+      <p role="alert" className="hd-golive-error">
+        {errorText(t, error)}
       </p>
-      {unavailable && (
-        <div className="hd-golive-fallback">
-          <button type="button" className="hd-button" disabled={busy} onClick={copyInstead}>
-            {t("go-live.copyInstead")}
-          </button>
-          <button type="button" className="hd-button" onClick={() => setError(null)}>
-            {t("go-live.cancel")}
-          </button>
-        </div>
-      )}
-    </div>
+    )
   );
 
   if (!status) return <div className="hd-golive">{alert}</div>;
