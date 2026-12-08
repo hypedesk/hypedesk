@@ -877,5 +877,15 @@
     "copyShort": "Copiar",
     "badge": "Grabando",
     "error": "No se pudo leer ni cambiar la grabación de la sesión."
+  },
+  "action": {
+    "done": "Listo ✓",
+    "failed": "Algo salió mal. Probá de nuevo.",
+    "loading": "Cargando…"
+  },
+  "copy": {
+    "copied": "Copiado ✓",
+    "failed": "No se pudo copiar.",
+    "selected": "No se pudo copiar. El texto quedó seleccionado: presioná Ctrl+C (⌘C en Mac)."
   }
 }

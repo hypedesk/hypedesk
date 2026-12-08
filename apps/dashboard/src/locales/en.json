@@ -877,5 +877,15 @@
     "copyShort": "Copy",
     "badge": "Recording",
     "error": "Could not read or change the session recording."
+  },
+  "action": {
+    "done": "Done ✓",
+    "failed": "Something went wrong. Try again.",
+    "loading": "Loading…"
+  },
+  "copy": {
+    "copied": "Copied ✓",
+    "failed": "Could not copy.",
+    "selected": "Could not copy. The text is selected: press Ctrl+C (⌘C on Mac)."
   }
 }
