@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { BridgePack } from "./BridgePack.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { widgetName } from "./i18n.ts";
+import { LanguageSelect } from "./LanguageSelect.tsx";
 import type { Layout, LayoutNode } from "./layout.ts";
 import {
   PLATFORM_SOURCES,
@@ -34,6 +35,11 @@ const STEPS = [
   "done",
 ] as const;
 const PLATFORMS = Object.keys(PLATFORM_SOURCES) as StreamPlatform[];
+const DOWNLOADS = {
+  streamerbot: "https://streamer.bot/download",
+  tikfinity: "https://tikfinity.zerody.one",
+} as const;
+const SETUP_GUIDE = "https://github.com/hypedesk/hypedesk/blob/main/docs/";
 
 type Detection = { status: "detected" | "auth_required" | "not_found"; url: string };
 type Detected = { streamerbot: Detection; tikfinity: Detection };
@@ -204,7 +210,12 @@ export function Onboarding({
             {d?.url ?? ""} · {t(`onboarding.sources.${app}.covers`)}
           </span>
           {d?.status === "not_found" && (
-            <p className="hd-muted">{t(`onboarding.sources.${app}.missing`)}</p>
+            <p className="hd-muted">
+              {t(`onboarding.sources.${app}.missing`)}{" "}
+              <a href={DOWNLOADS[app]} target="_blank" rel="noreferrer">
+                {t("onboarding.sources.download", { app: t(`onboarding.sources.${app}.name`) })}
+              </a>
+            </p>
           )}
           {children}
         </div>
@@ -219,7 +230,12 @@ export function Onboarding({
   const content = () => {
     switch (id) {
       case "welcome":
-        return <p className="hd-onb-lead">{t("onboarding.welcome.body")}</p>;
+        return (
+          <>
+            <LanguageSelect />
+            <p className="hd-onb-lead">{t("onboarding.welcome.body")}</p>
+          </>
+        );
       case "platforms":
         return (
           <fieldset className="hd-onb-grid hd-onb-grid-2">
@@ -300,6 +316,15 @@ export function Onboarding({
               )}
               {sourceRow("tikfinity")}
             </ul>
+            <p className="hd-muted">
+              <a
+                href={`${SETUP_GUIDE}${t("onboarding.sources.guideFile")}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("onboarding.sources.guide")}
+              </a>
+            </p>
             {failed && <p role="alert">{t("sourceSettings.error")}</p>}
           </>
         );
