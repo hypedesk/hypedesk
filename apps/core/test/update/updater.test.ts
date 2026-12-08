@@ -61,14 +61,17 @@ function fakeGitHub(installer: Buffer, signature: string) {
     draft: false,
     prerelease: true,
     html_url: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
+    body: "- Faster startup\n- Fixes the chat overlay\n ",
     assets: [
       {
         name: "HypeDesk-Setup-0.1.0-alpha.2.exe",
         browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe`,
+        size: installer.length,
       },
       {
         name: "HypeDesk-Setup-0.1.0-alpha.2.exe.sig",
         browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe.sig`,
+        size: signature.length,
       },
     ],
   };
@@ -118,12 +121,15 @@ describe("createUpdater", () => {
 
   test("starts with no update and finds the new release", async () => {
     const { updater } = setup();
-    expect(updater.state()).toEqual({ status: "none" });
+    expect(updater.state()).toEqual({ status: "none", current: "0.1.0-alpha.1" });
     await updater.check();
     expect(updater.state()).toEqual({
       status: "available",
+      current: "0.1.0-alpha.1",
       version: "0.1.0-alpha.2",
       notesUrl: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
+      notes: "- Faster startup\n- Fixes the chat overlay",
+      size: installer.length,
     });
   });
 
@@ -134,7 +140,7 @@ describe("createUpdater", () => {
       }) as typeof fetch,
     });
     await expect(updater.check()).resolves.toBeUndefined();
-    expect(updater.state()).toEqual({ status: "none" });
+    expect(updater.state()).toEqual({ status: "none", current: "0.1.0-alpha.1" });
   });
 
   test("an HTTP error (rate limit) leaves the state alone", async () => {
@@ -142,7 +148,7 @@ describe("createUpdater", () => {
       fetch: (async () => new Response("{}", { status: 403 })) as typeof fetch,
     });
     await updater.check();
-    expect(updater.state()).toEqual({ status: "none" });
+    expect(updater.state()).toEqual({ status: "none", current: "0.1.0-alpha.1" });
   });
 
   test("installs a verified installer silently, then stops the core", async () => {
@@ -189,6 +195,39 @@ describe("createUpdater", () => {
       error: { code: "update.downloadFailed" },
     });
     expect(launch).not.toHaveBeenCalled();
+  });
+
+  test("reports the step and the bytes received while installing", async () => {
+    const seen: unknown[] = [];
+    const chunks = [Buffer.from("MZ signed "), Buffer.from("installer")];
+    const gh = fakeGitHub(installer, signRelease(installer, privatePem));
+    const snap = () => {
+      const s = updater.state();
+      if (s.status === "downloading") seen.push([s.step, s.received, s.total]);
+    };
+    const { updater, launch } = setup({
+      fetch: (async (url: string) => {
+        if (!url.endsWith(".exe")) return gh(url);
+        return new Response(
+          new ReadableStream({
+            async pull(ctrl) {
+              const next = chunks.shift();
+              if (next) ctrl.enqueue(new Uint8Array(next));
+              else ctrl.close();
+              await new Promise((res) => setTimeout(res, 0));
+              snap();
+            },
+          }),
+        );
+      }) as typeof fetch,
+    });
+    await updater.check();
+    launch.mockImplementation(snap);
+    await updater.install();
+    const total = installer.length;
+    expect(seen).toContainEqual(["download", 10, total]);
+    expect(seen).toContainEqual(["download", total, total]);
+    expect(seen).toContainEqual(["launch", total, total]);
   });
 
   test("install without an available update throws", async () => {
