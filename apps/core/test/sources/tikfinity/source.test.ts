@@ -2,6 +2,7 @@
 // The TikFinity source against a fake WebSocket: connection hygiene and like aggregation (BRIEF §4 → "TikTok rules").
 import type { ChatMessage, ConnectionStatus, StreamEvent, ViewerStats } from "@hypedesk/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Capture } from "../../../src/sources/capture.ts";
 import { createTikfinitySource } from "../../../src/sources/tikfinity/index.ts";
 
 class FakeWS {
@@ -26,8 +27,8 @@ class FakeWS {
 const T0 = 1_800_000_000_000;
 const who = (n: number) => ({ userId: String(n), uniqueId: `v${n}`, nickname: `V${n}` });
 
-function setup() {
-  const src = createTikfinitySource({ WebSocket: FakeWS, likeWindowMs: 30_000 });
+function setup(capture?: Capture) {
+  const src = createTikfinitySource({ WebSocket: FakeWS, likeWindowMs: 30_000, capture });
   const got = {
     chat: [] as ChatMessage[],
     events: [] as StreamEvent[],
@@ -48,6 +49,20 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("createTikfinitySource", () => {
+  it("captures stickers and chats with emotes unmapped, since their shape is unverified (#263)", async () => {
+    const calls: unknown[][] = [];
+    const { src, ws } = setup((...a) => calls.push(a));
+    await src.connect();
+    ws().push("emote", { ...who(1), msgId: "1", emoteId: "e", emoteImageUrl: "https://x/e" });
+    ws().push("chat", { ...who(2), msgId: "2", comment: "a", emotes: [] });
+    ws().push("chat", { ...who(3), msgId: "3", comment: "b", emotes: [{ emoteId: "e" }] });
+    expect(calls.map(([, event, , items]) => [event, items])).toEqual([
+      ["emote", undefined],
+      ["chat", [expect.objectContaining({ text: "a" })]],
+      ["chat.emotes", undefined],
+    ]);
+  });
+
   it("connects to TikFinity's loopback endpoint as tiktok:tikfinity", async () => {
     const { src, statuses, ws } = setup();
     await src.connect();

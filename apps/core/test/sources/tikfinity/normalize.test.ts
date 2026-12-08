@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // TikFinity fixtures recorded in a real TikTok LIVE (#94, spikes/tikfinity). Gifts were not recorded yet: the
 // `gift*.json` fixtures are `"_synthetic": true`, TikFinity's flat format plus tiktok-live-connector v1 gift fields.
+// Stickers and chat emotes were not recorded either (#263): `emote.json` and `chat.emotes.json` are synthetic, built
+// from tiktok-live-connector v1 (main, src/lib/webcastDataConverter.js: emote → flat emoteId/emoteImageUrl; chat
+// emotes → { emoteId, emoteImageUrl, placeInComment }, placeInComment being the 0-based index in `comment` where the
+// emote goes, per src/proto/tiktokSchema.proto). The v2 shapes (ts-rewrite branch, tiktok-live-proto v3:
+// emoteList[].image.urlList, emotes[].{ index, emote }) are covered inline below.
 import { fileURLToPath } from "node:url";
 import { testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
-import { normalize } from "../../../src/sources/tikfinity/normalize.ts";
+import { normalize, unverified } from "../../../src/sources/tikfinity/normalize.ts";
 
 describe("tikfinity fixtures", () => {
   // A fixed receive time keeps the ViewerStats snapshot stable (roomUser has no createTime).
@@ -28,6 +33,60 @@ describe("normalize", () => {
 
   it("ignores unknown or malformed frames", () => {
     expect(normalize("nope")).toEqual([]);
-    expect(normalize({ event: "emote", data: user })).toEqual([]);
+    expect(normalize({ event: "mystery", data: user })).toEqual([]);
+  });
+
+  const emote = (name: string) => ({
+    type: "emote",
+    name,
+    imageUrl: `https://x/${name}`,
+    provider: "native",
+  });
+
+  it("maps a sticker to an emote-only message, v1 flat and v2 emoteList", () => {
+    const v1 = normalize({
+      event: "emote",
+      data: { ...user, emoteId: "e1", emoteImageUrl: "https://x/e1" },
+    });
+    expect(v1).toMatchObject([{ id: "tiktok:9", text: "", fragments: [emote("e1")] }]);
+    const list = [{ emoteId: "e2", image: { urlList: ["https://x/e2"] } }];
+    const [v2] = normalize({ event: "emote", data: { ...user, emoteList: list } });
+    expect(v2).toMatchObject({ fragments: [emote("e2")] });
+  });
+
+  it("drops a sticker without an image instead of showing an empty message", () => {
+    expect(normalize({ event: "emote", data: { ...user, emoteId: "e1" } })).toEqual([]);
+  });
+
+  it("places chat emotes at their index in the comment, v1 and v2", () => {
+    const emotes = [
+      { emoteId: "b", emoteImageUrl: "https://x/b", placeInComment: 9 },
+      { index: 2, emote: { emoteId: "a", image: { urlList: ["https://x/a"] } } },
+    ];
+    const [m] = normalize({ event: "chat", data: { ...user, comment: "hi there", emotes } });
+    expect(m).toMatchObject({
+      text: "hi there",
+      fragments: [
+        { type: "text", text: "hi" },
+        emote("a"),
+        { type: "text", text: " there" },
+        emote("b"),
+      ],
+    });
+  });
+
+  it("keeps the text when an emote shape is unknown", () => {
+    const [m] = normalize({
+      event: "chat",
+      data: { ...user, comment: "hey", emotes: [{ weird: 1 }, null] },
+    });
+    expect(m).toMatchObject({ text: "hey", fragments: [{ type: "text", text: "hey" }] });
+  });
+
+  it("marks emote frames and chats with emotes as unverified, for capture", () => {
+    expect(unverified({ event: "emote", data: user })).toBe("emote");
+    expect(unverified({ event: "chat", data: { emotes: [{}] } })).toBe("chat.emotes");
+    expect(unverified({ event: "chat", data: { emotes: [] } })).toBeUndefined();
+    expect(unverified({ event: "gift", data: user })).toBeUndefined();
   });
 });

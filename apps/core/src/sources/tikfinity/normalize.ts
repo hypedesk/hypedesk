@@ -4,13 +4,23 @@
 // TikTok LIVE recorded in spike #94 (docs/spikes.md → "TikFinity: TikTok events (#4)"): a flat `{ event, data }`
 // with the user's fields at the top of `data`. Gifts were not recorded yet: they follow tiktok-live-connector v1's
 // flat gift fields (giftType, repeatEnd, repeatCount, diamondCount, giftName, giftPictureUrl), with a fallback to
-// the nested v2 `gift.*` shape. TikTok rules: BRIEF §4 → "TikTok rules".
-import type { ChatMessage, StreamEvent, UnifiedUser, ViewerStats } from "@hypedesk/shared";
+// the nested v2 `gift.*` shape. Stickers (`emote`) and chat `emotes` were not recorded yet either (#263): they follow
+// tiktok-live-connector v1 (main, src/lib/webcastDataConverter.js: flat emoteId/emoteImageUrl, chat emotes as
+// { emoteId, emoteImageUrl, placeInComment }), with a fallback to v2 (ts-rewrite, tiktok-live-proto v3: emoteList[],
+// { index, emote }, image.urlList). TikTok rules: BRIEF §4 → "TikTok rules".
+import type {
+  ChatMessage,
+  MessageFragment,
+  StreamEvent,
+  UnifiedUser,
+  ViewerStats,
+} from "@hypedesk/shared";
 
 export const SOURCE_ID = "tiktok:tikfinity";
 /** Events normalize() maps or drops on purpose: anything else is unmapped (#206). */
 export const KNOWN_EVENTS: ReadonlySet<string> = new Set([
   "chat",
+  "emote",
   "gift",
   "like",
   "follow",
@@ -55,6 +65,51 @@ function user(d: Data): UnifiedUser {
   };
 }
 
+type Emote = Extract<MessageFragment, { type: "emote" }>;
+
+/** v1 flat `{ emoteId, emoteImageUrl }` or v2 `{ emoteId, image: { urlList } }`, optionally wrapped in `emote`. */
+function emoteOf(x: Data): Emote | undefined {
+  const e = x?.emote ?? x;
+  const url = e?.emoteImageUrl ?? e?.image?.imageUrl ?? e?.image?.url ?? e?.image?.urlList?.[0];
+  return typeof url === "string" && url
+    ? { type: "emote", name: str(e.emoteId), imageUrl: url, provider: "native" }
+    : undefined;
+}
+
+/** The comment split around its emotes: each goes in at its 0-based index (placeInComment, v2 `index`). */
+function chatFragments(text: string, emotes: unknown): MessageFragment[] {
+  // ponytail: the index is taken as UTF-16 code units, like JS strings; switch to code points if a recording disagrees.
+  const placed = (Array.isArray(emotes) ? emotes : [])
+    .map((x: Data) => ({ at: Number(x?.placeInComment ?? x?.index), emote: emoteOf(x) }))
+    .filter((x): x is { at: number; emote: Emote } => !!x.emote)
+    .map((x) => ({
+      ...x,
+      at: Number.isFinite(x.at) ? Math.min(Math.max(0, x.at), text.length) : text.length,
+    }))
+    .sort((a, b) => a.at - b.at);
+  const out: MessageFragment[] = [];
+  let from = 0;
+  for (const { at, emote } of placed) {
+    if (at > from) out.push({ type: "text", text: text.slice(from, at) });
+    out.push(emote);
+    from = Math.max(from, at);
+  }
+  if (from < text.length || out.length === 0) out.push({ type: "text", text: text.slice(from) });
+  return out;
+}
+
+/**
+ * The capture key of a frame whose shape is still synthetic (#263), so the source captures it even when it maps.
+ * Drop an entry once a recording replaces its fixture.
+ */
+export function unverified(frame: unknown): string | undefined {
+  const f = frame as Data;
+  if (f?.event === "emote") return "emote";
+  if (f?.event === "chat" && Array.isArray(f.data?.emotes) && f.data.emotes.length)
+    return "chat.emotes";
+  return undefined;
+}
+
 /** Native TikTok msgId: the direct connector uses the same, so the bus can dedupe across sources (#94). */
 export const msgIdOf = (frame: unknown): string | undefined => {
   const id = (frame as Data)?.data?.msgId;
@@ -85,7 +140,14 @@ export function normalize(frame: unknown, now: number = Date.now()): Normalized[
   switch (f.event) {
     case "chat": {
       const text = str(d.comment);
-      return [{ ...base, user: user(d), text, fragments: [{ type: "text", text }] }];
+      return [{ ...base, user: user(d), text, fragments: chatFragments(text, d.emotes) }];
+    }
+    case "emote": {
+      // A sticker: an emote-only message. One without a usable image is dropped, never an empty bubble.
+      const fragments = (Array.isArray(d.emoteList) ? d.emoteList : [d])
+        .map(emoteOf)
+        .filter((x: Emote | undefined): x is Emote => !!x);
+      return fragments.length ? [{ ...base, user: user(d), text: "", fragments }] : [];
     }
     case "gift": {
       const type = Number(d.giftType ?? d.gift?.type);
