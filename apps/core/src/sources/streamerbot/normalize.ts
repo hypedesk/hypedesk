@@ -153,6 +153,7 @@ function user(platform: Platform, u: Any): UnifiedUser {
     id: String(u.id),
     login: String(u.login ?? "").toLowerCase(),
     displayName: u.name ?? u.login,
+    // Kick sends profilePicture. Twitch chat payloads carry no picture: it needs Helix (#54, #192).
     ...(u.profilePicture ? { avatarUrl: u.profilePicture } : {}),
     ...(u.color ? { color: u.color } : {}),
     badges: (u.badges ?? []).map((b: Any) => ({

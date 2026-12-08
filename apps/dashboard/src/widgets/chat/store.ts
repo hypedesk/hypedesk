@@ -69,6 +69,11 @@ export const useChatStore = create<ChatState>()((set) => ({
       ids.add(m.id);
       const next = [...s.messages, m];
       for (const old of next.splice(0, next.length - MAX_MESSAGES)) ids.delete(old.id);
+      // TikTok picture URLs expire within hours: the selected user takes the newest one (issue 271).
+      const u = s.selectedUser;
+      const pic = m.user.avatarUrl;
+      if (u && pic && pic !== u.avatarUrl && u.platform === m.platform && u.id === m.user.id)
+        return { messages: next, selectedUser: { ...u, avatarUrl: pic } };
       return { messages: next };
     }),
   remove: (d) =>

@@ -67,3 +67,16 @@ test("10,000 messages from a busy chat are all ingested", () => {
   for (let n = 0; n < 10_000; n++) state().add(message(n));
   expect(state().messages).toHaveLength(10_000);
 });
+
+test("refreshes the selected user's picture from a newer message (expired TikTok URLs)", () => {
+  const pic = (avatarUrl: string, n: number) => {
+    const m = message(n);
+    return { ...m, user: { ...m.user, avatarUrl } };
+  };
+  state().add(pic("https://cdn.example/old.jpg", 1));
+  state().select(state().messages[0]?.user ?? null);
+  state().add(pic("https://cdn.example/new.jpg", 8)); // same user (u1)
+  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://cdn.example/new.jpg");
+  state().add(pic("https://cdn.example/other.jpg", 2)); // another user
+  expect(selectSelectedUser(state())?.avatarUrl).toBe("https://cdn.example/new.jpg");
+});
