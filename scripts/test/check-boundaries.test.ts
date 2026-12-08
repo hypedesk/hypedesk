@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
-import { checkBoundaries, type Pkg } from "../check-boundaries.ts";
+import { AREAS, checkBoundaries, type Pkg } from "../check-boundaries.ts";
 
 const PKGS: Pkg[] = [
   {
@@ -77,6 +77,24 @@ describe("checkBoundaries", () => {
     );
     expect(check({}, pkgs)).toEqual([
       "apps/desktop/package.json: apps/desktop depends on @hypedesk/core; talk to the core over HTTP",
+    ]);
+  });
+
+  it("lets the root e2e area import any package by name, but never relatively into one", () => {
+    const pkgs = [...PKGS, ...AREAS];
+    expect(
+      check(
+        {
+          "e2e/smoke.spec.ts": `import { gaming } from "@hypedesk/dashboard/presets";\nimport { emit } from "./fake.ts";`,
+          "e2e/harness.ts": `import { main } from "@hypedesk/core";\nimport { openDb } from "@hypedesk/core/testing";`,
+        },
+        pkgs,
+      ),
+    ).toEqual([]);
+    expect(
+      check({ "e2e/harness.ts": `import { main } from "../apps/core/src/index.ts";` }, pkgs),
+    ).toEqual([
+      'e2e/harness.ts:1: "../apps/core/src/index.ts" leaves e2e; import it through its package name',
     ]);
   });
 

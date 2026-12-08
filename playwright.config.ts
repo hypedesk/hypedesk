@@ -2,10 +2,10 @@
 // E2E smoke suite (#134): source → core → bus → API → dashboard / overlay in a real browser.
 // Run with `bun run e2e` (builds the dashboard first). Chromium only; CI runs it on Ubuntu.
 import { defineConfig, devices } from "@playwright/test";
-import { CORE, FAKE } from "./apps/core/test/e2e/fake.ts";
+import { CORE, FAKE } from "./e2e/fake.ts";
 
 export default defineConfig({
-  testDir: "apps/core/test/e2e",
+  testDir: "e2e",
   // One core and one fake per run: specs share it, so they run one at a time.
   workers: 1,
   fullyParallel: false,
@@ -16,7 +16,7 @@ export default defineConfig({
   use: { baseURL: CORE, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "bun run --filter @hypedesk/dashboard build && bun apps/core/test/e2e/harness.ts",
+    command: "bun run --filter @hypedesk/dashboard build && bun e2e/harness.ts",
     url: `${FAKE}/ready`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

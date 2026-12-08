@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Enforces the monorepo boundaries (BRIEF §10 "Monorepo boundaries", #248):
-// - relative imports never leave their package/app folder (use `@hypedesk/<name>` exports);
+// - relative imports never leave their package/app folder, or the root e2e/ folder (use
+//   `@hypedesk/<name>` exports);
 // - MIT packages never depend on AGPL code (apps/*, shared, ui), in imports or package.json;
 // - apps/desktop never depends on apps/core (they talk over HTTP).
 // Usage: bun scripts/check-boundaries.ts
@@ -15,6 +16,10 @@ const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
 const SPECIFIER = /(?:\bfrom|\bimport|\brequire|\bvi\.mock)\s*\(?\s*["']([^"'\n]+)["']/g;
 const DESKTOP = "apps/desktop";
 const CORE = "@hypedesk/core";
+
+// Root folders that are not packages but follow the same import rules. `e2e/` is the cross-app
+// integration area: it may import any workspace package, but only by name.
+export const AREAS: Pkg[] = [{ dir: "e2e", name: "e2e", license: "AGPL-3.0-only", deps: [] }];
 
 const pkgName = (spec: string) => spec.split("/").slice(0, 2).join("/");
 
@@ -91,7 +96,9 @@ if (import.meta.main) {
   })
     .split("\n")
     .filter((path) => path && existsSync(path)); // skip deleted-but-staged files
-  const errors = checkBoundaries(readPkgs(), paths, (path) => readFileSync(path, "utf8"));
+  const errors = checkBoundaries([...readPkgs(), ...AREAS], paths, (path) =>
+    readFileSync(path, "utf8"),
+  );
   for (const error of errors) console.error(error);
   if (errors.length > 0) process.exit(1);
   console.log("Monorepo boundaries hold");

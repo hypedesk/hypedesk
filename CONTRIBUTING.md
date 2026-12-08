@@ -74,9 +74,9 @@ That run doesn't report failures as issues; check it in the Actions tab.
 
 ## E2E smoke suite
 
-`bun run e2e` runs a few Playwright flows in Chromium against the real core: sources, bus, API, the dashboard build and the OBS overlay. The harness (`apps/core/test/e2e/harness.ts`) replaces Streamer.bot and TikFinity with fake sockets that replay the recorded fixtures in `apps/core/test/sources/*/fixtures/`. It builds the dashboard first. Install the browser once with `bunx playwright install chromium`.
+`bun run e2e` runs a few Playwright flows in Chromium against the real core: sources, bus, API, the dashboard build and the OBS overlay. The suite lives in the root `e2e/` folder, the cross-app integration area: it imports workspace packages only by name (`@hypedesk/core/testing`, `@hypedesk/dashboard/presets`). The harness (`e2e/harness.ts`) replaces Streamer.bot and TikFinity with fake sockets that replay the recorded fixtures in `apps/core/test/sources/*/fixtures/`. It builds the dashboard first. Install the browser once with `bunx playwright install chromium`.
 
-CI runs it as the `e2e` job on Ubuntu only, outside the OS matrix and outside `ci-ok`. A UI issue adds its main flow to `apps/core/test/e2e/` (not every detail).
+CI runs it as the `e2e` job on Ubuntu only, outside the OS matrix and outside `ci-ok`. A UI issue adds its main flow to `e2e/` (not every detail).
 
 ## Third-party licenses
 

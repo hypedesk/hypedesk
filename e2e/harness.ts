@@ -12,24 +12,25 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
+import { main } from "@hypedesk/core";
+import {
+  BRIDGE_ACTION,
+  challengeResponse,
+  createStreamerbotSource,
+  createTikfinitySource,
+  ENABLED_KEY,
+  FIXTURES,
+  openDb,
+  SecretStore,
+  settings,
+} from "@hypedesk/core/testing";
 import { Hono } from "hono";
 import type { WSContext } from "hono/ws";
-import { openDb, settings } from "../../src/db/index.ts";
-import { main } from "../../src/index.ts";
-import { SecretStore } from "../../src/secrets/index.ts";
-import { challengeResponse } from "../../src/sources/protocol-auth.ts";
-import { ENABLED_KEY } from "../../src/sources/startup.ts";
-import { BRIDGE_ACTION, createStreamerbotSource } from "../../src/sources/streamerbot/index.ts";
-import { createTikfinitySource } from "../../src/sources/tikfinity/index.ts";
 
 const CORE_PORT = Number(process.env.E2E_CORE_PORT ?? 4850);
 const FAKE_PORT = Number(process.env.E2E_FAKE_PORT ?? 4851);
 
 type Kind = "streamerbot" | "tikfinity";
-const FIXTURES: Record<Kind, URL> = {
-  streamerbot: new URL("../sources/streamerbot/fixtures/", import.meta.url),
-  tikfinity: new URL("../sources/tikfinity/fixtures/", import.meta.url),
-};
 
 // biome-ignore lint/suspicious/noExplicitAny: fixtures and protocol frames are untyped JSON
 type Json = any;
