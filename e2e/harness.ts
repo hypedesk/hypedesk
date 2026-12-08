@@ -7,6 +7,9 @@
 //                                         that kind, with `data` deep-merged into its `data`.
 //   GET  /requests                        every request the core sent to the fake Streamer.bot.
 //   GET  /ready                           200 once both sources are connected.
+//   PUT  /update/release { available }    a fresh updater; with `available`, the fake GitHub has
+//                                         a newer release. Starts without one, so specs that
+//                                         don't test updates see no banner.
 //   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
 //   GET  /update/launches                 every installer the updater started, with its args.
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
@@ -150,31 +153,36 @@ const signatures = {
   bad: signWith(generateKeyPairSync("ed25519").privateKey),
 };
 let goodSignature = true;
+let available = false;
 const launches: { file: string; args: string[] }[] = [];
 const download = `https://github.com/hypedesk/hypedesk/releases/download/v${RELEASE}/HypeDesk-Setup-${RELEASE}.exe`;
 const github = async (url: string | URL | Request) => {
   const u = String(url instanceof Request ? url.url : url);
   if (u.startsWith("https://api.github.com/"))
-    return Response.json([
-      {
-        tag_name: `v${RELEASE}`,
-        draft: false,
-        html_url: `https://github.com/hypedesk/hypedesk/releases/tag/v${RELEASE}`,
-        body: "- E2E release",
-        assets: [
-          {
-            name: `HypeDesk-Setup-${RELEASE}.exe`,
-            browser_download_url: download,
-            size: INSTALLER.length,
-          },
-          {
-            name: `HypeDesk-Setup-${RELEASE}.exe.sig`,
-            browser_download_url: `${download}.sig`,
-            size: 88,
-          },
-        ],
-      },
-    ]);
+    return Response.json(
+      available
+        ? [
+            {
+              tag_name: `v${RELEASE}`,
+              draft: false,
+              html_url: `https://github.com/hypedesk/hypedesk/releases/tag/v${RELEASE}`,
+              body: "- E2E release",
+              assets: [
+                {
+                  name: `HypeDesk-Setup-${RELEASE}.exe`,
+                  browser_download_url: download,
+                  size: INSTALLER.length,
+                },
+                {
+                  name: `HypeDesk-Setup-${RELEASE}.exe.sig`,
+                  browser_download_url: `${download}.sig`,
+                  size: 88,
+                },
+              ],
+            },
+          ]
+        : [],
+    );
   if (u === `${download}.sig`) return new Response(signatures[goodSignature ? "good" : "bad"]);
   if (u === download) {
     const size = INSTALLER.length / CHUNKS;
@@ -191,15 +199,32 @@ const github = async (url: string | URL | Request) => {
   }
   return new Response("Not Found", { status: 404 });
 };
-const updater = createUpdater({
-  current: "0.1.0",
-  publicKey: updateKey.publicKey.export({ type: "spki", format: "pem" }).toString(),
-  fetch: github as typeof fetch,
-  write: async (name) => join(tmpdir(), name),
-  launch: (file, args) => void launches.push({ file, args }),
-  stop: () => {},
+// A fresh updater per PUT /update/release, so a spec never inherits one stuck mid-install (the
+// stubbed `stop` leaves the core running). The core mounts the delegate below once.
+const newUpdater = () =>
+  createUpdater({
+    current: "0.1.0",
+    publicKey: updateKey.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    fetch: github as typeof fetch,
+    write: async (name) => join(tmpdir(), name),
+    launch: (file, args) => void launches.push({ file, args }),
+    stop: () => {},
+  });
+let updater = newUpdater();
+// The update routes read no body or header: the path and method are enough.
+const update = new Hono().all("*", (c) =>
+  updater.routes.request(c.req.path.replace(/^\/api\/update/, "") || "/", {
+    method: c.req.method,
+  }),
+);
+fake.put("/update/release", async (c) => {
+  available = (await c.req.json()).available;
+  goodSignature = true;
+  launches.length = 0;
+  updater = newUpdater();
+  await updater.check();
+  return c.json(updater.state());
 });
-await updater.check();
 fake.put("/update/signature", async (c) => {
   goodSignature = (await c.req.json()).good;
   return c.json({ good: goodSignature });
@@ -226,7 +251,7 @@ const core = await main({
     set: async (n, v) => void memory.set(n, v),
     delete: async (n) => memory.delete(n),
   }),
-  update: updater.routes,
+  update,
   factories: {
     "twitch:streamerbot": {
       secret: "streamerbot.password",
