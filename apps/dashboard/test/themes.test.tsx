@@ -215,3 +215,27 @@ test("a failed Paste keeps the alert and re-enables the button", async () => {
   expect(screen.getByRole("alert")).toBeTruthy();
   expect(paste.disabled).toBe(false);
 });
+
+test("pasting text that is not a theme ends the button in error, not Done", async () => {
+  await setup();
+  stubClipboard({ readText: async () => "{ nope" });
+  const paste = screen.getByRole("button", { name: "Paste" });
+  fireEvent.click(paste);
+  await settle();
+  expect(screen.getByRole("alert").textContent).toContain("JSON");
+  expect(screen.queryByText("Done ✓")).toBeNull();
+  expect(paste.nextElementSibling?.className).toContain("hd-action-error");
+});
+
+test("From URL with an invalid theme stays open and does not say Done", async () => {
+  const fake = await setup();
+  fake.replyToFetch(200, { text: "{ nope" });
+  fireEvent.click(screen.getByRole("button", { name: "From URL" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Theme URL (https)" }), {
+    target: { value: "https://example.com/night.json" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Load" }));
+  await settle();
+  expect(screen.queryByText("Done ✓")).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Theme URL (https)" })).toBeTruthy();
+});

@@ -56,11 +56,26 @@ function CopyPanel() {
   /** undefined: loading; null: the core did not answer. */
   const [copy, setCopy] = useState<{ server: string; key: string } | null>();
   const [shown, setShown] = useState(false);
-  useEffect(() => {
-    api<{ server: string; key: string }>("/copy").then(setCopy, () => setCopy(null));
-  }, []);
+  const fetchCopy = useCallback(
+    () =>
+      api<{ server: string; key: string }>("/copy").then(setCopy, (e) => {
+        setCopy(null);
+        throw e;
+      }),
+    [],
+  );
+  // The alert below shows a failure.
+  useEffect(() => void fetchCopy().catch(() => {}), [fetchCopy]);
   if (copy === undefined) return <Skeleton label={t("action.loading")} lines={2} />;
-  if (!copy) return <p role="alert">{t("action.failed")}</p>;
+  if (!copy)
+    return (
+      <p role="alert">
+        {t("action.failed")}{" "}
+        <ActionButton onAction={fetchCopy} errorLabel={null}>
+          {t("go-live.retry")}
+        </ActionButton>
+      </p>
+    );
   return (
     <dl className="hd-golive-copy">
       <dt>{t("go-live.server")}</dt>

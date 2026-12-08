@@ -2,7 +2,7 @@
 // Settings → Appearance (#41): installed themes, import (drop, paste, URL) with live preview,
 // and export of the active theme.
 import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
-import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { activeTheme, type ThemeController, ThemeRequestError } from "./themes.ts";
@@ -44,35 +44,47 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
       errors: error instanceof ThemeRequestError ? error.detail.errors : undefined,
     });
 
+  /** Previews `text`; `false` when it is not a theme (the problem alert says why). */
   const load = (text: string) => {
     themes.preview(null);
+    const invalid = (problem: Problem) => {
+      setProblem(problem);
+      return false;
+    };
     if (new Blob([text]).size > MAX_BYTES)
-      return setProblem({ message: t("themes.errors.too_large") });
+      return invalid({ message: t("themes.errors.too_large") });
     let data: unknown;
     try {
       data = JSON.parse(text);
     } catch {
-      return setProblem({ message: t("themes.errors.invalid_json") });
+      return invalid({ message: t("themes.errors.invalid_json") });
     }
     const result = validateTheme(data);
     if (!result.ok)
-      return setProblem({ message: t("themes.errors.invalid_theme"), errors: result.errors });
+      return invalid({ message: t("themes.errors.invalid_theme"), errors: result.errors });
     setProblem(null);
     themes.preview(result.theme);
+    return true;
   };
 
+  // `false` from these ends the ActionButton in its error state; the problem alert has the text.
   const paste = async () => {
+    let text: string;
     try {
-      load(await navigator.clipboard.readText());
+      text = await navigator.clipboard.readText();
     } catch {
       setProblem({ message: t("themes.errors.clipboard") });
       throw new Error("clipboard");
     }
+    return load(text);
   };
 
+  const urlForm = useRef<HTMLFormElement>(null);
   const fromUrl = async () => {
+    // The button runs the action, so the browser's required/https check must be asked for.
+    if (!urlForm.current?.reportValidity()) return false;
     try {
-      load(await themes.fetchUrl(url.trim()));
+      if (!load(await themes.fetchUrl(url.trim()))) return false;
       setUrlOpen(false);
     } catch (error) {
       themes.preview(null);
@@ -188,6 +200,7 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
 
       {urlOpen && (
         <form
+          ref={urlForm}
           className="hd-theme-url"
           onSubmit={(e) => {
             e.preventDefault(); // the submit button's onAction does the work

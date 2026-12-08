@@ -120,7 +120,7 @@ export function Onboarding({
 
   const loadConfig = useCallback(async () => {
     const res = await http(`${base}/api/config`);
-    if (!res.ok) return;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const next = (await res.json()) as Config;
     setConfig(next);
     setPlatforms((p) => p ?? platformsOf(next.startup?.enabled ?? []));
@@ -163,8 +163,14 @@ export function Onboarding({
     if (!password || !(await put("secrets/streamerbot.password", { value: password })))
       return false;
     setPassword("");
-    await loadConfig().catch(() => undefined);
     void scan();
+    // Saved, but the status could not be re-read: say so (the alert) instead of showing stale state.
+    try {
+      await loadConfig();
+    } catch {
+      setFailed(true);
+      return false;
+    }
   };
 
   const finish = async () => {
@@ -176,11 +182,17 @@ export function Onboarding({
     onSkip();
   };
 
+  // A failed save of the sources keeps the wizard on this step; the alert says why.
   const next = async () => {
-    if (id === "sources" && config?.startup && platforms)
-      await put("config/startup", {
+    if (
+      id === "sources" &&
+      config?.startup &&
+      platforms &&
+      !(await put("config/startup", {
         enabled: startupSelection(config.startup.enabled, config.startup.available, platforms),
-      });
+      }))
+    )
+      return false;
     setStep(step + 1);
   };
 

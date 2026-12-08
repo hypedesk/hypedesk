@@ -73,3 +73,18 @@ test("a failed copy points to the download instead", async () => {
   await settle();
   expect(screen.getByText("Could not copy. Use Download .sb instead.")).toBeTruthy();
 });
+
+test("Check again is disabled while the check on mount is still running", async () => {
+  let answer!: () => void;
+  const api = fakeApi();
+  const fetch = ((url: string, init?: RequestInit) =>
+    new Promise<Response>((r) => {
+      answer = () => r(api.fetch(url, init));
+    })) as typeof globalThis.fetch;
+  render(<BridgePack base={BASE} fetch={fetch} />);
+  const again = screen.getByRole("button", { name: "Check again" }) as HTMLButtonElement;
+  expect(again.disabled).toBe(true);
+  answer();
+  await settle();
+  expect(again.disabled).toBe(false);
+});

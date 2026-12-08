@@ -20,8 +20,11 @@ export function BridgePack({
   const { t } = useTranslation();
   const [check, setCheck] = useState<Check | null>(null);
   const [failed, setFailed] = useState(false);
+  // Shared by the check on mount and "Check again", so two checks never overlap.
+  const [checking, setChecking] = useState(false);
 
   const recheck = useCallback(async () => {
+    setChecking(true);
     try {
       const res = await http(`${base}/api/streamerbot/bridge/check`, {
         method: "POST",
@@ -35,6 +38,8 @@ export function BridgePack({
     } catch {
       setFailed(true);
       return false;
+    } finally {
+      setChecking(false);
     }
   }, [base, http]);
   useEffect(() => void recheck(), [recheck]);
@@ -72,7 +77,7 @@ export function BridgePack({
           {check ? messageText(t, check.status) : t("bridgePack.checking")}
         </p>
         {/* The status line above is the result. */}
-        <ActionButton onAction={recheck} doneLabel={null} errorLabel={null}>
+        <ActionButton onAction={recheck} disabled={checking} doneLabel={null} errorLabel={null}>
           {t("bridgePack.checkAgain")}
         </ActionButton>
       </div>

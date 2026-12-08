@@ -236,3 +236,28 @@ test("the app opens the wizard on first launch only, and Settings runs it again"
     globalThis.fetch = original;
   }
 });
+
+test("a failed save of the sources keeps the wizard on Sources and says so", async () => {
+  const api = fakeApi();
+  const fetch = ((url: string, init?: RequestInit) =>
+    new URL(url).pathname === "/api/config/startup"
+      ? Promise.resolve(new Response(null, { status: 500 }))
+      : api.fetch(url, init)) as typeof globalThis.fetch;
+  render(
+    <Onboarding
+      registry={registry()}
+      themes={fakeThemes().themes}
+      base="http://127.0.0.1:4848"
+      fetch={fetch}
+      onFinish={vi.fn()}
+      onSkip={vi.fn()}
+    />,
+  );
+  await settle();
+  await next(); // Welcome → Platforms
+  await next(); // Platforms → Sources
+  const step = screen.getByText(/^Step \d of 8$/).textContent;
+  await next(); // the PUT fails
+  expect(screen.getByText(/^Step \d of 8$/).textContent).toBe(step);
+  expect(screen.getByRole("alert").textContent).toBe(i18n.t("sourceSettings.error"));
+});

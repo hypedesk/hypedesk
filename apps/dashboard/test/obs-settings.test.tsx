@@ -164,3 +164,20 @@ test("a failed save says so next to the button, and the button is busy meanwhile
   expect(save.disabled).toBe(false);
   expect(screen.getByText(i18n.t("obsSettings.error"))).toBeTruthy();
 });
+
+test("a failed first load shows a skeleton, then the alert, which clears once a reload works", async () => {
+  const api = fakeApi();
+  let down = true;
+  const fetch = ((url: string, init?: RequestInit) =>
+    down && (init?.method ?? "GET") === "GET"
+      ? Promise.resolve(new Response(null, { status: 503 }))
+      : api.fetch(url, init)) as typeof globalThis.fetch;
+  render(<ObsSettings base="http://127.0.0.1:4848" fetch={fetch} />);
+  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(i18n.t("obsSettings.error"));
+  down = false;
+  fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
+  await settle();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

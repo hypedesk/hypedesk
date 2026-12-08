@@ -531,7 +531,8 @@
       "obs-main": "Salida principal de OBS",
       "clipboard": "Copiar servidor y clave"
     },
-    "targetAuto": "Automático (el mejor disponible)"
+    "targetAuto": "Automático (el mejor disponible)",
+    "retry": "Reintentar"
   },
   "messages": {
     "source": {

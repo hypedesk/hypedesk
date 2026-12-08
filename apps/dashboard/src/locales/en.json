@@ -531,7 +531,8 @@
       "obs-main": "OBS main output",
       "clipboard": "Copy server and key"
     },
-    "targetAuto": "Automatic (best available)"
+    "targetAuto": "Automatic (best available)",
+    "retry": "Try again"
   },
   "messages": {
     "source": {
