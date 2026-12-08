@@ -102,6 +102,12 @@ test("Welcome offers the language picker and switches the wizard right away", as
     target: { value: "es" },
   });
   expect(screen.getByRole("heading", { name: "Te damos la bienvenida a HypeDesk" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Siguiente/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Siguiente/ }));
+  await settle();
+  expect(
+    screen.getByRole("link", { name: /Guía de configuración/ }).getAttribute("href"),
+  ).toContain("docs/setup.es.md");
   await i18n.changeLanguage("en");
 });
 

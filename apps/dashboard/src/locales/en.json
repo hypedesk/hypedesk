@@ -669,7 +669,8 @@
         "missing": "Install TikFinity Desktop, open it and log in with your TikTok account, then scan again. Events arrive while you are LIVE."
       },
       "download": "Download {{app}}",
-      "guide": "Step-by-step setup guide, from a fresh PC"
+      "guide": "Step-by-step setup guide, from a fresh PC",
+      "guideFile": "setup.md"
     },
     "start": {
       "title": "Pick a starting point",

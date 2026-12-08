@@ -1,5 +1,7 @@
 # Setting up HypeDesk from scratch
 
+[Español](setup.es.md)
+
 This guide takes a Windows PC with nothing installed to a working HypeDesk: chat and events from Twitch, Kick, YouTube and TikTok in one dashboard. Do only the parts for the platforms you stream on.
 
 | You stream on                     | You need                                   |

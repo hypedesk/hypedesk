@@ -669,7 +669,8 @@
         "missing": "Instalá TikFinity Desktop, abrilo e iniciá sesión con tu cuenta de TikTok, y buscá de nuevo. Los eventos llegan mientras estás en LIVE."
       },
       "download": "Descargar {{app}}",
-      "guide": "Guía de configuración paso a paso, desde una PC vacía"
+      "guide": "Guía de configuración paso a paso, desde una PC vacía",
+      "guideFile": "setup.es.md"
     },
     "start": {
       "title": "Elegí un punto de partida",

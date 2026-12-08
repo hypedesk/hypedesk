@@ -39,7 +39,7 @@ const DOWNLOADS = {
   streamerbot: "https://streamer.bot/download",
   tikfinity: "https://tikfinity.zerody.one",
 } as const;
-const SETUP_GUIDE = "https://github.com/hypedesk/hypedesk/blob/main/docs/setup.md";
+const SETUP_GUIDE = "https://github.com/hypedesk/hypedesk/blob/main/docs/";
 
 type Detection = { status: "detected" | "auth_required" | "not_found"; url: string };
 type Detected = { streamerbot: Detection; tikfinity: Detection };
@@ -317,7 +317,11 @@ export function Onboarding({
               {sourceRow("tikfinity")}
             </ul>
             <p className="hd-muted">
-              <a href={SETUP_GUIDE} target="_blank" rel="noreferrer">
+              <a
+                href={`${SETUP_GUIDE}${t("onboarding.sources.guideFile")}`}
+                target="_blank"
+                rel="noreferrer"
+              >
                 {t("onboarding.sources.guide")}
               </a>
             </p>
