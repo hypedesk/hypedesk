@@ -68,33 +68,44 @@ function user(d: Data): UnifiedUser {
 type Emote = Extract<MessageFragment, { type: "emote" }>;
 
 /** v1 flat `{ emoteId, emoteImageUrl }` or v2 `{ emoteId, image: { urlList } }`, optionally wrapped in `emote`. */
-function emoteOf(x: Data): Emote | undefined {
+function emoteOf(x: Data, fallback: string): Emote | undefined {
   const e = x?.emote ?? x;
   const url = e?.emoteImageUrl ?? e?.image?.imageUrl ?? e?.image?.url ?? e?.image?.urlList?.[0];
-  return typeof url === "string" && url
-    ? { type: "emote", name: str(e.emoteId), imageUrl: url, provider: "native" }
-    : undefined;
+  if (typeof url !== "string" || !url) return undefined;
+  // TikTok emote ids are numeric: never show one as the name (alt text, text fallback).
+  const name = str(e.name ?? e.emoteName ?? e.emoteId ?? e.id).trim();
+  return {
+    type: "emote",
+    name: name && !/^\d+$/.test(name) ? name : fallback,
+    imageUrl: url,
+    provider: "native",
+  };
 }
 
 /** The comment split around its emotes: each goes in at its 0-based index (placeInComment, v2 `index`). */
 function chatFragments(text: string, emotes: unknown): MessageFragment[] {
-  // ponytail: the index is taken as UTF-16 code units, like JS strings; switch to code points if a recording disagrees.
+  // ponytail: the index is taken in code points (never splits a surrogate pair); the unit is unverified until a
+  // recording settles it (#270).
+  const chars = [...text];
   const placed = (Array.isArray(emotes) ? emotes : [])
-    .map((x: Data) => ({ at: Number(x?.placeInComment ?? x?.index), emote: emoteOf(x) }))
+    .map((x: Data) => ({ at: Number(x?.placeInComment ?? x?.index), emote: emoteOf(x, ":emote:") }))
     .filter((x): x is { at: number; emote: Emote } => !!x.emote)
     .map((x) => ({
       ...x,
-      at: Number.isFinite(x.at) ? Math.min(Math.max(0, x.at), text.length) : text.length,
+      at: Number.isFinite(x.at)
+        ? Math.min(Math.max(0, Math.trunc(x.at)), chars.length)
+        : chars.length,
     }))
     .sort((a, b) => a.at - b.at);
   const out: MessageFragment[] = [];
   let from = 0;
   for (const { at, emote } of placed) {
-    if (at > from) out.push({ type: "text", text: text.slice(from, at) });
+    if (at > from) out.push({ type: "text", text: chars.slice(from, at).join("") });
     out.push(emote);
     from = Math.max(from, at);
   }
-  if (from < text.length || out.length === 0) out.push({ type: "text", text: text.slice(from) });
+  if (from < chars.length || out.length === 0)
+    out.push({ type: "text", text: chars.slice(from).join("") });
   return out;
 }
 
@@ -145,9 +156,11 @@ export function normalize(frame: unknown, now: number = Date.now()): Normalized[
     case "emote": {
       // A sticker: an emote-only message. One without a usable image is dropped, never an empty bubble.
       const fragments = (Array.isArray(d.emoteList) ? d.emoteList : [d])
-        .map(emoteOf)
+        .map((x: Data) => emoteOf(x, ":sticker:"))
         .filter((x: Emote | undefined): x is Emote => !!x);
-      return fragments.length ? [{ ...base, user: user(d), text: "", fragments }] : [];
+      // Text-only views (user card, TTS, logs) get the names, like Twitch's emote-only text.
+      const text = fragments.map((f: Emote) => f.name).join(" ");
+      return fragments.length ? [{ ...base, user: user(d), text, fragments }] : [];
     }
     case "gift": {
       const type = Number(d.giftType ?? d.gift?.type);

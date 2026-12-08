@@ -28,11 +28,11 @@
         "subscriber": false
       }
     },
-    "text": "",
+    "text": ":sticker:",
     "fragments": [
       {
         "type": "emote",
-        "name": "900000000000000101",
+        "name": ":sticker:",
         "imageUrl": "https://example.invalid/sticker.webp",
         "provider": "native"
       }

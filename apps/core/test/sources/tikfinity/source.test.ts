@@ -53,13 +53,21 @@ describe("createTikfinitySource", () => {
     const calls: unknown[][] = [];
     const { src, ws } = setup((...a) => calls.push(a));
     await src.connect();
-    ws().push("emote", { ...who(1), msgId: "1", emoteId: "e", emoteImageUrl: "https://x/e" });
-    ws().push("chat", { ...who(2), msgId: "2", comment: "a", emotes: [] });
-    ws().push("chat", { ...who(3), msgId: "3", comment: "b", emotes: [{ emoteId: "e" }] });
-    expect(calls.map(([, event, , items]) => [event, items])).toEqual([
-      ["emote", undefined],
-      ["chat", [expect.objectContaining({ text: "a" })]],
-      ["chat.emotes", undefined],
+    const sticker = { ...who(1), msgId: "1", emoteId: "e", emoteImageUrl: "https://x/e" };
+    const plain = { ...who(2), msgId: "2", comment: "a", emotes: [] };
+    const emotes = { ...who(3), msgId: "3", comment: "b", emotes: [{ emoteId: "e" }] };
+    ws().push("emote", sticker);
+    ws().push("chat", plain);
+    ws().push("chat", emotes);
+    expect(calls).toEqual([
+      ["tiktok:tikfinity", "emote", { event: "emote", data: sticker }, undefined],
+      [
+        "tiktok:tikfinity",
+        "chat",
+        { event: "chat", data: plain },
+        [expect.objectContaining({ text: "a" })],
+      ],
+      ["tiktok:tikfinity", "chat.emotes", { event: "chat", data: emotes }, undefined],
     ]);
   });
 
