@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { jsonSchemaFiles } from "../src/json-schema.ts";
 
-const dir = join(import.meta.dirname, "../../../schemas");
+const dir = join(import.meta.dirname, "../../../schemas"); // boundary-ok: checks the committed root schemas/ folder is current
 
 test("schemas/ is up to date (run `bun run --filter @hypedesk/shared schemas`)", () => {
   const files = jsonSchemaFiles();

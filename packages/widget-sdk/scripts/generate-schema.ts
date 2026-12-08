@@ -4,4 +4,4 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutJsonSchema } from "../src/layout.ts";
 
-writeFileSync(join(import.meta.dirname, "../../../schemas/layout.schema.json"), layoutJsonSchema());
+writeFileSync(join(import.meta.dirname, "../../../schemas/layout.schema.json"), layoutJsonSchema()); // boundary-ok: writes the published JSON Schema to the root schemas/ folder

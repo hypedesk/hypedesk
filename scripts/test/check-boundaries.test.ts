@@ -42,6 +42,9 @@ describe("checkBoundaries", () => {
     ["side-effect import", `import "../../../dashboard/src/presets.ts";`],
     ["dynamic import", `const m = await import("../../../dashboard/src/presets.ts");`],
     ["vi.mock", `vi.mock("../../../dashboard/src/presets.ts", () => ({}));`],
+    ["vi.doMock", `vi.doMock("../../../dashboard/src/presets.ts", () => ({}));`],
+    ["vi.importActual", `await vi.importActual("../../../dashboard/src/presets.ts");`],
+    ["vi.importMock", `await vi.importMock("../../../dashboard/src/presets.ts");`],
   ])("fails on a relative %s leaving the package root", (_, code) => {
     expect(check({ "apps/core/test/e2e/smoke.spec.ts": code })).toEqual([
       'apps/core/test/e2e/smoke.spec.ts:1: "../../../dashboard/src/presets.ts" leaves apps/core; import it through its package name',
@@ -95,6 +98,61 @@ describe("checkBoundaries", () => {
       check({ "e2e/harness.ts": `import { main } from "../apps/core/src/index.ts";` }, pkgs),
     ).toEqual([
       'e2e/harness.ts:1: "../apps/core/src/index.ts" leaves e2e; import it through its package name',
+    ]);
+  });
+
+  it.each([
+    [
+      "new URL",
+      `const dir = new URL("../../../dashboard/dist", import.meta.url);`,
+      "../../../dashboard/dist",
+    ],
+    [
+      "join(import.meta.dirname)",
+      `join(import.meta.dirname, "../../..", "spikes", name);`,
+      "../../../spikes",
+    ],
+    ["resolve(__dirname)", `resolve(__dirname, '../../../schemas');`, "../../../schemas"],
+  ])("fails on a %s path leaving the package root", (_, code, rel) => {
+    expect(check({ "apps/core/src/api/x.ts": code })).toEqual([
+      `apps/core/src/api/x.ts:1: path "${rel}" leaves apps/core; export what you need from its package`,
+    ]);
+  });
+
+  it("passes paths that stay inside the package, the package root included", () => {
+    expect(
+      check({
+        "apps/core/scripts/build.ts": `new URL("..", import.meta.url);\njoin(import.meta.dirname, "../src/x.ts");`,
+      }),
+    ).toEqual([]);
+  });
+
+  it("allows a line marked boundary-ok with a reason, and rejects the marker without one", () => {
+    const code = (marker: string) =>
+      `export const DIR = new URL("../../../dashboard/dist", import.meta.url); // ${marker}`;
+    expect(
+      check({
+        "apps/core/src/api/dashboard.ts": code("boundary-ok: dashboard build served at runtime"),
+      }),
+    ).toEqual([]);
+    expect(check({ "apps/core/src/api/dashboard.ts": code("boundary-ok") })).toEqual([
+      'apps/core/src/api/dashboard.ts:1: "boundary-ok" needs a reason: "boundary-ok: <why>"',
+    ]);
+  });
+
+  it("ignores imports and paths inside comments, keeping line numbers", () => {
+    expect(
+      check({
+        "apps/core/src/x.ts": [
+          `// import "../../dashboard/src/a.ts";`,
+          `/* from "../../dashboard/src/b.ts"`,
+          `   new URL("../../../x", import.meta.url) */`,
+          `const url = "http://localhost"; // trailing comment`,
+          `import "../../dashboard/src/c.ts";`,
+        ].join("\n"),
+      }),
+    ).toEqual([
+      'apps/core/src/x.ts:5: "../../dashboard/src/c.ts" leaves apps/core; import it through its package name',
     ]);
   });
 

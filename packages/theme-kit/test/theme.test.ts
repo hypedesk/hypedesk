@@ -6,7 +6,7 @@ import { neutral, themeJsonSchema, toCss, validateTheme } from "../src/index.ts"
 
 test("schemas/theme.schema.json is up to date (run `bun run --filter @hypedesk/theme-kit schema`)", () => {
   const onDisk = readFileSync(
-    join(import.meta.dirname, "../../../schemas/theme.schema.json"),
+    join(import.meta.dirname, "../../../schemas/theme.schema.json"), // boundary-ok: checks the committed root schemas/ folder is current
     "utf8",
   );
   expect(onDisk).toBe(themeJsonSchema());

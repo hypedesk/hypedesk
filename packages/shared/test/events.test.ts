@@ -14,7 +14,7 @@ import { describe, expect, test } from "vitest";
 // Recorded Phase 0 fixtures: the schemas must hold the real payloads' values (BRIEF §4).
 // biome-ignore lint/suspicious/noExplicitAny: raw upstream payloads are untyped
 const fixture = (path: string): any => {
-  const json = JSON.parse(readFileSync(join(import.meta.dirname, "../../../spikes", path), "utf8"));
+  const json = JSON.parse(readFileSync(join(import.meta.dirname, "../../../spikes", path), "utf8")); // boundary-ok: replays Phase 0 recordings from the root spikes/ folder
   return Array.isArray(json) ? json[0] : json;
 };
 

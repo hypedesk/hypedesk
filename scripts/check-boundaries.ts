@@ -3,7 +3,13 @@
 // - relative imports never leave their package/app folder, or the root e2e/ folder (use
 //   `@hypedesk/<name>` exports);
 // - MIT packages never depend on AGPL code (apps/*, shared, ui), in imports or package.json;
-// - apps/desktop never depends on apps/core (they talk over HTTP).
+// - apps/desktop never depends on apps/core (they talk over HTTP);
+// - file paths built from `import.meta.url` / `import.meta.dirname` / `__dirname` with relative
+//   literals never leave the package either.
+// A line that must cross on purpose carries `// boundary-ok: <reason>`.
+// Limits: a regex scan, not a parser. Comments are stripped, strings are not, so an import-looking
+// string literal counts; a regex literal holding a quote can hide the rest of its line; paths
+// built from variables, `process.cwd()` or non-leading literals are not followed.
 // Usage: bun scripts/check-boundaries.ts
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -12,8 +18,24 @@ import { posix } from "node:path";
 export type Pkg = { dir: string; name: string; license: string; deps: string[] };
 
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
-// `from "x"`, `import "x"`, `import("x")`, `require("x")`, `vi.mock("x")`.
-const SPECIFIER = /(?:\bfrom|\bimport|\brequire|\bvi\.mock)\s*\(?\s*["']([^"'\n]+)["']/g;
+// `from "x"`, `import "x"`, `import("x")`, `require("x")`, `vi.mock|doMock|importActual|importMock("x")`.
+const SPECIFIER =
+  /(?:\bfrom|\bimport|\brequire|\bvi\.(?:mock|doMock|importActual|importMock))\s*\(?\s*["']([^"'\n]+)["']/g;
+// File paths built from the module's own location: `new URL("../x", import.meta.url)` and
+// `join|resolve(import.meta.dirname|import.meta.dir|__dirname, "../x", "y")` (leading literals).
+const LITERALS = `((?:["'][^"'\\n]*["']\\s*,?\\s*)+)`;
+const PATH = new RegExp(
+  `new\\s+URL\\(\\s*${LITERALS},\\s*import\\.meta\\.url|\\b(?:join|resolve)\\(\\s*(?:import\\.meta\\.dirname|import\\.meta\\.dir|__dirname)\\s*,\\s*${LITERALS}`,
+  "g",
+);
+// A line that must cross the boundary on purpose says why: `// boundary-ok: <reason>`.
+const MARKER = "boundary-ok";
+const MARKER_WITH_REASON = /boundary-ok:\s*\w/;
+// Comments become spaces (newlines kept, so offsets and line numbers hold); strings stay.
+const TOKENS =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+export const stripComments = (text: string) =>
+  text.replace(TOKENS, (match, string?: string) => string ?? match.replace(/[^\n]/g, " "));
 const DESKTOP = "apps/desktop";
 const CORE = "@hypedesk/core";
 
@@ -48,19 +70,39 @@ export function checkBoundaries(
   for (const path of paths) {
     const pkg = SOURCE.test(path) ? pkgs.find((p) => path.startsWith(`${p.dir}/`)) : undefined;
     if (!pkg) continue;
-    const text = read(path);
+    const raw = read(path);
+    const lines = raw.split("\n");
+    const text = stripComments(raw);
+    const lineOf = (index: number) => text.slice(0, index).split("\n").length;
+    const report = (index: number, error: string) => {
+      const line = lineOf(index);
+      const marked = lines[line - 1] ?? "";
+      if (!marked.includes(MARKER)) errors.push(`${path}:${line}: ${error}`);
+      else if (!MARKER_WITH_REASON.test(marked))
+        errors.push(`${path}:${line}: "${MARKER}" needs a reason: "${MARKER}: <why>"`);
+    };
+    const leaves = (rel: string) => {
+      const target = posix.normalize(posix.join(posix.dirname(path), rel));
+      return target !== pkg.dir && !target.startsWith(`${pkg.dir}/`);
+    };
+
     for (const m of text.matchAll(SPECIFIER)) {
       const spec = m[1] as string;
-      const at = `${path}:${text.slice(0, m.index).split("\n").length}`;
       if (spec.startsWith(".")) {
-        const target = posix.normalize(posix.join(posix.dirname(path), spec));
-        if (!target.startsWith(`${pkg.dir}/`))
-          errors.push(`${at}: "${spec}" leaves ${pkg.dir}; import it through its package name`);
+        if (leaves(spec))
+          report(m.index, `"${spec}" leaves ${pkg.dir}; import it through its package name`);
       } else if (pkg.license === "MIT" && isAgpl(pkgName(spec))) {
-        errors.push(`${at}: MIT package ${pkg.name} imports AGPL "${spec}"`);
+        report(m.index, `MIT package ${pkg.name} imports AGPL "${spec}"`);
       } else if (pkg.dir === DESKTOP && pkgName(spec) === CORE) {
-        errors.push(`${at}: ${DESKTOP} imports "${spec}"; talk to the core over HTTP`);
+        report(m.index, `${DESKTOP} imports "${spec}"; talk to the core over HTTP`);
       }
+    }
+    for (const m of text.matchAll(PATH)) {
+      const rel = posix.join(
+        ...[...(m[1] ?? m[2] ?? "").matchAll(/["']([^"']*)["']/g)].map((s) => s[1] as string),
+      );
+      if (rel.startsWith(".") && leaves(rel))
+        report(m.index, `path "${rel}" leaves ${pkg.dir}; export what you need from its package`);
     }
   }
   return errors;

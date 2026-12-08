@@ -48,7 +48,7 @@ const withDesktop = (desktop: unknown) => ({ ...brief, contexts: { desktop } });
 
 test("schemas/layout.schema.json is up to date (run `bun run --filter @hypedesk/widget-sdk schema`)", () => {
   const onDisk = readFileSync(
-    join(import.meta.dirname, "../../../schemas/layout.schema.json"),
+    join(import.meta.dirname, "../../../schemas/layout.schema.json"), // boundary-ok: checks the committed root schemas/ folder is current
     "utf8",
   );
   expect(onDisk).toBe(layoutJsonSchema());

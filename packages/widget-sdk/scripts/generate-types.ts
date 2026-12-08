@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 type Schema = Record<string, unknown>;
 
-const schemasDir = join(import.meta.dirname, "../../../schemas");
+const schemasDir = join(import.meta.dirname, "../../../schemas"); // boundary-ok: generates types from the root schemas/ folder
 export const outFile = join(import.meta.dirname, "../src/generated/events.ts");
 
 const KNOWN = new Set([
