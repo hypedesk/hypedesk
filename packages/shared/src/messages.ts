@@ -39,6 +39,7 @@ export const MESSAGE_CODES = [
   "golive.sessionOpen",
   "golive.targetUnavailable", // {target}
   "golive.noTarget",
+  "golive.obsOffline", // {url}
   "golive.noToken",
   "golive.relog",
   "golive.notApproved",
@@ -51,6 +52,8 @@ export const MESSAGE_CODES = [
   "streamlabs.noServerKey",
   "streamlabs.unknownReason", // {reason}
   "aitum.noOutput",
+  "aitum.noConfig", // {path}
+  "aitum.notLoaded",
   "aitum.updateFailed", // {field}
   "aitum.updateFailedBecause", // {field, error}
   "aitum.streaming",
@@ -115,6 +118,8 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "golive.targetUnavailable":
     "{{target}} is not available. Is OBS open and connected (Settings → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
   "golive.noTarget": "No place to stream to TikTok was found.",
+  "golive.obsOffline":
+    "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Settings → OBS.",
   "golive.noToken": "No Streamlabs token yet: load it from this PC first.",
   "golive.relog":
     "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",
@@ -128,7 +133,12 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "streamlabs.notJson": "Streamlabs sent a reply that is not JSON.",
   "streamlabs.noServerKey": "Streamlabs start reply has no server or key.",
   "streamlabs.unknownReason": "Unknown Streamlabs reason {{reason}}.",
-  "aitum.noOutput": "Aitum Vertical has no stream output named TikTok.",
+  "aitum.noOutput":
+    'Aitum Vertical has no stream output with "TikTok" in its name. Add or rename it in Aitum Vertical\'s settings, press OK (or restart OBS) so it is saved, then try again.',
+  "aitum.noConfig":
+    "Aitum Vertical's settings file was not found ({{path}}). In OBS, open Aitum Vertical's settings and press OK (or restart OBS) so it is saved, then try again.",
+  "aitum.notLoaded":
+    "OBS is connected, but the Aitum Vertical plugin does not answer. Check that it is installed and up to date (1.6.4 or newer), then restart OBS.",
   "aitum.updateFailed": "Aitum Vertical update_stream_{{field}} failed.",
   "aitum.updateFailedBecause": "Aitum Vertical update_stream_{{field}} failed: {{error}}.",
   "aitum.streaming": "Aitum Vertical is already streaming: not touching its TikTok output.",

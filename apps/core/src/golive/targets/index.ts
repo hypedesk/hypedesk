@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Where the TikTok server + key go (#75, spikes #12, #13): the Aitum Vertical "TikTok" output, OBS's
 // main output, or the clipboard copy panel (#77). Used by the Go Live flow (#76).
-import type { StreamTarget } from "@hypedesk/shared";
+import { existsSync } from "node:fs";
+import type { StreamTarget, StreamTargetId } from "@hypedesk/shared";
+import { MessageError, toMessage } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 import {
   aitumConfigPath,
@@ -37,28 +39,40 @@ export interface DetectOptions extends Omit<ObsOptions, "password"> {
   aitumConfigPath?: string;
 }
 
+/** Why a target was left out: shown, with its fix, when the user picks it anyway (#259). */
+export type DetectedTargets = StreamTarget[] & { why?: Partial<Record<StreamTargetId, Error>> };
+
 /** Available targets in order of preference: Aitum Vertical TikTok > OBS main > clipboard (always). */
-export async function detectTargets(opts: DetectOptions): Promise<StreamTarget[]> {
+export async function detectTargets(opts: DetectOptions): Promise<DetectedTargets> {
   const { secrets, aitumConfigPath: configPath = aitumConfigPath(), ...obsOpts } = opts;
   const connect = async () =>
     connectObs({ ...obsOpts, password: await secrets.get("obs.password") });
   const targets: StreamTarget[] = [];
-  const probe = await connect().catch(() => undefined);
+  const why: NonNullable<DetectedTargets["why"]> = {};
+  const probe = await connect().catch((e) => {
+    // A password error already names its fix; anything else means OBS or its WebSocket server is off.
+    why["aitum-vertical"] = why["obs-main"] = /Password$/.test(toMessage(e).code)
+      ? e
+      : new MessageError("golive.obsOffline", { url: obsOpts.url ?? OBS_DEFAULT_URL });
+    return undefined;
+  });
   if (probe) {
     try {
       // The vendor only exists while the plugin is loaded (600 "No vendor was found" otherwise).
-      if (
-        findAitumTikTok(configPath) &&
-        (await aitumVendor(probe, "version").catch(() => undefined))
-      )
-        targets.push(aitumVerticalTarget(connect, configPath));
+      if (!(await aitumVendor(probe, "version").catch(() => undefined)))
+        why["aitum-vertical"] = new MessageError("aitum.notLoaded");
+      else if (!existsSync(configPath))
+        why["aitum-vertical"] = new MessageError("aitum.noConfig", { path: configPath });
+      else if (!findAitumTikTok(configPath))
+        why["aitum-vertical"] = new MessageError("aitum.noOutput");
+      else targets.push(aitumVerticalTarget(connect, configPath));
       targets.push(obsMainTarget(connect));
     } finally {
       probe.close();
     }
   }
   targets.push(clipboardTarget());
-  return targets;
+  return Object.assign(targets, { why });
 }
 
 /** Settings → OBS (#180): the URL lives in settings (`obs.url`), the password in the keychain. */

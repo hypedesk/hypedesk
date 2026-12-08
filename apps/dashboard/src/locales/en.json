@@ -572,7 +572,8 @@
       "relog": "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",
       "notApproved": "This TikTok account is not approved for LIVE through Streamlabs.",
       "banned": "This TikTok account is banned from LIVE.",
-      "noStreamlabsLogin": "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again."
+      "noStreamlabsLogin": "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again.",
+      "obsOffline": "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Settings → OBS."
     },
     "streamlabs": {
       "unreachable": "Streamlabs is unreachable.",
@@ -583,10 +584,12 @@
       "unknownReason": "Unknown Streamlabs reason {{reason}}."
     },
     "aitum": {
-      "noOutput": "Aitum Vertical has no stream output named TikTok.",
+      "noOutput": "Aitum Vertical has no stream output with \"TikTok\" in its name. Add or rename it in Aitum Vertical's settings, press OK (or restart OBS) so it is saved, then try again.",
       "updateFailed": "Aitum Vertical update_stream_{{field}} failed.",
       "updateFailedBecause": "Aitum Vertical update_stream_{{field}} failed: {{error}}.",
-      "streaming": "Aitum Vertical is already streaming: not touching its TikTok output."
+      "streaming": "Aitum Vertical is already streaming: not touching its TikTok output.",
+      "noConfig": "Aitum Vertical's settings file was not found ({{path}}). In OBS, open Aitum Vertical's settings and press OK (or restart OBS) so it is saved, then try again.",
+      "notLoaded": "OBS is connected, but the Aitum Vertical plugin does not answer. Check that it is installed and up to date (1.6.4 or newer), then restart OBS."
     },
     "obs": {
       "streaming": "OBS is already streaming: not touching its stream settings.",

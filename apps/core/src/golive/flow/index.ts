@@ -23,8 +23,8 @@ export interface GoLiveSettings {
 
 export interface GoLiveDeps {
   provider: StreamKeyProvider;
-  /** Detected targets, the preferred one first (#75). */
-  targets: () => Promise<StreamTarget[]>;
+  /** Detected targets, the preferred one first (#75), and why each missing one was left out (#259). */
+  targets: () => Promise<StreamTarget[] & { why?: Partial<Record<StreamTargetId, Error>> }>;
   settings: GoLiveSettings;
   /** How often the target is polled for "stream stopped" (spike #11: 3 s). */
   pollMs?: number;
@@ -226,9 +226,10 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
       for (const t of available) if (t !== target) t.close();
       if (!target)
         throw input.target
-          ? new MessageError("golive.targetUnavailable", {
-              target: TARGETS.find((t) => t.id === input.target)?.label ?? input.target,
-            })
+          ? (available.why?.[input.target] ??
+              new MessageError("golive.targetUnavailable", {
+                target: TARGETS.find((t) => t.id === input.target)?.label ?? input.target,
+              }))
           : new MessageError("golive.noTarget");
       try {
         await target.check();

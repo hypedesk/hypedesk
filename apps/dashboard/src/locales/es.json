@@ -572,7 +572,8 @@
       "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",
       "notApproved": "Esta cuenta de TikTok no está aprobada para LIVE con Streamlabs.",
       "banned": "Esta cuenta de TikTok tiene prohibido hacer LIVE.",
-      "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo."
+      "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo.",
+      "obsOffline": "HypeDesk no se puede conectar con OBS en {{url}}. Abrí OBS, activá Herramientas → Ajustes del servidor WebSocket → Habilitar servidor WebSocket, y revisá la URL y la contraseña en Ajustes → OBS."
     },
     "streamlabs": {
       "unreachable": "No se puede conectar con Streamlabs.",
@@ -583,10 +584,12 @@
       "unknownReason": "Motivo de Streamlabs desconocido: {{reason}}."
     },
     "aitum": {
-      "noOutput": "Aitum Vertical no tiene una salida de stream llamada TikTok.",
+      "noOutput": "Aitum Vertical no tiene una salida de stream con \"TikTok\" en el nombre. Agregala o renombrala en los ajustes de Aitum Vertical, tocá Aceptar (o reiniciá OBS) para que se guarde y probá de nuevo.",
       "updateFailed": "Falló update_stream_{{field}} de Aitum Vertical.",
       "updateFailedBecause": "Falló update_stream_{{field}} de Aitum Vertical: {{error}}.",
-      "streaming": "Aitum Vertical ya está transmitiendo: no se toca su salida de TikTok."
+      "streaming": "Aitum Vertical ya está transmitiendo: no se toca su salida de TikTok.",
+      "noConfig": "No se encontró el archivo de ajustes de Aitum Vertical ({{path}}). En OBS, abrí los ajustes de Aitum Vertical y tocá Aceptar (o reiniciá OBS) para que se guarden, y probá de nuevo.",
+      "notLoaded": "OBS está conectado, pero el plugin Aitum Vertical no responde. Revisá que esté instalado y actualizado (1.6.4 o más nuevo) y reiniciá OBS."
     },
     "obs": {
       "streaming": "OBS ya está transmitiendo: no se tocan sus ajustes de stream.",
