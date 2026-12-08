@@ -12,18 +12,17 @@ const Body = z
 export interface CaptureRouteOptions {
   /** The captures folder, shown so the user can find the recordings. */
   dir?: string;
-  /** Reconnects a running source: YouTube subscribes to every event only while recording. */
-  reconnect?: (id: string) => Promise<void>;
+  /** Applies a stored recording switch: the in-memory flag, and YouTube's subscription. */
+  onRecording?: (on: boolean) => Promise<void>;
 }
 
-export function captureRoutes(db: Db, { dir, reconnect }: CaptureRouteOptions = {}) {
+export function captureRoutes(db: Db, { dir, onRecording }: CaptureRouteOptions = {}) {
   const store = settings(db);
-  const recording = async () => (await store.get(RECORD_KEY)) === true;
   return new Hono()
     .get("/", async (c) =>
       c.json({
         enabled: (await store.get(CAPTURE_KEY)) !== false,
-        recording: await recording(),
+        recording: (await store.get(RECORD_KEY)) === true,
         ...(dir && { dir }),
       }),
     )
@@ -32,9 +31,10 @@ export function captureRoutes(db: Db, { dir, reconnect }: CaptureRouteOptions = 
       if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
       const { enabled, recording: on } = parsed.data;
       if (enabled !== undefined) await store.set(CAPTURE_KEY, enabled);
-      if (on !== undefined && on !== (await recording())) {
+      // Applied after every write, not only on a change: two quick toggles can't leave them apart.
+      if (on !== undefined) {
         await store.set(RECORD_KEY, on);
-        await reconnect?.("youtube:streamerbot");
+        await onRecording?.(on);
       }
       return c.body(null, 204);
     });

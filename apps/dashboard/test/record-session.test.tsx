@@ -50,3 +50,10 @@ test("the toggle records a session, warns about real people's data, and the badg
   expect(api.state.puts).toEqual([{ recording: true }, { recording: false }]);
   expect(screen.queryByRole("status", { name: /Recording/ })).toBeNull();
 });
+
+test("a failed load is shown, not swallowed", async () => {
+  const fetch = (async () => new Response(null, { status: 500 })) as typeof globalThis.fetch;
+  render(<RecordSessionSettings base="http://core" fetch={fetch} />);
+  await settle();
+  expect(screen.getByRole("alert")).toBeTruthy();
+});

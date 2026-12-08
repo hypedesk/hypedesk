@@ -864,6 +864,6 @@
     "copy": "Copy folder path",
     "copyShort": "Copy",
     "badge": "Recording",
-    "error": "Could not change the session recording."
+    "error": "Could not read or change the session recording."
   }
 }

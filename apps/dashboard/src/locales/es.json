@@ -864,6 +864,6 @@
     "copy": "Copiar la ruta de la carpeta",
     "copyShort": "Copiar",
     "badge": "Grabando",
-    "error": "No se pudo cambiar la grabación de la sesión."
+    "error": "No se pudo leer ni cambiar la grabación de la sesión."
   }
 }

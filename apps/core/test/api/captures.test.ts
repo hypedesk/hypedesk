@@ -5,13 +5,13 @@ import { type Db, openDb, settings } from "../../src/db/index.ts";
 
 let db: Db;
 let app: ReturnType<typeof captureRoutes>;
-let reconnected: string[];
+let applied: boolean[];
 beforeEach(async () => {
   db = await openDb();
-  reconnected = [];
+  applied = [];
   app = captureRoutes(db, {
     dir: "/data/captures",
-    reconnect: async (id) => void reconnected.push(id),
+    onRecording: async (on) => void applied.push(on),
   });
 });
 afterEach(() => db.destroy());
@@ -31,10 +31,10 @@ test("captures are on by default; switching them off is stored in settings", asy
   expect(await settings(db).get("captures.enabled")).toBe(false);
   expect((await put({ enabled: true })).status).toBe(204);
   expect(await get()).toBe(true);
-  expect(reconnected).toEqual([]);
+  expect(applied).toEqual([]);
 });
 
-test("session recording is off by default, shows its folder, and reconnects YouTube on change (#264)", async () => {
+test("session recording is off by default, shows its folder, and applies every write (#264)", async () => {
   expect(await (await app.request("/")).json()).toEqual({
     enabled: true,
     recording: false,
@@ -43,12 +43,9 @@ test("session recording is off by default, shows its folder, and reconnects YouT
   expect((await put({ recording: true })).status).toBe(204);
   expect(await settings(db).get("captures.session")).toBe(true);
   expect((await (await app.request("/")).json()).recording).toBe(true);
-  // The YouTube connection subscribes to every event only while recording.
-  expect(reconnected).toEqual(["youtube:streamerbot"]);
   await put({ recording: true });
-  expect(reconnected).toHaveLength(1);
   await put({ recording: false });
-  expect(reconnected).toHaveLength(2);
+  expect(applied).toEqual([true, true, false]);
 });
 
 test("rejects anything but a boolean", async () => {

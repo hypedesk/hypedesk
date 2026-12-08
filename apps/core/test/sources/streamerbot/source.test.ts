@@ -14,6 +14,7 @@ import {
   createStreamerbotSource,
   type StreamerbotOptions,
 } from "../../../src/sources/streamerbot/index.ts";
+import { EVENTS } from "../../../src/sources/streamerbot/normalize.ts";
 
 import { EXPECTED_AUTH, FakeWS, PASSWORD, type Server } from "./fake.ts";
 
@@ -93,7 +94,7 @@ describe("streamerbot source: connection", () => {
   );
 
   it("subscribes YouTube to every YouTube event while a session is recorded (#264)", async () => {
-    const capture = Object.assign(() => {}, { recording: async () => true });
+    const capture = Object.assign(() => {}, { recording: () => true });
     const { sent } = await connected({}, { platform: "youtube", capture });
     const [sub] = sent("Subscribe");
     expect(sub.events.YouTube).toEqual(
@@ -106,10 +107,38 @@ describe("streamerbot source: connection", () => {
       ]),
     );
     expect(JSON.stringify(sub.events)).not.toContain("*");
-    const off = Object.assign(() => {}, { recording: async () => false });
+    const off = Object.assign(() => {}, { recording: () => false });
     await cleanup?.();
     const plain = await connected({}, { platform: "youtube", capture: off });
     expect(plain.sent("Subscribe")[0].events.YouTube).not.toContain("FirstWords");
+  });
+
+  it("falls back to the mapped YouTube events when Streamer.bot refuses the full list (#264)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const capture = Object.assign(() => {}, { recording: () => true });
+    const { sent, statuses } = await connected(
+      { unknownEvent: "SevenTVEmoteAdded" },
+      { platform: "youtube", capture },
+    );
+    const [all, mapped] = sent("Subscribe");
+    expect(all.events.YouTube).toContain("SevenTVEmoteAdded");
+    expect(mapped.events).toEqual({ YouTube: [...EVENTS.youtube.YouTube], General: ["Custom"] });
+    expect(statuses.at(-1)?.[0]).toBe("connected");
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it("records every parsed frame before filtering it (#264)", async () => {
+    const frames: unknown[] = [];
+    const capture = Object.assign(() => {}, {
+      record: (_id: string, f: unknown) => frames.push(f),
+    });
+    const { ws } = await connected({}, { capture });
+    const n = frames.length;
+    ws().recv({ event: { source: "General", type: "Custom" }, data: { other: 1 } });
+    await tick();
+    expect(frames.length).toBe(n + 1);
+    expect(JSON.stringify(frames)).not.toContain(PASSWORD);
   });
 
   it("reads the connected account from GetBroadcaster", async () => {

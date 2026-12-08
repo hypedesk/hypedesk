@@ -53,7 +53,7 @@ export async function main({
   const capture = createCapture({
     dir: capturesDir,
     enabled: async () => (await settings(db).get(CAPTURE_KEY)) !== false,
-    recording: async () => (await settings(db).get(RECORD_KEY)) === true,
+    recording: (await settings(db).get(RECORD_KEY)) === true,
   });
   const sources = createSourceStartup({
     bus,
@@ -71,6 +71,11 @@ export async function main({
     dashboardDir,
     startup: sources,
     capturesDir,
+    // YouTube subscribes to every event only while recording: reconnect it to apply the switch.
+    onRecording: async (on) => {
+      capture.setRecording(on);
+      await sources.reconnect("youtube:streamerbot");
+    },
     golive: golive.routes,
     update,
   });

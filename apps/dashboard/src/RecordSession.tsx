@@ -15,26 +15,39 @@ const EVENT = "hd-recording";
 
 function useRecording({ base = location.origin, fetch: http = fetch }: Props) {
   const [state, setState] = useState<{ recording: boolean; dir?: string }>({ recording: false });
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const res = await http(`${base}/api/captures`);
-    if (res.ok) setState(await res.json());
+    try {
+      const res = await http(`${base}/api/captures`);
+      if (!res.ok) throw new Error(String(res.status));
+      setState(await res.json());
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, [base, http]);
   useEffect(() => {
-    void load().catch(() => {});
-    const on = () => void load().catch(() => {});
+    void load();
+    const on = () => void load();
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, [load]);
   const set = async (recording: boolean) => {
-    const res = await http(`${base}/api/captures`, {
+    const ok = await http(`${base}/api/captures`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ recording }),
-    });
-    if (res.ok) window.dispatchEvent(new Event(EVENT));
-    return res.ok;
+    }).then(
+      (r) => r.ok,
+      () => false,
+    );
+    setFailed(!ok);
+    if (!ok) return;
+    // Shown at once; then every mounted copy (settings, badge) reloads.
+    setState((s) => ({ ...s, recording }));
+    window.dispatchEvent(new Event(EVENT));
   };
-  return { ...state, set };
+  return { ...state, failed, set };
 }
 
 function CopyPath({ dir }: { dir: string }) {
@@ -54,18 +67,13 @@ function CopyPath({ dir }: { dir: string }) {
 
 export function RecordSessionSettings(props: Props) {
   const { t } = useTranslation();
-  const { recording, dir, set } = useRecording(props);
-  const [failed, setFailed] = useState(false);
+  const { recording, dir, failed, set } = useRecording(props);
   return (
     <section aria-labelledby="hd-record-title">
       <h3 id="hd-record-title">{t("recordSession.title")}</h3>
       <label className="hd-form-field">
         <span>
-          <input
-            type="checkbox"
-            checked={recording}
-            onChange={async (e) => setFailed(!(await set(e.target.checked).catch(() => false)))}
-          />{" "}
+          <input type="checkbox" checked={recording} onChange={(e) => void set(e.target.checked)} />{" "}
           {t("recordSession.toggle")}
         </span>
       </label>
