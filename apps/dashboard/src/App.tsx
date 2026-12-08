@@ -22,8 +22,10 @@ import { UpdateBanner } from "./UpdateBanner.tsx";
 import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metrics.ts";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
+import { clock } from "./widgets/clock/index.tsx";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { goLive } from "./widgets/go-live/index.tsx";
+import { quickNotes } from "./widgets/quick-notes/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
 import { userCard } from "./widgets/user-card/index.tsx";
@@ -39,6 +41,8 @@ registry.register(connectionStatus);
 registry.register(viewerMetrics);
 registry.register(goLive);
 registry.register(userCard);
+registry.register(quickNotes);
+registry.register(clock);
 
 export interface AppProps {
   widgets?: typeof registry;
