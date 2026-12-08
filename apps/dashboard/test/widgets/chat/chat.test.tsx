@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { StreamEvent as StreamEventSchema } from "@hypedesk/shared";
+import events from "@hypedesk/shared/fixtures/chat-events.json";
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { normalize } from "../../../../core/src/sources/streamerbot/normalize.ts";
 import { setLanguage } from "../../../src/i18n.ts";
 import { SettingsForm } from "../../../src/SettingsForm.tsx";
 import { chat } from "../../../src/widgets/chat/index.ts";
@@ -244,12 +243,9 @@ test("header chips show and toggle the platforms that have a chat source", async
   });
 });
 
-// Recorded (or synthetic, until #92) Streamer.bot payloads run through the core normalizer (issue 216).
-const fixture = (name: string, data: Record<string, unknown> = {}) => {
-  const p = JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8"));
-  return normalize({ ...p, data: { ...p.data, ...data } })[0] as StreamEvent;
-};
-const FIXTURES = join(import.meta.dirname, "../../../../core/test/sources/streamerbot/fixtures");
+// Recorded (or synthetic, until #92) Streamer.bot payloads, as the core normalizes them (issue 216):
+// a snapshot in @hypedesk/shared that a core test keeps equal to the normalizer's output.
+const fixture = (name: keyof typeof events) => StreamEventSchema.parse(events[name]) as StreamEvent;
 
 test("redemptions, subs and resubs with a message show as highlighted rows; without one they don't", () => {
   const { frame } = setup({ platforms: ["twitch"] });
@@ -258,7 +254,7 @@ test("redemptions, subs and resubs with a message show as highlighted rows; with
   frame("event", fixture("Twitch.Follow"));
   expect(rows()).toHaveLength(0);
 
-  frame("event", fixture("Twitch.RewardRedemption", { id: "r2", user_input: "read this please" }));
+  frame("event", fixture("Twitch.RewardRedemption.withInput"));
   frame("event", fixture("Twitch.ReSub"));
   frame("event", { ...fixture("Kick.Resubscription"), message: "kick resub" }); // Twitch only
   const [redemption, resub] = rows();

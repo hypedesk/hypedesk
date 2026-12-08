@@ -15,7 +15,7 @@ import {
   useWidgetActions,
   WidgetHostProvider,
 } from "../src/index.ts";
-import { fakeHost } from "./fake-host.ts";
+import { fakeHost } from "../src/testing.ts";
 
 function setup() {
   const fake = fakeHost();

@@ -6,7 +6,8 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./layout": "./src/layout.ts"
+    "./layout": "./src/layout.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "types": "bun scripts/generate-types.ts",

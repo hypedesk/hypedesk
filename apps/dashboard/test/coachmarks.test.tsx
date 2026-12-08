@@ -67,7 +67,7 @@ test("Escape and Skip tour close it", async () => {
 
 test("the moderation stop finds the user card, before any user is selected", async () => {
   const { WidgetHostProvider, resolveSettings } = await import("@hypedesk/widget-sdk");
-  const { fakeHost } = await import("../../../packages/widget-sdk/test/fake-host.ts");
+  const { fakeHost } = await import("@hypedesk/widget-sdk/testing");
   const { userCard } = await import("../src/widgets/user-card/index.tsx");
   const Card = userCard.component;
   render(

@@ -8,7 +8,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 
 /** `apps/dashboard/dist`, resolved from this file so it works from any cwd and on Windows. */
-export const DASHBOARD_DIR = fileURLToPath(new URL("../../../dashboard/dist", import.meta.url));
+export const DASHBOARD_DIR = fileURLToPath(new URL("../../../dashboard/dist", import.meta.url)); // boundary-ok: the core serves the dashboard build from the installed app layout
 
 // The Vite build has no inline scripts. Styles stay inline-capable: the theme engine writes a
 // <style> element at runtime and React sets style attributes.
