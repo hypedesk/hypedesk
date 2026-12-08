@@ -97,3 +97,22 @@ test.each([
     body: { url: "ws://127.0.0.1:4455" },
   });
 });
+
+test("lists the OBS browser URLs and copies each one", async () => {
+  const copied: string[] = [];
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (text: string) => void copied.push(text) },
+  });
+  mount(fakeApi());
+  await settle();
+  expect(screen.getByText("http://127.0.0.1:4848/overlay/chat")).toBeTruthy();
+  expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy chat overlay URL" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
+  await settle();
+  expect(copied).toEqual([
+    "http://127.0.0.1:4848/overlay/chat",
+    "http://127.0.0.1:4848/?view=dock",
+  ]);
+});

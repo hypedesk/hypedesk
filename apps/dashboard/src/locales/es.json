@@ -474,7 +474,17 @@
       "wrong_password": "OBS rechazó la contraseña (o necesita una).",
       "unreachable": "No se puede llegar a OBS. ¿Está abierto con el servidor WebSocket habilitado?"
     },
-    "error": "No se pudo guardar. ¿Está corriendo el core?"
+    "error": "No se pudo guardar. ¿Está corriendo el core?",
+    "browser": {
+      "title": "Fuentes de navegador",
+      "hint": "Pegalas en OBS con el core de HypeDesk corriendo. La guía de OBS en la documentación tiene tamaños y consejos.",
+      "overlay": "Overlay de chat (Fuente de navegador)",
+      "dock": "Dock (Panel de navegador personalizado)",
+      "copy": {
+        "overlay": "Copiar URL del overlay de chat",
+        "dock": "Copiar URL del dock"
+      }
+    }
   },
   "go-live": {
     "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",

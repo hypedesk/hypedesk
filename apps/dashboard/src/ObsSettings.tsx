@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → OBS (#180): the obs-websocket password Go Live (#75) needs (write-only: only set / not
 // set comes back), an optional URL (a setting, not a secret) and a connection test.
+// Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265).
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
+
+const BROWSER_URLS = [
+  ["overlay", "/overlay/chat"],
+  ["dock", "/?view=dock"],
+] as const;
 
 export function ObsSettings({
   base = location.origin,
@@ -129,6 +135,22 @@ export function ObsSettings({
       </form>
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
       {failed && <p role="alert">{t("obsSettings.error")}</p>}
+      <h4>{t("obsSettings.browser.title")}</h4>
+      <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
+      <ul>
+        {BROWSER_URLS.map(([key, path]) => (
+          <li key={key}>
+            {t(`obsSettings.browser.${key}`)}: <code>{base + path}</code>{" "}
+            <button
+              className="hd-button"
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(base + path).catch(() => {})}
+            >
+              {t(`obsSettings.browser.copy.${key}`)}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

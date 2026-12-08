@@ -474,7 +474,17 @@
       "wrong_password": "OBS rejected the password (or it needs one).",
       "unreachable": "OBS is not reachable. Is OBS open with the WebSocket server enabled?"
     },
-    "error": "Could not save. Is the core running?"
+    "error": "Could not save. Is the core running?",
+    "browser": {
+      "title": "Browser sources",
+      "hint": "Paste these into OBS while the HypeDesk core is running. See the OBS guide in the docs for sizes and tips.",
+      "overlay": "Chat overlay (Browser Source)",
+      "dock": "Dock (Custom Browser Dock)",
+      "copy": {
+        "overlay": "Copy chat overlay URL",
+        "dock": "Copy dock URL"
+      }
+    }
   },
   "go-live": {
     "warning": "Go live on TikTok uses an unofficial Streamlabs API. It can break or be blocked at any time. Your Streamlabs token stays in this PC's keychain.",
