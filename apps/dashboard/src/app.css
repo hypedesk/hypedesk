@@ -498,3 +498,53 @@ button.hd-source:hover {
   row-gap: calc(var(--spacing) * 1);
   padding-block: calc(var(--spacing) * 1);
 }
+
+/* Keyboard shortcuts (#68): the help overlay and the notice a shortcut leaves. */
+.hd-shortcut-help {
+  width: min(520px, 100%);
+}
+
+.hd-shortcut-list {
+  margin: 0;
+  gap: calc(var(--spacing) * 2);
+}
+
+.hd-shortcut-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+}
+
+.hd-shortcut-list dd {
+  display: flex;
+  gap: var(--spacing);
+  margin: 0;
+}
+
+.hd-shortcut-list kbd {
+  padding: 0 var(--spacing);
+  font-family: var(--font-mono);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+}
+
+.hd-shortcut-hint {
+  margin: 0;
+  padding: 0 calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+}
+
+.hd-shortcut-notice {
+  position: fixed;
+  bottom: calc(var(--spacing) * 10);
+  left: 50%;
+  z-index: 90;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.hd-shortcut-notice:not(:empty) {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+}

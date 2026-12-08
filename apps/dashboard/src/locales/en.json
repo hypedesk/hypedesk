@@ -794,5 +794,30 @@
         "description": "A second line with how long the stream has been live."
       }
     }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "hint": "Shortcuts don't fire while you type in a field, except Escape.",
+    "actions": {
+      "switchLayout": "Switch layout",
+      "toggleEdit": "Toggle edit mode",
+      "openCatalog": "Open the widget catalog",
+      "openSettings": "Open settings",
+      "focusMessageBox": "Focus the message box",
+      "deleteMessage": "Delete the selected message",
+      "timeout": "Time out the selected user (10 min)",
+      "ban": "Ban the selected user (press twice)",
+      "help": "Show keyboard shortcuts",
+      "close": "Close the overlay or settings, or leave a field"
+    },
+    "noMessage": "Select a message in the chat first.",
+    "noMessageBox": "Add the Send message widget to use this shortcut.",
+    "disabled": "{{action}}: {{reason}}",
+    "confirmBan": "Press Shift+B again to ban {{name}}.",
+    "done": {
+      "deleteMessage": "Message from {{name}} deleted.",
+      "timeout": "{{name}} timed out for 10 minutes.",
+      "ban": "{{name}} banned."
+    }
   }
 }

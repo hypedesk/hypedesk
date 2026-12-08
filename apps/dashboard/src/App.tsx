@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
@@ -10,12 +10,16 @@ import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+import { errorText } from "./messages.ts";
+import { type Moderation, moderationBlock } from "./moderation.ts";
 import { ObsSettings } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { gaming } from "./presets.ts";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
+import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
+import { comboOf, createShortcuts } from "./shortcuts.ts";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
@@ -23,6 +27,7 @@ import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metric
 import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
+import { useChatStore } from "./widgets/chat/store.ts";
 import { clock } from "./widgets/clock/index.tsx";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { goLive } from "./widgets/go-live/index.tsx";
@@ -31,6 +36,11 @@ import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
 import { userCard } from "./widgets/user-card/index.tsx";
 import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
+
+/** What the timeout shortcut gives, in seconds. */
+const SHORTCUT_TIMEOUT = 600;
+/** How long a shortcut's notice stays, in ms. */
+const NOTICE_MS = 5000;
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 const registry = createWidgetRegistry();
@@ -96,19 +106,115 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       .catch(() => undefined);
   }, [context]);
 
-  // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
+  const toggleEdit = () => {
+    setEditMode(!editMode);
+    setCatalogOpen(false);
+    setEditing(null);
+    setSettingsOpen(false);
+  };
+  const toggleSettings = () => {
+    setSettingsOpen(!settingsOpen);
+    setEditMode(false);
+    setEditing(null);
+  };
+
+  // Keyboard shortcuts (#68). A shortcut that can't act says why in `notice`.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [notice, setNotice] = useState<string>();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const n = /^Digit([1-9])$/.exec(e.code)?.[1];
-      if (!n || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const target = sortedLayouts(store.get())[Number(n) - 1];
-      if (!target) return;
-      e.preventDefault();
-      store.activate(target.id);
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [store]);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  // The message a first Shift+B armed: a ban takes the combo twice.
+  const armedBan = useRef<string>(undefined);
+  const moderate = (cap: Moderation) => {
+    const m = useChatStore.getState().selectedMessage;
+    if (!m) return setNotice(t("shortcuts.noMessage"));
+    const why = moderationBlock(t, host.sources.get(), m.platform, cap);
+    if (why)
+      return setNotice(
+        t("shortcuts.disabled", { action: t(`user-card.actions.${cap}`), reason: why }),
+      );
+    const name = m.user.displayName;
+    if (cap === "ban" && armedBan.current !== m.id) {
+      armedBan.current = m.id;
+      return setNotice(t("shortcuts.confirmBan", { name }));
+    }
+    armedBan.current = undefined;
+    const target = { platform: m.platform, userId: m.user.id };
+    const done =
+      cap === "deleteMessage"
+        ? host.actions.deleteMessage(m.id)
+        : cap === "timeout"
+          ? host.actions.timeout({ ...target, seconds: SHORTCUT_TIMEOUT })
+          : host.actions.ban(target);
+    done.then(
+      () => setNotice(t(`shortcuts.done.${cap}`, { name })),
+      (e) => setNotice(errorText(t, e)),
+    );
+  };
+  const shortcuts = createShortcuts([
+    {
+      // Alt+1…9 switches to the n-th layout of the list (BRIEF §5).
+      id: "switchLayout",
+      keys: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Alt+${n}`),
+      label: "Alt+1…9",
+      run: (combo) => {
+        const target = sortedLayouts(store.get())[Number(combo.slice(-1)) - 1];
+        if (!target) return false;
+        store.activate(target.id);
+      },
+    },
+    { id: "toggleEdit", keys: ["E"], run: toggleEdit },
+    {
+      id: "openCatalog",
+      keys: ["A"],
+      run: () => {
+        setEditMode(true);
+        setCatalogOpen(true);
+        setEditing(null);
+        setSettingsOpen(false);
+      },
+    },
+    { id: "openSettings", keys: ["Ctrl+,"], run: toggleSettings },
+    {
+      id: "focusMessageBox",
+      keys: ["/"],
+      run: () => {
+        const box = document.querySelector<HTMLInputElement>(".hd-send-row input");
+        if (box) box.focus();
+        else setNotice(t("shortcuts.noMessageBox"));
+      },
+    },
+    { id: "deleteMessage", keys: ["Delete"], run: () => moderate("deleteMessage") },
+    { id: "timeout", keys: ["T"], run: () => moderate("timeout") },
+    { id: "ban", keys: ["Shift+B"], run: () => moderate("ban") },
+    { id: "help", keys: ["?", "Ctrl+/"], run: () => setHelpOpen(!helpOpen) },
+    {
+      id: "close",
+      keys: ["Escape"],
+      run: () => {
+        const field = document.activeElement;
+        if (helpOpen) setHelpOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
+        else if (field instanceof HTMLElement && field.matches("input, textarea, select"))
+          field.blur();
+        else return false;
+      },
+    },
+  ]);
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    // The layout manager, the wizard and the tour take the whole window or their own keys.
+    if (managing || onboarding || tour) return;
+    if (comboOf(e) !== "Shift+B") armedBan.current = undefined;
+    shortcuts.handle(e);
+  });
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKey(e);
+    addEventListener("keydown", listener);
+    return () => removeEventListener("keydown", listener);
+  }, []);
 
   const settingsPanel = (
     <aside className="hd-side-panel hd-settings-panel" aria-label={t("settings")}>
@@ -214,19 +320,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           }
           editMode={editMode}
           onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
-          onToggleEdit={() => {
-            setEditMode(!editMode);
-            setCatalogOpen(false);
-            setEditing(null);
-            setSettingsOpen(false);
-          }}
+          onToggleEdit={toggleEdit}
           settingsOpen={settingsOpen}
           viewerMode={viewerMode}
-          onToggleSettings={() => {
-            setSettingsOpen(!settingsOpen);
-            setEditMode(false);
-            setEditing(null);
-          }}
+          onToggleSettings={toggleSettings}
         />
         {context === "desktop" && <UpdateBanner />}
         <main className="hd-main">
@@ -253,6 +350,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           saveMessage={state.saveMessage}
           onOpenConnections={openConnections}
         />
+        <p role="status" className="hd-shortcut-notice">
+          {notice}
+        </p>
+        {helpOpen && <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />}
         {tour && (
           <Coachmarks
             steps={[

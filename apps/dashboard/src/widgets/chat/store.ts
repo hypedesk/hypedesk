@@ -41,9 +41,13 @@ export interface ChatState {
   messages: readonly ChatRow[];
   /** The user whose name was clicked last, for the user card. */
   selectedUser: ChatUser | null;
+  /** The message whose author was clicked last, for the moderation shortcuts (#68). */
+  selectedMessage: ChatRow | null;
   add(m: ChatRow): void;
   remove(d: MessageDeletion): void;
   select(user: ChatUser | null): void;
+  /** Selects a message and its author. */
+  selectMessage(m: ChatRow): void;
   clear(): void;
 }
 
@@ -58,6 +62,7 @@ const deletes = (d: MessageDeletion) => (m: ChatRow) =>
 export const useChatStore = create<ChatState>()((set) => ({
   messages: [],
   selectedUser: null,
+  selectedMessage: null,
   add: (m) =>
     set((s) => {
       if (ids.has(m.id)) return s;
@@ -72,10 +77,11 @@ export const useChatStore = create<ChatState>()((set) => ({
       if (!s.messages.some((m) => hit(m) && !m.deleted)) return s;
       return { messages: s.messages.map((m) => (hit(m) ? { ...m, deleted: true } : m)) };
     }),
-  select: (selectedUser) => set({ selectedUser }),
+  select: (selectedUser) => set({ selectedUser, selectedMessage: null }),
+  selectMessage: (m) => set({ selectedUser: m.user, selectedMessage: m }),
   clear: () => {
     ids.clear();
-    set({ messages: [], selectedUser: null });
+    set({ messages: [], selectedUser: null, selectedMessage: null });
   },
 }));
 

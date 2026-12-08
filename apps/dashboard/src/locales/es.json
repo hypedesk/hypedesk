@@ -794,5 +794,30 @@
         "description": "Una segunda línea con cuánto lleva el stream en vivo."
       }
     }
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "hint": "Los atajos no se activan mientras escribís en un campo, salvo Escape.",
+    "actions": {
+      "switchLayout": "Cambiar de diseño",
+      "toggleEdit": "Activar o desactivar la edición",
+      "openCatalog": "Abrir el catálogo de widgets",
+      "openSettings": "Abrir la configuración",
+      "focusMessageBox": "Ir al cuadro de mensaje",
+      "deleteMessage": "Borrar el mensaje seleccionado",
+      "timeout": "Silenciar al usuario seleccionado (10 min)",
+      "ban": "Banear al usuario seleccionado (pulsar dos veces)",
+      "help": "Mostrar los atajos de teclado",
+      "close": "Cerrar la ventana o la configuración, o salir de un campo"
+    },
+    "noMessage": "Primero seleccioná un mensaje en el chat.",
+    "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
+    "disabled": "{{action}}: {{reason}}",
+    "confirmBan": "Pulsá Shift+B otra vez para banear a {{name}}.",
+    "done": {
+      "deleteMessage": "Mensaje de {{name}} borrado.",
+      "timeout": "{{name}} silenciado por 10 minutos.",
+      "ban": "{{name}} baneado."
+    }
   }
 }
