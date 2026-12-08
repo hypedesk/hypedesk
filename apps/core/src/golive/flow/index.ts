@@ -46,7 +46,7 @@ export interface GoLiveStatus {
   access?: StreamKeyStatus;
   /** Every target, not only the reachable ones: the chosen one is checked on start. */
   targets?: { id: StreamTargetId; label: string }[];
-  /** The target of the last successful start, preselected by the widget. */
+  /** The target chosen for the last successful start (null: automatic), preselected by the widget. */
   lastTarget?: StreamTargetId | null;
   preset?: GoLivePreset;
   session?: {
@@ -245,7 +245,6 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
         target.close();
         throw clean(e);
       }
-      await settings.set(K.lastTarget, target.id);
       const startedAt = Date.now();
       await settings.set(K.session, {
         sessionId: session.sessionId,
@@ -269,6 +268,8 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
         await end().catch(() => {});
         throw error;
       }
+      // Only once the target took the key; null is "automatic". Never fails a started LIVE.
+      await settings.set(K.lastTarget, input.target ?? null).catch(() => {});
       current.streaming = await target.isStreaming().catch(() => undefined);
     },
 

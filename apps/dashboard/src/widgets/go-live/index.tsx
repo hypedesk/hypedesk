@@ -114,7 +114,10 @@ function GoLive() {
   const [searching, setSearching] = useState(false);
   const [noResults, setNoResults] = useState(false);
   const [save, setSave] = useState(false);
-  const [target, setTarget] = useState("");
+  /** null: not touched yet, so the last target (or automatic) is shown. "": automatic. */
+  const [target, setTarget] = useState<string | null>(null);
+  /** The target of the last start request, named by the "not available" question. */
+  const [sent, setSent] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -173,8 +176,9 @@ function GoLive() {
     }
   };
 
-  const start = (chosen?: string) =>
-    run(() =>
+  const start = (chosen: string) => {
+    setSent(chosen);
+    return run(() =>
       api("/start", "POST", {
         title: title.trim(),
         category,
@@ -182,14 +186,16 @@ function GoLive() {
         ...(chosen ? { target: chosen } : {}),
       }),
     );
-  const chosenTarget = target || status?.lastTarget || status?.targets?.[0]?.id || "";
+  };
+  const last = status?.targets?.some((o) => o.id === status.lastTarget) ? status.lastTarget : "";
+  const chosenTarget = target ?? last ?? "";
   const targetLabel = (id: string) =>
     t(`go-live.targets.${id}`, {
       defaultValue: status?.targets?.find((o) => o.id === id)?.label ?? id,
     });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void start(chosenTarget || undefined);
+    void start(chosenTarget);
   };
   const copyInstead = () => {
     setTarget("clipboard");
@@ -203,7 +209,7 @@ function GoLive() {
     <div role="alert" className="hd-golive-error">
       <p>
         {unavailable
-          ? t("messages.golive.targetUnavailable", { target: targetLabel(chosenTarget) })
+          ? t("messages.golive.targetUnavailable", { target: targetLabel(sent) })
           : errorText(t, error)}
       </p>
       {unavailable && (
@@ -353,6 +359,7 @@ function GoLive() {
             value={chosenTarget}
             onChange={(e) => setTarget(e.target.value)}
           >
+            <option value="">{t("go-live.targetAuto")}</option>
             {targets.map((o) => (
               <option key={o.id} value={o.id}>
                 {targetLabel(o.id)}

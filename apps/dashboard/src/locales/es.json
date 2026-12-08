@@ -521,7 +521,8 @@
       "aitum-vertical": "Aitum Vertical",
       "obs-main": "Salida principal de OBS",
       "clipboard": "Copiar servidor y clave"
-    }
+    },
+    "targetAuto": "Automático (el mejor disponible)"
   },
   "messages": {
     "source": {

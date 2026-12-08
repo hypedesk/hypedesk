@@ -76,6 +76,18 @@ test("a successful start remembers the target for next time", async () => {
   await flow.start({ ...go, target: "clipboard" });
   await flow.end();
   expect((await flow.status()).lastTarget).toBe("clipboard");
+  // Automatic stays automatic.
+  await flow.start(go);
+  await flow.end();
+  expect((await flow.status()).lastTarget).toBeNull();
+});
+
+test("a target whose apply fails is not remembered", async () => {
+  const target = fakeTarget("obs-main");
+  target.apply.mockRejectedValueOnce(new Error("OBS refused"));
+  const { flow } = await setup({ targets: [target] });
+  await expect(flow.start({ ...go, target: "obs-main" })).rejects.toThrow(/OBS refused/);
+  expect((await flow.status()).lastTarget).toBeNull();
 });
 
 test("start: checks, starts, pushes to the target and persists the session id", async () => {

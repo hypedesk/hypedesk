@@ -521,7 +521,8 @@
       "aitum-vertical": "Aitum Vertical",
       "obs-main": "OBS main output",
       "clipboard": "Copy server and key"
-    }
+    },
+    "targetAuto": "Automatic (best available)"
   },
   "messages": {
     "source": {
