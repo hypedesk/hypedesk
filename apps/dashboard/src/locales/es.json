@@ -866,5 +866,16 @@
       "timeout": "{{name}} silenciado por 10 minutos.",
       "ban": "{{name}} baneado."
     }
+  },
+  "recordSession": {
+    "title": "Grabar sesión (depuración)",
+    "toggle": "Grabar sesión (depuración)",
+    "hint": "Mientras está activado, cada evento crudo de cada fuente se guarda en un archivo de la carpeta de capturas (hasta unos 100 MB por fuente y día), para convertir un directo real en fixtures de prueba.",
+    "warning": "El archivo contiene mensajes de chat y nombres de personas reales. Queda en esta PC y solo lo compartís si querés.",
+    "folder": "Carpeta:",
+    "copy": "Copiar la ruta de la carpeta",
+    "copyShort": "Copiar",
+    "badge": "Grabando",
+    "error": "No se pudo leer ni cambiar la grabación de la sesión."
   }
 }

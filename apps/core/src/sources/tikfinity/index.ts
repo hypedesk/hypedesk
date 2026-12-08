@@ -128,6 +128,8 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
     } catch {
       return;
     }
+    // Before any filtering (#264): replays and duplicates are part of what a session shows.
+    opts.capture?.record?.(SOURCE_ID, frame);
     const now = Date.now();
     if (frame?.event === "liveStatusChange") {
       startedAt = frame.data?.isLive ? (startedAt ?? now) : undefined;

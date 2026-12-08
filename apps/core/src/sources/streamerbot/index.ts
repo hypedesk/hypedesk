@@ -30,6 +30,7 @@ import {
   type Normalized,
   normalize,
   type StreamerbotPlatform,
+  YOUTUBE_ALL,
 } from "./normalize.ts";
 
 /** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
@@ -191,6 +192,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     } catch {
       return;
     }
+    // Before any filtering (#264). Received frames never hold the password: only its hash is sent.
+    opts.capture?.record?.(`${platform}:streamerbot`, frame);
     if (frame?.id !== undefined && pending.has(frame.id)) return pending.get(frame.id)?.(frame);
     if (frame?.event?.source === "General" && frame.data?.hypedesk === "result") {
       const key = `bridge:${frame.data.id}`;
@@ -264,10 +267,17 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         if (r.status !== "ok") throw new FatalConnectionError("source.wrongPassword", SERVICE);
         authed = true;
       }
-      await ok(sock, {
-        request: "Subscribe",
-        events: { ...EVENTS[platform], General: ["Custom"] },
-      });
+      const subscribe = (events: object) =>
+        ok(sock, { request: "Subscribe", events: { ...events, General: ["Custom"] } });
+      if (platform === "youtube" && opts.capture?.recording?.())
+        // An older Streamer.bot may not know every name: fall back to the mapped ones (#264).
+        await subscribe({ YouTube: YOUTUBE_ALL }).catch((e) => {
+          console.warn(
+            `Streamer.bot refused every YouTube event, subscribing to the mapped ones: ${e}`,
+          );
+          return subscribe(EVENTS.youtube);
+        });
+      else await subscribe(EVENTS[platform]);
       await readBridge(sock);
       // Best effort: the account only adds to the UI (e.g. the chat's mention highlight).
       account = accountOf(

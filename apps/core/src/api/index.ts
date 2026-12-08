@@ -44,6 +44,10 @@ export interface ApiOptions {
   dashboardDir?: string;
   /** Which sources start with the core (#161). */
   startup?: Pick<SourceStartup, "available" | "enabled" | "setEnabled" | "secretChanged">;
+  /** Folder of the raw captures and session recordings (#206, #264), shown in Settings. */
+  capturesDir?: string;
+  /** Applies the session recording switch (#264). */
+  onRecording?: (on: boolean) => Promise<void>;
   /** TikTok Go Live routes (#76), mounted at /api/golive. */
   golive?: Hono;
   /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
@@ -122,6 +126,8 @@ export async function startApi({
   db,
   dashboardDir = DASHBOARD_DIR,
   startup,
+  capturesDir,
+  onRecording,
   golive,
   update,
 }: ApiOptions): Promise<ApiServer> {
@@ -330,7 +336,7 @@ export async function startApi({
   if (db) app.route("/api/layouts", layoutRoutes(db));
   if (db) app.route("/api/themes", themeRoutes(db));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
-  if (db) app.route("/api/captures", captureRoutes(db));
+  if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
   if (update) app.route("/api/update", update);
   app.route("/overlay", overlayRoutes);

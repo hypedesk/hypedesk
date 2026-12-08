@@ -75,6 +75,11 @@ export function createSourceStartup({
     for (const off of r.off) off();
   };
 
+  const reopen = async (source: DataSource) => {
+    await source.disconnect().catch(() => {});
+    void source.connect().catch(() => {});
+  };
+
   const apply = async (ids: string[]) => {
     enabled = [...new Set(ids)].filter((id) => id in factories);
     for (const id of [...running.keys()]) if (!enabled.includes(id)) await stopOne(id);
@@ -117,11 +122,14 @@ export function createSourceStartup({
     /** Reconnects the running sources that read this secret. */
     secretChanged: (name: SecretName) =>
       serial(async () => {
-        for (const [id, { source }] of running) {
-          if (factories[id]?.secret !== name) continue;
-          await source.disconnect().catch(() => {});
-          void source.connect().catch(() => {});
-        }
+        for (const [id, { source }] of running)
+          if (factories[id]?.secret === name) await reopen(source);
+      }),
+    /** Reconnects one source if it runs, e.g. to subscribe again (#264). */
+    reconnect: (id: string) =>
+      serial(async () => {
+        const r = running.get(id);
+        if (r) await reopen(r.source);
       }),
     /** Disconnects everything (shutdown). The stored selection is kept. */
     stop: () =>

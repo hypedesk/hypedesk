@@ -110,6 +110,22 @@ describe("createTikfinitySource", () => {
     expect(got.chat.map((m) => m.text)).toEqual(["new"]);
   });
 
+  it("records every parsed frame, replays and duplicates included (#264)", async () => {
+    const frames: unknown[] = [];
+    const capture = Object.assign(() => {}, {
+      record: (_id: string, f: unknown) => frames.push(f),
+    });
+    const src = createTikfinitySource({ WebSocket: FakeWS, likeWindowMs: 30_000, capture });
+    await src.connect();
+    const ws = FakeWS.sockets.at(-1) as FakeWS;
+    ws.push("chat", { ...who(1), comment: "old", msgId: "1", createTime: String(T0 - 60_000) });
+    ws.push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
+    ws.push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
+    ws.push("liveStatusChange", { isLive: true });
+    expect(frames).toHaveLength(4);
+    await src.disconnect();
+  });
+
   it("aggregates likes per user per window", async () => {
     const { src, got, ws } = setup();
     await src.connect();

@@ -16,6 +16,8 @@ export interface Server {
   bridgeResult: { ok: boolean; error?: string } | null;
   /** GetBroadcaster reply; null answers with an error. */
   broadcaster?: Frame | null;
+  /** Subscribe fails when it names this event, like an older Streamer.bot would. */
+  unknownEvent?: string;
 }
 
 // Synthetic, shaped like the GetBroadcaster example in https://docs.streamer.bot/api/websocket/requests
@@ -99,6 +101,11 @@ export class FakeWS {
             event: { source: "General", type: "Custom" },
             data: { hypedesk: "result", id: m.args.hd_id, ...s.bridgeResult },
           });
+        break;
+      case "Subscribe":
+        if (s.unknownEvent && JSON.stringify(m.events).includes(`"${s.unknownEvent}"`))
+          this.recv({ id: m.id, status: "error", error: "Unknown event" });
+        else reply();
         break;
       default:
         reply();

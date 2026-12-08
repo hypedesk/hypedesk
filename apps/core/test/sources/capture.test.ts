@@ -24,13 +24,22 @@ describe("incomplete", () => {
 });
 
 describe("createCapture", () => {
-  const setup = (opts: { enabled?: boolean; maxBytes?: number } = {}) => {
+  const setup = (
+    opts: {
+      enabled?: boolean;
+      maxBytes?: number;
+      recording?: boolean;
+      sessionMaxBytes?: number;
+    } = {},
+  ) => {
     const dir = mkdtempSync(join(tmpdir(), "hd-capture-"));
     const logs: string[] = [];
     const capture = createCapture({
       dir,
       enabled: () => opts.enabled ?? true,
       maxBytes: opts.maxBytes,
+      recording: opts.recording,
+      sessionMaxBytes: opts.sessionMaxBytes,
       log: (l) => logs.push(l),
       now: () => new Date("2026-12-07T12:00:00Z"),
     });
@@ -81,5 +90,72 @@ describe("createCapture", () => {
       "tiktok-tikfinity-2026-12-06.jsonl",
       "tiktok-tikfinity-2026-12-07.jsonl",
     ]);
+  });
+
+  describe("session recording (#264)", () => {
+    const chat = { event: { source: "YouTube", type: "Message" }, data: { message: "hi" } };
+    const sessions = (dir: string) =>
+      readdirSync(dir).filter((f) =>
+        /^youtube-streamerbot-session-\d{4}-\d{2}-\d{2}-\d{6}\.jsonl$/.test(f),
+      );
+
+    it("records every frame while on, in one file per recording start, apart from the captures", async () => {
+      const { dir, capture } = setup({ recording: true });
+      capture.record("youtube:streamerbot", chat);
+      capture.record("youtube:streamerbot", chat);
+      capture.record("youtube:streamerbot", frame);
+      capture("youtube:streamerbot", "YouTube.FirstWords", frame);
+      await capture.idle();
+      const [file] = sessions(dir);
+      expect(readFileSync(join(dir, file as string), "utf8")).toBe(
+        [chat, chat, frame].map((f) => `${JSON.stringify(f)}\n`).join(""),
+      );
+      expect(readdirSync(dir)).toContain("youtube-streamerbot-2026-12-07.jsonl");
+      expect(capture.recording()).toBe(true);
+    });
+
+    it("records nothing while off, and nothing is queued", async () => {
+      const { dir, capture } = setup();
+      const before = capture.idle();
+      capture.record("youtube:streamerbot", chat);
+      expect(capture.idle()).toBe(before);
+      capture.setRecording(true);
+      capture.setRecording(false);
+      capture.record("youtube:streamerbot", chat);
+      await capture.idle();
+      expect(readdirSync(dir)).toEqual([]);
+    });
+
+    it("records with first-of-a-kind captures switched off", async () => {
+      const { dir, capture } = setup({ enabled: false });
+      capture.setRecording(true);
+      capture.record("tiktok:tikfinity", chat);
+      await capture.idle();
+      expect(readdirSync(dir)).toEqual([expect.stringMatching(/^tiktok-tikfinity-session-/)]);
+    });
+
+    it("stops at the size cap", async () => {
+      const { dir, capture } = setup({ recording: true, sessionMaxBytes: 1 });
+      capture.record("youtube:streamerbot", chat);
+      capture.record("youtube:streamerbot", chat);
+      await capture.idle();
+      const [file] = sessions(dir);
+      expect(readFileSync(join(dir, file as string), "utf8")).toBe(`${JSON.stringify(chat)}\n`);
+    });
+
+    it("keeps the last five session files per source, and the capture rotation leaves them alone", async () => {
+      const { dir, capture } = setup({ recording: true });
+      for (const day of [1, 2, 3, 4, 5, 6])
+        writeFileSync(join(dir, `youtube-streamerbot-session-2026-12-0${day}-000000.jsonl`), "");
+      writeFileSync(join(dir, "kick-streamerbot-session-2026-11-01-000000.jsonl"), "");
+      capture.record("youtube:streamerbot", chat);
+      capture("youtube:streamerbot", "YouTube.Mystery", frame);
+      await capture.idle();
+      expect(sessions(dir).sort().slice(0, 4)).toEqual(
+        [3, 4, 5, 6].map((d) => `youtube-streamerbot-session-2026-12-0${d}-000000.jsonl`),
+      );
+      expect(sessions(dir)).toHaveLength(5);
+      expect(readdirSync(dir)).toContain("kick-streamerbot-session-2026-11-01-000000.jsonl");
+    });
   });
 });

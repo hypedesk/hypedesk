@@ -66,6 +66,44 @@ export const EVENTS = {
 } as const satisfies Partial<Record<Platform, Record<string, readonly string[]>>>;
 export type StreamerbotPlatform = keyof typeof EVENTS;
 
+/**
+ * Every YouTube event, subscribed while a session is recorded (#264) so nothing of a real live is missed.
+ * From @streamerbot/client's events.const.ts, compiled from GetEvents (read 2026-12-08:
+ * https://github.com/Streamerbot/client/blob/main/packages/client/src/ws/types/events/events.const.ts).
+ * Not the docs-only JewelsGifted/UserTimedout: an unknown name could fail the whole Subscribe.
+ */
+export const YOUTUBE_ALL = [
+  "BetterTTVEmoteAdded",
+  "BetterTTVEmoteRemoved",
+  "BroadcastAdded",
+  "BroadcastEnded",
+  "BroadcastMonitoringEnded",
+  "BroadcastMonitoringStarted",
+  "BroadcastRemoved",
+  "BroadcastStarted",
+  "BroadcastUpdated",
+  "FirstWords",
+  "GiftMembershipReceived",
+  "MemberMileStone",
+  "MembershipGift",
+  "Message",
+  "MessageDeleted",
+  "NewSponsor",
+  "NewSponsorOnlyEnded",
+  "NewSponsorOnlyStarted",
+  "NewSubscriber",
+  "PollClosed",
+  "PollStarted",
+  "PollUpdated",
+  "PresentViewers",
+  "SevenTVEmoteAdded",
+  "SevenTVEmoteRemoved",
+  "StatisticsUpdated",
+  "SuperChat",
+  "SuperSticker",
+  "UserBanned",
+] as const;
+
 export type Normalized = ChatMessage | StreamEvent | MessageDeletion | ViewerStats;
 
 // biome-ignore lint/suspicious/noExplicitAny: upstream payloads are untyped by nature

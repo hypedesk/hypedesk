@@ -5,9 +5,14 @@ import { type Db, openDb, settings } from "../../src/db/index.ts";
 
 let db: Db;
 let app: ReturnType<typeof captureRoutes>;
+let applied: boolean[];
 beforeEach(async () => {
   db = await openDb();
-  app = captureRoutes(db);
+  applied = [];
+  app = captureRoutes(db, {
+    dir: "/data/captures",
+    onRecording: async (on) => void applied.push(on),
+  });
 });
 afterEach(() => db.destroy());
 
@@ -19,15 +24,32 @@ const put = (body: unknown) =>
   });
 
 test("captures are on by default; switching them off is stored in settings", async () => {
-  expect(await (await app.request("/")).json()).toEqual({ enabled: true });
+  const get = async () => (await (await app.request("/")).json()).enabled;
+  expect(await get()).toBe(true);
   expect((await put({ enabled: false })).status).toBe(204);
-  expect(await (await app.request("/")).json()).toEqual({ enabled: false });
+  expect(await get()).toBe(false);
   expect(await settings(db).get("captures.enabled")).toBe(false);
   expect((await put({ enabled: true })).status).toBe(204);
-  expect(await (await app.request("/")).json()).toEqual({ enabled: true });
+  expect(await get()).toBe(true);
+  expect(applied).toEqual([]);
+});
+
+test("session recording is off by default, shows its folder, and applies every write (#264)", async () => {
+  expect(await (await app.request("/")).json()).toEqual({
+    enabled: true,
+    recording: false,
+    dir: "/data/captures",
+  });
+  expect((await put({ recording: true })).status).toBe(204);
+  expect(await settings(db).get("captures.session")).toBe(true);
+  expect((await (await app.request("/")).json()).recording).toBe(true);
+  await put({ recording: true });
+  await put({ recording: false });
+  expect(applied).toEqual([true, true, false]);
 });
 
 test("rejects anything but a boolean", async () => {
   expect((await put({ enabled: "yes" })).status).toBe(400);
   expect((await put({})).status).toBe(400);
+  expect((await put({ recording: 1 })).status).toBe(400);
 });

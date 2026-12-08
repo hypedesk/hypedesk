@@ -16,6 +16,7 @@ import { type Moderation, moderationBlock } from "./moderation.ts";
 import { ObsSettings } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { gaming } from "./presets.ts";
+import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
@@ -252,6 +253,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       </section>
       <SourceSettings />
       <ObsSettings />
+      <RecordSessionSettings />
       <ThemeSettings themes={themes} />
     </aside>
   );
