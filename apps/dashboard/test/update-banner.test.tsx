@@ -32,12 +32,16 @@ afterEach(() => {
 
 /** A core whose /api/update answers `state` (or fails while `down`). */
 function fakeCore(state: object | null) {
-  const core = { state, down: false, calls: [] as string[] };
+  const core = { state, down: false, refuse: false, calls: [] as string[] };
   const fetch = async (url: string, init?: RequestInit) => {
     core.calls.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
     if (core.down) throw new TypeError("fetch failed");
     if (!core.state) return new Response("Not Found", { status: 404 });
     if (init?.method === "POST") {
+      // The core's write guard (api/index.ts): non-GET requests must be JSON.
+      if (!new Headers(init.headers).get("content-type")?.startsWith("application/json"))
+        return Response.json({ error: "json_required" }, { status: 415 });
+      if (core.refuse) return Response.json({ error: "update.none" }, { status: 409 });
       core.state = downloading("download");
       return new Response(null, { status: 202 });
     }
@@ -172,4 +176,15 @@ test("no notice when the stored version is not the running one", async () => {
   const { container } = render(<UpdateBanner base={BASE} fetch={fetch} />);
   await settle();
   expect(container.textContent).toBe("");
+});
+
+test("a refused install shows the reason in the dialog instead of the notes again", async () => {
+  const { core, fetch } = fakeCore(AVAILABLE);
+  core.refuse = true;
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
+  await settle();
+  expect(within(dialog()).getByRole("alert").textContent).toContain("no update to install");
 });

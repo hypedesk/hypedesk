@@ -7,6 +7,9 @@
 //                                         that kind, with `data` deep-merged into its `data`.
 //   GET  /requests                        every request the core sent to the fake Streamer.bot.
 //   GET  /ready                           200 once both sources are connected.
+//   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
+//   GET  /update/launches                 every installer the updater started, with its args.
+import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -18,6 +21,7 @@ import {
   challengeResponse,
   createStreamerbotSource,
   createTikfinitySource,
+  createUpdater,
   ENABLED_KEY,
   FIXTURES,
   openDb,
@@ -133,6 +137,75 @@ fake.get("/ready", (c) =>
     : c.text("starting", 503),
 );
 
+// A fake GitHub for the in-app updater (#274): one newer release whose installer streams slowly
+// (so the dashboard sees download progress) and whose `.sig` is made with a throwaway key, or with
+// another key while `good` is false. `launch` and `stop` only record, so the core keeps running.
+const RELEASE = "0.2.0";
+const INSTALLER = new Uint8Array(1024 * 1024).fill(0x4d);
+const CHUNKS = 5;
+const updateKey = generateKeyPairSync("ed25519");
+const signWith = (key: KeyObject) => sign(null, INSTALLER, key).toString("base64");
+const signatures = {
+  good: signWith(updateKey.privateKey),
+  bad: signWith(generateKeyPairSync("ed25519").privateKey),
+};
+let goodSignature = true;
+const launches: { file: string; args: string[] }[] = [];
+const download = `https://github.com/hypedesk/hypedesk/releases/download/v${RELEASE}/HypeDesk-Setup-${RELEASE}.exe`;
+const github = async (url: string | URL | Request) => {
+  const u = String(url instanceof Request ? url.url : url);
+  if (u.startsWith("https://api.github.com/"))
+    return Response.json([
+      {
+        tag_name: `v${RELEASE}`,
+        draft: false,
+        html_url: `https://github.com/hypedesk/hypedesk/releases/tag/v${RELEASE}`,
+        body: "- E2E release",
+        assets: [
+          {
+            name: `HypeDesk-Setup-${RELEASE}.exe`,
+            browser_download_url: download,
+            size: INSTALLER.length,
+          },
+          {
+            name: `HypeDesk-Setup-${RELEASE}.exe.sig`,
+            browser_download_url: `${download}.sig`,
+            size: 88,
+          },
+        ],
+      },
+    ]);
+  if (u === `${download}.sig`) return new Response(signatures[goodSignature ? "good" : "bad"]);
+  if (u === download) {
+    const size = INSTALLER.length / CHUNKS;
+    let i = 0;
+    return new Response(
+      new ReadableStream({
+        async pull(c) {
+          await new Promise((r) => setTimeout(r, 800));
+          c.enqueue(INSTALLER.slice(i * size, ++i * size));
+          if (i === CHUNKS) c.close();
+        },
+      }),
+    );
+  }
+  return new Response("Not Found", { status: 404 });
+};
+const updater = createUpdater({
+  current: "0.1.0",
+  publicKey: updateKey.publicKey.export({ type: "spki", format: "pem" }).toString(),
+  fetch: github as typeof fetch,
+  write: async (name) => join(tmpdir(), name),
+  launch: (file, args) => void launches.push({ file, args }),
+  stop: () => {},
+});
+await updater.check();
+fake.put("/update/signature", async (c) => {
+  goodSignature = (await c.req.json()).good;
+  return c.json({ good: goodSignature });
+});
+fake.get("/update/launches", (c) => c.json(launches));
+
 const fakeServer = serve({ fetch: fake.fetch, port: FAKE_PORT, hostname: "127.0.0.1" });
 injectWebSocket(fakeServer);
 
@@ -153,6 +226,7 @@ const core = await main({
     set: async (n, v) => void memory.set(n, v),
     delete: async (n) => memory.delete(n),
   }),
+  update: updater.routes,
   factories: {
     "twitch:streamerbot": {
       secret: "streamerbot.password",

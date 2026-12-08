@@ -7,7 +7,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { messageText } from "./messages.ts";
+import { CoreError, coreError, messageText } from "./messages.ts";
 
 interface Offer {
   current: string;
@@ -132,8 +132,24 @@ export function UpdateBanner({
       notes,
       size,
     });
-    const res = await http(`${base}/api/update/install`, { method: "POST" }).catch(() => null);
-    if (!res?.ok) void poll();
+    // The core refuses non-JSON writes (415 json_required, #274).
+    const res = await http(`${base}/api/update/install`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }).catch(() => null);
+    if (res?.ok) return;
+    // Never silent: a refused install shows its reason in the dialog.
+    const error = res ? await coreError(res) : new CoreError("update.downloadFailed");
+    setState({
+      status: "error",
+      current: state.current,
+      version,
+      notesUrl,
+      notes,
+      size,
+      error: { code: error.code, ...(error.params && { params: error.params }) },
+    });
   };
 
   const notice = updatedTo && (

@@ -3,6 +3,9 @@ import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
+import { startApi } from "../../src/api/index.ts";
+import { createBus } from "../../src/bus/index.ts";
+import { SecretStore } from "../../src/secrets/index.ts";
 import {
   compareVersions,
   createUpdater,
@@ -250,5 +253,51 @@ describe("createUpdater", () => {
     const post = await updater.routes.request("/install", { method: "POST" });
     expect(post.status).toBe(409);
     expect(await post.json()).toEqual({ error: "update.none" });
+  });
+
+  // Through the real API (#274): the write guard sits in front of /api/update, unlike `routes.request`.
+  describe("mounted in the API", () => {
+    const mounted = async () => {
+      const { updater, launch } = setup();
+      await updater.check();
+      const memory = new Map<string, string>();
+      const api = await startApi({
+        bus: createBus(),
+        secrets: new SecretStore({
+          get: async (n) => memory.get(n) ?? null,
+          set: async (n, v) => void memory.set(n, v),
+          delete: async (n) => memory.delete(n),
+        }),
+        port: 0,
+        update: updater.routes,
+      });
+      return { api, launch, url: `http://127.0.0.1:${api.port}/api/update/install` };
+    };
+
+    test("POST /api/update/install with the dashboard's JSON request installs", async () => {
+      const { api, launch, url } = await mounted();
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
+        expect(res.status).toBe(202);
+        await vi.waitFor(() => expect(launch).toHaveBeenCalledOnce());
+      } finally {
+        await api.close();
+      }
+    });
+
+    test("a write without a JSON content-type is refused before the updater", async () => {
+      const { api, launch, url } = await mounted();
+      try {
+        const res = await fetch(url, { method: "POST" });
+        expect(res.status).toBe(415);
+        expect(launch).not.toHaveBeenCalled();
+      } finally {
+        await api.close();
+      }
+    });
   });
 });
