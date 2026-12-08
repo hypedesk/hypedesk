@@ -283,7 +283,7 @@ test("the last target used is preselected", async () => {
   expect(target.value).toBe("obs-main");
 });
 
-test("an unavailable target offers copy and paste or cancel", async () => {
+test("an unavailable target asks in a modal: copy and paste or cancel", async () => {
   const unavailable = () =>
     Response.json(
       { error: "golive.targetUnavailable", params: { target: "Aitum Vertical" } },
@@ -293,23 +293,27 @@ test("an unavailable target offers copy and paste or cancel", async () => {
     "GET /status": { ...idle, lastTarget: "aitum-vertical" },
     "POST /start": unavailable,
   });
+  const appRoot = document.createElement("div");
+  appRoot.id = "root";
+  document.body.append(appRoot);
   setup();
   fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "Aitum Vertical is not available",
-  );
-  // The question names the target that was sent, not whatever the select shows now.
-  fireEvent.change(screen.getByRole("combobox", { name: "Stream from" }), {
-    target: { value: "obs-main" },
-  });
-  expect(screen.getByRole("alert").textContent).toContain("Aitum Vertical is not available");
-  fireEvent.change(screen.getByRole("combobox", { name: "Stream from" }), {
-    target: { value: "aitum-vertical" },
-  });
-  // Cancel clears the question and starts nothing else.
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("alert")).toBeNull();
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog.getAttribute("aria-modal")).toBe("true");
+  expect(dialog.textContent).toContain("Aitum Vertical is not available");
+  // The rest of the app cannot be used while the question is open.
+  expect(appRoot.hasAttribute("inert")).toBe(true);
+  expect(document.activeElement?.textContent).toBe("Copy and paste instead");
+
+  // Escape (or Cancel) closes it and starts nothing else.
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(appRoot.hasAttribute("inert")).toBe(false);
   expect(calls.filter((c) => c.route === "POST /start")).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Go live" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Go live" }));
   fireEvent.click(await screen.findByRole("button", { name: "Copy and paste instead" }));
@@ -321,4 +325,5 @@ test("an unavailable target offers copy and paste or cancel", async () => {
   expect((screen.getByRole("combobox", { name: "Stream from" }) as HTMLSelectElement).value).toBe(
     "clipboard",
   );
+  appRoot.remove();
 });

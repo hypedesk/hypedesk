@@ -40,14 +40,11 @@
   border-left: 3px solid var(--color-warning);
   padding-left: calc(var(--spacing) * 1.5);
 }
-.hd-golive-error p {
-  margin: 0;
+.hd-golive-error {
   color: var(--color-danger);
 }
-.hd-golive-fallback {
-  display: flex;
-  gap: calc(var(--spacing) * 2);
-  margin-top: calc(var(--spacing) * 2);
+.hd-golive-unavailable {
+  max-width: 28rem;
 }
 .hd-golive-access-approved {
   color: var(--color-success);
@@ -114,4 +111,8 @@
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
+}
+
+.hd-golive-unavailable .hd-modal-footer {
+  justify-content: flex-end;
 }
