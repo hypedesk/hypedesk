@@ -6,7 +6,8 @@ import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
-import { type Language, languages, setLanguage, widgetName } from "./i18n.ts";
+import { widgetName } from "./i18n.ts";
+import { LanguageSelect } from "./LanguageSelect.tsx";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
@@ -92,7 +93,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     }
     setFocus({ id });
   };
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
   // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
   // then the tour over the real UI.
@@ -219,20 +220,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const settingsPanel = (
     <aside className="hd-side-panel hd-settings-panel" aria-label={t("settings")}>
       <h2>{t("settings")}</h2>
-      <label className="hd-form-field">
-        {t("language")}
-        <select
-          className="hd-input"
-          value={i18n.resolvedLanguage}
-          onChange={(e) => setLanguage(e.target.value as Language)}
-        >
-          {Object.entries(languages).map(([code, name]) => (
-            <option key={code} value={code} lang={code}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LanguageSelect />
       <label className="hd-form-field">
         {t("viewerMode.title")}
         <select
