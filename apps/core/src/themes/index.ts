@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Installed themes and the active one (#41). Themes are data: validated, stored, never executed.
 import { createHash } from "node:crypto";
-import { neutral, type Theme, validateTheme } from "@hypedesk/theme-kit";
+import {
+  highContrast,
+  neutral,
+  neutralLight,
+  type Theme,
+  validateTheme,
+} from "@hypedesk/theme-kit";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Db, settings } from "../db/index.ts";
 
 export const MAX_THEME_BYTES = 256 * 1024;
 const ACTIVE_KEY = "theme.active";
-const BUILTIN: Record<string, Theme> = { "builtin:neutral": neutral };
+const BUILTIN: Record<string, Theme> = {
+  "builtin:neutral": neutral,
+  "builtin:neutral-light": neutralLight,
+  "builtin:high-contrast": highContrast,
+};
 const DEFAULT_ID = "builtin:neutral";
 
 const slug = (name: string) =>

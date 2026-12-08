@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Theme tokens → CSS variables in Tailwind v4 namespaces (issue #35).
+import { contrastRatio } from "./contrast.ts";
 import { neutral } from "./neutral.ts";
 import type { Theme } from "./schema.ts";
 
@@ -18,12 +19,18 @@ export function toCssVariables(theme: Theme): Record<string, string> {
   const overlay = { ...n.overlay, ...t.overlay };
   const font = { ...n.font, ...t.font };
   const radius = { ...n.radius, ...t.radius };
+  const accent = t.accent ?? n.accent;
+  const textPrimary = t.text?.primary ?? n.text.primary;
+  // Text on accent fills (primary buttons): whichever of text.primary and bg.app reads better.
+  const onAccent =
+    contrastRatio(textPrimary, accent) >= contrastRatio(bg.app, accent) ? textPrimary : bg.app;
   const colors: Record<string, string> = {
     ...Object.fromEntries(Object.entries(bg).map(([k, v]) => [`bg-${kebab(k)}`, v])),
     "border-default": t.border?.default ?? n.border.default,
-    "text-primary": t.text?.primary ?? n.text.primary,
+    "text-primary": textPrimary,
     "text-secondary": t.text?.secondary ?? n.text.secondary,
-    accent: t.accent ?? n.accent,
+    accent,
+    "on-accent": onAccent,
     danger: t.danger ?? n.danger,
     warning: t.warning ?? n.warning,
     success: t.success ?? n.success,

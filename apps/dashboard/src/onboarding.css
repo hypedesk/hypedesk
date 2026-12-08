@@ -87,6 +87,7 @@
 .hd-onb-num-on {
   background: var(--color-accent);
   border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .hd-onb-skip {
