@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Active viewers (#63): a compact list like the top gifters panel. Tokens only. */
+.hd-active {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
+.hd-active:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.hd-active-count {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.hd-active-empty {
+  margin: 0;
+}
+.hd-active ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hd-active-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.hd-active-user {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hd-active-meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.hd-active-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.hd-active-name:hover {
+  text-decoration: underline;
+}
+.hd-active-name:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

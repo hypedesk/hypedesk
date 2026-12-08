@@ -75,7 +75,8 @@
       "send-message": "Enviar mensaje",
       "connection-status": "Estado de conexiones",
       "top-gifters": "Top donadores",
-      "go-live": "Salir en vivo en TikTok"
+      "go-live": "Salir en vivo en TikTok",
+      "active-viewers": "Espectadores activos"
     }
   },
   "layout": "Diseño",
@@ -735,5 +736,31 @@
     "later": "Más tarde",
     "downloading": "Descargando la versión {{version}}…",
     "installing": "Instalando la actualización. HypeDesk se reinicia solo."
+  },
+  "active-viewers": {
+    "label": "Espectadores activos",
+    "empty": "Todavía no hay nadie activo",
+    "justNow": "recién",
+    "count_one": "{{count}} activo",
+    "count_other": "{{count}} activos",
+    "messages_one": "{{count}} mensaje",
+    "messages_other": "{{count}} mensajes",
+    "settings": {
+      "platforms": {
+        "title": "Plataformas",
+        "description": "Solo se listan usuarios de estas plataformas.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donaciones"
+        }
+      },
+      "minutes": {
+        "title": "Minutos de inactividad",
+        "description": "Un usuario sale de la lista tras estos minutos sin actividad."
+      }
+    }
   }
 }
