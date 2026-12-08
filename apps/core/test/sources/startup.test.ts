@@ -153,6 +153,21 @@ describe("source startup", () => {
     await expect(t.startup.setEnabled(["evil"])).rejects.toThrow(/Unknown source/);
   });
 
+  it("reconnect() reopens one running source and ignores the others (#264)", async () => {
+    const t = await setup(["twitch:streamerbot", "kick:streamerbot"]);
+    cleanup = t.startup.stop;
+    await t.secrets.set("streamerbot.password", PASSWORD);
+    await t.startup.start(t.track);
+    await settle();
+    const [first, second] = FakeWS.sockets;
+    await t.startup.reconnect("kick:streamerbot");
+    await t.startup.reconnect("youtube:streamerbot");
+    await settle();
+    expect(FakeWS.sockets).toHaveLength(3);
+    expect([first?.closed, second?.closed].filter(Boolean)).toHaveLength(1);
+    expect(t.status.get("kick:streamerbot")).toBe("connected");
+  });
+
   it("stop() disconnects every source", async () => {
     const t = await setup(["twitch:streamerbot", "kick:streamerbot"]);
     await t.secrets.set("streamerbot.password", PASSWORD);

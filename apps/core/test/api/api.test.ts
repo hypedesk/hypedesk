@@ -349,6 +349,7 @@ describe("config and secrets", () => {
           enabled = ids;
         },
         secretChanged: async (name) => void calls.push(name),
+        reconnect: async () => {},
       },
     });
     base = `http://127.0.0.1:${api.port}`;

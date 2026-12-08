@@ -30,6 +30,7 @@ import {
   type Normalized,
   normalize,
   type StreamerbotPlatform,
+  YOUTUBE_ALL,
 } from "./normalize.ts";
 
 /** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
@@ -264,9 +265,10 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         if (r.status !== "ok") throw new FatalConnectionError("source.wrongPassword", SERVICE);
         authed = true;
       }
+      const all = platform === "youtube" && (await opts.capture?.recording?.().catch(() => false));
       await ok(sock, {
         request: "Subscribe",
-        events: { ...EVENTS[platform], General: ["Custom"] },
+        events: { ...EVENTS[platform], ...(all && { YouTube: YOUTUBE_ALL }), General: ["Custom"] },
       });
       await readBridge(sock);
       // Best effort: the account only adds to the UI (e.g. the chat's mention highlight).

@@ -8,7 +8,7 @@ import { createBus } from "./bus/index.ts";
 import { openDb, settings } from "./db/index.ts";
 import { createGoLive } from "./golive/index.ts";
 import { SecretStore } from "./secrets/index.ts";
-import { CAPTURE_KEY, createCapture } from "./sources/capture.ts";
+import { CAPTURE_KEY, createCapture, RECORD_KEY } from "./sources/capture.ts";
 import { logDetection } from "./sources/detect/index.ts";
 import { createSourceStartup, type SourceFactories } from "./sources/startup.ts";
 
@@ -49,9 +49,11 @@ export async function main({
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = await openDb(dbPath);
   const bus = createBus();
+  const capturesDir = join(dirname(dbPath), "captures");
   const capture = createCapture({
-    dir: join(dirname(dbPath), "captures"),
+    dir: capturesDir,
     enabled: async () => (await settings(db).get(CAPTURE_KEY)) !== false,
+    recording: async () => (await settings(db).get(RECORD_KEY)) === true,
   });
   const sources = createSourceStartup({
     bus,
@@ -68,6 +70,7 @@ export async function main({
     db,
     dashboardDir,
     startup: sources,
+    capturesDir,
     golive: golive.routes,
     update,
   });

@@ -92,6 +92,26 @@ describe("streamerbot source: connection", () => {
     },
   );
 
+  it("subscribes YouTube to every YouTube event while a session is recorded (#264)", async () => {
+    const capture = Object.assign(() => {}, { recording: async () => true });
+    const { sent } = await connected({}, { platform: "youtube", capture });
+    const [sub] = sent("Subscribe");
+    expect(sub.events.YouTube).toEqual(
+      expect.arrayContaining([
+        "Message",
+        "SuperChat",
+        "FirstWords",
+        "MessageDeleted",
+        "SuperSticker",
+      ]),
+    );
+    expect(JSON.stringify(sub.events)).not.toContain("*");
+    const off = Object.assign(() => {}, { recording: async () => false });
+    await cleanup?.();
+    const plain = await connected({}, { platform: "youtube", capture: off });
+    expect(plain.sent("Subscribe")[0].events.YouTube).not.toContain("FirstWords");
+  });
+
   it("reads the connected account from GetBroadcaster", async () => {
     const twitch = await connected();
     expect(twitch.source.account).toEqual({ login: "streamer_tw", displayName: "Streamer_TW" });
