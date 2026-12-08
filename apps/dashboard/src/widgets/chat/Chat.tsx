@@ -159,7 +159,8 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   );
 }
 
-const fragments = (m: ChatMessage) =>
+/** A message as text, emotes and mentions (the chat and the user card). */
+export const fragments = (m: ChatMessage) =>
   m.fragments.length === 0
     ? m.text
     : m.fragments.map((f, i) => {

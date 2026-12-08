@@ -41,6 +41,7 @@ One test per fixture. Every output item must validate against the zod schemas (`
 Events we only know from the docs can't be produced on demand (Streamer.bot's Test Trigger doesn't broadcast over the WebSocket, #92). So the core keeps the first real one itself (#206): when a Streamer.bot or TikFinity event has no mapper, or maps without its actor or amount, the raw frame is appended to `captures/<source>-<date>.jsonl` in the data folder (`~/.hypedesk`, `%APPDATA%\HypeDesk` on Windows), once per event per run, and the core logs a `capture.saved` line naming the file (never the payload).
 
 - Local only: nothing is sent anywhere. Files stop growing at 5 MB and the last 5 per source are kept.
+- TikFinity stickers (`emote`) and chats with emotes are captured even though they map, because their fixtures are still synthetic (#263). Remove them from `unverified()` in `apps/core/src/sources/tikfinity/normalize.ts` once real fixtures replace them (#270). The synthetic fixtures are an explicit exception to the recorded-fixtures rule (AGENTS.md workflow rule 3).
 - On by default. Switch it off with `PUT /api/captures {"enabled": false}` (settings key `captures.enabled`).
 
 A capture holds personal data, exactly like a recording. To turn it into a fixture:
