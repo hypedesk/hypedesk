@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // User card (#45): the chatter last clicked in the chat, with moderation through the WidgetHost
 // actions. Layout follows the User panel of docs/mockups/claude-design/Main.png.
-import {
-  type Capabilities,
-  defineWidget,
-  useSourceStatus,
-  useWidgetActions,
-} from "@hypedesk/widget-sdk";
+import { defineWidget, useSourceStatus, useWidgetActions } from "@hypedesk/widget-sdk";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
-import { errorText, messageText } from "../../messages.ts";
+import { errorText } from "../../messages.ts";
+import { type Moderation, moderationBlock } from "../../moderation.ts";
 import {
   type ChatUser,
   selectRecentMessages,
@@ -30,7 +26,6 @@ const UNITS = [
   ["minute", 60],
 ] as const;
 const ROLES = ["broadcaster", "mod", "vip", "subscriber"] as const;
-type Moderation = "deleteMessage" | "timeout" | "ban";
 
 // English fallbacks; the settings form shows the `user-card.settings.*` translations (PR 147 convention).
 export const userCardSettings = z.object({
@@ -58,9 +53,7 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
 function Card({ user, limit }: { user: ChatUser; limit: number }) {
   const { t, i18n } = useTranslation();
   const actions = useWidgetActions();
-  const sources = useSourceStatus().filter(
-    (s) => s.platform === user.platform && s.status === "connected",
-  );
+  const sources = useSourceStatus();
   const recent = useChatStore(useShallow(selectRecentMessages(user, limit)));
   const total = useChatStore(
     (s) => s.messages.filter((m) => m.platform === user.platform && m.user.id === user.id).length,
@@ -70,11 +63,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
   const [error, setError] = useState<string>();
 
   // Why each moderation action is off, or undefined when a connected source can do it.
-  const reason = (cap: Moderation) => {
-    if (sources.some((s) => s.capabilities[cap as keyof Capabilities])) return undefined;
-    const why = sources.find((s) => s.unsupported?.[cap])?.unsupported?.[cap];
-    return why ? messageText(t, why) : t("user-card.unsupported");
-  };
+  const reason = (cap: Moderation) => moderationBlock(t, sources, user.platform, cap);
   const off = {
     deleteMessage: reason("deleteMessage"),
     timeout: reason("timeout"),

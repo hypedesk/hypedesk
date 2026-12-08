@@ -15,7 +15,8 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   useChatFeed();
   const { t, i18n } = useTranslation();
   const all = useChatStore(selectMessages);
-  const select = useChatStore((s) => s.select);
+  const select = useChatStore((s) => s.selectMessage);
+  const selectedId = useChatStore((s) => s.selectedMessage?.id);
   const { platforms, deletedMessages, highlightMentions, mentionNames } = settings;
 
   // Settings arrive as new objects on every dashboard render: key the memos on their contents.
@@ -81,6 +82,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
               if (first) classes.push("hd-chat-first");
               if (m.deleted) classes.push("hd-chat-deleted");
               if (m.event) classes.push("hd-chat-event");
+              if (m.id === selectedId) classes.push("hd-chat-selected");
               return (
                 <article
                   key={row.key}
@@ -124,7 +126,12 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                           </span>
                         ),
                       )}
-                    <button type="button" className="hd-chat-name" onClick={() => select(m.user)}>
+                    <button
+                      type="button"
+                      className="hd-chat-name"
+                      aria-pressed={m.id === selectedId}
+                      onClick={() => select(m)}
+                    >
                       {m.user.displayName}
                     </button>
                     {first && <span className="hd-chat-badge">{t("chat.firstMessage")}</span>}{" "}

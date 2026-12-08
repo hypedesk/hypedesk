@@ -11,13 +11,19 @@ export function fakeCore(sources: unknown[] = []) {
     }
     close() {}
   }
+  /** Every request the host made, as "METHOD /path". */
+  const requests: string[] = [];
   const host = createCoreHost({
     base: "http://127.0.0.1:4848",
-    fetch: (async () => new Response(JSON.stringify(sources))) as never,
+    fetch: (async (url: string, init?: RequestInit) => {
+      requests.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
+      return new Response(JSON.stringify(sources));
+    }) as never,
     WebSocket: FakeSocket as never,
   });
   return {
     host,
+    requests,
     /** Opens the socket and lets the source list load. */
     open: () =>
       act(async () => {

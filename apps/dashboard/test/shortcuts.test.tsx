@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { App } from "../src/App.tsx";
+import { createLayoutStore } from "../src/layouts-store.ts";
+import { gaming } from "../src/presets.ts";
+import { comboOf, createShortcuts } from "../src/shortcuts.ts";
+import { useChatStore } from "../src/widgets/chat/store.ts";
+import { fakeCore } from "./fake-core.ts";
+import { fakeThemes } from "./fake-themes.ts";
+import { message } from "./widgets/chat/messages.ts";
+
+beforeEach(() => useChatStore.getState().clear());
+
+const key = (init: KeyboardEventInit, target: EventTarget = window) => {
+  const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(e);
+  return e;
+};
+
+test("combos ignore what Alt does to the key and what Shift does to punctuation", () => {
+  const combo = (init: KeyboardEventInit) => comboOf(new KeyboardEvent("keydown", init));
+  expect(combo({ key: "¡", code: "Digit1", altKey: true })).toBe("Alt+1");
+  expect(combo({ key: "e", code: "KeyE" })).toBe("E");
+  expect(combo({ key: "B", code: "KeyB", shiftKey: true })).toBe("Shift+B");
+  // "?" is Shift+/ on a US layout; "/" is Shift+7 on a Spanish one.
+  expect(combo({ key: "?", code: "Slash", shiftKey: true })).toBe("?");
+  expect(combo({ key: "/", code: "Digit7", shiftKey: true, ctrlKey: true })).toBe("Ctrl+/");
+  expect(combo({ key: "Escape", code: "Escape" })).toBe("Escape");
+});
+
+test("the registry runs the action bound to the combo and claims the key", () => {
+  const run = vi.fn();
+  const other = vi.fn();
+  const shortcuts = createShortcuts([
+    { id: "a", keys: ["E"], run },
+    { id: "b", keys: ["Alt+1", "Alt+2"], run: other },
+  ]);
+  addEventListener("keydown", shortcuts.handle);
+  try {
+    expect(key({ key: "e", code: "KeyE" }).defaultPrevented).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+    key({ key: "™", code: "Digit2", altKey: true });
+    expect(other).toHaveBeenCalledWith("Alt+2");
+    // Unbound keys stay with the browser.
+    expect(key({ key: "r", code: "KeyR", ctrlKey: true }).defaultPrevented).toBe(false);
+  } finally {
+    removeEventListener("keydown", shortcuts.handle);
+  }
+});
+
+test("an action can decline the key, leaving it to the browser", () => {
+  const shortcuts = createShortcuts([{ id: "a", keys: ["E"], run: () => false }]);
+  addEventListener("keydown", shortcuts.handle);
+  try {
+    expect(key({ key: "e", code: "KeyE" }).defaultPrevented).toBe(false);
+  } finally {
+    removeEventListener("keydown", shortcuts.handle);
+  }
+});
+
+test("while typing only Escape reaches the shortcuts", () => {
+  const typed = vi.fn();
+  const onEscape = vi.fn();
+  const shortcuts = createShortcuts([
+    { id: "a", keys: ["E", "Alt+1"], run: typed },
+    { id: "esc", keys: ["Escape"], run: onEscape },
+  ]);
+  addEventListener("keydown", shortcuts.handle);
+  const fields = [
+    document.createElement("input"),
+    document.createElement("textarea"),
+    document.createElement("select"),
+  ];
+  try {
+    for (const field of fields) {
+      document.body.append(field);
+      key({ key: "e", code: "KeyE" }, field);
+      key({ key: "¡", code: "Digit1", altKey: true }, field);
+      key({ key: "Escape", code: "Escape" }, field);
+    }
+    expect(typed).not.toHaveBeenCalled();
+    expect(onEscape).toHaveBeenCalledTimes(3);
+  } finally {
+    for (const field of fields) field.remove();
+    removeEventListener("keydown", shortcuts.handle);
+  }
+});
+
+// What the browser (Edge/WebView2) must keep: reload, close, new tab, find, devtools…
+const BROWSER = ["Ctrl+R", "Ctrl+Shift+R", "F5", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+L"];
+const RESERVED = [...BROWSER, "Ctrl+F", "Ctrl+P", "Ctrl+Tab", "F11", "F12", "Ctrl+Shift+I"];
+
+function setup(sources: unknown[] = []) {
+  const core = fakeCore(sources);
+  render(
+    <App
+      host={core.host}
+      coreAddress="127.0.0.1:4848"
+      themes={fakeThemes().themes}
+      layouts={createLayoutStore({ preset: gaming })}
+    />,
+  );
+  return core;
+}
+
+test("the help overlay lists every shortcut and none takes a browser essential", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "?", code: "Slash", shiftKey: true });
+  const help = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+  for (const name of [
+    "Switch layout",
+    "Toggle edit mode",
+    "Open the widget catalog",
+    "Open settings",
+    "Focus the message box",
+    "Delete the selected message",
+    "Time out the selected user (10 min)",
+    "Ban the selected user",
+    "Show keyboard shortcuts",
+  ])
+    expect(help.textContent).toContain(name);
+  const keys = [...help.querySelectorAll("kbd")].map((k) => k.textContent);
+  expect(keys).toContain("Alt+1…9");
+  for (const k of RESERVED) expect(keys).not.toContain(k);
+  fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+  expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull();
+  fireEvent.keyDown(window, { key: "/", code: "Slash", ctrlKey: true });
+  expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
+});
+
+test("E toggles edit mode, A opens the catalog and Ctrl+, the settings", () => {
+  setup();
+  const edit = () => screen.getByRole("button", { name: /Edit layout|Done/ });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+  expect(edit().getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+  expect(edit().getAttribute("aria-pressed")).toBe("false");
+  fireEvent.keyDown(window, { key: "a", code: "KeyA" });
+  expect(screen.getByRole("searchbox", { name: "Search widgets" })).toBeTruthy();
+  fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
+  expect(screen.getByRole("complementary", { name: "Settings" })).toBeTruthy();
+});
+
+test("typing in a field does not trigger shortcuts", () => {
+  setup();
+  fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
+  const language = screen.getByRole("combobox", { name: "Language" });
+  fireEvent.keyDown(language, { key: "e", code: "KeyE" });
+  expect(screen.getByRole("button", { name: "Edit layout" }).getAttribute("aria-pressed")).toBe(
+    "false",
+  );
+});
+
+const twitch = (caps: Record<string, boolean>, unsupported?: object) => ({
+  id: "twitch:streamerbot",
+  platform: "twitch",
+  kind: "streamerbot",
+  status: "connected",
+  capabilities: { deleteMessage: false, timeout: false, ban: false, ...caps },
+  ...(unsupported ? { unsupported } : {}),
+});
+
+test("moderation shortcuts act on the selected message where the platform allows it", async () => {
+  const core = setup([twitch({ deleteMessage: true, timeout: true, ban: true })]);
+  await core.open();
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  fireEvent.keyDown(window, { key: "Delete", code: "Delete" });
+  fireEvent.keyDown(window, { key: "t", code: "KeyT" });
+  // A ban asks for the combo twice.
+  const ban = () => fireEvent.keyDown(window, { key: "B", code: "KeyB", shiftKey: true });
+  ban();
+  expect(screen.getByText("Press Shift+B again to ban User3.")).toBeTruthy();
+  ban();
+  await act(() => new Promise((r) => setTimeout(r, 0)));
+  expect(core.requests.filter((r) => r.startsWith("POST"))).toEqual([
+    "POST /api/actions/twitch/delete",
+    "POST /api/actions/twitch/timeout",
+    "POST /api/actions/twitch/ban",
+  ]);
+});
+
+test("a disabled moderation shortcut does nothing and says why", async () => {
+  const core = setup([twitch({ deleteMessage: true })]);
+  await core.open();
+  fireEvent.keyDown(window, { key: "Delete", code: "Delete" });
+  expect(screen.getByText("Select a message in the chat first.").getAttribute("role")).toBe(
+    "status",
+  );
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  fireEvent.keyDown(window, { key: "B", code: "KeyB", shiftKey: true });
+  expect(screen.getByText("Ban: No connected source for this platform can do this.")).toBeTruthy();
+  expect(core.requests.filter((r) => r.startsWith("POST"))).toEqual([]);
+});
