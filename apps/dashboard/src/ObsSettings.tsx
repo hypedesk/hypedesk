@@ -4,13 +4,18 @@
 // Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265).
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { copyText } from "./clipboard.ts";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
 
-const BROWSER_URLS = [
-  ["overlay", "/overlay/chat"],
-  ["dock", "/?view=dock"],
-] as const;
+/** OBS runs on the core's PC, so its URLs use loopback even when Settings is opened from a phone. */
+const browserUrls = (base: string, lang: string) => {
+  const host = `http://127.0.0.1:${new URL(base).port}`;
+  return [
+    ["overlay", `${host}/overlay/chat${lang === "en" ? "" : `?lang=${lang}`}`],
+    ["dock", `${host}/?view=dock`],
+  ] as const;
+};
 
 export function ObsSettings({
   base = location.origin,
@@ -19,12 +24,20 @@ export function ObsSettings({
   base?: string;
   fetch?: typeof fetch;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isSet, setIsSet] = useState(false);
   const [password, setPassword] = useState("");
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<TestResult | "testing" | null>(null);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState<"copied" | "copyFailed" | null>(null);
+
+  const copy = async (url: string, code: HTMLElement | null) => {
+    if (await copyText(url)) return setCopied("copied");
+    // No clipboard (non-secure LAN origin) or refused: select the URL so Ctrl+C works.
+    if (code) getSelection()?.selectAllChildren(code);
+    setCopied("copyFailed");
+  };
 
   const load = useCallback(async () => {
     const [config, obs] = await Promise.all([
@@ -138,19 +151,21 @@ export function ObsSettings({
       <h4>{t("obsSettings.browser.title")}</h4>
       <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
       <ul>
-        {BROWSER_URLS.map(([key, path]) => (
+        {browserUrls(base, i18n.language).map(([key, url]) => (
           <li key={key}>
-            {t(`obsSettings.browser.${key}`)}: <code>{base + path}</code>{" "}
+            {t(`obsSettings.browser.${key}`)}: <code>{url}</code>{" "}
             <button
               className="hd-button"
               type="button"
-              onClick={() => void navigator.clipboard.writeText(base + path).catch(() => {})}
+              onClick={(e) => void copy(url, e.currentTarget.previousElementSibling as HTMLElement)}
             >
               {t(`obsSettings.browser.copy.${key}`)}
             </button>
           </li>
         ))}
       </ul>
+      {copied === "copied" && <p role="status">{t("obsSettings.browser.copied")}</p>}
+      {copied === "copyFailed" && <p role="alert">{t("obsSettings.browser.copyFailed")}</p>}
     </section>
   );
 }

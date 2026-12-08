@@ -483,7 +483,9 @@
       "copy": {
         "overlay": "Copy chat overlay URL",
         "dock": "Copy dock URL"
-      }
+      },
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. The URL is selected: press Ctrl+C (⌘C on Mac)."
     }
   },
   "go-live": {

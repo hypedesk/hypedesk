@@ -5,6 +5,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { copyText } from "./clipboard.ts";
 import { messageText } from "./messages.ts";
 
 type Check = { installed: boolean; status: Message };
@@ -44,7 +45,7 @@ export function BridgePack({
     try {
       const res = await http(`${base}/api/streamerbot/bridge`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await navigator.clipboard.writeText(await res.text());
+      if (!(await copyText(await res.text()))) throw new Error("clipboard");
       setCopied(true);
     } catch {
       setFailed("copy");
