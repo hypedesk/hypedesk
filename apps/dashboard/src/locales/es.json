@@ -75,7 +75,9 @@
       "send-message": "Enviar mensaje",
       "connection-status": "Estado de conexiones",
       "top-gifters": "Top donadores",
-      "go-live": "Salir en vivo en TikTok"
+      "go-live": "Salir en vivo en TikTok",
+      "quick-notes": "Notas rápidas",
+      "clock": "Reloj"
     }
   },
   "layout": "Diseño",
@@ -735,6 +737,36 @@
     "later": "Más tarde",
     "downloading": "Descargando la versión {{version}}…",
     "installing": "Instalando la actualización. HypeDesk se reinicia solo."
+  },
+  "quick-notes": {
+    "label": "Notas rápidas",
+    "placeholder": "Notas para este stream…",
+    "settings": {
+      "text": {
+        "title": "Texto",
+        "description": "Las notas en sí."
+      }
+    }
+  },
+  "clock": {
+    "label": "Reloj",
+    "settings": {
+      "format": {
+        "title": "Formato de hora",
+        "description": "Reloj de 24 horas o de 12 horas (AM/PM).",
+        "options": {
+          "24h": "24 horas",
+          "12h": "12 horas"
+        }
+      },
+      "seconds": {
+        "title": "Mostrar segundos"
+      },
+      "uptime": {
+        "title": "Mostrar tiempo en vivo",
+        "description": "Una segunda línea con cuánto lleva el stream en vivo."
+      }
+    }
   },
   "shortcuts": {
     "title": "Atajos de teclado",
