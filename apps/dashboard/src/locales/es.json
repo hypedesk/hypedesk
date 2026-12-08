@@ -751,7 +751,7 @@
     "fullNotes": "Notas completas en GitHub",
     "installNow": "Instalar ahora",
     "notNow": "Ahora no",
-    "retry": "Reintentá",
+    "retry": "Reintentar",
     "hide": "Ocultar",
     "details": "Detalles",
     "updating": "Actualizando… {{detail}}",
@@ -760,7 +760,7 @@
     "updated": "HypeDesk se actualizó a {{version}}",
     "steps": {
       "download": "Descarga",
-      "verify": "Verificar la firma",
+      "verify": "Verificación de firma",
       "install": "Instalación",
       "restart": "Reinicio"
     },
