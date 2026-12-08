@@ -78,6 +78,21 @@ test("shows the platform, roles, badges and recent messages, newest first", () =
   ]);
 });
 
+test("renders emotes in the recent messages, like the chat", () => {
+  const fake = setup();
+  const emote = {
+    type: "emote",
+    name: ":sticker:",
+    imageUrl: "https://x/s",
+    provider: "native",
+  } as const;
+  chatAndSelect(fake, { text: ":sticker:", fragments: [emote] });
+  const list = screen.getByRole("list", { name: "Recent messages" });
+  expect(within(list).getByRole("img", { name: ":sticker:" }).getAttribute("src")).toBe(
+    "https://x/s",
+  );
+});
+
 test("limits the recent messages to the setting", () => {
   const fake = setup(undefined, { recentMessages: 2 });
   chatAndSelect(fake);

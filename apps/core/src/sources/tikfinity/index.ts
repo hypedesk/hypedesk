@@ -17,7 +17,7 @@ import { withRaw } from "@hypedesk/shared";
 import { MessageError } from "../../messages.ts";
 import type { Capture } from "../capture.ts";
 import { createReconnector, type Timers } from "../reconnect.ts";
-import { createdAt, KNOWN_EVENTS, msgIdOf, normalize, SOURCE_ID } from "./normalize.ts";
+import { createdAt, KNOWN_EVENTS, msgIdOf, normalize, SOURCE_ID, unverified } from "./normalize.ts";
 
 type Socket = {
   close(): void;
@@ -145,13 +145,16 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
       if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value as string);
     }
     const items = normalize(frame, now);
-    if (typeof frame?.event === "string")
+    if (typeof frame?.event === "string") {
+      // Unverified shapes are captured like unmapped ones, under their own key (#263).
+      const key = unverified(frame);
       opts.capture?.(
         SOURCE_ID,
-        frame.event,
+        key ?? frame.event,
         frame,
-        KNOWN_EVENTS.has(frame.event) ? items : undefined,
+        !key && KNOWN_EVENTS.has(frame.event) ? items : undefined,
       );
+    }
     for (const item of items) {
       const x = withRaw(debug, item, frame);
       if ("viewers" in x) {

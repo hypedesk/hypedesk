@@ -8,6 +8,7 @@ import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
 import { errorText } from "../../messages.ts";
 import { type Moderation, moderationBlock } from "../../moderation.ts";
+import { fragments } from "../chat/Chat.tsx";
 import {
   type ChatUser,
   selectRecentMessages,
@@ -205,7 +206,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
             <time className="hd-muted" dateTime={new Date(m.timestamp).toISOString()}>
               {time.format(m.timestamp)}
             </time>
-            <q>{m.text}</q>
+            <q>{fragments(m)}</q>
             {guard(
               "deleteMessage",
               <button
