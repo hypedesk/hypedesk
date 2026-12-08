@@ -77,7 +77,8 @@
       "top-gifters": "Top gifters",
       "go-live": "Go live on TikTok",
       "quick-notes": "Quick notes",
-      "clock": "Clock"
+      "clock": "Clock",
+      "active-viewers": "Active viewers"
     }
   },
   "layout": "Layout",
@@ -737,6 +738,32 @@
     "later": "Later",
     "downloading": "Downloading version {{version}}…",
     "installing": "Installing the update. HypeDesk restarts by itself."
+  },
+  "active-viewers": {
+    "label": "Active viewers",
+    "empty": "No one active yet",
+    "justNow": "just now",
+    "count_one": "{{count}} active",
+    "count_other": "{{count}} active",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
+    "settings": {
+      "platforms": {
+        "title": "Platforms",
+        "description": "Only users on these platforms are listed.",
+        "options": {
+          "twitch": "Twitch",
+          "kick": "Kick",
+          "tiktok": "TikTok",
+          "youtube": "YouTube",
+          "donations": "Donations"
+        }
+      },
+      "minutes": {
+        "title": "Idle minutes",
+        "description": "A user drops out after this many minutes without activity."
+      }
+    }
   },
   "quick-notes": {
     "label": "Quick notes",

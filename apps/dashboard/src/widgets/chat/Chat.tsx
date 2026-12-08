@@ -8,6 +8,19 @@ import type { ChatSettings } from "./index.ts";
 import { type ChatRow, selectMessages, useChatFeed, useChatStore } from "./store.ts";
 import "./chat.css";
 
+/** A user's platform badges: the image when there is one, else the label (issue 217). */
+export function UserBadges({ user }: { user: ChatMessage["user"] }) {
+  return user.badges.map((b) =>
+    b.imageUrl ? (
+      <img key={b.id} className="hd-chat-ubadge" src={b.imageUrl} alt={b.label} title={b.label} />
+    ) : (
+      <span key={b.id} className="hd-chat-ubadge hd-chat-ubadge-text">
+        {b.label}
+      </span>
+    ),
+  );
+}
+
 // Within this distance of the bottom the list follows new messages.
 const STICK_PX = 32;
 
@@ -110,22 +123,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                         {t("chat.replyingTo", { login: m.replyTo.login, text: m.replyTo.text })}
                       </div>
                     )}
-                    {settings.showBadges &&
-                      m.user.badges.map((b) =>
-                        b.imageUrl ? (
-                          <img
-                            key={b.id}
-                            className="hd-chat-ubadge"
-                            src={b.imageUrl}
-                            alt={b.label}
-                            title={b.label}
-                          />
-                        ) : (
-                          <span key={b.id} className="hd-chat-ubadge hd-chat-ubadge-text">
-                            {b.label}
-                          </span>
-                        ),
-                      )}
+                    {settings.showBadges && <UserBadges user={m.user} />}
                     <button
                       type="button"
                       className="hd-chat-name"

@@ -24,6 +24,7 @@ import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metrics.ts";
+import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { chat } from "./widgets/chat/index.ts";
 import { useChatStore } from "./widgets/chat/store.ts";
@@ -51,6 +52,7 @@ registry.register(connectionStatus);
 registry.register(viewerMetrics);
 registry.register(goLive);
 registry.register(userCard);
+registry.register(activeViewersWidget);
 registry.register(quickNotes);
 registry.register(clock);
 
