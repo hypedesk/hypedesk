@@ -4,7 +4,7 @@ import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import "../src/i18n.ts";
+import { i18n } from "../src/i18n.ts";
 import type { Layout } from "../src/layout.ts";
 import { Onboarding } from "../src/Onboarding.tsx";
 import { fakeThemes } from "./fake-themes.ts";
@@ -94,6 +94,28 @@ test("is a full-screen dialog that starts on Welcome and can be skipped", async 
     body: { done: true },
   });
   expect(onSkip).toHaveBeenCalled();
+});
+
+test("Welcome offers the language picker and switches the wizard right away", async () => {
+  await setup();
+  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
+    target: { value: "es" },
+  });
+  expect(screen.getByRole("heading", { name: "Te damos la bienvenida a HypeDesk" })).toBeTruthy();
+  await i18n.changeLanguage("en");
+});
+
+test("a missing source links to its download and the setup guide", async () => {
+  await setup();
+  next();
+  next();
+  await settle();
+  expect(
+    screen.getByRole("link", { name: "Download TikFinity Desktop" }).getAttribute("href"),
+  ).toBe("https://tikfinity.zerody.one");
+  expect(screen.getByRole("link", { name: /setup guide/ }).getAttribute("href")).toContain(
+    "docs/setup.md",
+  );
 });
 
 test("walks every step: platforms pick sources, Streamer.bot asks for its password", async () => {

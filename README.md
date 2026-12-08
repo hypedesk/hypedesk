@@ -27,7 +27,7 @@ Actions a source can't perform show up disabled, with the reason.
 
 **Go live on TikTok (unofficial, opt-in).** TikTok issues a new stream key for every LIVE. The optional Go Live module gets the server URL and key through your Streamlabs account (it needs Streamlabs TikTok LIVE access) and pushes them to OBS or the clipboard. It relies on an **unofficial Streamlabs API** that can break or be blocked at any time, so it is **disabled by default** and you turn it on yourself in the settings. Your Streamlabs token stays in the OS keychain.
 
-On startup the core detects Streamer.bot (`127.0.0.1:8080`) and TikFinity (`127.0.0.1:21213`) on the same PC.
+On startup the core detects Streamer.bot (`127.0.0.1:8080`) and TikFinity (`127.0.0.1:21213`) on the same PC. New to Streamer.bot or TikFinity? **[Set up from scratch](docs/setup.md)** walks through installing and connecting everything.
 
 ## Requirements
 

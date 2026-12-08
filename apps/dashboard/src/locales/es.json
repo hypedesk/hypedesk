@@ -657,7 +657,7 @@
       "streamerbot": {
         "name": "Streamer.bot",
         "covers": "Twitch, Kick, YouTube y donaciones",
-        "missing": "Abrí Streamer.bot con el servidor WebSocket activado (Servers/Clients → WebSocket Server) y buscá de nuevo.",
+        "missing": "Instalá Streamer.bot y abrilo. En Platforms, conectá tus cuentas de Twitch, Kick y/o YouTube. Después, en Servers/Clients → WebSocket Server, marcá Auto Start, hacé clic en Start Server y buscá de nuevo.",
         "auth": "Activá la autenticación en Servers/Clients → WebSocket Server → Authentication, poné una contraseña e ingresala acá. Sin ella no se puede enviar chat.",
         "password": "Contraseña del WebSocket de Streamer.bot",
         "passwordPlaceholder": "Contraseña del WebSocket",
@@ -666,8 +666,10 @@
       "tikfinity": {
         "name": "TikFinity Desktop",
         "covers": "TikTok LIVE",
-        "missing": "Abrí TikFinity Desktop en esta PC y buscá de nuevo."
-      }
+        "missing": "Instalá TikFinity Desktop, abrilo e iniciá sesión con tu cuenta de TikTok, y buscá de nuevo. Los eventos llegan mientras estás en LIVE."
+      },
+      "download": "Descargar {{app}}",
+      "guide": "Guía de configuración paso a paso, desde una PC vacía"
     },
     "start": {
       "title": "Elegí un punto de partida",
