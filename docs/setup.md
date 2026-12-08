@@ -77,6 +77,8 @@ Optional, with [OBS Studio](https://obsproject.com):
 - **Dock:** Docks → Custom Browser Docks → name `HypeDesk`, URL `http://127.0.0.1:4848/?view=dock` → Apply.
 - **Chat overlay:** add a Browser Source with URL `http://127.0.0.1:4848/overlay/chat`. Add `?platforms=twitch,kick` to show only some platforms, or `?lang=es` for Spanish.
 
+More on sizes, Custom CSS and current limits: **[Using HypeDesk in OBS](obs.md)**.
+
 ## Checklist before going live
 
 - [ ] Streamer.bot open, accounts connected, WebSocket server *Started*.
