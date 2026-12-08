@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 
-import { MESSAGE_CODES } from "@hypedesk/shared";
+import { MESSAGES_EN as EN, MESSAGE_CODES } from "@hypedesk/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { EN } from "../../core/src/messages.ts";
 import { App } from "../src/App.tsx";
 import { i18n, initialLanguage } from "../src/i18n.ts";
 import en from "../src/locales/en.json";
