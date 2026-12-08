@@ -5,6 +5,7 @@
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { widgetName } from "./i18n.ts";
@@ -157,13 +158,13 @@ export function Onboarding({
     }
   };
 
-  const savePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    if (password && (await put("secrets/streamerbot.password", { value: password }))) {
-      setPassword("");
-      await loadConfig().catch(() => undefined);
-      void scan();
-    }
+  // Runs from the submit button's onAction; false (nothing typed or the save failed) is a failure.
+  const savePassword = async () => {
+    if (!password || !(await put("secrets/streamerbot.password", { value: password })))
+      return false;
+    setPassword("");
+    await loadConfig().catch(() => undefined);
+    void scan();
   };
 
   const finish = async () => {
@@ -282,7 +283,7 @@ export function Onboarding({
                 detected?.streamerbot.status !== "not_found" && (
                   <ol className="hd-onb-substeps">
                     <li>
-                      <form onSubmit={savePassword}>
+                      <form onSubmit={(e: FormEvent) => e.preventDefault()}>
                         <p>{t("onboarding.sources.streamerbot.auth")}</p>
                         <div className="hd-onb-inline">
                           <input
@@ -294,9 +295,14 @@ export function Onboarding({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                           />
-                          <button className="hd-button" type="submit" disabled={!password}>
+                          <ActionButton
+                            type="submit"
+                            errorLabel={null}
+                            disabled={!password}
+                            onAction={savePassword}
+                          >
                             {t("onboarding.sources.streamerbot.save")}
-                          </button>
+                          </ActionButton>
                         </div>
                         <p className="hd-muted">
                           <strong>
@@ -442,9 +448,9 @@ export function Onboarding({
               </li>
             ))}
           </ol>
-          <button type="button" className="hd-onb-skip" onClick={() => void skip()}>
+          <ActionButton className="hd-onb-skip" errorLabel={null} onAction={skip}>
             {t("onboarding.skip")}
-          </button>
+          </ActionButton>
         </nav>
         <section className="hd-onb-body">
           <p className="hd-onb-eyebrow">
@@ -464,22 +470,22 @@ export function Onboarding({
               </button>
             )}
             {nextId ? (
-              <button
-                type="button"
+              <ActionButton
                 className="hd-button hd-button-primary"
+                errorLabel={null}
                 disabled={id === "widgets" && !count}
-                onClick={() => void next()}
+                onAction={next}
               >
                 {t("onboarding.next", { step: t(`onboarding.steps.${nextId}`).toLowerCase() })}
-              </button>
+              </ActionButton>
             ) : (
-              <button
-                type="button"
+              <ActionButton
                 className="hd-button hd-button-primary"
-                onClick={() => void finish()}
+                errorLabel={null}
+                onAction={finish}
               >
                 {t("onboarding.finish")}
-              </button>
+              </ActionButton>
             )}
           </footer>
         </section>

@@ -573,17 +573,14 @@ button.hd-source:hover {
 }
 
 /* Action feedback (#269): ActionButton's spinner and live status, and loading skeletons. */
-.hd-action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing);
-}
-
 .hd-action:disabled {
   cursor: progress;
 }
 
 .hd-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: var(--spacing);
   inline-size: 1em;
   block-size: 1em;
   border: 2px solid var(--color-border-default);
@@ -592,13 +589,13 @@ button.hd-source:hover {
   animation: hd-spin 0.8s linear infinite;
 }
 
-.hd-action-status:empty {
-  display: none;
-}
-
 .hd-action-status {
   margin-inline-start: var(--spacing);
   font-size: 0.9em;
+}
+
+.hd-action-status:empty {
+  display: none;
 }
 
 .hd-action-done {

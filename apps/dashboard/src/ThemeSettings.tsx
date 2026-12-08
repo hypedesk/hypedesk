@@ -4,6 +4,7 @@
 import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
 import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
 import { activeTheme, type ThemeController, ThemeRequestError } from "./themes.ts";
 import "./themes.css";
 
@@ -65,6 +66,7 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
       load(await navigator.clipboard.readText());
     } catch {
       setProblem({ message: t("themes.errors.clipboard") });
+      throw new Error("clipboard");
     }
   };
 
@@ -75,10 +77,19 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
     } catch (error) {
       themes.preview(null);
       fail(error);
+      throw error;
     }
   };
 
-  const run = (task: Promise<void>) => task.then(() => setProblem(null), fail);
+  // The problem alert shows the failure; the rethrow lets the ActionButton know.
+  const run = (task: Promise<void>) =>
+    task.then(
+      () => setProblem(null),
+      (error) => {
+        fail(error);
+        throw error;
+      },
+    );
 
   return (
     <section className="hd-themes" aria-labelledby="hd-themes-title">
@@ -110,11 +121,15 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
           ];
           return (
             <li key={entry.id}>
-              <button
-                type="button"
+              <ActionButton
                 className="hd-theme-card"
+                // The pressed card is the feedback; errors show in the alert below.
+                doneLabel={null}
+                errorLabel={null}
                 aria-pressed={isActive}
-                onClick={() => !isActive && run(themes.activate(entry.id))}
+                onAction={async () => {
+                  if (!isActive) await run(themes.activate(entry.id));
+                }}
               >
                 <span
                   className="hd-theme-swatch"
@@ -129,7 +144,7 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
                 </span>
                 <span className="hd-theme-card-name">{entry.theme.name}</span>
                 <span className="hd-theme-card-tags">{tags.filter(Boolean).join(" · ")}</span>
-              </button>
+              </ActionButton>
             </li>
           );
         })}
@@ -158,9 +173,9 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
           <strong>{t("themes.importTitle")}</strong>
           <p className="hd-muted">{t("themes.importHint")}</p>
         </div>
-        <button type="button" className="hd-button" onClick={paste}>
+        <ActionButton errorLabel={null} onAction={paste}>
           {t("themes.paste")}
-        </button>
+        </ActionButton>
         <button
           type="button"
           className="hd-button"
@@ -175,8 +190,7 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
         <form
           className="hd-theme-url"
           onSubmit={(e) => {
-            e.preventDefault();
-            fromUrl();
+            e.preventDefault(); // the submit button's onAction does the work
           }}
         >
           <input
@@ -189,9 +203,9 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button type="submit" className="hd-button">
+          <ActionButton type="submit" errorLabel={null} onAction={fromUrl}>
             {t("themes.load")}
-          </button>
+          </ActionButton>
         </form>
       )}
 
@@ -219,13 +233,13 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
               <button type="button" className="hd-button" onClick={() => themes.preview(null)}>
                 {t("themes.discard")}
               </button>
-              <button
-                type="button"
+              <ActionButton
                 className="hd-button hd-button-primary"
-                onClick={() => run(themes.install(state.preview as Theme))}
+                errorLabel={null}
+                onAction={() => run(themes.install(state.preview as Theme))}
               >
                 {t("themes.apply")}
-              </button>
+              </ActionButton>
             </>
           )}
         </figcaption>

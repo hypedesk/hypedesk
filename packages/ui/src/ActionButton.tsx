@@ -2,10 +2,9 @@
 // Feedback for every async action (#269): while `onAction` runs the button is disabled (no double
 // submit), shows a spinner and is `aria-busy`; when it ends a live region announces the success label
 // for a moment, or the error until the next click. Labels come from the caller, already translated.
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from "react";
 
-export interface ActionButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> {
+export interface ActionButtonProps extends Omit<ComponentPropsWithRef<"button">, "onClick"> {
   /** The work. Failure: it throws, rejects or resolves `false`. */
   onAction: () => unknown;
   /** Shown briefly on success, e.g. "Done ✓". */
@@ -72,7 +71,6 @@ export function ActionButton({
     <>
       <button
         {...rest}
-        // biome-ignore lint/a11y/useButtonType: the caller picks it; "button" by default.
         type={type}
         className={`${className} hd-action`.trim()}
         disabled={disabled || pending}

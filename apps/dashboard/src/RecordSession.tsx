@@ -3,6 +3,7 @@
 // folder, plus the top bar badge that stays visible while it is on, so nobody forgets it.
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CopyButton } from "./action.tsx";
 
 interface Props {
   base?: string;
@@ -50,18 +51,18 @@ function useRecording({ base = location.origin, fetch: http = fetch }: Props) {
   return { ...state, failed, set };
 }
 
-function CopyPath({ dir }: { dir: string }) {
+/** `target`: the id of the element showing the path, selected when the clipboard is missing. */
+function CopyPath({ dir, target }: { dir: string; target?: string }) {
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
-      className="hd-button"
+    <CopyButton
+      text={dir}
+      target={target}
       aria-label={t("recordSession.copy")}
       title={t("recordSession.copy")}
-      onClick={() => void navigator.clipboard?.writeText(dir).catch(() => {})}
     >
       {t("recordSession.copyShort")}
-    </button>
+    </CopyButton>
   );
 }
 
@@ -83,7 +84,8 @@ export function RecordSessionSettings(props: Props) {
       </p>
       {dir && (
         <p className="hd-muted">
-          {t("recordSession.folder")} <code>{dir}</code> <CopyPath dir={dir} />
+          {t("recordSession.folder")} <code id="hd-record-dir">{dir}</code>{" "}
+          <CopyPath dir={dir} target="hd-record-dir" />
         </p>
       )}
       {failed && <p role="alert">{t("recordSession.error")}</p>}

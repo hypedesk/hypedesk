@@ -156,3 +156,16 @@ test("shows a failed action's error", async () => {
     "HypeDesk has not seen this user in chat yet.",
   );
 });
+
+test("a moderation action is disabled and busy while it runs", async () => {
+  const fake = setup();
+  let finish = () => {};
+  fake.host.actions.timeout = () => new Promise<void>((r) => (finish = r));
+  chatAndSelect(fake);
+  const timeout = screen.getByRole("button", { name: "Timeout" }) as HTMLButtonElement;
+  fireEvent.click(timeout);
+  expect(timeout.disabled).toBe(true);
+  expect(timeout.getAttribute("aria-busy")).toBe("true");
+  await act(async () => finish());
+  expect(timeout.disabled).toBe(false);
+});

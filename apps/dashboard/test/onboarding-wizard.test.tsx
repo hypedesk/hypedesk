@@ -61,7 +61,10 @@ function registry() {
   return widgets;
 }
 
-const next = () => fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+const next = async () => {
+  fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+  await settle(); // the button is disabled until its action ends
+};
 
 async function setup(streamerbot?: string) {
   const api = fakeApi(streamerbot);
@@ -103,6 +106,7 @@ test("Welcome offers the language picker and switches the wizard right away", as
   });
   expect(screen.getByRole("heading", { name: "Te damos la bienvenida a HypeDesk" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Siguiente/ }));
+  await settle(); // the button is disabled until its action ends
   fireEvent.click(screen.getByRole("button", { name: /^Siguiente/ }));
   await settle();
   expect(
@@ -113,8 +117,8 @@ test("Welcome offers the language picker and switches the wizard right away", as
 
 test("a missing source links to its download and the setup guide", async () => {
   await setup();
-  next();
-  next();
+  await next();
+  await next();
   await settle();
   expect(
     screen.getByRole("link", { name: "Download TikFinity Desktop" }).getAttribute("href"),
@@ -126,30 +130,33 @@ test("a missing source links to its download and the setup guide", async () => {
 
 test("walks every step: platforms pick sources, Streamer.bot asks for its password", async () => {
   const { api, onFinish } = await setup();
-  next();
+  await next();
   // Platforms start from the sources already enabled.
   const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;
   expect(twitch.checked).toBe(true);
   fireEvent.click(screen.getByRole("checkbox", { name: /Kick/ }));
-  next();
+  await next();
   await settle();
   expect(screen.getByText("Found · password required")).toBeTruthy();
   expect(screen.getByText("Not found")).toBeTruthy();
   // The HypeDesk Bridge pack (#191): copy / download and its live status.
   expect(screen.getByRole("button", { name: "Copy import string" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Download .sb" })).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("Import the");
+  expect(screen.getByText(/Import the/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Streamer.bot WebSocket password"), {
     target: { value: "hunter2" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+  const save = screen.getByRole("button", { name: "Save password" }) as HTMLButtonElement;
+  fireEvent.click(save);
+  expect(save.disabled).toBe(true);
+  expect(save.getAttribute("aria-busy")).toBe("true");
   await settle();
   expect(api.calls).toContainEqual({
     method: "PUT",
     path: "/api/secrets/streamerbot.password",
     body: { value: "hunter2" },
   });
-  next();
+  await next();
   await settle();
   expect(api.calls).toContainEqual({
     method: "PUT",
@@ -159,7 +166,7 @@ test("walks every step: platforms pick sources, Streamer.bot asks for its passwo
 
   // Starting point → Widgets: Compact OBS dock checks its three widgets.
   fireEvent.click(screen.getByRole("radio", { name: /Compact OBS dock/ }));
-  next();
+  await next();
   const checked = () =>
     screen
       .getAllByRole("checkbox")
@@ -168,10 +175,10 @@ test("walks every step: platforms pick sources, Streamer.bot asks for its passwo
   expect(checked()).toEqual(["core.chat", "core.send-message", "core.activity-feed"]);
   fireEvent.click(screen.getByRole("checkbox", { name: /Top gifters/ }));
   expect(screen.getByText("4 widgets selected")).toBeTruthy();
-  next(); // Arrangement
-  next(); // Theme
+  await next(); // Arrangement
+  await next(); // Theme
   expect(screen.getByRole("heading", { name: "Pick a theme" })).toBeTruthy();
-  next(); // Done
+  await next(); // Done
   fireEvent.click(screen.getByRole("button", { name: "Open my dashboard" }));
   await settle();
   const layout = onFinish.mock.calls[0]?.[0];
@@ -186,13 +193,13 @@ test("walks every step: platforms pick sources, Streamer.bot asks for its passwo
 
 test("Blank needs at least one widget", async () => {
   await setup("detected");
-  next();
-  next();
+  await next();
+  await next();
   await settle();
-  next();
+  await next();
   await settle();
   fireEvent.click(screen.getByRole("radio", { name: /Blank/ }));
-  next();
+  await next();
   const button = screen.getByRole("button", { name: /^Next/ }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   fireEvent.click(screen.getByRole("checkbox", { name: /Unified chat/ }));

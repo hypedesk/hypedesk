@@ -190,3 +190,28 @@ test("the Settings panel holds the Appearance section", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   expect(screen.getByRole("heading", { name: "Appearance" })).toBeTruthy();
 });
+
+test("Apply is disabled and busy while it runs", async () => {
+  const fake = await setup();
+  pasteInto(night);
+  const apply = screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement;
+  fireEvent.click(apply);
+  expect(apply.disabled).toBe(true);
+  expect(apply.getAttribute("aria-busy")).toBe("true");
+  await settle();
+  expect(fake.themes.get().active).not.toBe("builtin:neutral");
+});
+
+test("a failed Paste keeps the alert and re-enables the button", async () => {
+  await setup();
+  stubClipboard({
+    readText: async () => {
+      throw new Error("denied");
+    },
+  });
+  const paste = screen.getByRole("button", { name: "Paste" }) as HTMLButtonElement;
+  fireEvent.click(paste);
+  await settle();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(paste.disabled).toBe(false);
+});

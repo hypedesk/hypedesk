@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The dashboard's action buttons (#269): @hypedesk/ui's ActionButton with translated default labels,
 // and the one copy button, which says whether anything was copied.
-import { ActionButton as Base, type ActionButtonProps } from "@hypedesk/ui";
+import { type ActionButtonProps, ActionButton as Base } from "@hypedesk/ui";
 import { useTranslation } from "react-i18next";
 import { copyText } from "./clipboard.ts";
 

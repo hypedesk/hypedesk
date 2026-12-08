@@ -32,9 +32,7 @@ test("shows the 3 import steps, the download link and the live status", async ()
   const download = screen.getByRole("link", { name: "Download .sb" });
   expect(download.getAttribute("href")).toBe(`${BASE}/api/streamerbot/bridge.sb`);
   expect(download.hasAttribute("download")).toBe(true);
-  expect(screen.getByRole("status").textContent).toContain(
-    'Import the "HypeDesk Bridge" action pack',
-  );
+  expect(screen.getByText(/Import the "HypeDesk Bridge" action pack/)).toBeTruthy();
   expect(api.state.calls).toEqual(["POST /api/streamerbot/bridge/check"]);
 });
 
@@ -46,7 +44,7 @@ test("copies the import string to the clipboard", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Copy import string" }));
   await settle();
   expect(writeText).toHaveBeenCalledWith("U0JBRQ==");
-  expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  expect(screen.getByText("Copied ✓")).toBeTruthy();
 });
 
 test("Check again re-reads the pack and shows it installed", async () => {
@@ -56,7 +54,7 @@ test("Check again re-reads the pack and shows it installed", async () => {
   api.state.installed = true;
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
   await settle();
-  expect(screen.getByRole("status").textContent).toContain("is installed");
+  expect(screen.getByText(/is installed/)).toBeTruthy();
   expect(api.state.calls.filter((c) => c.endsWith("/check"))).toHaveLength(2);
 });
 
@@ -66,4 +64,12 @@ test("a core that does not answer shows an error, not a status", async () => {
   );
   await settle();
   expect(screen.getByRole("alert").textContent).toContain("Could not check");
+});
+
+test("a failed copy points to the download instead", async () => {
+  stubClipboard({ writeText: vi.fn(async () => Promise.reject(new Error("denied"))) });
+  render(<BridgePack base={BASE} fetch={fakeApi().fetch} />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy import string" }));
+  await settle();
+  expect(screen.getByText("Could not copy. Use Download .sb instead.")).toBeTruthy();
 });

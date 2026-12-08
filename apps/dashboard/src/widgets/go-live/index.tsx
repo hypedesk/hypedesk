@@ -2,11 +2,13 @@
 // Go live on TikTok (#77): drives the core's Go Live flow (#76) through /api/golive. Hidden behind
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
+import { Skeleton } from "@hypedesk/ui";
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { ActionButton, CopyButton } from "../../action.tsx";
 import { CoreError, coreError, errorText, messageText } from "../../messages.ts";
 import "./go-live.css";
 
@@ -51,31 +53,33 @@ const elapsed = (ms: number) => {
 
 function CopyPanel() {
   const { t } = useTranslation();
-  const [copy, setCopy] = useState<{ server: string; key: string } | null>(null);
+  /** undefined: loading; null: the core did not answer. */
+  const [copy, setCopy] = useState<{ server: string; key: string } | null>();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     api<{ server: string; key: string }>("/copy").then(setCopy, () => setCopy(null));
   }, []);
-  if (!copy) return null;
-  const write = (text: string) => void navigator.clipboard?.writeText(text).catch(() => {});
+  if (copy === undefined) return <Skeleton label={t("action.loading")} lines={2} />;
+  if (!copy) return <p role="alert">{t("action.failed")}</p>;
   return (
     <dl className="hd-golive-copy">
       <dt>{t("go-live.server")}</dt>
       <dd>
-        <code>{copy.server}</code>
-        <button type="button" className="hd-button" onClick={() => write(copy.server)}>
+        <code id="hd-golive-server">{copy.server}</code>
+        <CopyButton text={copy.server} target="hd-golive-server">
           {t("go-live.copyServer")}
-        </button>
+        </CopyButton>
       </dd>
       <dt>{t("go-live.key")}</dt>
       <dd>
-        <code>{shown ? copy.key : mask(copy.key)}</code>
+        <code id="hd-golive-key">{shown ? copy.key : mask(copy.key)}</code>
         <button type="button" className="hd-button" onClick={() => setShown((v) => !v)}>
           {shown ? t("go-live.hide") : t("go-live.show")}
         </button>
-        <button type="button" className="hd-button" onClick={() => write(copy.key)}>
+        {/* Masked, the key is not selectable text: select it only once it is shown. */}
+        <CopyButton text={copy.key} target={shown ? "hd-golive-key" : undefined}>
           {t("go-live.copyKey")}
-        </button>
+        </CopyButton>
       </dd>
     </dl>
   );
@@ -116,7 +120,7 @@ function Unavailable({
 }: {
   target: string;
   busy: boolean;
-  onCopy: () => void;
+  onCopy: () => Promise<unknown>;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
@@ -143,15 +147,15 @@ function Unavailable({
           <button type="button" className="hd-button" onClick={onCancel}>
             {t("go-live.cancel")}
           </button>
-          <button
+          <ActionButton
             ref={copy}
-            type="button"
             className="hd-button hd-button-primary"
             disabled={busy}
-            onClick={onCopy}
+            onAction={onCopy}
+            errorLabel={null}
           >
             {t("go-live.copyInstead")}
-          </button>
+          </ActionButton>
         </footer>
       </div>
     </div>,
@@ -204,6 +208,7 @@ function GoLive() {
     return () => clearInterval(id);
   }, [live, refresh]);
 
+  // Rethrows so the ActionButton that called it ends in its error state; the alert below shows it.
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
@@ -211,6 +216,7 @@ function GoLive() {
       await action();
     } catch (e) {
       setError(e);
+      throw e;
     } finally {
       setBusy(false);
       await refresh();
@@ -250,13 +256,11 @@ function GoLive() {
     t(`go-live.targets.${id}`, {
       defaultValue: status?.targets?.find((o) => o.id === id)?.label ?? id,
     });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void start(chosenTarget);
-  };
+  // The Go live button runs the start; Enter in the form still clicks it.
+  const submit = (e: FormEvent) => e.preventDefault();
   const copyInstead = () => {
     setTarget("clipboard");
-    void start("clipboard");
+    return start("clipboard");
   };
 
   // The chosen target is checked only on Go live (OBS may open after HypeDesk): when it is not
@@ -277,33 +281,39 @@ function GoLive() {
     )
   );
 
-  if (!status) return <div className="hd-golive">{alert}</div>;
+  if (!status)
+    return (
+      <div className="hd-golive">
+        {error == null && <Skeleton label={t("action.loading")} />}
+        {alert}
+      </div>
+    );
 
   if (!status.enabled)
     return (
       <div className="hd-golive">
         <p className="hd-golive-warning">{t("go-live.warning")}</p>
-        <button
-          type="button"
+        <ActionButton
           className="hd-button hd-button-primary"
           disabled={busy}
-          onClick={() => run(() => api("/enable", "POST"))}
+          onAction={() => run(() => api("/enable", "POST"))}
+          errorLabel={null}
         >
           {t("go-live.enable")}
-        </button>
+        </ActionButton>
         {alert}
       </div>
     );
 
   const end = (
-    <button
-      type="button"
+    <ActionButton
       className="hd-button hd-golive-end"
       disabled={busy}
-      onClick={() => run(() => api("/end", "POST"))}
+      onAction={() => run(() => api("/end", "POST"))}
+      errorLabel={null}
     >
       {t("go-live.end")}
-    </button>
+    </ActionButton>
   );
 
   if (status.session)
@@ -346,14 +356,13 @@ function GoLive() {
           : ""}
       </p>
       {access !== "approved" && (
-        <button
-          type="button"
-          className="hd-button"
+        <ActionButton
           disabled={busy}
-          onClick={() => run(() => api("/token/load-from-pc", "POST"))}
+          onAction={() => run(() => api("/token/load-from-pc", "POST"))}
+          errorLabel={null}
         >
           {t("go-live.loadToken")}
-        </button>
+        </ActionButton>
       )}
       <form className="hd-golive-form" onSubmit={submit}>
         <label>
@@ -380,14 +389,10 @@ function GoLive() {
               }
             }}
           />
-          <button
-            type="button"
-            className="hd-button"
-            disabled={searching}
-            onClick={() => void search()}
-          >
+          {/* The results are the feedback; search shows its own error. */}
+          <ActionButton disabled={searching} onAction={search} doneLabel={null} errorLabel={null}>
             {t("go-live.search")}
-          </button>
+          </ActionButton>
         </div>
         {noResults && <p className="hd-muted">{t("go-live.noCategories")}</p>}
         <label>
@@ -423,23 +428,25 @@ function GoLive() {
           <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
           {t("go-live.save")}
         </label>
-        <button
+        <ActionButton
           type="submit"
           className="hd-button hd-button-primary"
           disabled={busy || access !== "approved" || !title.trim() || status.orphan}
+          onAction={() => start(chosenTarget)}
+          errorLabel={null}
         >
           {t("go-live.goLive")}
-        </button>
+        </ActionButton>
       </form>
       {alert}
-      <button
-        type="button"
+      <ActionButton
         className="hd-golive-disable"
         disabled={busy}
-        onClick={() => run(() => api("/disable", "POST"))}
+        onAction={() => run(() => api("/disable", "POST"))}
+        errorLabel={null}
       >
         {t("go-live.disable")}
-      </button>
+      </ActionButton>
     </div>
   );
 }

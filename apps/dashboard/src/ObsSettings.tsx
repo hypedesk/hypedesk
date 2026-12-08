@@ -4,7 +4,7 @@
 // Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265).
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copyText } from "./clipboard.ts";
+import { ActionButton, CopyButton } from "./action.tsx";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
 
@@ -30,14 +30,6 @@ export function ObsSettings({
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<TestResult | "testing" | null>(null);
   const [failed, setFailed] = useState(false);
-  const [copied, setCopied] = useState<"copied" | "copyFailed" | null>(null);
-
-  const copy = async (url: string, code: HTMLElement | null) => {
-    if (await copyText(url)) return setCopied("copied");
-    // No clipboard (non-secure LAN origin) or refused: select the URL so Ctrl+C works.
-    if (code) getSelection()?.selectAllChildren(code);
-    setCopied("copyFailed");
-  };
 
   const load = useCallback(async () => {
     const [config, obs] = await Promise.all([
@@ -56,24 +48,19 @@ export function ObsSettings({
         headers: { "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      setFailed(!res.ok);
       await load();
       return res.ok;
     } catch {
-      setFailed(true);
       return false;
     }
   };
 
-  const savePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    if (password && (await call("PUT", "secrets/obs.password", { value: password })))
-      setPassword("");
-  };
-
-  const saveUrl = (e: FormEvent) => {
-    e.preventDefault();
-    void call("PUT", "golive/obs", { url: url.trim() || null });
+  // The buttons run the actions (ActionButton shows pending, done or the error); Enter still submits.
+  const noSubmit = (e: FormEvent) => e.preventDefault();
+  const savePassword = async () => {
+    const ok = await call("PUT", "secrets/obs.password", { value: password });
+    if (ok) setPassword("");
+    return ok;
   };
 
   const test = async () => {
@@ -94,7 +81,7 @@ export function ObsSettings({
     <section aria-labelledby="hd-obs-title">
       <h3 id="hd-obs-title">{t("obsSettings.title")}</h3>
       <p className="hd-muted">{t("obsSettings.subtitle")}</p>
-      <form onSubmit={savePassword}>
+      <form onSubmit={noSubmit}>
         <label className="hd-form-field">
           {t("obsSettings.password")}
           <input
@@ -109,19 +96,23 @@ export function ObsSettings({
           <strong>{isSet ? t("obsSettings.set") : t("obsSettings.notSet")}</strong> ·{" "}
           {t("obsSettings.passwordHint")}
         </p>
-        <button className="hd-button" type="submit" disabled={!password}>
+        <ActionButton
+          type="submit"
+          disabled={!password}
+          onAction={savePassword}
+          errorLabel={t("obsSettings.error")}
+        >
           {t("obsSettings.savePassword")}
-        </button>{" "}
-        <button
-          className="hd-button"
-          type="button"
+        </ActionButton>{" "}
+        <ActionButton
           disabled={!isSet}
-          onClick={() => void call("DELETE", "secrets/obs.password")}
+          onAction={() => call("DELETE", "secrets/obs.password")}
+          errorLabel={t("obsSettings.error")}
         >
           {t("obsSettings.clearPassword")}
-        </button>
+        </ActionButton>
       </form>
-      <form onSubmit={saveUrl}>
+      <form onSubmit={noSubmit}>
         <label className="hd-form-field">
           {t("obsSettings.url")}
           <input
@@ -134,17 +125,17 @@ export function ObsSettings({
           />
         </label>
         <p className="hd-muted">{t("obsSettings.urlHint")}</p>
-        <button className="hd-button" type="submit">
-          {t("obsSettings.saveUrl")}
-        </button>{" "}
-        <button
-          className="hd-button"
-          type="button"
-          disabled={result === "testing"}
-          onClick={() => void test()}
+        <ActionButton
+          type="submit"
+          onAction={() => call("PUT", "golive/obs", { url: url.trim() || null })}
+          errorLabel={t("obsSettings.error")}
         >
+          {t("obsSettings.saveUrl")}
+        </ActionButton>{" "}
+        {/* The result below is the feedback; it never throws. */}
+        <ActionButton onAction={test} doneLabel={null}>
           {t("obsSettings.test")}
-        </button>
+        </ActionButton>
       </form>
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
       {failed && <p role="alert">{t("obsSettings.error")}</p>}
@@ -153,19 +144,13 @@ export function ObsSettings({
       <ul>
         {browserUrls(base, i18n.language).map(([key, url]) => (
           <li key={key}>
-            {t(`obsSettings.browser.${key}`)}: <code>{url}</code>{" "}
-            <button
-              className="hd-button"
-              type="button"
-              onClick={(e) => void copy(url, e.currentTarget.previousElementSibling as HTMLElement)}
-            >
+            {t(`obsSettings.browser.${key}`)}: <code id={`hd-obs-url-${key}`}>{url}</code>{" "}
+            <CopyButton text={url} target={`hd-obs-url-${key}`}>
               {t(`obsSettings.browser.copy.${key}`)}
-            </button>
+            </CopyButton>
           </li>
         ))}
       </ul>
-      {copied === "copied" && <p role="status">{t("obsSettings.browser.copied")}</p>}
-      {copied === "copyFailed" && <p role="alert">{t("obsSettings.browser.copyFailed")}</p>}
     </section>
   );
 }

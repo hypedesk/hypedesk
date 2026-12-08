@@ -5,7 +5,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copyText } from "./clipboard.ts";
+import { ActionButton, CopyButton } from "./action.tsx";
 import { messageText } from "./messages.ts";
 
 type Check = { installed: boolean; status: Message };
@@ -19,12 +19,9 @@ export function BridgePack({
 }) {
   const { t } = useTranslation();
   const [check, setCheck] = useState<Check | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState<"check" | "copy" | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const recheck = useCallback(async () => {
-    setChecking(true);
     try {
       const res = await http(`${base}/api/streamerbot/bridge/check`, {
         method: "POST",
@@ -33,32 +30,29 @@ export function BridgePack({
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setCheck(await res.json());
-      setFailed(null);
+      setFailed(false);
+      return true;
     } catch {
-      setFailed("check");
+      setFailed(true);
+      return false;
     }
-    setChecking(false);
   }, [base, http]);
   useEffect(() => void recheck(), [recheck]);
 
-  const copy = async () => {
-    try {
-      const res = await http(`${base}/api/streamerbot/bridge`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      if (!(await copyText(await res.text()))) throw new Error("clipboard");
-      setCopied(true);
-    } catch {
-      setFailed("copy");
-    }
+  // The string is long and not on screen, so a failed copy points to the download instead.
+  const importString = async () => {
+    const res = await http(`${base}/api/streamerbot/bridge`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
   };
 
   return (
     <div>
       <p>{t("bridgePack.intro")}</p>
       <div className="hd-onb-inline">
-        <button type="button" className="hd-button" onClick={() => void copy()}>
-          {copied ? t("bridgePack.copied") : t("bridgePack.copy")}
-        </button>
+        <CopyButton text={importString} errorLabel={t("bridgePack.errors.copy")}>
+          {t("bridgePack.copy")}
+        </CopyButton>
         <a
           className="hd-button"
           href={`${base}/api/streamerbot/bridge.sb`}
@@ -77,16 +71,12 @@ export function BridgePack({
           <span className={`hd-dot hd-dot-${check?.installed ? "connected" : "off"}`} />{" "}
           {check ? messageText(t, check.status) : t("bridgePack.checking")}
         </p>
-        <button
-          type="button"
-          className="hd-button"
-          onClick={() => void recheck()}
-          disabled={checking}
-        >
+        {/* The status line above is the result. */}
+        <ActionButton onAction={recheck} doneLabel={null} errorLabel={null}>
           {t("bridgePack.checkAgain")}
-        </button>
+        </ActionButton>
       </div>
-      {failed && <p role="alert">{t(`bridgePack.errors.${failed}`)}</p>}
+      {failed && <p role="alert">{t("bridgePack.errors.check")}</p>}
     </div>
   );
 }

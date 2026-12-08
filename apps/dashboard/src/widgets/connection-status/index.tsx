@@ -10,13 +10,13 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { ActionButton } from "../../action.tsx";
 import { errorText, messageText } from "../../messages.ts";
 import "./connection-status.css";
 
 function SourceRow({ source: s }: { source: SourceState }) {
   const { t } = useTranslation();
   const { reconnect } = useWidgetActions();
-  const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const name = t("connections.name", {
     platform: t(`platforms.${s.platform}`),
@@ -25,14 +25,12 @@ function SourceRow({ source: s }: { source: SourceState }) {
   const unsupported = Object.entries(s.unsupported ?? {});
 
   const onReconnect = async () => {
-    setPending(true);
     setFailure(null);
     try {
       await reconnect(s.id);
     } catch (error) {
       setFailure(errorText(t, error));
-    } finally {
-      setPending(false);
+      throw error;
     }
   };
 
@@ -44,13 +42,12 @@ function SourceRow({ source: s }: { source: SourceState }) {
         <span className="hd-muted">
           {t(`sourceKinds.${s.kind}`)} · {t(`connectionStatus.${s.status}`)}
         </span>
-        <button
-          type="button"
+        <ActionButton
           className="hd-icon-button hd-connection-reconnect"
+          errorLabel={null}
           aria-label={t("connections.reconnect", { name })}
           title={t("connections.reconnect", { name })}
-          disabled={pending}
-          onClick={onReconnect}
+          onAction={onReconnect}
         >
           <svg
             width="14"
@@ -66,7 +63,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
             <path d="M21 12a9 9 0 11-2.6-6.4L21 8" />
             <path d="M21 3v5h-5" />
           </svg>
-        </button>
+        </ActionButton>
       </div>
       {s.detail && <p className="hd-connection-detail hd-muted">{messageText(t, s.detail)}</p>}
       {failure && (

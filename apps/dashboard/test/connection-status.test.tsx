@@ -106,6 +106,21 @@ test("the reconnect button asks the host to reconnect that source", async () => 
   expect(reconnect).toHaveBeenCalledWith("kick:streamerbot");
 });
 
+test("a reconnect shows pending (disabled, busy) and then Done", async () => {
+  const { reconnect } = await setup();
+  let finish = () => {};
+  reconnect.mockImplementationOnce(() => new Promise<void>((r) => (finish = r)));
+  const button = within(row("Kick (Streamer.bot)")).getByRole("button", {
+    name: "Reconnect Kick (Streamer.bot)",
+  }) as HTMLButtonElement;
+  fireEvent.click(button);
+  expect(button.disabled).toBe(true);
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  await act(async () => finish());
+  expect(button.disabled).toBe(false);
+  expect(within(row("Kick (Streamer.bot)")).getByRole("status").textContent).toContain("Done");
+});
+
 test("a failed reconnect is reported in the row", async () => {
   const { reconnect } = await setup();
   reconnect.mockRejectedValueOnce(
