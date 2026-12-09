@@ -58,7 +58,8 @@ Source: "hypedesk.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; The dashboard build has hashed file names: drop the old ones on upgrade.
 Type: filesandordirs; Name: "{app}\dashboard"
 ; Up to 0.1.0-alpha.6 the core was hypedesk.exe. File names are case-insensitive, so HypeDesk.exe
-; (the app) would overwrite it but keep the old lowercase name: delete it first.
+; (the app) would overwrite it but keep the old lowercase name: delete it first. On later updates
+; this matches the app's own HypeDesk.exe too, which [Files] installs again right after.
 Type: files; Name: "{app}\hypedesk.exe"
 
 [Icons]
@@ -120,5 +121,17 @@ begin
     SuppressibleMsgBox('HypeDesk needs the Microsoft Edge WebView2 Runtime, which could not be installed (' +
       GetExceptionMessage + '). Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 ' +
       'and start HypeDesk again.', mbError, MB_OK, IDOK);
+  end;
+end;
+
+// "Start with Windows" in the app's tray (tauri-plugin-autostart 2.7 via auto-launch 0.6) writes a
+// Run value named after productName ("HypeDesk") and may mark it in StartupApproved\Run. Drop both
+// so Windows does not try to start a removed exe at sign-in.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HypeDesk');
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HypeDesk');
   end;
 end;

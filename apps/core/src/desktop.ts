@@ -54,6 +54,19 @@ export function appWindowCommand(
   return { file: edge, args, window: true };
 }
 
+/**
+ * Hide only the console of `cmd /c start`: a hidden start would also hide the desktop app.
+ * Anything that is not our window (the desktop app, a browser opener) is detached: on Windows,
+ * libuv puts other children in a kill-on-close job, so the app would die with the core (a hand-off
+ * exit, Shut down server, an update) instead of staying in the tray. Edge stays attached: its exit
+ * is the window closing.
+ */
+export const spawnOptions = (cmd: { file: string; window: boolean }) => ({
+  stdio: "ignore" as const,
+  windowsHide: cmd.file === "cmd",
+  detached: !cmd.window,
+});
+
 /** What answers on the core's port: a running HypeDesk, another program, or nothing. */
 export async function probeCore(port: number): Promise<"hypedesk" | "other" | "free"> {
   try {
@@ -85,8 +98,7 @@ const openWindow = (url: string, dir: string) => {
     existsSync,
     dirname(process.execPath),
   );
-  // Hide only the console of `cmd /c start`: a hidden start would also hide the desktop app.
-  const child = spawn(cmd.file, cmd.args, { stdio: "ignore", windowsHide: cmd.file === "cmd" });
+  const child = spawn(cmd.file, cmd.args, spawnOptions(cmd));
   child.on("error", (e) =>
     console.error(`Could not open ${url} (${e.message}); open it in a browser.`),
   );

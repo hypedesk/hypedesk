@@ -79,10 +79,11 @@ jobs:
             $s = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOLAUNCH" -Wait -PassThru
             if ($s.ExitCode -ne 0) { throw "Setup exited with $($s.ExitCode)" }
           }
-          function Start-App {
+          function Start-App([string[]]$Arguments = @("--no-window")) {
             # Own console, not -NoNewWindow: setup closes the app through the Restart Manager,
             # which signals the whole console and would stop this shell too.
-            $p = Start-Process $exe -ArgumentList "--no-window" -PassThru `
+            $extra = if ($Arguments) { @{ ArgumentList = $Arguments } } else { @{} }
+            $p = Start-Process $exe @extra -PassThru `
               -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt"
             $base = "http://127.0.0.1:4848"
             for ($i = 0; $i -lt 60; $i++) {
@@ -123,6 +124,8 @@ jobs:
             $app = Start-Process "$dir\HypeDesk.exe" -PassThru
             Start-Sleep -Seconds 5
             if ($app.HasExited) { throw "HypeDesk.exe exited with $($app.ExitCode)" }
+            $cores = @(Get-Process hypedesk-core -ErrorAction SilentlyContinue)
+            if ($cores.Count -ne 1) { throw "Expected one hypedesk-core, found $($cores.Count): the app did not attach" }
 
             # Upgrade over both running exes: setup closes them and keeps the data.
             Install
@@ -131,6 +134,16 @@ jobs:
             if (-not (Test-Path $db)) { throw "Upgrade lost the database" }
             $p = Start-App
             Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+
+            # A bare core start opens the desktop app, detached: it must outlive the core (Shut
+            # down server, an update) and stay in the tray.
+            $p = Start-App @()
+            for ($i = 0; $i -lt 30 -and -not ($app = Get-Process HypeDesk -ErrorAction SilentlyContinue | Select-Object -First 1); $i++) { Start-Sleep -Milliseconds 500 }
+            if (-not $app) { throw "The core did not open HypeDesk.exe" }
+            Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+            Start-Sleep -Seconds 2
+            if ($app.HasExited) { throw "HypeDesk.exe died with the core: it was not detached" }
+            Stop-Process -Id $app.Id -Force; $app.WaitForExit()
 
             # Uninstall removes the app, not the user data.
             Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
