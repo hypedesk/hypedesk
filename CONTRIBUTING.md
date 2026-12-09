@@ -62,7 +62,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on a matri
 - **Pull requests** run Ubuntu and Windows only.
 - **Push to `main`, a nightly schedule and manual runs** add macOS.
 
-GitHub-hosted macOS runners were often abandoned or cancelled before running a single step, which blocked `ci-ok` and every merge for 10–20 minutes each time. So macOS runs after merge instead. If the macOS leg fails on `main`, CI opens an issue titled "CI: macOS failing on main" (`type:bug`, `area:ci`) with the run link, or comments on it if it is still open.
+GitHub-hosted macOS runners were often abandoned or cancelled before running a single step, which blocked `ci-ok` and every merge for 10–20 minutes each time. So macOS runs after merge instead. The macOS legs are advisory: `ci-ok` (the required check) only looks at Ubuntu and Windows, so a stalled macOS runner never turns `main` red. If the macOS leg fails on `main`, CI opens an issue titled "CI: macOS failing on main" (`type:bug`, `area:ci`) with the run link, or comments on it if it is still open.
 
 To run the full matrix, macOS included, on your branch before merging:
 
