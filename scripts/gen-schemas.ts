@@ -95,7 +95,7 @@ function format(code: string): string {
 export function generateEventTypes(eventSchemas: Record<string, string>): string {
   const out = [
     "// SPDX-License-Identifier: MIT",
-    "// Generated from schemas/*.schema.json by scripts/gen-schemas.ts. Do not edit.",
+    "// Generated from the @hypedesk/shared JSON Schemas by scripts/gen-schemas.ts. Do not edit.",
   ];
   for (const file of Object.keys(eventSchemas).sort()) {
     const name = file.replace(".schema.json", "");

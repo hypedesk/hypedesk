@@ -18,11 +18,11 @@
       "color": "#BC66FF",
       "monthsSubscribed": 0,
       "isVerified": false,
-      "id": "100021",
-      "login": "User104",
-      "name": "User104",
+      "id": "100001",
+      "login": "User1",
+      "name": "User1",
       "type": "kick",
-      "profilePicture": "https://example.invalid/avatar.webp",
+      "profilePicture": "https://example.invalid/avatar.png",
       "role": 4,
       "isSubscribed": true
     },
@@ -30,10 +30,10 @@
     "parts": [
       {
         "type": "text",
-        "text": "hola hola pruebaaa"
+        "text": "xxxx xxxx xxxxxxxx"
       }
     ],
-    "text": "hola hola pruebaaa",
+    "text": "xxxx xxxx xxxxxxxx",
     "isReply": false,
     "isInternal": false,
     "isTest": false
