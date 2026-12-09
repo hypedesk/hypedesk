@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "types": {
+      "type": "object",
+      "properties": {
+        "twitch": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sub",
+              "resub",
+              "giftSub",
+              "cheer",
+              "raid",
+              "tiktokGift",
+              "like",
+              "share",
+              "superChat",
+              "membership",
+              "giftMembership",
+              "kicksGift",
+              "donation",
+              "redemption"
+            ]
+          }
+        },
+        "kick": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sub",
+              "resub",
+              "giftSub",
+              "cheer",
+              "raid",
+              "tiktokGift",
+              "like",
+              "share",
+              "superChat",
+              "membership",
+              "giftMembership",
+              "kicksGift",
+              "donation",
+              "redemption"
+            ]
+          }
+        },
+        "tiktok": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sub",
+              "resub",
+              "giftSub",
+              "cheer",
+              "raid",
+              "tiktokGift",
+              "like",
+              "share",
+              "superChat",
+              "membership",
+              "giftMembership",
+              "kicksGift",
+              "donation",
+              "redemption"
+            ]
+          }
+        },
+        "youtube": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sub",
+              "resub",
+              "giftSub",
+              "cheer",
+              "raid",
+              "tiktokGift",
+              "like",
+              "share",
+              "superChat",
+              "membership",
+              "giftMembership",
+              "kicksGift",
+              "donation",
+              "redemption"
+            ]
+          }
+        },
+        "donations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "follow",
+              "sub",
+              "resub",
+              "giftSub",
+              "cheer",
+              "raid",
+              "tiktokGift",
+              "like",
+              "share",
+              "superChat",
+              "membership",
+              "giftMembership",
+              "kicksGift",
+              "donation",
+              "redemption"
+            ]
+          }
+        }
+      },
+      "required": [
+        "twitch",
+        "kick",
+        "tiktok",
+        "youtube",
+        "donations"
+      ],
+      "additionalProperties": false,
+      "description": "Event types that alert, per platform. `like` turns on the like milestones (never per like)."
+    },
+    "minDiamonds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "TikTok gifts worth fewer diamonds don't alert."
+    },
+    "likeMilestone": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Alert every N likes per platform in the session; 0 = never."
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 60000,
+      "description": "How long one alert stays on screen, in ms."
+    },
+    "mergeMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30000,
+      "description": "Gift subs and gift memberships from the same user within this window become one alert."
+    }
+  },
+  "required": [
+    "types",
+    "minDiamonds",
+    "likeMilestone",
+    "durationMs",
+    "mergeMs"
+  ],
+  "additionalProperties": false
+}

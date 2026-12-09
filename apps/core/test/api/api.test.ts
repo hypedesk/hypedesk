@@ -286,7 +286,11 @@ describe("streamerbot bridge pack (#191)", () => {
   test("check sends a status frame with the new capabilities, without a reconnect", async () => {
     const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`);
     const frames: { type: string; data: { capabilities?: Capabilities } }[] = [];
-    ws.onmessage = (e) => frames.push(JSON.parse(String(e.data)));
+    // The alert queue's frames (#59) have their own tests.
+    ws.onmessage = (e) => {
+      const f = JSON.parse(String(e.data));
+      if (f.type !== "alerts") frames.push(f);
+    };
     await new Promise((r) => {
       ws.onopen = r;
     });
@@ -373,7 +377,11 @@ describe("websocket", () => {
   const open = async (headers?: Record<string, string>) => {
     const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`, { headers } as never);
     const frames: { type: string; data: unknown }[] = [];
-    ws.onmessage = (e) => frames.push(JSON.parse(String(e.data)));
+    // The alert queue's frames (#59) have their own tests.
+    ws.onmessage = (e) => {
+      const f = JSON.parse(String(e.data));
+      if (f.type !== "alerts") frames.push(f);
+    };
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;
       ws.onerror = reject;

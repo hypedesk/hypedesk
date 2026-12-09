@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "twitch",
+            "kick",
+            "tiktok",
+            "youtube",
+            "donations"
+          ]
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "follow",
+            "sub",
+            "resub",
+            "giftSub",
+            "cheer",
+            "raid",
+            "tiktokGift",
+            "like",
+            "share",
+            "superChat",
+            "membership",
+            "giftMembership",
+            "kicksGift",
+            "donation",
+            "redemption"
+          ]
+        },
+        "user": {
+          "description": "The actor (gifter, cheerer, raider…); absent for anonymous gifts.",
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": [
+                "twitch",
+                "kick",
+                "tiktok",
+                "youtube",
+                "donations"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "login": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "avatarUrl": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string"
+            },
+            "badges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "imageUrl": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "broadcaster": {
+                  "type": "boolean"
+                },
+                "mod": {
+                  "type": "boolean"
+                },
+                "vip": {
+                  "type": "boolean"
+                },
+                "subscriber": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "broadcaster",
+                "mod",
+                "vip",
+                "subscriber"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "platform",
+            "id",
+            "login",
+            "displayName",
+            "badges",
+            "roles"
+          ],
+          "additionalProperties": false
+        },
+        "recipient": {
+          "description": "Single gift recipient (Twitch GiftSub, Kick GiftSubscription).",
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": [
+                "twitch",
+                "kick",
+                "tiktok",
+                "youtube",
+                "donations"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "login": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "avatarUrl": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string"
+            },
+            "badges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "imageUrl": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "broadcaster": {
+                  "type": "boolean"
+                },
+                "mod": {
+                  "type": "boolean"
+                },
+                "vip": {
+                  "type": "boolean"
+                },
+                "subscriber": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "broadcaster",
+                "mod",
+                "vip",
+                "subscriber"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "platform",
+            "id",
+            "login",
+            "displayName",
+            "badges",
+            "roles"
+          ],
+          "additionalProperties": false
+        },
+        "amount": {
+          "description": "Bits, diamonds, sub/gift count, raid viewers, months, likes, money…",
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "giftName": {
+          "type": "string"
+        },
+        "giftImageUrl": {
+          "type": "string"
+        },
+        "service": {
+          "description": "Payment service behind a donation (e.g. \"kofi\", \"streamelements\").",
+          "type": "string"
+        },
+        "reward": {
+          "description": "Channel point reward behind a redemption.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ],
+          "additionalProperties": false
+        },
+        "timestamp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+        },
+        "raw": {}
+      },
+      "required": [
+        "id",
+        "platform",
+        "sourceId",
+        "type",
+        "timestamp"
+      ],
+      "additionalProperties": false,
+      "description": "The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached."
+    },
+    "replay": {
+      "description": "Queued again from the history.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "event"
+  ],
+  "additionalProperties": false
+}
