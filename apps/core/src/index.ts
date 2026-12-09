@@ -21,6 +21,9 @@ export const dataDir = (
     ? win32.join(env.APPDATA, "HypeDesk")
     : join(homedir(), ".hypedesk");
 
+export const corePort = (env: Record<string, string | undefined> = process.env) =>
+  Number(env.HYPEDESK_PORT ?? 4848);
+
 export interface MainOptions {
   port?: number;
   /** Defaults to `apps/dashboard/dist`; the packaged binary passes its own copy. */
@@ -33,16 +36,19 @@ export interface MainOptions {
   factories?: SourceFactories;
   /** In-app updater routes (#227); only the packaged Windows build passes them. */
   update?: Hono;
+  /** `POST /api/shutdown` (#244): stops the core and ends the process. Not served without it. */
+  onShutdown?: () => void;
 }
 
 /** Production defaults; tests (E2E harness, smoke test) replace what they need (#211). */
 export async function main({
-  port = Number(process.env.HYPEDESK_PORT ?? 4848),
+  port = corePort(),
   dashboardDir,
   dbPath = process.env.HYPEDESK_DB ?? join(dataDir(), "hypedesk.db"),
   secrets = new SecretStore(),
   factories,
   update,
+  onShutdown,
 }: MainOptions = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new RangeError(`Invalid port: ${port}`);
@@ -78,6 +84,7 @@ export async function main({
     },
     golive: golive.routes,
     update,
+    shutdown: onShutdown,
   });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
   void logDetection();
@@ -94,7 +101,18 @@ export async function main({
 // Entry point only when run directly, not when imported (tests, MCP, the packaged app in
 // desktop.ts). `import.meta.main` stays false for bundled modules, unlike comparing argv[1].
 if (import.meta.main) {
-  const { stop } = await main();
-  for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.once(signal, () => void stop().finally(() => process.exit(0)));
+  let stopping = false;
+  const quit = () => {
+    if (stopping) return;
+    stopping = true;
+    stop().then(
+      () => process.exit(0),
+      (e) => {
+        console.error("Stopping failed:", e);
+        process.exit(1);
+      },
+    );
+  };
+  const { stop } = await main({ onShutdown: quit });
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, quit);
 }

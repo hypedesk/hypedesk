@@ -12,6 +12,7 @@
 //                                         don't test updates see no banner.
 //   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
 //   GET  /update/launches                 every installer the updater started, with its args.
+//   GET  /shutdowns                       how many times POST /api/shutdown reached the core.
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -231,6 +232,10 @@ fake.put("/update/signature", async (c) => {
 });
 fake.get("/update/launches", (c) => c.json(launches));
 
+// Every spec shares the core: a shutdown request (#244) is counted, not obeyed.
+let shutdowns = 0;
+fake.get("/shutdowns", (c) => c.json(shutdowns));
+
 const fakeServer = serve({ fetch: fake.fetch, port: FAKE_PORT, hostname: "127.0.0.1" });
 injectWebSocket(fakeServer);
 
@@ -244,6 +249,7 @@ await settings(seed).set(ENABLED_KEY, ["twitch:streamerbot", "tiktok:tikfinity"]
 await seed.destroy();
 const memory = new Map([["streamerbot.password", PASSWORD]]);
 const core = await main({
+  onShutdown: () => void shutdowns++,
   port: CORE_PORT,
   dbPath,
   secrets: new SecretStore({

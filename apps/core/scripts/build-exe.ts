@@ -27,9 +27,10 @@ run([
   join(core, "src", "app.ts"),
   "--outfile",
   exe,
-  // Bun sets the executable icon only when building on Windows (CI); the installer has its own.
+  // Bun applies the Windows PE options only when building on Windows (CI); the installer has its
+  // own icon. No console window (#244): output goes to <dataDir>/logs instead.
   ...(target.includes("windows") && process.platform === "win32"
-    ? [`--windows-icon=${join(core, "installer", "hypedesk.ico")}`]
+    ? [`--windows-icon=${join(core, "installer", "hypedesk.ico")}`, "--windows-hide-console"]
     : []),
 ]);
 cpSync(DASHBOARD_DIR, join(out, "dashboard"), { recursive: true });

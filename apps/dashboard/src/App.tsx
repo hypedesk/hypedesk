@@ -20,6 +20,7 @@ import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
+import { ShutdownServer } from "./ShutdownServer.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
 import { ThemeSettings } from "./ThemeSettings.tsx";
@@ -255,6 +256,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       <ObsSettings />
       <RecordSessionSettings />
       <ThemeSettings themes={themes} />
+      <ShutdownServer />
     </aside>
   );
 

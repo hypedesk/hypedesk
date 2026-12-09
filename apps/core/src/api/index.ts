@@ -2,7 +2,8 @@
 // Local API (BRIEF §3, #22): WebSocket stream of bus output + REST for actions and configuration.
 // Runs on @hono/node-server, which works under Bun and Node (spike #9), so no `Bun.*` here.
 import type { AddressInfo } from "node:net";
-import { serve } from "@hono/node-server";
+import { type HttpBindings, serve } from "@hono/node-server";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import { createNodeWebSocket } from "@hono/node-ws";
 import {
   type ConnectionStatus,
@@ -13,6 +14,7 @@ import {
 } from "@hypedesk/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import pkg from "../../package.json" with { type: "json" };
 import type { Bus } from "../bus/index.ts";
 import type { Db } from "../db/index.ts";
 import { errorBody } from "../messages.ts";
@@ -52,6 +54,8 @@ export interface ApiOptions {
   golive?: Hono;
   /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
   update?: Hono;
+  /** Stops the whole core (#244), called once `POST /api/shutdown` has answered. Not served without it. */
+  shutdown?: () => void;
 }
 
 export interface ApiServer {
@@ -130,8 +134,10 @@ export async function startApi({
   onRecording,
   golive,
   update,
+  shutdown,
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
+  const startedAt = new Date().toISOString();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
   type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: Message };
@@ -204,6 +210,23 @@ export async function startApi({
       };
     }),
   );
+
+  // A second start (#244) and the desktop app tell a running HypeDesk from another program here.
+  app.get("/api/health", (c) =>
+    c.json({ app: "hypedesk", version: pkg.version, pid: process.pid, startedAt }),
+  );
+
+  if (shutdown)
+    app.post("/api/shutdown", (c) => {
+      // Besides the guard above (loopback Host, same Origin, JSON only): the peer itself must be
+      // local, and a custom header no cross-site form or simple fetch can send.
+      const peer = getConnInfo(c).remote.address ?? "";
+      if (c.req.header("x-hypedesk") !== "1" || !/^(127\.|::1$|::ffff:127\.)/.test(peer))
+        return c.json({ error: "forbidden" }, 403);
+      // After the answer is flushed: stopping closes every connection, this one included.
+      (c.env as HttpBindings).outgoing.once("finish", shutdown);
+      return c.body(null, 202);
+    });
 
   app.get("/api/sources", (c) =>
     c.json(
