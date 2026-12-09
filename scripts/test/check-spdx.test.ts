@@ -11,6 +11,7 @@ describe("isSourceFile", () => {
     "apps/overlays/src/a.css",
     ".github/workflows/ci.yml",
     "x.yaml",
+    "apps/desktop/src/main.rs",
   ])("checks %s", (path) => {
     expect(isSourceFile(path)).toBe(true);
   });

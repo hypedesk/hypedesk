@@ -21,8 +21,10 @@ export const dataDir = (
     ? win32.join(env.APPDATA, "HypeDesk")
     : join(homedir(), ".hypedesk");
 
+// Empty counts as unset: Number("") would be port 0, a random port no client can find. The desktop
+// app (apps/desktop) parses it the same way.
 export const corePort = (env: Record<string, string | undefined> = process.env) =>
-  Number(env.HYPEDESK_PORT ?? 4848);
+  Number(env.HYPEDESK_PORT || 4848);
 
 export interface MainOptions {
   port?: number;

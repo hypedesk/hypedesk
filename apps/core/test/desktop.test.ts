@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startApi } from "../src/api/index.ts";
 import { createBus } from "../src/bus/index.ts";
 import { appWindowCommand, probeCore, runDesktop } from "../src/desktop.ts";
-import { dataDir } from "../src/index.ts";
+import { corePort, dataDir } from "../src/index.ts";
 import { SecretStore } from "../src/secrets/index.ts";
 
 const URL_ = "http://127.0.0.1:4848/";
@@ -26,6 +26,14 @@ describe("dataDir", () => {
   });
   test("is ~/.hypedesk elsewhere", () => {
     expect(dataDir({}, "darwin")).toBe(join(homedir(), ".hypedesk"));
+  });
+});
+
+describe("corePort", () => {
+  test("defaults to 4848 when HYPEDESK_PORT is unset or empty", () => {
+    expect(corePort({})).toBe(4848);
+    expect(corePort({ HYPEDESK_PORT: "" })).toBe(4848);
+    expect(corePort({ HYPEDESK_PORT: "5000" })).toBe(5000);
   });
 });
 

@@ -51,6 +51,38 @@ jobs:
       - run: bun run test:dock
       - run: bun run build
 
+  # Desktop app (#245): Rust tests + build on Windows, the target platform; a build check on Linux,
+  # plus macOS outside PRs (same rule as the ci matrix). Cargo only, no Tauri bundler.
+  desktop:
+    name: desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest","windows-latest"]') || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      # Release build for manual testing on Windows (with --release there is no console window).
+      - if: runner.os == 'Windows'
+        run: cargo build --locked --release
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hypedesk-desktop-windows
+          path: apps/desktop/target/release/HypeDesk.exe
+          retention-days: 7
+
   # E2E smoke suite (#134): Playwright + Chromium against the real core with fake sources.
   # Ubuntu only and outside the matrix; not part of ci-ok (whether it becomes required is the
   # maintainer's call).
@@ -81,17 +113,18 @@ jobs:
   # The only required status check on main: one stable name regardless of the matrix.
   # It aggregates whatever ran: Ubuntu + Windows on PRs, plus macOS elsewhere.
   ci-ok:
-    needs: ci
+    needs: [ci, desktop]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - run: test "${{ needs.ci.result }}" = success
+      - run: test "${{ needs.desktop.result }}" = success
 
   # A failed or abandoned macOS leg on main (push, nightly or dispatch) opens one
   # tracking issue, or comments on it if it is still open.
   report-macos:
-    needs: ci
-    if: always() && needs.ci.result != 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [ci, desktop]
+    if: always() && (needs.ci.result != 'success' || needs.desktop.result != 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -108,7 +141,7 @@ jobs:
     steps:
       - run: |
           failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
-            --jq '[.jobs[] | select(.name == "ci (macos-latest)" and .conclusion != "success")] | length')
+            --jq '[.jobs[] | select((.name == "ci (macos-latest)" or .name == "desktop (macos-latest)") and .conclusion != "success")] | length')
           if [ "$failed" = 0 ]; then echo "macOS passed; nothing to report"; exit 0; fi
           body="macOS CI failed on \`main\` ($EVENT, $SHA): $RUN_URL"
           num=$(gh issue list --state open --label area:ci --label type:bug --json number,title \

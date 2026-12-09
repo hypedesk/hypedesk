@@ -1,0 +1,31 @@
+# HypeDesk desktop app
+
+A thin [Tauri v2](https://v2.tauri.app/) client of the core (BRIEF §3 "Process model", #245). It
+never owns the core: it attaches to one already answering `GET /api/health` on `HYPEDESK_PORT`
+(default 4848), or starts `hypedesk-core` from its own folder **detached** with `--no-window`. The
+window shows the dashboard from `http://127.0.0.1:<port>/`. Closing it hides it to the tray; Quit in
+the tray asks whether to also stop the server (`POST /api/shutdown`).
+
+- `src/main.rs`: everything native (attach or launch, tray, single instance, autostart).
+- The main window stays on the dashboard (`http://127.0.0.1:<port>`) and the app's own pages;
+  other links open in the system browser.
+- `ui/index.html`: the app's own pages: start/error screen, the quit dialog and the tray notice.
+  Only these local pages get IPC; the dashboard is a remote page and gets none.
+- The app's own settings (remembered quit choice, notice shown) live in `<dataDir>/desktop.json`.
+
+Built with Cargo only: no Tauri CLI, bundler or updater. Packaging is Inno Setup (#246).
+
+```sh
+cd apps/desktop
+cargo test
+cargo run            # attaches to a core on the port, or starts hypedesk-core next to the binary
+HYPEDESK_CORE=../core/dist/hypedesk cargo run   # or starts this core instead
+cargo run -- --minimized   # what autostart runs: no window, only the tray
+```
+
+Linux needs the WebKitGTK headers (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+librsvg2-dev`).
+
+The version in `Cargo.toml` must match `apps/core/package.json` (a test checks it): the app offers
+to restart a core whose version differs. After changing it, run `cargo update -p hypedesk` so
+`Cargo.lock` follows.

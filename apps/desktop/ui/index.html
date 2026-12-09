@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- The desktop app's own pages (#245): start/error screen (no hash), #quit and #notice dialogs.
+     Once the core answers, the main window leaves this page for the dashboard. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HypeDesk</title>
+    <style>
+      :root { color-scheme: dark; font: 14px/1.5 system-ui, sans-serif; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111318; color: #e6e8ee; }
+      main { max-width: 32rem; padding: 1.5rem; }
+      h1 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+      p { margin: 0 0 1rem; color: #b4b9c6; }
+      [role="alert"] { color: #ff8a8a; white-space: pre-wrap; }
+      .actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+      button { font: inherit; padding: 0.4rem 0.9rem; border-radius: 6px; border: 1px solid #3a3f4b; background: #22262f; color: inherit; cursor: pointer; }
+      button.primary { background: #5b5bf0; border-color: #5b5bf0; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      label { display: block; margin-bottom: 1rem; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main id="start">
+      <h1 id="start-title">Starting HypeDesk…</h1>
+      <p id="start-text"></p>
+      <p id="start-error" role="alert" hidden></p>
+      <div class="actions" id="start-actions" hidden></div>
+    </main>
+
+    <main id="quit" hidden>
+      <h1>Also stop the HypeDesk server?</h1>
+      <p>If it keeps running, OBS docks, overlays and other devices keep working without this window.</p>
+      <label><input type="checkbox" id="remember" /> Remember my choice</label>
+      <p id="quit-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="keep">Keep it running</button>
+        <button type="button" id="stop" class="primary">Stop the server</button>
+      </div>
+    </main>
+
+    <main id="notice" hidden>
+      <h1>HypeDesk keeps running in the tray</h1>
+      <p>Open it again from the tray icon. To close it completely, choose Quit in the tray menu.</p>
+      <div class="actions"><button type="button" id="ok" class="primary">OK</button></div>
+    </main>
+
+    <script>
+      const { invoke } = window.__TAURI__.core;
+      const $ = (id) => document.getElementById(id);
+      const mode = location.hash.slice(1);
+
+      /** Every action shows pending, then the error (if any) in a role="alert" (AGENTS.md). */
+      async function act(button, pendingLabel, run, errorEl) {
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = pendingLabel;
+        errorEl.hidden = true;
+        try {
+          await run();
+        } catch (e) {
+          errorEl.textContent = String(e);
+          errorEl.hidden = false;
+        } finally {
+          button.disabled = false;
+          button.textContent = label;
+        }
+      }
+
+      function buttons(list) {
+        const box = $("start-actions");
+        box.replaceChildren(
+          ...list.map(([text, pending, run, primary]) => {
+            const b = document.createElement("button");
+            b.textContent = text;
+            if (primary) b.className = "primary";
+            b.onclick = () => act(b, pending, run, $("start-error"));
+            return b;
+          }),
+        );
+        box.hidden = false;
+      }
+
+      function showError(reason) {
+        $("start-title").textContent = "HypeDesk could not start";
+        $("start-text").textContent = "The HypeDesk server did not start. Its log may say why.";
+        $("start-error").textContent = String(reason);
+        $("start-error").hidden = false;
+        buttons([
+          ["Open log folder", "Opening…", () => invoke("open_logs")],
+          ["Try again", "Starting…", start, true],
+        ]);
+      }
+
+      async function start() {
+        let info;
+        try {
+          info = await invoke("startup");
+        } catch (e) {
+          return showError(e);
+        }
+        if (info.core === info.app) return location.replace(info.url);
+        // An update replaced the app while an older server kept running.
+        $("start-title").textContent = "Restart the HypeDesk server?";
+        $("start-text").textContent =
+          `The running server is version ${info.core} and this app is ${info.app}. ` +
+          "Restart the server to use the new version.";
+        $("start-error").hidden = true;
+        buttons([
+          ["Not now", "Opening…", () => location.replace(info.url)],
+          ["Restart server", "Restarting…", async () => {
+            await invoke("restart_core");
+            location.replace(info.url);
+          }, true],
+        ]);
+      }
+
+      if (mode === "quit") {
+        $("start").hidden = true;
+        $("quit").hidden = false;
+        const quit = (stopServer) => () =>
+          invoke("quit", { stopServer, remember: $("remember").checked });
+        $("keep").onclick = () => act($("keep"), "Quitting…", quit(false), $("quit-error"));
+        $("stop").onclick = () => act($("stop"), "Stopping…", quit(true), $("quit-error"));
+      } else if (mode === "notice") {
+        $("start").hidden = true;
+        $("notice").hidden = false;
+        $("ok").onclick = () => invoke("dismiss");
+      } else {
+        start();
+      }
+    </script>
+  </body>
+</html>
