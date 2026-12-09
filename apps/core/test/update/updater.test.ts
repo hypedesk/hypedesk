@@ -154,7 +154,7 @@ describe("createUpdater", () => {
     expect(updater.state()).toEqual({ status: "none", current: "0.1.0-alpha.1" });
   });
 
-  test("installs a verified installer silently, then stops the core", async () => {
+  test("installs a verified installer silently, then stops the core (#291: setup restarts it)", async () => {
     const { updater, launch, stop, written } = setup();
     await updater.check();
     await updater.install();
@@ -163,6 +163,7 @@ describe("createUpdater", () => {
       "/VERYSILENT",
       "/SUPPRESSMSGBOXES",
       "/NORESTART",
+      "/RESTARTCORE",
     ]);
     expect(stop).toHaveBeenCalledOnce();
     expect(launch.mock.invocationCallOrder[0]).toBeLessThan(stop.mock.invocationCallOrder[0] ?? 0);

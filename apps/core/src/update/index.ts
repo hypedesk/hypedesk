@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // In-app updater (#227): finds a newer GitHub pre-release, downloads its installer and `.sig`,
 // verifies the ed25519 signature against the key embedded in the core and only then runs the
-// installer silently and stops the core so it can replace the files (it relaunches HypeDesk).
+// installer silently and stops the core so it can replace the files. /RESTARTCORE tells setup the
+// core was running, since it may have exited before setup looks (#291): setup relaunches it.
 // Packaged Windows build only (desktop.ts); a check that fails just leaves the state alone.
 import type { Message } from "@hypedesk/shared";
 import { Hono } from "hono";
@@ -9,7 +10,7 @@ import { MessageError, toMessage } from "../messages.ts";
 import { verifyRelease } from "./signature.ts";
 
 const RELEASES_URL = "https://api.github.com/repos/hypedesk/hypedesk/releases?per_page=30";
-const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
+const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"];
 
 /** The fields of a GitHub release we read. */
 export interface Release {

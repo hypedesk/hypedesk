@@ -50,7 +50,7 @@ test("Install downloads, verifies and launches the installer; a bad signature sh
   expect(await (await request.get(`${FAKE}/update/launches`)).json()).toEqual([
     {
       file: expect.stringMatching(/HypeDesk-Setup-0\.2\.0\.exe$/),
-      args: ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+      args: ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"],
     },
   ]);
 });

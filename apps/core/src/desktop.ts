@@ -1,71 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Desktop mode for the packaged binary (#185): data in the per-user app-data folder, the dashboard
-// in an Edge app window, and a clean stop when that window closes or on Ctrl+C. Headless (#244): no
-// console, so output goes to <dataDir>/logs; a second start hands off to the running core.
+// Desktop mode for the packaged binary (#185): data in the per-user app-data folder and a clean
+// stop on Ctrl+C, Shut down server or an update. Headless (#244): no console, so output goes to
+// <dataDir>/logs; a second start hands off to the running core. The core never opens a window, the
+// desktop app or a browser, however it is started (#291): the app and the browser are its clients.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, win32 } from "node:path";
+import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { corePort, dataDir, main } from "./index.ts";
 import { createLogFile, logCrashes, teeConsole } from "./log.ts";
 import { createUpdater } from "./update/index.ts";
 import { UPDATE_PUBLIC_KEY } from "./update/public-key.ts";
-
-type Env = Record<string, string | undefined>;
-
-/**
- * The desktop app (#246) when it is installed next to the core in `appDir`: it owns the window and
- * attaches to this core, and closing it leaves the core running. Without it, Edge's app mode with
- * its own profile: own window and taskbar icon, and the spawned process lives as long as the
- * window, so `window: true` means its exit is the app closing. Otherwise the default browser opens
- * the URL and only Ctrl+C stops the core.
- */
-export function appWindowCommand(
-  url: string,
-  profileDir: string,
-  env: Env = process.env,
-  platform = process.platform,
-  exists: (path: string) => boolean = existsSync,
-  appDir?: string,
-): { file: string; args: string[]; window: boolean } {
-  if (appDir) {
-    const app = (platform === "win32" ? win32 : posix).join(
-      appDir,
-      platform === "win32" ? "HypeDesk.exe" : "HypeDesk",
-    );
-    if (exists(app)) return { file: app, args: [], window: false };
-  }
-  if (platform === "darwin") return { file: "open", args: [url], window: false };
-  if (platform !== "win32") return { file: "xdg-open", args: [url], window: false };
-  const edge = [env["ProgramFiles(x86)"], env.ProgramFiles, env.LOCALAPPDATA]
-    .filter((dir) => dir !== undefined)
-    .map((dir) => win32.join(dir, "Microsoft", "Edge", "Application", "msedge.exe"))
-    .find(exists);
-  if (!edge) return { file: "cmd", args: ["/c", "start", "", url], window: false };
-  const args = [
-    `--app=${url}`,
-    `--user-data-dir=${profileDir}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-  ];
-  return { file: edge, args, window: true };
-}
-
-/**
- * Hide only the console of `cmd /c start`: a hidden start would also hide the desktop app.
- * Anything that is not our window (the desktop app, a browser opener) is detached: on Windows,
- * libuv puts other children in a kill-on-close job, so the app would die with the core (a hand-off
- * exit, Shut down server, an update) instead of staying in the tray. Edge stays attached: its exit
- * is the window closing.
- */
-export const spawnOptions = (cmd: { file: string; window: boolean }) => ({
-  stdio: "ignore" as const,
-  windowsHide: cmd.file === "cmd",
-  detached: !cmd.window,
-});
 
 /** What answers on the core's port: a running HypeDesk, another program, or nothing. */
 export async function probeCore(port: number): Promise<"hypedesk" | "other" | "free"> {
@@ -89,25 +37,6 @@ const canBind = (port: number) =>
       .listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
   });
 
-const openWindow = (url: string, dir: string) => {
-  const cmd = appWindowCommand(
-    url,
-    join(dir, "edge-profile"),
-    process.env,
-    process.platform,
-    existsSync,
-    dirname(process.execPath),
-  );
-  const child = spawn(cmd.file, cmd.args, spawnOptions(cmd));
-  child.on("error", (e) =>
-    console.error(`Could not open ${url} (${e.message}); open it in a browser.`),
-  );
-  return { child, window: cmd.window };
-};
-
-// An Edge that exits this fast handed the URL to a window already open on the same profile
-// (e.g. after a crash), so it is not the user closing the app.
-const HANDOFF_MS = 3000;
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
 /** What tests replace; production uses the defaults. */
@@ -117,27 +46,22 @@ export interface DesktopDeps {
   exit?: (code: number) => void;
   probe?: typeof probeCore;
   start?: typeof main;
-  open?: typeof openWindow;
   /** Pause between probes while another HypeDesk starts on the port. */
   retryMs?: number;
 }
 
-export async function runDesktop(
-  argv = process.argv,
-  {
-    dir = dataDir(),
-    port = corePort(),
-    exit = process.exit,
-    probe = probeCore,
-    start = main,
-    open = openWindow,
-    retryMs = 500,
-  }: DesktopDeps = {},
-) {
+// Arguments are ignored: `--no-window` (old shortcuts, the app) is a no-op since #291.
+export async function runDesktop({
+  dir = dataDir(),
+  port = corePort(),
+  exit = process.exit,
+  probe = probeCore,
+  start = main,
+  retryMs = 500,
+}: DesktopDeps = {}) {
   teeConsole(createLogFile(join(dir, "logs")));
   logCrashes(exit);
   const url = `http://127.0.0.1:${port}/`;
-  const noWindow = argv.includes("--no-window");
   const fail = (message: string, error?: unknown) => {
     console.error(message, ...(error === undefined ? [] : [error]));
     exit(1);
@@ -156,8 +80,6 @@ export async function runDesktop(
   const handOff = (found: "hypedesk" | "other") => {
     if (found === "other") return fail(inUse);
     console.log(`HypeDesk is already running on ${url}.`);
-    // Detached: this process exits now; the window stays (Edge hands it to its open profile).
-    if (!noWindow) open(url, dir).child.unref();
     exit(0);
   };
 
@@ -178,8 +100,12 @@ export async function runDesktop(
             await writeFile(file, data);
             return file;
           },
+          // The setup log lands next to ours, so a failed update (e.g. no WebView2) is findable.
           launch: (file, args) =>
-            spawn(file, args, { detached: true, stdio: "ignore" })
+            spawn(file, [...args, `/LOG=${join(dir, "logs", "setup.log")}`], {
+              detached: true,
+              stdio: "ignore",
+            })
               .on("error", (e) => console.error("Could not start the installer:", e))
               .unref(),
           stop: () => quit("update"),
@@ -218,13 +144,5 @@ export async function runDesktop(
     setInterval(() => void updater.check(), UPDATE_CHECK_MS).unref();
   }
 
-  if (noWindow) return;
-  const started = Date.now();
-  const { child, window } = open(url, dir);
-  if (!window) return console.log(`Opened ${url} outside the core (desktop app or browser).`);
-  console.log("Close the HypeDesk window or press Ctrl+C to stop.");
-  child.on("exit", () => {
-    if (Date.now() - started > HANDOFF_MS) quit("window closed");
-    else console.log(`HypeDesk is open in an existing window (${url}). Press Ctrl+C to stop.`);
-  });
+  console.log(`HypeDesk is running on ${url}. Open it in the HypeDesk app or a browser.`);
 }
