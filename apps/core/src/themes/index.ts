@@ -32,6 +32,8 @@ const slug = (name: string) =>
 export interface ThemeRoutesOptions {
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   timeoutMs?: number;
+  /** Called after the active theme changes (or is reinstalled), so OBS sources can follow (#262). */
+  onChange?: () => void;
 }
 
 type FetchError = { error: string; status?: number };
@@ -56,16 +58,33 @@ async function readLimited(res: Response, max: number): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+const installed = async (db: Db) =>
+  (await db.selectFrom("installed_themes").selectAll().orderBy("installed_at").execute()).map(
+    (row) => ({ id: row.id, official: false, theme: JSON.parse(row.manifest) as Theme }),
+  );
+
+/** Every theme, official first, and the active one's id (a missing one falls back to Neutral). */
+async function listThemes(db: Db) {
+  const themes = [
+    ...Object.entries(BUILTIN).map(([id, theme]) => ({ id, official: true, theme })),
+    ...(await installed(db)),
+  ];
+  const stored = await settings(db).get(ACTIVE_KEY);
+  const active = themes.some((t) => t.id === stored) ? (stored as string) : DEFAULT_ID;
+  return { active, themes };
+}
+
+/** The active theme, for pages the core renders itself (the OBS overlays, #262). */
+export const activeTheme = async (db: Db): Promise<Theme> => {
+  const { active, themes } = await listThemes(db);
+  return themes.find((t) => t.id === active)?.theme ?? neutral;
+};
+
 export function themeRoutes(
   db: Db,
-  { fetch: http = fetch, timeoutMs = 10_000 }: ThemeRoutesOptions = {},
+  { fetch: http = fetch, timeoutMs = 10_000, onChange = () => {} }: ThemeRoutesOptions = {},
 ) {
   const store = settings(db);
-
-  const installed = async () =>
-    (await db.selectFrom("installed_themes").selectAll().orderBy("installed_at").execute()).map(
-      (row) => ({ id: row.id, official: false, theme: JSON.parse(row.manifest) as Theme }),
-    );
 
   const exists = async (id: string) =>
     id in BUILTIN ||
@@ -92,15 +111,7 @@ export function themeRoutes(
   };
 
   return new Hono()
-    .get("/", async (c) => {
-      const themes = [
-        ...Object.entries(BUILTIN).map(([id, theme]) => ({ id, official: true, theme })),
-        ...(await installed()),
-      ];
-      const stored = await store.get(ACTIVE_KEY);
-      const active = themes.some((t) => t.id === stored) ? (stored as string) : DEFAULT_ID;
-      return c.json({ active, themes });
-    })
+    .get("/", async (c) => c.json(await listThemes(db)))
     .post("/", async (c) => {
       const result = validateTheme(await c.req.json().catch(() => undefined));
       if (!result.ok) return c.json({ error: "invalid_theme", errors: result.errors }, 400);
@@ -119,6 +130,8 @@ export function themeRoutes(
           oc.column("id").doUpdateSet({ version: row.version, manifest: row.manifest }),
         )
         .execute();
+      // Installing a theme that is not the active one changes nothing on stream.
+      if ((await listThemes(db)).active === row.id) onChange();
       return c.json({ id: row.id, version: row.version }, 201);
     })
     .put("/active", async (c) => {
@@ -128,6 +141,7 @@ export function themeRoutes(
       if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
       if (!(await exists(parsed.data.id))) return c.json({ error: "unknown_theme" }, 404);
       await store.set(ACTIVE_KEY, parsed.data.id);
+      onChange();
       return c.body(null, 204);
     })
     .post("/fetch", async (c) => {

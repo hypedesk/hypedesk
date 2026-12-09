@@ -1,26 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { App, registry } from "./App.tsx";
 import { createCoreHost } from "./core-host.ts";
+import { i18n, languages } from "./i18n.ts";
 import { createLayoutStore } from "./layouts-store.ts";
 import { gaming } from "./presets.ts";
 import { createThemes } from "./themes.ts";
+import { WidgetView } from "./WidgetView.tsx";
 import "./fonts.ts";
 import "./app.css";
 
 // The core serves the dashboard (and Vite proxies /api in dev), so the core is this origin.
 const host = createCoreHost({ base: location.origin });
 
-const layouts = createLayoutStore({ preset: gaming, base: location.origin });
-void layouts.load();
-
 const style = document.createElement("style");
 document.head.append(style);
 const themes = createThemes({ base: location.origin, apply: (css) => (style.textContent = css) });
 void themes.load().catch(() => {});
 
+const layouts = createLayoutStore({ preset: gaming, base: location.origin });
+
+// `/?widget=<instanceId>` is one widget as an OBS Browser Source (#262), with optional
+// `transparent=1`, `canvas=h|v` and `lang` (OBS keeps its own storage, so the language is in the URL).
+const params = new URLSearchParams(location.search);
+const widget = params.get("widget");
+if (widget) {
+  const html = document.documentElement;
+  html.dataset.canvas = params.get("canvas") === "v" ? "v" : "h";
+  if (params.get("transparent") === "1") html.dataset.transparent = "";
+  const lang = params.get("lang");
+  if (lang && Object.hasOwn(languages, lang)) void i18n.changeLanguage(lang);
+  // Read-only (#262): the widget page loads its own layout and never writes through the store.
+} else void layouts.load();
+
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />,
+    widget ? (
+      <WidgetView
+        instanceId={widget}
+        base={location.origin}
+        registry={registry}
+        host={host}
+        themes={themes}
+      />
+    ) : (
+      <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
+    ),
   );

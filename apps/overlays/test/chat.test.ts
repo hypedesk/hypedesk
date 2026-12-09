@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+import { highContrast, neutral, toCss } from "@hypedesk/theme-kit";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CHAT_CSP, chatClient, chatPage } from "../src/chat.ts";
 
@@ -157,6 +158,31 @@ test("the page is self-contained: theme tokens, transparent background, config, 
   const config = doc.getElementById("config")?.textContent;
   expect(JSON.parse(config ?? "")).toEqual({ platforms: ["twitch", "kick"], max: 50 });
   expect(chatPage("").includes('<html lang="en">')).toBe(true);
+});
+
+test("uses the theme it is given, Neutral by default (#262)", () => {
+  expect(chatPage("")).toContain(toCss(neutral));
+  const html = chatPage("", highContrast);
+  expect(html).toContain(toCss(highContrast));
+  expect(html).not.toContain(toCss(neutral));
+});
+
+test("canvas=v marks the page for the vertical canvas; anything else is the main one (#262)", () => {
+  const canvas = (search: string) => parse(chatPage(search)).body.dataset.canvas;
+  expect(canvas("?canvas=v")).toBe("v");
+  expect(canvas("?canvas=h")).toBe("h");
+  expect(canvas("?canvas=bogus")).toBe("h");
+  expect(canvas("")).toBe("h");
+});
+
+test("reloads when the active theme changes, so OBS follows it (#262)", () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...location, reload });
+  const ws = start();
+  ws.frame("changed", { what: "layouts", id: "main" });
+  expect(reload).not.toHaveBeenCalled();
+  ws.frame("changed", { what: "theme" });
+  expect(reload).toHaveBeenCalledOnce();
 });
 
 test("the inline script runs in a browser and its hash is in the CSP", async () => {

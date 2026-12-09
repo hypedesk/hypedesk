@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { i18n } from "../src/i18n.ts";
-import { ObsSettings } from "../src/ObsSettings.tsx";
+import { ObsSettings, WidgetObsUrls } from "../src/ObsSettings.tsx";
 import { settle } from "./helpers.ts";
 
 function fakeApi(result = "connected") {
@@ -180,4 +180,26 @@ test("a failed first load shows a skeleton, then the alert, which clears once a 
   fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
   await settle();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a widget's OBS URLs, for the main and the vertical canvas, are copied on loopback (#262)", async () => {
+  await i18n.changeLanguage("en");
+  const copied: string[] = [];
+  stubClipboard({ writeText: async (text: string) => void copied.push(text) });
+  render(<WidgetObsUrls instanceId="chat-1" base="http://192.168.1.20:4848" />);
+  const main = "http://127.0.0.1:4848/?widget=chat-1&transparent=1";
+  expect(screen.getByText(main)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy URL for OBS" }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Copy URL for a vertical canvas" }));
+  await settle();
+  expect(copied).toEqual([main, `${main}&canvas=v`]);
+});
+
+test("a widget's OBS URL carries the UI language when it is not English (#262)", async () => {
+  await i18n.changeLanguage("es");
+  render(<WidgetObsUrls instanceId="chat-1" base="http://127.0.0.1:4848" />);
+  expect(
+    screen.getByText("http://127.0.0.1:4848/?widget=chat-1&transparent=1&lang=es"),
+  ).toBeTruthy();
 });
