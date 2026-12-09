@@ -2,14 +2,15 @@
 
 [Español](obs.es.md)
 
-HypeDesk gives OBS two pages: a **dock** (the dashboard inside OBS) and a **chat overlay** (a Browser Source for your scene). Both are served by the HypeDesk core, so **the core must be running** (open the HypeDesk app) before OBS can load them. If OBS starts first, right-click the source or dock and choose **Refresh** once HypeDesk is up.
+HypeDesk gives OBS a **dock** (the dashboard inside OBS), a **chat overlay** and **any single widget** (Browser Sources for your scene). All of them are served by the HypeDesk core, so **the core must be running** (open the HypeDesk app) before OBS can load them. If OBS starts first, right-click the source or dock and choose **Refresh** once HypeDesk is up.
 
-You can copy both URLs from **Settings → OBS → Browser sources** in HypeDesk.
+You can copy the dock and overlay URLs from **Settings → OBS → Browser sources** in HypeDesk, and a widget's URL from its settings (see below).
 
 | Page         | URL                                   | Use in OBS          |
 | ------------ | ------------------------------------- | ------------------- |
 | Dock         | `http://127.0.0.1:4848/?view=dock`    | Custom Browser Dock |
 | Chat overlay | `http://127.0.0.1:4848/overlay/chat`  | Browser Source      |
+| One widget   | `http://127.0.0.1:4848/?widget=<id>&transparent=1` | Browser Source |
 
 ## Add the dock
 
@@ -28,7 +29,26 @@ Options in the URL:
 
 - `?platforms=twitch,kick`: show only some platforms (`twitch`, `kick`, `youtube`, `tiktok`).
 - `?lang=es`: Spanish UI text.
+- `?canvas=v`: the source is on a vertical (9:16) canvas, e.g. Aitum Vertical. Messages keep clear of the platform's buttons on the right and at the bottom.
 - Combine them with `&`: `/overlay/chat?platforms=tiktok&lang=es`.
+
+The overlay uses the theme that is active in HypeDesk, and reloads itself when you change it.
+
+## Add a single widget
+
+Any dashboard widget can be a Browser Source on its own, with its settings and the active theme.
+
+1. In HypeDesk, **Edit layout** → the widget's **⚙** (settings).
+2. Under **In OBS**, click **Copy URL for OBS** (or **Copy URL for a vertical canvas** for Aitum Vertical).
+3. In your scene, **+** → **Browser** → paste the URL. Pick the size you want; the widget fills it.
+
+The URL looks like `http://127.0.0.1:4848/?widget=chat-1&transparent=1`. Options:
+
+- `transparent=1`: no background behind the widget (leave it out for the theme's background).
+- `canvas=v`: vertical (9:16) canvas; the widget keeps clear of the right and bottom edges. Add the same widget twice, once per canvas, to show it on both.
+- `lang=es`: Spanish UI text (the copy buttons add it when HypeDesk is in Spanish).
+
+Changing the widget's settings or the theme in HypeDesk updates the source live. Removing the widget from every layout breaks its URL: the source then says so.
 
 ## Custom CSS tips
 
@@ -56,6 +76,5 @@ Examples:
 
 Being honest about what is not there yet:
 
-- The chat overlay uses a **fixed theme**. Your dashboard theme is not applied to it; use Custom CSS for now.
-- There are **no per-widget URLs** yet: you can't put a single dashboard widget in OBS on its own (tracked in #262).
+- `canvas=v` only adds safe-zone margins: there is no separate layout per canvas yet.
 - There are **no alert or goal overlays** yet. Only chat.

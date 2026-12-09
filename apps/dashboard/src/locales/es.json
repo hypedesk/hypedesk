@@ -901,6 +901,6 @@
     "stopped": "El servidor está detenido. Abrí HypeDesk de nuevo para reconectar."
   },
   "widgetView": {
-    "missing": "Este widget no está en ningún layout. Copiá su URL de nuevo desde el panel."
+    "missing": "Este widget no está en ningún diseño. Copiá su URL de nuevo desde el panel."
   }
 }

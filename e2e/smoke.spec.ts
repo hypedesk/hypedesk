@@ -120,4 +120,39 @@ test.describe("edit mode", () => {
     await expect(dashboardRow(page, text)).toBeVisible();
     await expect(page.locator("time.hd-chat-time")).toHaveCount(0);
   });
+
+  test("a widget's OBS URL renders only that widget, transparent, and follows the theme (#262)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Edit layout" }).click();
+    await page.getByRole("button", { name: "Unified chat settings" }).click();
+    const url = await page.locator("#hd-widget-obs-url").textContent();
+    expect(url).toMatch(/\/\?widget=chat-1&transparent=1$/);
+
+    const obs = await context.newPage();
+    // Same port as the dashboard: OBS uses loopback, the test uses the core it already has.
+    await obs.goto(`/${new URL(url ?? "").search}`);
+    const text = uid("in obs");
+    await emit(request, "streamerbot", "Twitch.ChatMessage.json", twitchChat(uid("tw"), text));
+    await expect(dashboardRow(obs, text)).toBeVisible();
+    // Only the widget: no dashboard chrome, no other panel.
+    await expect(obs.locator(".hd-app, .dv-tab, [aria-label='Send message']")).toHaveCount(0);
+    const bg = () => obs.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await bg()).toBe("rgba(0, 0, 0, 0)");
+
+    const token = () =>
+      obs.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--color-text-primary"),
+      );
+    const before = await token();
+    try {
+      await request.put("/api/themes/active", { data: { id: "builtin:neutral-light" } });
+      await expect.poll(token).not.toBe(before);
+    } finally {
+      await request.put("/api/themes/active", { data: { id: "builtin:neutral" } });
+    }
+  });
 });
