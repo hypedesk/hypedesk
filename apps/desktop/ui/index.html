@@ -31,26 +31,52 @@
     </main>
 
     <main id="quit" hidden>
-      <h1>Also stop the HypeDesk server?</h1>
-      <p>If it keeps running, OBS docks, overlays and other devices keep working without this window.</p>
-      <label><input type="checkbox" id="remember" /> Remember my choice</label>
+      <h1 data-t="quit_heading">Also shut down the HypeDesk server?</h1>
+      <p data-t="quit_text">If it keeps running, OBS docks, overlays and other devices keep working without this window.</p>
+      <label><input type="checkbox" id="remember" /> <span data-t="quit_remember">Remember my choice (change it later in the tray menu, under When quitting)</span></label>
       <p id="quit-error" role="alert" hidden></p>
       <div class="actions">
-        <button type="button" id="keep">Keep it running</button>
-        <button type="button" id="stop" class="primary">Stop the server</button>
+        <button type="button" id="keep" data-t="quit_keep">Keep it running</button>
+        <button type="button" id="stop" class="primary" data-t="quit_stop">Shut down the server</button>
       </div>
     </main>
 
     <main id="notice" hidden>
-      <h1>HypeDesk keeps running in the tray</h1>
-      <p>Open it again from the tray icon. To close it completely, choose Quit in the tray menu.</p>
-      <div class="actions"><button type="button" id="ok" class="primary">OK</button></div>
+      <h1 data-t="notice_heading">HypeDesk keeps running in the tray</h1>
+      <p data-t="notice_text">Open it again from the tray icon. To close it completely, choose Quit in the tray menu.</p>
+      <div class="actions"><button type="button" id="ok" class="primary" data-t="ok">OK</button></div>
     </main>
 
-    <script>
+    <script type="module">
       const { invoke } = window.__TAURI__.core;
       const $ = (id) => document.getElementById(id);
       const mode = location.hash.slice(1);
+      // Every string comes from the app, in the OS language (#290); the English in the markup
+      // is only what shows before they arrive.
+      // If they cannot arrive, the page still runs in English: the markup has its own, and these are
+      // the strings only the script uses (same as EN in src/main.rs).
+      const english = {
+        starting_title: "Starting HypeDesk…",
+        error_title: "HypeDesk could not start",
+        error_text: "The HypeDesk server did not start. Its log may say why.",
+        open_logs: "Open log folder",
+        opening: "Opening…",
+        try_again: "Try again",
+        starting: "Starting…",
+        restart_title: "Restart the HypeDesk server?",
+        restart_text: "The running server is version {core} and this app is {app}. Restart the server to use the new version.",
+        not_now: "Not now",
+        restart: "Restart server",
+        restarting: "Restarting…",
+        quitting: "Quitting…",
+        stopping: "Shutting down…",
+      };
+      const { lang, strings: t } = await invoke("strings").catch((e) => {
+        console.error(e);
+        return { lang: "en", strings: english };
+      });
+      document.documentElement.lang = lang;
+      for (const el of document.querySelectorAll("[data-t]")) el.textContent = t[el.dataset.t] ?? el.textContent;
 
       /** Every action shows pending, then the error (if any) in a role="alert" (AGENTS.md). */
       async function act(button, pendingLabel, run, errorEl) {
@@ -84,13 +110,13 @@
       }
 
       function showError(reason) {
-        $("start-title").textContent = "HypeDesk could not start";
-        $("start-text").textContent = "The HypeDesk server did not start. Its log may say why.";
+        $("start-title").textContent = t.error_title;
+        $("start-text").textContent = t.error_text;
         $("start-error").textContent = String(reason);
         $("start-error").hidden = false;
         buttons([
-          ["Open log folder", "Opening…", () => invoke("open_logs")],
-          ["Try again", "Starting…", start, true],
+          [t.open_logs, t.opening, () => invoke("open_logs")],
+          [t.try_again, t.starting, start, true],
         ]);
       }
 
@@ -103,14 +129,14 @@
         }
         if (info.core === info.app) return location.replace(info.url);
         // An update replaced the app while an older server kept running.
-        $("start-title").textContent = "Restart the HypeDesk server?";
-        $("start-text").textContent =
-          `The running server is version ${info.core} and this app is ${info.app}. ` +
-          "Restart the server to use the new version.";
+        $("start-title").textContent = t.restart_title;
+        $("start-text").textContent = t.restart_text
+          .replace("{core}", info.core)
+          .replace("{app}", info.app);
         $("start-error").hidden = true;
         buttons([
-          ["Not now", "Opening…", () => location.replace(info.url)],
-          ["Restart server", "Restarting…", async () => {
+          [t.not_now, t.opening, () => location.replace(info.url)],
+          [t.restart, t.restarting, async () => {
             await invoke("restart_core");
             location.replace(info.url);
           }, true],
@@ -122,13 +148,14 @@
         $("quit").hidden = false;
         const quit = (stopServer) => () =>
           invoke("quit", { stopServer, remember: $("remember").checked });
-        $("keep").onclick = () => act($("keep"), "Quitting…", quit(false), $("quit-error"));
-        $("stop").onclick = () => act($("stop"), "Stopping…", quit(true), $("quit-error"));
+        $("keep").onclick = () => act($("keep"), t.quitting, quit(false), $("quit-error"));
+        $("stop").onclick = () => act($("stop"), t.stopping, quit(true), $("quit-error"));
       } else if (mode === "notice") {
         $("start").hidden = true;
         $("notice").hidden = false;
         $("ok").onclick = () => invoke("dismiss");
       } else {
+        $("start-title").textContent = t.starting_title;
         start();
       }
     </script>

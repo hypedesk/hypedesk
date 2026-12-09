@@ -22,6 +22,16 @@ test("English by default, unsupported or missing choices fall back to it", () =>
   expect(initialLanguage("es")).toBe("es");
 });
 
+test("with nothing stored, a Spanish browser language picks Spanish (#290)", () => {
+  expect(initialLanguage(null, "es-AR")).toBe("es");
+  expect(initialLanguage(null, "ES")).toBe("es");
+  expect(initialLanguage(null, "en-US")).toBe("en");
+  expect(initialLanguage(null, "est")).toBe("en");
+  // A stored choice wins over the browser.
+  expect(initialLanguage("en", "es-AR")).toBe("en");
+  expect(initialLanguage("fr", "es-AR")).toBe("es");
+});
+
 test("the language switch translates the UI and remembers the choice", () => {
   render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
   expect(screen.getByRole("button", { name: "Edit layout" })).toBeTruthy();
