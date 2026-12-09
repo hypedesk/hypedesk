@@ -109,6 +109,7 @@ export async function runDesktop({
               .on("error", (e) => console.error("Could not start the installer:", e))
               .unref(),
           stop: () => quit("update"),
+          failedFile: join(dir, "update-failed.json"),
         })
       : undefined;
   let app: Awaited<ReturnType<typeof main>>;

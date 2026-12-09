@@ -4,6 +4,7 @@
 // installer silently and stops the core so it can replace the files. /RESTARTCORE tells setup the
 // core was running, since it may have exited before setup looks (#291): setup relaunches it.
 // Packaged Windows build only (desktop.ts); a check that fails just leaves the state alone.
+import { readFileSync, rmSync } from "node:fs";
 import type { Message } from "@hypedesk/shared";
 import { Hono } from "hono";
 import { MessageError, toMessage } from "../messages.ts";
@@ -39,6 +40,43 @@ export type UpdateState =
   | ({ status: "available" } & Offer)
   | ({ status: "downloading"; step: UpdateStep; received: number; total: number } & Offer)
   | ({ status: "error"; error: Message } & Offer);
+
+/** A setup that stopped before installing (#291), from the marker it leaves in the data folder. */
+export interface FailedUpdate {
+  version: string;
+  /** When setup stopped, local time as setup wrote it. */
+  at: string;
+  error: Message;
+}
+
+/**
+ * Reads the marker setup writes when it stops (`{version, reason, at}`); reason "webview2" or any
+ * other. A marker for this version or older (installed since) or an unreadable one is deleted.
+ */
+function readFailed(file: string | undefined, current: string): FailedUpdate | undefined {
+  if (!file) return undefined;
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch {
+    return undefined;
+  }
+  try {
+    const { version, reason, at } = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof version === "string" && compareVersions(version, current) > 0) {
+      const code = reason === "webview2" ? "update.webViewMissing" : "update.setupFailed";
+      return {
+        version,
+        at: typeof at === "string" ? at : "",
+        error: { code, params: { version } },
+      };
+    }
+  } catch {
+    // Not JSON or not a version: dropped below.
+  }
+  rmSync(file, { force: true });
+  return undefined;
+}
 
 const NOTES_MAX = 4000;
 
@@ -109,6 +147,8 @@ export interface UpdaterOptions {
   launch: (file: string, args: string[]) => void;
   /** Stops the core cleanly so the installer can replace its files. */
   stop: () => void;
+  /** Where setup leaves `update-failed.json` when it stops before installing (#291). */
+  failedFile?: string;
 }
 
 export function createUpdater({
@@ -118,8 +158,10 @@ export function createUpdater({
   write,
   launch,
   stop,
+  failedFile,
 }: UpdaterOptions) {
   let state: UpdateState = { status: "none", current };
+  let failed = readFailed(failedFile, current);
   const offer = (c: Candidate): Offer => ({
     current,
     version: c.version,
@@ -204,7 +246,12 @@ export function createUpdater({
   }
 
   const routes = new Hono()
-    .get("/", (c) => c.json(state))
+    .get("/", (c) => c.json(failed ? { ...state, failed } : state))
+    .post("/dismiss", (c) => {
+      if (failedFile) rmSync(failedFile, { force: true });
+      failed = undefined;
+      return c.body(null, 204);
+    })
     .post("/install", (c) => {
       if (!candidate || state.status === "none" || state.status === "downloading")
         return c.json({ error: "update.none" }, 409);

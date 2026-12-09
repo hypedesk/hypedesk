@@ -17,16 +17,22 @@ interface Offer {
   notes: string;
   size: number;
 }
-type UpdateState =
-  | { status: "none"; current: string }
-  | ({ status: "available" } & Offer)
-  | ({
-      status: "downloading";
-      step: "download" | "verify" | "launch";
-      received: number;
-      total: number;
-    } & Offer)
-  | ({ status: "error"; error: Message } & Offer);
+/** A setup that stopped before installing (#291): the core reads the marker setup leaves. */
+interface Failed {
+  failed?: { version: string; at: string; error: Message };
+}
+type UpdateState = Failed &
+  (
+    | { status: "none"; current: string }
+    | ({ status: "available" } & Offer)
+    | ({
+        status: "downloading";
+        step: "download" | "verify" | "launch";
+        received: number;
+        total: number;
+      } & Offer)
+    | ({ status: "error"; error: Message } & Offer)
+  );
 
 const RECHECK_MS = 30 * 60 * 1000;
 // Module-level so it is stable: `poll` depends on it.
@@ -157,7 +163,26 @@ export function UpdateBanner({
     return false;
   };
 
-  const notice = updatedTo && (
+  const dismiss = async () => {
+    const res = await http(`${base}/api/update/dismiss`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    if (!res.ok) throw await coreError(res);
+    await poll();
+  };
+
+  const failedNotice = state?.failed && (
+    <div className="hd-update">
+      <span role="alert">{messageText(t, state.failed.error)}</span>
+      <ActionButton className="hd-button" onAction={dismiss}>
+        {t("update.dismiss")}
+      </ActionButton>
+    </div>
+  );
+
+  const updatedNotice = updatedTo && (
     <div className="hd-update" role="status">
       <span>{t("update.updated", { version: updatedTo })}</span>
       <a
@@ -172,6 +197,13 @@ export function UpdateBanner({
       </button>
     </div>
   );
+  const notice =
+    failedNotice || updatedNotice ? (
+      <>
+        {failedNotice}
+        {updatedNotice}
+      </>
+    ) : null;
 
   if (!state || state.status === "none" || (hidden && !installing && state.status !== "error"))
     return notice || null;

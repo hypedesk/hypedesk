@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { generateKeyPairSync } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
 import { startApi } from "../../src/api/index.ts";
@@ -300,5 +302,65 @@ describe("createUpdater", () => {
         await api.close();
       }
     });
+  });
+});
+
+describe("a failed setup (#291)", () => {
+  const options = (failedFile: string) => ({
+    current: "0.1.0-alpha.1",
+    publicKey: keys().publicPem,
+    fetch: (async () => new Response("[]")) as unknown as typeof fetch,
+    launch: vi.fn(),
+    stop: vi.fn(),
+    write: async () => "",
+    failedFile,
+  });
+  const marker = (body: object | string) => {
+    const dir = mkdtempSync(join(tmpdir(), "hypedesk-failed-"));
+    const file = join(dir, "update-failed.json");
+    writeFileSync(file, typeof body === "string" ? body : JSON.stringify(body));
+    return file;
+  };
+  const get = async (u: ReturnType<typeof createUpdater>) =>
+    (await u.routes.request("/")).json() as Promise<Record<string, unknown>>;
+
+  test("the marker setup leaves is reported with the state, translated by code", async () => {
+    const file = marker({
+      version: "0.1.0-alpha.2",
+      reason: "webview2",
+      at: "2026-12-09T10:00:00",
+    });
+    const u = createUpdater(options(file));
+    expect(await get(u)).toEqual({
+      status: "none",
+      current: "0.1.0-alpha.1",
+      failed: {
+        version: "0.1.0-alpha.2",
+        at: "2026-12-09T10:00:00",
+        error: { code: "update.webViewMissing", params: { version: "0.1.0-alpha.2" } },
+      },
+    });
+    const other = createUpdater(options(marker({ version: "0.1.0-alpha.2", reason: "x", at: "" })));
+    expect((await get(other)).failed).toMatchObject({
+      error: { code: "update.setupFailed", params: { version: "0.1.0-alpha.2" } },
+    });
+  });
+
+  test("dismiss deletes the marker", async () => {
+    const file = marker({ version: "0.1.0-alpha.2", reason: "webview2", at: "" });
+    const u = createUpdater(options(file));
+    const res = await u.routes.request("/dismiss", { method: "POST" });
+    expect(res.status).toBe(204);
+    expect(existsSync(file)).toBe(false);
+    expect((await get(u)).failed).toBeUndefined();
+  });
+
+  test("a marker for this version or older (installed since) or unreadable is dropped", async () => {
+    for (const body of [{ version: "0.1.0-alpha.1", reason: "webview2", at: "" }, "{oops", {}]) {
+      const file = marker(body);
+      expect((await get(createUpdater(options(file)))).failed).toBeUndefined();
+      expect(existsSync(file)).toBe(false);
+    }
+    expect((await get(createUpdater(options(join(tmpdir(), "none.json"))))).failed).toBeUndefined();
   });
 });
