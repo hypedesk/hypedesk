@@ -12,6 +12,12 @@ the tray asks whether to also stop the server (`POST /api/shutdown`).
 - `ui/index.html`: the app's own pages: start/error screen, the quit dialog and the tray notice.
   Only these local pages get IPC; the dashboard is a remote page and gets none.
 - The app's own settings (remembered quit choice, notice shown) live in `<dataDir>/desktop.json`.
+- Tray → **When quitting**: Ask every time / Shut down the server / Keep the server running. It
+  changes the same remembered choice as the Quit dialog's "Remember my choice".
+- Every string is in English and Spanish (`EN` and `ES` in `src/main.rs`; the pages get them from
+  the `strings` command). The language is the OS one: `LC_ALL`, `LC_MESSAGES` or `LANG` when set,
+  otherwise the Windows display language or the macOS preferred language. Try the other one with
+  `LANG=es cargo run`.
 
 Built with Cargo only: no Tauri CLI, bundler or updater. Packaging is Inno Setup (#246).
 
