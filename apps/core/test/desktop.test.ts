@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { appWindowCommand } from "../src/desktop.ts";
+import { startApi } from "../src/api/index.ts";
+import { createBus } from "../src/bus/index.ts";
+import { appWindowCommand, probeCore } from "../src/desktop.ts";
 import { dataDir } from "../src/index.ts";
+import { SecretStore } from "../src/secrets/index.ts";
 
 const URL_ = "http://127.0.0.1:4848/";
 const winEnv = {
@@ -56,5 +61,30 @@ describe("appWindowCommand", () => {
   test("uses the default browser on macOS and Linux", () => {
     expect(appWindowCommand(URL_, profile, {}, "darwin", () => true).file).toBe("open");
     expect(appWindowCommand(URL_, profile, {}, "linux", () => true).file).toBe("xdg-open");
+  });
+});
+
+describe("probeCore (single instance)", () => {
+  test("finds a running HypeDesk", async () => {
+    const none = async () => null;
+    const store = new SecretStore({ get: none, set: async () => {}, delete: async () => false });
+    const api = await startApi({ bus: createBus(), secrets: store, port: 0 });
+    try {
+      expect(await probeCore(api.port)).toBe("hypedesk");
+    } finally {
+      await api.close();
+    }
+  });
+
+  test("tells another program on the port from a free port", async () => {
+    const other = createServer((_req, res) => res.end('{"app":"something"}'));
+    await new Promise<void>((r) => other.listen(0, "127.0.0.1", r));
+    const { port } = other.address() as AddressInfo;
+    try {
+      expect(await probeCore(port)).toBe("other");
+    } finally {
+      await new Promise((r) => other.close(r));
+    }
+    expect(await probeCore(port)).toBe("free");
   });
 });
