@@ -885,5 +885,13 @@
     "copied": "Copied ✓",
     "failed": "Could not copy.",
     "selected": "Could not copy. The text is selected: press Ctrl+C (⌘C on Mac)."
+  },
+  "shutdown": {
+    "title": "Server",
+    "hint": "The HypeDesk server keeps running without any window open. Shut it down to stop it completely.",
+    "button": "Shut down server",
+    "confirm": "Shut down the HypeDesk server? Sources disconnect and every window, dock and overlay loses the connection until you start HypeDesk again.",
+    "confirmButton": "Shut down",
+    "stopped": "The server is stopped. Start HypeDesk again to reconnect."
   }
 }

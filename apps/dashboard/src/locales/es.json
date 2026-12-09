@@ -885,5 +885,13 @@
     "copied": "Copiado ✓",
     "failed": "No se pudo copiar.",
     "selected": "No se pudo copiar. El texto quedó seleccionado: presioná Ctrl+C (⌘C en Mac)."
+  },
+  "shutdown": {
+    "title": "Servidor",
+    "hint": "El servidor de HypeDesk sigue funcionando aunque no haya ninguna ventana abierta. Apagalo para detenerlo por completo.",
+    "button": "Apagar servidor",
+    "confirm": "¿Apagar el servidor de HypeDesk? Las fuentes se desconectan y cada ventana, dock y overlay pierde la conexión hasta que vuelvas a abrir HypeDesk.",
+    "confirmButton": "Apagar",
+    "stopped": "El servidor está detenido. Abrí HypeDesk de nuevo para reconectar."
   }
 }
