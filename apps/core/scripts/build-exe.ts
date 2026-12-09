@@ -5,7 +5,7 @@
 // The keyring binding is native, so build on the target OS (CI uses windows-latest).
 // Usage (apps/core): bun run build:exe [bun-windows-x64 | bun-darwin-arm64 | bun-linux-x64]
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DASHBOARD_DIR } from "../src/api/dashboard.ts";
@@ -15,6 +15,9 @@ const core = fileURLToPath(new URL("..", import.meta.url));
 const root = join(core, "..", "..");
 const out = join(core, "dist", "hypedesk");
 const exe = join(out, target.includes("windows") ? "hypedesk.exe" : "hypedesk");
+const { version } = JSON.parse(readFileSync(join(core, "package.json"), "utf8")) as {
+  version: string;
+};
 const run = (args: string[]) => execFileSync("bun", args, { cwd: root, stdio: "inherit" });
 
 rmSync(out, { recursive: true, force: true });
@@ -28,9 +31,20 @@ run([
   "--outfile",
   exe,
   // Bun applies the Windows PE options only when building on Windows (CI); the installer has its
-  // own icon. No console window (#244): output goes to <dataDir>/logs instead.
+  // own icon. No console window (#244): output goes to <dataDir>/logs instead. The version info
+  // (#247) is what SignPath checks before signing: product name = project name, and the PE version
+  // is numeric only, so a pre-release tag like 0.1.0-alpha.6 becomes 0.1.0.0. prerelease.yml
+  // fails the build if any of these fields go missing.
   ...(target.includes("windows") && process.platform === "win32"
-    ? [`--windows-icon=${join(core, "installer", "hypedesk.ico")}`, "--windows-hide-console"]
+    ? [
+        `--windows-icon=${join(core, "installer", "hypedesk.ico")}`,
+        "--windows-hide-console",
+        "--windows-title=HypeDesk",
+        "--windows-publisher=HypeDesk",
+        `--windows-version=${version.split("-")[0]}.0`,
+        "--windows-description=HypeDesk",
+        "--windows-copyright=Copyright (C) HypeDesk contributors. AGPL-3.0-only.",
+      ]
     : []),
 ]);
 cpSync(DASHBOARD_DIR, join(out, "dashboard"), { recursive: true });
