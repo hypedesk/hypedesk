@@ -66,8 +66,15 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # Release build for manual testing on Windows (with --release there is no console window).
       - if: runner.os == 'Windows'
-        run: cargo build --locked
+        run: cargo build --locked --release
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hypedesk-desktop-windows
+          path: apps/desktop/target/release/hypedesk.exe
+          retention-days: 7
 
   # E2E smoke suite (#134): Playwright + Chromium against the real core with fake sources.
   # Ubuntu only and outside the matrix; not part of ci-ok (whether it becomes required is the
