@@ -4,7 +4,7 @@ Alpha builds ship as GitHub **pre-releases**. The in-app updater (#227) reads th
 
 ## Cut a release
 
-1. On `main`, bump `version` in `apps/core/package.json` (for example `0.1.0-alpha.1` → `0.1.0-alpha.2`). Merge it through a PR like any other change.
+1. On `main`, bump `version` in `apps/core/package.json` and in `apps/desktop/Cargo.toml` (plus the `hypedesk` entry in `apps/desktop/Cargo.lock`), for example `0.1.0-alpha.1` → `0.1.0-alpha.2`. Both must match: the desktop app compares its version with the core's `/api/health`. Merge it through a PR like any other change.
 2. Tag the merge commit and push the tag:
 
    ```sh
