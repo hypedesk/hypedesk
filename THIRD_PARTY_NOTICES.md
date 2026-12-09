@@ -17,6 +17,10 @@ Self-hosted in the dashboard (`apps/dashboard/src/fonts.ts`), bundled from the F
 
 When the first compiled binary ships, it embeds the [Bun](https://github.com/oven-sh/bun) runtime (MIT, with bundled components under their own licenses) and must be listed here.
 
+### Microsoft Edge WebView2 Runtime bootstrapper
+
+The Windows installer carries Microsoft's WebView2 Evergreen Bootstrapper (`MicrosoftEdgeWebview2Setup.exe`), unmodified and signed by Microsoft, and runs it only when the WebView2 Runtime is missing (#291). Microsoft documents packaging the bootstrapper with an app as a supported distribution method ([Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution)). It and the runtime it installs are © Microsoft Corporation, under Microsoft's own license terms; they are not covered by HypeDesk's licenses.
+
 ### npm packages
 
 Runtime dependencies of every workspace, including transitive ones. Platform-specific native builds (for example `@napi-rs/keyring-win32-x64-msvc`) are not listed, because the set installed differs per operating system; CI still checks their licenses on each platform it runs on.

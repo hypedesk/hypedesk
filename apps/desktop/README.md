@@ -2,7 +2,7 @@
 
 A thin [Tauri v2](https://v2.tauri.app/) client of the core (BRIEF §3 "Process model", #245). It
 never owns the core: it attaches to one already answering `GET /api/health` on `HYPEDESK_PORT`
-(default 4848), or starts `hypedesk-core` from its own folder **detached** with `--no-window`. The
+(default 4848), or starts `hypedesk-core` from its own folder **detached** (the core never opens a window; `--no-window` is a no-op kept for older cores). The
 window shows the dashboard from `http://127.0.0.1:<port>/`. Closing it hides it to the tray; Quit in
 the tray asks whether to also stop the server (`POST /api/shutdown`).
 
