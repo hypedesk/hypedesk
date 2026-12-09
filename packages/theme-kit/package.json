@@ -7,8 +7,5 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "zod": "4.6.7"
-  },
-  "scripts": {
-    "schema": "bun scripts/generate-schema.ts"
   }
 }

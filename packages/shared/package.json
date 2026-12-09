@@ -11,8 +11,5 @@
   },
   "dependencies": {
     "zod": "4.6.7"
-  },
-  "scripts": {
-    "schemas": "bun scripts/generate-schemas.ts"
   }
 }

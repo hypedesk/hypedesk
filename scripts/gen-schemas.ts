@@ -1,16 +1,22 @@
-// SPDX-License-Identifier: MIT
-// Generates TypeScript types for the event model from the MIT JSON Schemas in `schemas/`.
-// The SDK must not import `@hypedesk/shared` (AGPL), so the schemas are the bridge.
-// Usage: bun run --filter @hypedesk/widget-sdk types. A test fails when the output is stale.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Writes the published JSON Schemas to `schemas/` from the zod sources of shared, theme-kit and
+// widget-sdk, and the widget SDK's event types from them (#252). It lives at the root because
+// `schemas/` is MIT and must not depend on AGPL `@hypedesk/shared` (BRIEF §10). CI fails when the
+// committed output is stale.
+// The SDK must not import `@hypedesk/shared` (AGPL), so the schemas are the bridge for its types.
+// Usage: bun run gen:schemas
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { jsonSchemaFiles } from "@hypedesk/shared";
+import { themeJsonSchema } from "@hypedesk/theme-kit";
+import { layoutJsonSchema } from "@hypedesk/widget-sdk/layout";
 
 type Schema = Record<string, unknown>;
 
-const schemasDir = join(import.meta.dirname, "../../../schemas"); // boundary-ok: generates types from the root schemas/ folder
-export const outFile = join(import.meta.dirname, "../src/generated/events.ts");
+const schemasDir = join(import.meta.dirname, "../schemas");
+const typesFile = join(import.meta.dirname, "../packages/widget-sdk/src/generated/events.ts");
 
 const KNOWN = new Set([
   "$schema",
@@ -79,25 +85,21 @@ export function toTs(schema: Schema): string {
 
 function format(code: string): string {
   const biome = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
-  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${outFile}`], {
+  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${typesFile}`], {
     input: code,
     encoding: "utf8",
   });
 }
 
-export function generateEventTypes(): string {
+/** Event types for the widget SDK from the event-model schema files (file name → content). */
+export function generateEventTypes(eventSchemas: Record<string, string>): string {
   const out = [
     "// SPDX-License-Identifier: MIT",
-    "// Generated from schemas/*.schema.json by scripts/generate-types.ts. Do not edit.",
+    "// Generated from the @hypedesk/shared JSON Schemas by scripts/gen-schemas.ts. Do not edit.",
   ];
-  // Event-model schemas are the PascalCase files written by `shared` (one per exported type);
-  // lowercase ones such as theme.schema.json belong to other packages.
-  const files = readdirSync(schemasDir)
-    .filter((f) => /^[A-Z]\w*\.schema\.json$/.test(f))
-    .sort();
-  for (const file of files) {
+  for (const file of Object.keys(eventSchemas).sort()) {
     const name = file.replace(".schema.json", "");
-    const schema = JSON.parse(readFileSync(join(schemasDir, file), "utf8")) as Schema;
+    const schema = JSON.parse(eventSchemas[file] as string) as Schema;
     if (schema.enum) {
       // Top-level enums also get a value list, e.g. for `z.enum(platformValues)` in settings.
       const values = `${name[0]?.toLowerCase()}${name.slice(1)}Values`;
@@ -110,4 +112,22 @@ export function generateEventTypes(): string {
   return format(`${out.join("\n")}\n`);
 }
 
-if (import.meta.main) writeFileSync(outFile, generateEventTypes());
+/** Every file in `schemas/`: the event model (PascalCase, one per type), theme and layout. */
+export function schemaFiles(): Record<string, string> {
+  return {
+    ...jsonSchemaFiles(),
+    "theme.schema.json": themeJsonSchema(),
+    "layout.schema.json": layoutJsonSchema(),
+  };
+}
+
+if (import.meta.main) {
+  const files = schemaFiles();
+  // A schema whose type was removed must not linger.
+  for (const f of readdirSync(schemasDir).filter((f) => f.endsWith(".schema.json"))) {
+    if (!(f in files)) rmSync(join(schemasDir, f));
+  }
+  for (const [name, content] of Object.entries(files))
+    writeFileSync(join(schemasDir, name), content);
+  writeFileSync(typesFile, generateEventTypes(jsonSchemaFiles()));
+}
