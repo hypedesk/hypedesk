@@ -8,7 +8,7 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { messageText } from "./messages.ts";
+import { CoreError, coreError, messageText } from "./messages.ts";
 
 interface Offer {
   current: string;
@@ -72,6 +72,9 @@ export function UpdateBanner({
   const [open, setOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [updatedTo, setUpdatedTo] = useState<string | null>(null);
+  // Why the last Install request failed. The core's state wins: shown only while it says
+  // "available", and re-checked every pollMs until it is cleared.
+  const [failure, setFailure] = useState<Message | null>(null);
   const restartingRef = useRef(false);
   const target = useRef("");
   const installing = restarting || state?.status === "downloading";
@@ -101,9 +104,12 @@ export function UpdateBanner({
 
   useEffect(() => void poll(), [poll]);
   useEffect(() => {
-    const id = setInterval(() => void poll(), installing ? pollMs : RECHECK_MS);
+    const id = setInterval(() => void poll(), installing || failure ? pollMs : RECHECK_MS);
     return () => clearInterval(id);
-  }, [poll, installing, pollMs]);
+  }, [poll, installing, failure, pollMs]);
+  useEffect(() => {
+    if (status !== "available") setFailure(null);
+  }, [status]);
 
   // A failed install reopens the dialog so the reason is seen.
   useEffect(() => {
@@ -122,6 +128,8 @@ export function UpdateBanner({
   const install = async () => {
     if (!state || state.status === "none") return;
     const { version, notesUrl, notes, size } = state;
+    const before = state;
+    setFailure(null);
     setState({
       status: "downloading",
       step: "download",
@@ -133,8 +141,20 @@ export function UpdateBanner({
       notes,
       size,
     });
-    const res = await http(`${base}/api/update/install`, { method: "POST" }).catch(() => null);
-    if (!res?.ok) void poll();
+    // The core refuses non-JSON writes (415 json_required, #274).
+    const res = await http(`${base}/api/update/install`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }).catch(() => null);
+    if (res?.ok) return;
+    // Never silent, but the core decides (another tab may have started the install): undo the
+    // optimistic step, re-read the core, and the reason shows only if it is still "available".
+    const error = res ? await coreError(res) : new CoreError("update.downloadFailed");
+    setState(before);
+    await poll();
+    setFailure({ code: error.code, ...(error.params && { params: error.params }) });
+    return false;
   };
 
   const notice = updatedTo && (
@@ -157,6 +177,8 @@ export function UpdateBanner({
     return notice || null;
 
   const { version } = state;
+  const error =
+    state.status === "error" ? state.error : state.status === "available" ? failure : null;
   const stepIndex = restarting ? 3 : state.status === "downloading" ? STEP_OF[state.step] : -1;
   const received = state.status === "downloading" ? state.received : 0;
   const total = state.status === "downloading" ? state.total : 0;
@@ -258,9 +280,9 @@ export function UpdateBanner({
                       </li>
                     ))}
                   </ol>
-                  {state.status === "error" && (
+                  {error && (
                     <p role="alert" className="hd-error">
-                      {messageText(t, state.error)}
+                      {messageText(t, error)}
                     </p>
                   )}
                 </>
@@ -279,10 +301,10 @@ export function UpdateBanner({
                     errorLabel={null}
                     onAction={install}
                   >
-                    {state.status === "error" ? t("update.retry") : t("update.installNow")}
+                    {error ? t("update.retry") : t("update.installNow")}
                   </ActionButton>
                   <button type="button" className="hd-button" onClick={() => setOpen(false)}>
-                    {state.status === "error" ? t("close") : t("update.notNow")}
+                    {error ? t("close") : t("update.notNow")}
                   </button>
                 </>
               )}

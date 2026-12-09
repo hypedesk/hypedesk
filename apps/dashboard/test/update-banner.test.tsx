@@ -32,12 +32,17 @@ afterEach(() => {
 
 /** A core whose /api/update answers `state` (or fails while `down`). */
 function fakeCore(state: object | null) {
-  const core = { state, down: false, calls: [] as string[] };
+  const core = { state, down: false, refuse: false, postDown: false, calls: [] as string[] };
   const fetch = async (url: string, init?: RequestInit) => {
     core.calls.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
     if (core.down) throw new TypeError("fetch failed");
     if (!core.state) return new Response("Not Found", { status: 404 });
     if (init?.method === "POST") {
+      if (core.postDown) throw new TypeError("fetch failed");
+      // The core's write guard (api/index.ts): non-GET requests must be JSON.
+      if (!new Headers(init.headers).get("content-type")?.startsWith("application/json"))
+        return Response.json({ error: "json_required" }, { status: 415 });
+      if (core.refuse) return Response.json({ error: "update.none" }, { status: 409 });
       core.state = downloading("download");
       return new Response(null, { status: 202 });
     }
@@ -185,4 +190,70 @@ test("Install now starts the install once", async () => {
   expect(screen.queryByRole("button", { name: "Install now" })).toBeNull();
   await settle();
   expect(core.calls).toEqual(["GET /api/update", "POST /api/update/install"]);
+});
+
+test("a refused install shows the reason in the dialog instead of the notes again", async () => {
+  const { core, fetch } = fakeCore(AVAILABLE);
+  core.refuse = true;
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
+  await settle();
+  expect(within(dialog()).getByRole("alert").textContent).toContain("no update to install");
+});
+
+const startInstall = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
+  await tick(0);
+};
+
+test("a refused install while the core is already installing (another tab) shows its progress", async () => {
+  vi.useFakeTimers();
+  try {
+    const { core, fetch } = fakeCore(AVAILABLE);
+    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    await tick(0);
+    core.state = downloading("download", 12.3 * MB);
+    core.refuse = true; // 409: the other tab's install is running
+    await startInstall();
+    expect(within(dialog()).queryByRole("alert")).toBeNull();
+    expect(dialog().querySelector("[aria-current=step]")?.textContent).toContain("12.3 of 48.0 MB");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a network error on Install shows the reason without taking the core for restarting", async () => {
+  vi.useFakeTimers();
+  try {
+    const { core, fetch } = fakeCore(AVAILABLE);
+    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    await tick(0);
+    core.postDown = true;
+    await startInstall();
+    expect(within(dialog()).getByRole("alert").textContent).toContain("Could not download");
+    expect(within(dialog()).getByRole("button", { name: "Try again" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a shown failure is re-checked: the core's state replaces it", async () => {
+  vi.useFakeTimers();
+  try {
+    const { core, fetch } = fakeCore(AVAILABLE);
+    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    await tick(0);
+    core.postDown = true;
+    await startInstall();
+    expect(within(dialog()).getByRole("alert")).toBeTruthy();
+    core.state = downloading("verify", OFFER.size); // started meanwhile, e.g. from another tab
+    await tick(1000);
+    expect(within(dialog()).queryByRole("alert")).toBeNull();
+    expect(dialog().querySelector("[aria-current=step]")?.textContent).toContain("2. Verify");
+  } finally {
+    vi.useRealTimers();
+  }
 });

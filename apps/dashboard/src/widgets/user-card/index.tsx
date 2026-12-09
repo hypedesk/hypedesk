@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // User card (#45): the chatter last clicked in the chat, with moderation through the WidgetHost
 // actions. Layout follows the User panel of docs/mockups/claude-design/Main.png.
+import { Avatar } from "@hypedesk/ui";
 import { defineWidget, useSourceStatus, useWidgetActions } from "@hypedesk/widget-sdk";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -106,13 +107,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
   return (
     <div className="hd-user" data-coachmark="moderation">
       <header className="hd-user-head">
-        {user.avatarUrl ? (
-          <img className="hd-user-avatar" src={user.avatarUrl} alt="" />
-        ) : (
-          <span className="hd-user-avatar" aria-hidden="true">
-            {user.displayName.slice(0, 2).toUpperCase()}
-          </span>
-        )}
+        <Avatar className="hd-user-avatar" src={user.avatarUrl} name={user.displayName} />
         <div className="hd-user-who">
           <h3>{user.displayName}</h3>
           <p className="hd-muted">{[t(`platforms.${user.platform}`), ...roles].join(" · ")}</p>
