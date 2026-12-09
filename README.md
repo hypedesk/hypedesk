@@ -59,6 +59,21 @@ A test build that runs without installing Bun. It is not a release yet: maintain
 
 To try the UI without any streaming tools, run `bun run --filter @hypedesk/dashboard build && bun scripts/demo.ts`: it starts the core with fictional chat and events and a throwaway database.
 
+## Code signing policy
+
+Windows binaries will be signed through the SignPath Foundation. Signing is not active yet ([#247](https://github.com/hypedesk/hypedesk/issues/247)); until then the builds are unsigned.
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [members of the HypeDesk organization](https://github.com/orgs/hypedesk/people). Every change goes through a pull request.
+- Approvers: [owners of the HypeDesk organization](https://github.com/orgs/hypedesk/people?query=role%3Aowner). Each release is approved by hand before it is signed.
+
+Only binaries built by this repository's GitHub Actions workflows from tagged source are signed.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the [privacy policy](PRIVACY.md) for the connections HypeDesk makes (your configured sources, the opt-in Streamlabs Go Live module and the update check against GitHub).
+
 ## License
 
 HypeDesk uses two licenses:

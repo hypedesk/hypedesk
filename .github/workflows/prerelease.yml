@@ -52,6 +52,22 @@ jobs:
         working-directory: apps/desktop
       - run: Copy-Item apps/desktop/target/release/HypeDesk.exe apps/core/dist/hypedesk/
         shell: pwsh
+      # SignPath (#247) refuses binaries without product name and version metadata. The core gets
+      # it from build-exe.ts; the app from Tauri (tauri.conf.json productName, Cargo.toml version).
+      - name: Check exe metadata
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/core/package.json -Raw | ConvertFrom-Json).version.Split("-")[0]
+          foreach ($name in "hypedesk-core.exe", "HypeDesk.exe") {
+            $info = (Get-Item apps/core/dist/hypedesk/$name).VersionInfo
+            $info | Format-List FileName, ProductName, CompanyName, FileDescription, ProductVersion, FileVersion, LegalCopyright
+            if ($info.ProductName -ne "HypeDesk") { throw "$name ProductName is '$($info.ProductName)'" }
+            if (-not "$($info.ProductVersion)".StartsWith($version)) { throw "$name ProductVersion '$($info.ProductVersion)' does not start with $version" }
+          }
+          $info = (Get-Item apps/core/dist/hypedesk/hypedesk-core.exe).VersionInfo
+          if ($info.CompanyName -ne "HypeDesk") { throw "CompanyName is '$($info.CompanyName)'" }
+          if ($info.FileDescription -ne "HypeDesk") { throw "FileDescription is '$($info.FileDescription)'" }
+          if (-not $info.LegalCopyright) { throw "LegalCopyright is empty" }
 
       # Inno Setup 6 ships with the runner image; install it if a newer image drops it.
       - name: Build installer
