@@ -3,7 +3,7 @@
 import { StreamEvent as StreamEventSchema } from "@hypedesk/shared";
 import events from "@hypedesk/shared/fixtures/chat-events.json";
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { setLanguage } from "../../../src/i18n.ts";
 import { SettingsForm } from "../../../src/SettingsForm.tsx";
@@ -16,6 +16,11 @@ import { message } from "./messages.ts";
 // happy-dom has no layout: give the list a 600 px viewport and every row 28 px.
 beforeAll(() => {
   mockLayout();
+  // The first render and message in a worker pay one-time costs (React's first commit, happy-dom,
+  // ICU data for Intl.DateTimeFormat): ~25 ms on a dev machine, 0.5-1 s on a CI runner and up to
+  // 5 s on a loaded Windows one (#299). Pay them here, under the hook timeout, not in a test's.
+  setup().frame("message", message(1));
+  cleanup();
 });
 afterAll(() => {
   vi.restoreAllMocks();
