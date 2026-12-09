@@ -3,7 +3,7 @@
 // `/overlay/chat`: theme CSS + a tiny inline client that reads `/api/ws`. No framework, no bundle.
 import { createHash } from "node:crypto";
 import { Platform } from "@hypedesk/shared";
-import { neutral, toCss } from "@hypedesk/theme-kit";
+import { neutral, type Theme, toCss } from "@hypedesk/theme-kit";
 import { createI18n, overlayLanguage } from "./i18n.ts";
 
 export interface ChatConfig {
@@ -88,6 +88,8 @@ export function chatClient(config: ChatConfig): void {
       const { type, data } = JSON.parse(String(e.data));
       if (type === "message") add(data);
       else if (type === "delete") remove(data.deletion);
+      // The page carries the theme's CSS, so a new active theme takes a reload (issue 262).
+      else if (type === "changed" && data.what === "theme") location.reload();
     };
     // The core may restart while OBS keeps the source open.
     ws.onclose = () => setTimeout(connect, 2000);
@@ -123,13 +125,19 @@ html, body { margin: 0; background: var(--color-overlay-bg); }
 ${Platform.options.map((p) => `#chat > li[data-platform="${p}"] { border-left-color: var(--color-platform-${p}, var(--color-accent)); }`).join("\n")}
 .name { font-weight: 600; margin-right: 0.4em; }
 .emote { height: 1.4em; vertical-align: middle; }
+/* Vertical (9:16) canvas: keep clear of the platform UI on the right and at the bottom (issue 262). */
+body[data-canvas="v"] #chat { padding: 8px 15vw 20vh 8px; }
 `;
 
 // `<` can't close the JSON block early.
 const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
-/** The page for `?platforms=twitch,kick&lang=es`. */
-export function chatPage(search: string): string {
+/** `canvas=v` is an Aitum Vertical (9:16) canvas; anything else is the main one (issue 262). */
+export const overlayCanvas = (search: string) =>
+  new URLSearchParams(search).get("canvas") === "v" ? "v" : "h";
+
+/** The page for `?platforms=twitch,kick&lang=es&canvas=v`, styled with `theme` (the active one). */
+export function chatPage(search: string, theme: Theme = neutral): string {
   const params = new URLSearchParams(search);
   const lang = overlayLanguage(search);
   const t = createI18n(lang).t;
@@ -138,16 +146,15 @@ export function chatPage(search: string): string {
     platforms: Platform.options.filter((p) => wanted.includes(p)),
     max: 50,
   };
-  // ponytail: always Neutral; read the active theme once the core stores it.
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <title>${t("chat.title")}</title>
 <style>
-${toCss(neutral)}${STYLE}</style>
+${toCss(theme)}${STYLE}</style>
 </head>
-<body>
+<body data-canvas="${overlayCanvas(search)}">
 <ol id="chat"></ol>
 <script type="application/json" id="config">${json(config)}</script>
 <script>${SCRIPT}</script>

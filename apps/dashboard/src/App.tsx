@@ -13,7 +13,7 @@ import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { errorText } from "./messages.ts";
 import { type Moderation, moderationBlock } from "./moderation.ts";
-import { ObsSettings } from "./ObsSettings.tsx";
+import { ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
@@ -46,7 +46,7 @@ const SHORTCUT_TIMEOUT = 600;
 const NOTICE_MS = 5000;
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
-const registry = createWidgetRegistry();
+export const registry = createWidgetRegistry();
 registry.register(activityFeed);
 registry.register(chat);
 registry.register(sendMessage);
@@ -278,7 +278,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             });
             setEditing(null);
           }}
-        />
+        >
+          <WidgetObsUrls instanceId={editing} />
+        </SettingsForm>
       );
     }
     return (

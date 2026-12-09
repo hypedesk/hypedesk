@@ -9,10 +9,6 @@
     "./layout": "./src/layout.ts",
     "./testing": "./src/testing.ts"
   },
-  "scripts": {
-    "types": "bun scripts/generate-types.ts",
-    "schema": "bun scripts/generate-schema.ts"
-  },
   "dependencies": {
     "zod": "4.6.7"
   },

@@ -2,14 +2,15 @@
 
 [English](obs.md)
 
-HypeDesk le da a OBS dos páginas: un **dock** (el panel dentro de OBS) y un **overlay de chat** (una fuente Browser Source para tu escena). Las dos las sirve el core de HypeDesk, así que **el core tiene que estar corriendo** (abrí la app de HypeDesk) para que OBS las cargue. Si OBS arranca primero, hacé clic derecho en la fuente o el dock y elegí **Refresh** cuando HypeDesk esté abierto.
+HypeDesk le da a OBS un **dock** (el panel dentro de OBS), un **overlay de chat** y **cualquier widget por separado** (fuentes Browser Source para tu escena). Todas las sirve el core de HypeDesk, así que **el core tiene que estar corriendo** (abrí la app de HypeDesk) para que OBS las cargue. Si OBS arranca primero, hacé clic derecho en la fuente o el dock y elegí **Refresh** cuando HypeDesk esté abierto.
 
-Podés copiar las dos URLs desde **Configuración → OBS → Fuentes de navegador** en HypeDesk.
+Podés copiar las URLs del dock y del overlay desde **Configuración → OBS → Fuentes de navegador** en HypeDesk, y la de un widget desde sus ajustes (ver abajo).
 
 | Página          | URL                                   | En OBS              |
 | --------------- | ------------------------------------- | ------------------- |
 | Dock            | `http://127.0.0.1:4848/?view=dock`    | Custom Browser Dock |
 | Overlay de chat | `http://127.0.0.1:4848/overlay/chat`  | Browser Source      |
+| Un widget       | `http://127.0.0.1:4848/?widget=<id>&transparent=1` | Browser Source |
 
 Los nombres de los menús de OBS quedan en inglés; si usás OBS en español, buscá las mismas opciones en el mismo lugar.
 
@@ -30,7 +31,26 @@ Opciones en la URL:
 
 - `?platforms=twitch,kick`: mostrar solo algunas plataformas (`twitch`, `kick`, `youtube`, `tiktok`).
 - `?lang=es`: textos en español.
+- `?canvas=v`: la fuente está en un lienzo vertical (9:16), por ejemplo Aitum Vertical. Los mensajes dejan libres los botones de la plataforma a la derecha y abajo.
 - Combinalas con `&`: `/overlay/chat?platforms=tiktok&lang=es`.
+
+El overlay usa el tema activo en HypeDesk y se recarga solo cuando lo cambiás.
+
+## Agregar un solo widget
+
+Cualquier widget del panel puede ser una Browser Source por separado, con sus ajustes y el tema activo.
+
+1. En HypeDesk, **Editar diseño** → el **⚙** (ajustes) del widget.
+2. En **En OBS**, hacé clic en **Copiar URL para OBS** (o **Copiar URL para un lienzo vertical** para Aitum Vertical).
+3. En tu escena, **+** → **Browser** → pegá la URL. Elegí el tamaño que quieras; el widget lo ocupa entero.
+
+La URL se ve así: `http://127.0.0.1:4848/?widget=chat-1&transparent=1`. Opciones:
+
+- `transparent=1`: sin fondo detrás del widget (sacalo para usar el fondo del tema).
+- `canvas=v`: lienzo vertical (9:16); el widget deja libres los bordes derecho e inferior. Agregá el mismo widget dos veces, una por lienzo, para mostrarlo en los dos.
+- `lang=es`: textos en español (los botones de copiar lo agregan si HypeDesk está en español).
+
+Cambiá los ajustes del widget en HypeDesk, no en OBS: la fuente muestra esos ajustes y el tema en vivo, pero nunca guarda nada. Si sacás el widget de todos los diseños, su URL deja de funcionar y la fuente lo avisa.
 
 ## Consejos de Custom CSS
 
@@ -58,6 +78,5 @@ Ejemplos:
 
 Para ser claros con lo que todavía no está:
 
-- El overlay de chat usa un **tema fijo**. El tema del panel no se le aplica; por ahora usá Custom CSS.
-- Todavía **no hay URLs por widget**: no podés poner un solo widget del panel en OBS (lo sigue #262).
+- `canvas=v` solo agrega márgenes de zona segura: todavía no hay un layout distinto por lienzo.
 - Todavía **no hay overlays de alertas ni de metas**. Solo chat.

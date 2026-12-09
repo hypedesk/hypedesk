@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → OBS (#180): the obs-websocket password Go Live (#75) needs (write-only: only set / not
 // set comes back), an optional URL (a setting, not a secret) and a connection test.
-// Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265).
+// Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265),
+// and, for the widget settings panel, one widget instance's URLs (#262).
 
 import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -11,13 +12,43 @@ import { ActionButton, CopyButton } from "./action.tsx";
 type TestResult = "connected" | "wrong_password" | "unreachable";
 
 /** OBS runs on the core's PC, so its URLs use loopback even when Settings is opened from a phone. */
+const obsHost = (base: string) => `http://127.0.0.1:${new URL(base).port}`;
+
 const browserUrls = (base: string, lang: string) => {
-  const host = `http://127.0.0.1:${new URL(base).port}`;
+  const host = obsHost(base);
   return [
     ["overlay", `${host}/overlay/chat${lang === "en" ? "" : `?lang=${lang}`}`],
     ["dock", `${host}/?view=dock`],
   ] as const;
 };
+
+/** One widget instance as a transparent Browser Source, on the main and the vertical canvas (#262). */
+export function WidgetObsUrls({
+  instanceId,
+  base = location.origin,
+}: {
+  instanceId: string;
+  base?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const params = new URLSearchParams({ widget: instanceId, transparent: "1" });
+  if (i18n.language !== "en") params.set("lang", i18n.language);
+  const url = `${obsHost(base)}/?${params}`;
+  const vertical = `${url}&canvas=v`;
+  return (
+    <section aria-labelledby="hd-widget-obs-title">
+      <h3 id="hd-widget-obs-title">{t("obsSettings.widget.title")}</h3>
+      <p className="hd-muted">{t("obsSettings.widget.hint")}</p>
+      <p>
+        <code id="hd-widget-obs-url">{url}</code>
+      </p>
+      <CopyButton text={url} target="hd-widget-obs-url">
+        {t("obsSettings.widget.copy")}
+      </CopyButton>{" "}
+      <CopyButton text={vertical}>{t("obsSettings.widget.copyVertical")}</CopyButton>
+    </section>
+  );
+}
 
 export function ObsSettings({
   base = location.origin,

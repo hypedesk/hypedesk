@@ -61,6 +61,18 @@ test("connects to the core WebSocket and lists sources on open", async () => {
   host.close();
 });
 
+test("a changed frame tells listeners what changed in the core (#262)", () => {
+  const { host, ws } = setup();
+  const seen: unknown[] = [];
+  const off = host.onChanged((change) => seen.push(change));
+  ws().frame("changed", { what: "theme" });
+  ws().frame("changed", { what: "layouts", id: "main" });
+  off();
+  ws().frame("changed", { what: "theme" });
+  expect(seen).toEqual([{ what: "theme" }, { what: "layouts", id: "main" }]);
+  host.close();
+});
+
 test("a status frame replaces capabilities and unsupported reasons", async () => {
   const { host, ws } = setup();
   ws().onopen?.();

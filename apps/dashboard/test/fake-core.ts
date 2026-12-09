@@ -4,7 +4,11 @@ import { act } from "@testing-library/react";
 import { createCoreHost } from "../src/core-host.ts";
 
 export function fakeCore(sources: unknown[] = []) {
-  let socket: { onopen?: () => void; onmessage?: (e: { data: string }) => void } = {};
+  let socket: {
+    onopen?: () => void;
+    onmessage?: (e: { data: string }) => void;
+    onclose?: () => void;
+  } = {};
   class FakeSocket {
     constructor() {
       socket = this as typeof socket;
@@ -30,6 +34,8 @@ export function fakeCore(sources: unknown[] = []) {
         socket.onopen?.();
         await new Promise((r) => setTimeout(r, 0));
       }),
+    /** The core goes away (the host retries on its own timer). */
+    drop: () => act(() => socket.onclose?.()),
     frame: (type: string, data: unknown, replay?: true) =>
       act(() => socket.onmessage?.({ data: JSON.stringify({ type, data, replay }) })),
   };
