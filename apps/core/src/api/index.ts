@@ -24,7 +24,7 @@ import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
-import { themeRoutes } from "../themes/index.ts";
+import { activeTheme, themeRoutes } from "../themes/index.ts";
 import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
@@ -356,13 +356,14 @@ export async function startApi({
     return c.body(null, 204);
   });
 
-  if (db) app.route("/api/layouts", layoutRoutes(db));
-  if (db) app.route("/api/themes", themeRoutes(db));
+  // Per-widget OBS sources reload what changed (#262).
+  if (db) app.route("/api/layouts", layoutRoutes(db, () => broadcast("changed", "layouts")));
+  if (db) app.route("/api/themes", themeRoutes(db, { onChange: () => broadcast("changed", "theme") }));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
   if (update) app.route("/api/update", update);
-  app.route("/overlay", overlayRoutes);
+  app.route("/overlay", overlayRoutes(db && (() => activeTheme(db))));
   const dashboard = dashboardRoutes(dashboardDir);
   if (dashboard) app.route("/", dashboard);
 
