@@ -101,7 +101,18 @@ export async function main({
 // Entry point only when run directly, not when imported (tests, MCP, the packaged app in
 // desktop.ts). `import.meta.main` stays false for bundled modules, unlike comparing argv[1].
 if (import.meta.main) {
-  const quit = () => void stop().finally(() => process.exit(0));
+  let stopping = false;
+  const quit = () => {
+    if (stopping) return;
+    stopping = true;
+    stop().then(
+      () => process.exit(0),
+      (e) => {
+        console.error("Stopping failed:", e);
+        process.exit(1);
+      },
+    );
+  };
   const { stop } = await main({ onShutdown: quit });
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, quit);
 }

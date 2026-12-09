@@ -5,11 +5,12 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, win32 } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { corePort, dataDir, main } from "./index.ts";
-import { createLogFile, teeConsole } from "./log.ts";
+import { createLogFile, logCrashes, teeConsole } from "./log.ts";
 import { createUpdater } from "./update/index.ts";
 import { UPDATE_PUBLIC_KEY } from "./update/public-key.ts";
 
@@ -57,6 +58,14 @@ export async function probeCore(port: number): Promise<"hypedesk" | "other" | "f
   }
 }
 
+/** Whether this process could listen on the port, checked before main() opens the database. */
+const canBind = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const server = createServer()
+      .once("error", () => resolve(false))
+      .listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+  });
+
 const openWindow = (url: string, dir: string) => {
   const cmd = appWindowCommand(url, join(dir, "edge-profile"));
   const child = spawn(cmd.file, cmd.args, { stdio: "ignore", windowsHide: !cmd.window });
@@ -71,26 +80,61 @@ const openWindow = (url: string, dir: string) => {
 const HANDOFF_MS = 3000;
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
 
-export async function runDesktop(argv = process.argv) {
-  const dir = dataDir();
+/** What tests replace; production uses the defaults. */
+export interface DesktopDeps {
+  dir?: string;
+  port?: number;
+  exit?: (code: number) => void;
+  probe?: typeof probeCore;
+  start?: typeof main;
+  open?: typeof openWindow;
+  /** Pause between probes while another HypeDesk starts on the port. */
+  retryMs?: number;
+}
+
+export async function runDesktop(
+  argv = process.argv,
+  {
+    dir = dataDir(),
+    port = corePort(),
+    exit = process.exit,
+    probe = probeCore,
+    start = main,
+    open = openWindow,
+    retryMs = 500,
+  }: DesktopDeps = {},
+) {
   teeConsole(createLogFile(join(dir, "logs")));
-  const port = corePort();
+  logCrashes(exit);
   const url = `http://127.0.0.1:${port}/`;
   const noWindow = argv.includes("--no-window");
   const fail = (message: string, error?: unknown) => {
     console.error(message, ...(error === undefined ? [] : [error]));
-    process.exit(1);
+    exit(1);
   };
   const inUse = `Port ${port} is in use by another program. Close it or set HYPEDESK_PORT to a free port.`;
-
-  const found = await probeCore(port);
-  if (found === "other") return fail(inUse);
-  if (found === "hypedesk") {
+  // Who holds the port; when it doesn't answer yet, it may be a HypeDesk still starting (two
+  // starts at once, or a busy core missing the probe), so ask again for a few seconds.
+  const holder = async () => {
+    for (let i = 0; i < 6; i++) {
+      const found = await probe(port);
+      if (found !== "free") return found;
+      await new Promise((r) => setTimeout(r, retryMs));
+    }
+    return "other";
+  };
+  const handOff = (found: "hypedesk" | "other") => {
+    if (found === "other") return fail(inUse);
     console.log(`HypeDesk is already running on ${url}.`);
     // Detached: this process exits now; the window stays (Edge hands it to its open profile).
-    if (!noWindow) openWindow(url, dir).child.unref();
-    return process.exit(0);
-  }
+    if (!noWindow) open(url, dir).child.unref();
+    exit(0);
+  };
+
+  let found = await probe(port);
+  if (found === "free" && !(await canBind(port))) found = await holder();
+  if (found !== "free") return handOff(found);
+
   // The release zip puts the dashboard build next to the executable.
   const bundled = join(dirname(process.execPath), "dashboard");
   // Only the installed Windows build updates itself: the installer is Windows-only.
@@ -113,7 +157,7 @@ export async function runDesktop(argv = process.argv) {
       : undefined;
   let app: Awaited<ReturnType<typeof main>>;
   try {
-    app = await main({
+    app = await start({
       dashboardDir: existsSync(join(bundled, "index.html")) ? bundled : undefined,
       port,
       update: updater?.routes,
@@ -121,8 +165,8 @@ export async function runDesktop(argv = process.argv) {
     });
   } catch (error) {
     // Two instances started at once: the loser finds the port taken here.
-    const taken = (error as { code?: string }).code === "EADDRINUSE";
-    return fail(taken ? inUse : "HypeDesk could not start:", taken ? undefined : error);
+    if ((error as { code?: string }).code === "EADDRINUSE") return handOff(await holder());
+    return fail("HypeDesk could not start:", error);
   }
   console.log(`Data folder: ${dir}`);
 
@@ -131,10 +175,10 @@ export async function runDesktop(argv = process.argv) {
     if (stopping) return;
     stopping = true;
     console.log(`Stopping HypeDesk (${why})…`);
-    void app
-      .stop()
-      .catch((e) => console.error("Stopping failed:", e))
-      .finally(() => process.exit(0));
+    void app.stop().then(
+      () => exit(0),
+      (e) => fail("Stopping failed:", e),
+    );
   };
   // SIGHUP: the console window was closed (Windows gives a few seconds to clean up).
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
@@ -146,7 +190,7 @@ export async function runDesktop(argv = process.argv) {
 
   if (noWindow) return;
   const started = Date.now();
-  const { child, window } = openWindow(url, dir);
+  const { child, window } = open(url, dir);
   if (!window) return console.log(`Opened ${url} in the default browser. Press Ctrl+C to stop.`);
   console.log("Close the HypeDesk window or press Ctrl+C to stop.");
   child.on("exit", () => {
