@@ -177,7 +177,7 @@ const ES: &[(&str, &str)] = &[
     ),
     (
         "err_unreachable",
-        "No se pudo contactar al servidor de HypeDesk para apagarlo: {error}",
+        "No se pudo conectar con el servidor de HypeDesk para apagarlo: {error}",
     ),
     ("err_old", "El servidor anterior de HypeDesk no se detuvo."),
 ];
@@ -480,7 +480,12 @@ fn settings_path() -> PathBuf {
 
 fn load_settings_at(path: &Path) -> Value {
     let text = fs::read_to_string(path).unwrap_or_default();
-    serde_json::from_str(&text).unwrap_or_else(|_| json!({}))
+    // Anything but a JSON object (a hand-edited `[]`, `1`…) counts as empty: indexing it by key
+    // would panic.
+    serde_json::from_str(&text)
+        .ok()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}))
 }
 
 fn save_setting_at(path: &Path, key: &str, value: Value) -> io::Result<()> {
@@ -923,8 +928,29 @@ mod tests {
     }
 
     #[test]
+    fn the_pages_english_fallback_matches_the_table() {
+        let page = include_str!("../ui/index.html");
+        let fallback = page
+            .split("const english = {")
+            .nth(1)
+            .unwrap()
+            .split("};")
+            .next()
+            .unwrap();
+        let mut count = 0;
+        for line in fallback.lines().filter(|l| l.contains(": \"")) {
+            let (key, value) = line.trim().trim_end_matches(',').split_once(": ").unwrap();
+            assert_eq!(value.trim_matches('"'), text(Lang::En, key), "{key}");
+            count += 1;
+        }
+        assert!(count > 10);
+    }
+
+    #[test]
     fn persists_the_quit_choice() {
         let path = env::temp_dir().join(format!("hypedesk-test-{}.json", std::process::id()));
+        fs::write(&path, "[]").unwrap();
+        assert_eq!(load_settings_at(&path), json!({}));
         let _ = fs::remove_file(&path);
         assert_eq!(quit_choice(&load_settings_at(&path)), None);
         save_setting_at(&path, "trayNoticeShown", json!(true)).unwrap();
