@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
@@ -362,5 +362,55 @@ describe("a failed setup (#291)", () => {
       expect(existsSync(file)).toBe(false);
     }
     expect((await get(createUpdater(options(join(tmpdir(), "none.json"))))).failed).toBeUndefined();
+  });
+});
+
+describe("a marker that cannot be deleted (#291)", () => {
+  // A locked file (antivirus) must not stop the core: a read-only folder makes rmSync throw.
+  test.skipIf(process.platform === "win32")("never throws, on start or on dismiss", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "hypedesk-locked-"));
+    const file = join(dir, "update-failed.json");
+    const opts = {
+      current: "0.1.0-alpha.1",
+      publicKey: keys().publicPem,
+      launch: vi.fn(),
+      stop: vi.fn(),
+      write: async () => "",
+      failedFile: file,
+    };
+    try {
+      writeFileSync(file, "{oops");
+      chmodSync(dir, 0o500);
+      expect(() => createUpdater(opts)).not.toThrow();
+      chmodSync(dir, 0o700);
+      writeFileSync(file, JSON.stringify({ version: "0.1.0-alpha.2", reason: "webview2" }));
+      const u = createUpdater(opts);
+      chmodSync(dir, 0o500);
+      expect((await u.routes.request("/dismiss", { method: "POST" })).status).toBe(204);
+      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+    } finally {
+      chmodSync(dir, 0o700);
+    }
+  });
+
+  test("an oversized marker or version is dropped", async () => {
+    for (const body of [
+      { version: "0.1.0-alpha.2", reason: "x".repeat(2000) },
+      { version: `0.1.0-${"a".repeat(64)}` },
+    ]) {
+      const dir = mkdtempSync(join(tmpdir(), "hypedesk-big-"));
+      const file = join(dir, "update-failed.json");
+      writeFileSync(file, JSON.stringify(body));
+      const u = createUpdater({
+        current: "0.1.0-alpha.1",
+        publicKey: keys().publicPem,
+        launch: vi.fn(),
+        stop: vi.fn(),
+        write: async () => "",
+        failedFile: file,
+      });
+      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+      expect(existsSync(file)).toBe(false);
+    }
   });
 });

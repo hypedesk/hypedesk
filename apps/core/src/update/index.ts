@@ -49,9 +49,19 @@ export interface FailedUpdate {
   error: Message;
 }
 
+/** Deletes the marker; a locked file (antivirus) is logged, never fatal to the core. */
+function removeFailed(file: string) {
+  try {
+    rmSync(file, { force: true });
+  } catch (e) {
+    console.error(`Could not delete ${file}:`, e instanceof Error ? e.message : e);
+  }
+}
+
 /**
  * Reads the marker setup writes when it stops (`{version, reason, at}`); reason "webview2" or any
- * other. A marker for this version or older (installed since) or an unreadable one is deleted.
+ * other. A marker for this version or older (installed since), an unreadable one or one over 1 KB
+ * is deleted.
  */
 function readFailed(file: string | undefined, current: string): FailedUpdate | undefined {
   if (!file) return undefined;
@@ -63,7 +73,12 @@ function readFailed(file: string | undefined, current: string): FailedUpdate | u
   }
   try {
     const { version, reason, at } = JSON.parse(raw) as Record<string, unknown>;
-    if (typeof version === "string" && compareVersions(version, current) > 0) {
+    if (
+      raw.length <= 1024 &&
+      typeof version === "string" &&
+      version.length <= 64 &&
+      compareVersions(version, current) > 0
+    ) {
       const code = reason === "webview2" ? "update.webViewMissing" : "update.setupFailed";
       return {
         version,
@@ -74,7 +89,7 @@ function readFailed(file: string | undefined, current: string): FailedUpdate | u
   } catch {
     // Not JSON or not a version: dropped below.
   }
-  rmSync(file, { force: true });
+  removeFailed(file);
   return undefined;
 }
 
@@ -248,8 +263,8 @@ export function createUpdater({
   const routes = new Hono()
     .get("/", (c) => c.json(failed ? { ...state, failed } : state))
     .post("/dismiss", (c) => {
-      if (failedFile) rmSync(failedFile, { force: true });
       failed = undefined;
+      if (failedFile) removeFailed(failedFile);
       return c.body(null, 204);
     })
     .post("/install", (c) => {

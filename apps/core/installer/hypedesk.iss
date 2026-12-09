@@ -229,10 +229,14 @@ var
 begin
   if not Prepared or Installed then Exit;
   if WebView2Failed then Reason := 'webview2' else Reason := 'setup';
-  ForceDirectories(ExtractFileDir(FailedMarker));
-  if not SaveStringToFile(FailedMarker, '{"version":"{#AppVersion}","reason":"' + Reason +
-    '","at":"' + GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + '"}', False) then
-    Log('Could not write ' + FailedMarker);
+  // Only over an existing install: a failed first install has no core to read the marker.
+  if FileExists(ExpandConstant('{app}\hypedesk-core.exe')) then
+  begin
+    ForceDirectories(ExtractFileDir(FailedMarker));
+    if not SaveStringToFile(FailedMarker, '{"version":"{#AppVersion}","reason":"' + Reason +
+      '","at":"' + GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + '"}', False) then
+      Log('Could not write ' + FailedMarker);
+  end;
   if CoreWasRunning and not HasParam('/NOLAUNCH') then
     Exec(ExpandConstant('{app}\hypedesk-core.exe'), '', '', SW_HIDE, ewNoWait, Code);
 end;
