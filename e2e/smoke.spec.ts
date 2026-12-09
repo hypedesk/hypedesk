@@ -109,12 +109,12 @@ test.describe("edit mode", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("button", { name: "Done" }).click();
 
-    // Saved in the core: a reload comes back with both changes.
-    await expect
-      .poll(async () =>
-        JSON.stringify(await (await page.request.get("/api/layouts/gaming")).json()),
-      )
-      .toContain("core.connection-status");
+    // Saved in the core: a reload comes back with both changes. Writes are debounced, so wait for
+    // the settings change too, not only the added widget (it is written first).
+    const saved = () =>
+      page.request.get("/api/layouts/gaming").then(async (r) => JSON.stringify(await r.json()));
+    await expect.poll(saved).toContain("core.connection-status");
+    await expect.poll(saved).toContain('"showTimestamps":false');
     await page.reload();
     await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
     await expect(dashboardRow(page, text)).toBeVisible();
