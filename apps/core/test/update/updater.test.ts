@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { generateKeyPairSync } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
 import { startApi } from "../../src/api/index.ts";
@@ -154,7 +156,7 @@ describe("createUpdater", () => {
     expect(updater.state()).toEqual({ status: "none", current: "0.1.0-alpha.1" });
   });
 
-  test("installs a verified installer silently, then stops the core", async () => {
+  test("installs a verified installer silently, then stops the core (#291: setup restarts it)", async () => {
     const { updater, launch, stop, written } = setup();
     await updater.check();
     await updater.install();
@@ -163,6 +165,7 @@ describe("createUpdater", () => {
       "/VERYSILENT",
       "/SUPPRESSMSGBOXES",
       "/NORESTART",
+      "/RESTARTCORE",
     ]);
     expect(stop).toHaveBeenCalledOnce();
     expect(launch.mock.invocationCallOrder[0]).toBeLessThan(stop.mock.invocationCallOrder[0] ?? 0);
@@ -299,5 +302,115 @@ describe("createUpdater", () => {
         await api.close();
       }
     });
+  });
+});
+
+describe("a failed setup (#291)", () => {
+  const options = (failedFile: string) => ({
+    current: "0.1.0-alpha.1",
+    publicKey: keys().publicPem,
+    fetch: (async () => new Response("[]")) as unknown as typeof fetch,
+    launch: vi.fn(),
+    stop: vi.fn(),
+    write: async () => "",
+    failedFile,
+  });
+  const marker = (body: object | string) => {
+    const dir = mkdtempSync(join(tmpdir(), "hypedesk-failed-"));
+    const file = join(dir, "update-failed.json");
+    writeFileSync(file, typeof body === "string" ? body : JSON.stringify(body));
+    return file;
+  };
+  const get = async (u: ReturnType<typeof createUpdater>) =>
+    (await u.routes.request("/")).json() as Promise<Record<string, unknown>>;
+
+  test("the marker setup leaves is reported with the state, translated by code", async () => {
+    const file = marker({
+      version: "0.1.0-alpha.2",
+      reason: "webview2",
+      at: "2026-12-09T10:00:00",
+    });
+    const u = createUpdater(options(file));
+    expect(await get(u)).toEqual({
+      status: "none",
+      current: "0.1.0-alpha.1",
+      failed: {
+        version: "0.1.0-alpha.2",
+        at: "2026-12-09T10:00:00",
+        error: { code: "update.webViewMissing", params: { version: "0.1.0-alpha.2" } },
+      },
+    });
+    const other = createUpdater(options(marker({ version: "0.1.0-alpha.2", reason: "x", at: "" })));
+    expect((await get(other)).failed).toMatchObject({
+      error: { code: "update.setupFailed", params: { version: "0.1.0-alpha.2" } },
+    });
+  });
+
+  test("dismiss deletes the marker", async () => {
+    const file = marker({ version: "0.1.0-alpha.2", reason: "webview2", at: "" });
+    const u = createUpdater(options(file));
+    const res = await u.routes.request("/dismiss", { method: "POST" });
+    expect(res.status).toBe(204);
+    expect(existsSync(file)).toBe(false);
+    expect((await get(u)).failed).toBeUndefined();
+  });
+
+  test("a marker for this version or older (installed since) or unreadable is dropped", async () => {
+    for (const body of [{ version: "0.1.0-alpha.1", reason: "webview2", at: "" }, "{oops", {}]) {
+      const file = marker(body);
+      expect((await get(createUpdater(options(file)))).failed).toBeUndefined();
+      expect(existsSync(file)).toBe(false);
+    }
+    expect((await get(createUpdater(options(join(tmpdir(), "none.json"))))).failed).toBeUndefined();
+  });
+});
+
+describe("a marker that cannot be deleted (#291)", () => {
+  // A locked file (antivirus) must not stop the core: a read-only folder makes rmSync throw.
+  test.skipIf(process.platform === "win32")("never throws, on start or on dismiss", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "hypedesk-locked-"));
+    const file = join(dir, "update-failed.json");
+    const opts = {
+      current: "0.1.0-alpha.1",
+      publicKey: keys().publicPem,
+      launch: vi.fn(),
+      stop: vi.fn(),
+      write: async () => "",
+      failedFile: file,
+    };
+    try {
+      writeFileSync(file, "{oops");
+      chmodSync(dir, 0o500);
+      expect(() => createUpdater(opts)).not.toThrow();
+      chmodSync(dir, 0o700);
+      writeFileSync(file, JSON.stringify({ version: "0.1.0-alpha.2", reason: "webview2" }));
+      const u = createUpdater(opts);
+      chmodSync(dir, 0o500);
+      expect((await u.routes.request("/dismiss", { method: "POST" })).status).toBe(204);
+      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+    } finally {
+      chmodSync(dir, 0o700);
+    }
+  });
+
+  test("an oversized marker or version is dropped", async () => {
+    for (const body of [
+      { version: "0.1.0-alpha.2", reason: "x".repeat(2000) },
+      { version: `0.1.0-${"a".repeat(64)}` },
+    ]) {
+      const dir = mkdtempSync(join(tmpdir(), "hypedesk-big-"));
+      const file = join(dir, "update-failed.json");
+      writeFileSync(file, JSON.stringify(body));
+      const u = createUpdater({
+        current: "0.1.0-alpha.1",
+        publicKey: keys().publicPem,
+        launch: vi.fn(),
+        stop: vi.fn(),
+        write: async () => "",
+        failedFile: file,
+      });
+      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+      expect(existsSync(file)).toBe(false);
+    }
   });
 });

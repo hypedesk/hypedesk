@@ -8,17 +8,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startApi } from "../src/api/index.ts";
 import { createBus } from "../src/bus/index.ts";
-import { appWindowCommand, probeCore, runDesktop, spawnOptions } from "../src/desktop.ts";
+import * as desktop from "../src/desktop.ts";
+import { probeCore, runDesktop } from "../src/desktop.ts";
 import { corePort, dataDir } from "../src/index.ts";
 import { SecretStore } from "../src/secrets/index.ts";
 
-const URL_ = "http://127.0.0.1:4848/";
-const winEnv = {
-  APPDATA: "C:\\Users\\a\\AppData\\Roaming",
-  "ProgramFiles(x86)": "C:\\Program Files (x86)",
-  ProgramFiles: "C:\\Program Files",
-  LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local",
-};
+const winEnv = { APPDATA: "C:\\Users\\a\\AppData\\Roaming" };
 
 describe("dataDir", () => {
   test("is %APPDATA%\\HypeDesk on Windows", () => {
@@ -37,67 +32,9 @@ describe("corePort", () => {
   });
 });
 
-describe("appWindowCommand", () => {
-  const profile = "C:\\Users\\a\\AppData\\Roaming\\HypeDesk\\edge-profile";
-
-  test("opens Edge in app mode with its own profile", () => {
-    const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-    const cmd = appWindowCommand(URL_, profile, winEnv, "win32", (p) => p === edge);
-    expect(cmd).toEqual({
-      file: edge,
-      args: [
-        `--app=${URL_}`,
-        `--user-data-dir=${profile}`,
-        "--no-first-run",
-        "--no-default-browser-check",
-      ],
-      window: true,
-    });
-  });
-
-  test("opens the desktop app instead when it is installed next to the core (#246)", () => {
-    const dir = "C:\\Users\\a\\AppData\\Local\\Programs\\HypeDesk";
-    const app = `${dir}\\HypeDesk.exe`;
-    expect(appWindowCommand(URL_, profile, winEnv, "win32", () => true, dir)).toEqual({
-      file: app,
-      args: [],
-      window: false,
-    });
-    expect(
-      appWindowCommand(URL_, profile, {}, "linux", (p) => p === "/opt/hd/HypeDesk", "/opt/hd"),
-    ).toEqual({ file: "/opt/hd/HypeDesk", args: [], window: false });
-  });
-
-  test("finds a per-user Edge install", () => {
-    const edge = "C:\\Users\\a\\AppData\\Local\\Microsoft\\Edge\\Application\\msedge.exe";
-    expect(appWindowCommand(URL_, profile, winEnv, "win32", (p) => p === edge).file).toBe(edge);
-  });
-
-  test("falls back to the default browser without Edge", () => {
-    expect(appWindowCommand(URL_, profile, winEnv, "win32", () => false)).toEqual({
-      file: "cmd",
-      args: ["/c", "start", "", URL_],
-      window: false,
-    });
-  });
-
-  test("uses the default browser on macOS and Linux", () => {
-    expect(appWindowCommand(URL_, profile, {}, "darwin", () => true).file).toBe("open");
-    expect(appWindowCommand(URL_, profile, {}, "linux", () => true).file).toBe("xdg-open");
-  });
-});
-
-describe("spawnOptions", () => {
-  test("detaches the desktop app so it outlives the core, and does not hide it", () => {
-    expect(spawnOptions({ file: "C:\\HypeDesk\\HypeDesk.exe", window: false })).toEqual({
-      stdio: "ignore",
-      windowsHide: false,
-      detached: true,
-    });
-  });
-  test("keeps Edge attached (its exit is the window closing) and hides cmd's console", () => {
-    expect(spawnOptions({ file: "msedge.exe", window: true }).detached).toBe(false);
-    expect(spawnOptions({ file: "cmd", window: false }).windowsHide).toBe(true);
+describe("no UI from the core (#291)", () => {
+  test("exports nothing that opens a window, the app or a browser", () => {
+    expect(Object.keys(desktop).sort()).toEqual(["probeCore", "runDesktop"]);
   });
 });
 
@@ -147,42 +84,32 @@ describe("runDesktop start-up", () => {
   afterEach(() => restore());
 
   const log = () => readFileSync(join(dir, "logs", "hypedesk-core.log"), "utf8");
-  const run = (argv: string[], over: Parameters<typeof runDesktop>[1] = {}) => {
+  const run = (over: Parameters<typeof runDesktop>[0] = {}) => {
     const exit = vi.fn();
-    const open = vi.fn(() => ({ child: { unref: () => {} }, window: true }));
     const start = vi.fn(async () => {
       throw new Error("main() must not run");
     });
-    const done = runDesktop(argv, {
+    const done = runDesktop({
       dir,
       port: 1,
       exit,
-      open: open as never,
       start: start as never,
       retryMs: 0,
       ...over,
     });
-    return { exit, open, start, done };
+    return { exit, start, done };
   };
 
-  test("hands off to a running HypeDesk: opens its window and exits 0", async () => {
-    const r = run([], { probe: async () => "hypedesk" });
+  test("hands off to a running HypeDesk: logs its URL and exits 0, opening nothing", async () => {
+    const r = run({ probe: async () => "hypedesk" });
     await r.done;
     expect(r.exit).toHaveBeenCalledWith(0);
-    expect(r.open).toHaveBeenCalledWith("http://127.0.0.1:1/", dir);
     expect(r.start).not.toHaveBeenCalled();
     expect(log()).toContain("HypeDesk is already running on http://127.0.0.1:1/");
   });
 
-  test("with --no-window the hand-off opens nothing", async () => {
-    const r = run(["--no-window"], { probe: async () => "hypedesk" });
-    await r.done;
-    expect(r.exit).toHaveBeenCalledWith(0);
-    expect(r.open).not.toHaveBeenCalled();
-  });
-
   test("another program on the port: exit 1 with a clear error, the database untouched", async () => {
-    const r = run([], { probe: async () => "other" });
+    const r = run({ probe: async () => "other" });
     await r.done;
     expect(r.exit).toHaveBeenCalledWith(1);
     expect(r.start).not.toHaveBeenCalled();
@@ -190,7 +117,7 @@ describe("runDesktop start-up", () => {
   });
 
   test("a start-up failure is logged and exits 1", async () => {
-    const r = run([], {
+    const r = run({
       probe: async () => "free",
       port: 0,
       start: (async () => {
@@ -206,7 +133,7 @@ describe("runDesktop start-up", () => {
     const answers = ["free", "free", "hypedesk"] as const;
     let i = 0;
     const probe = vi.fn(async () => answers[Math.min(i++, answers.length - 1)] ?? "hypedesk");
-    const r = run([], {
+    const r = run({
       probe,
       port: 0,
       start: (async () => {
@@ -216,7 +143,6 @@ describe("runDesktop start-up", () => {
     await r.done;
     expect(probe).toHaveBeenCalledTimes(3);
     expect(r.exit).toHaveBeenCalledWith(0);
-    expect(r.open).toHaveBeenCalled();
   });
 
   test("a port held by something silent is re-probed before giving up", async () => {
@@ -225,7 +151,7 @@ describe("runDesktop start-up", () => {
     const { port } = holder.address() as AddressInfo;
     try {
       const probe = vi.fn(async () => "free" as const);
-      const r = run([], { probe, port });
+      const r = run({ probe, port });
       await r.done;
       expect(probe.mock.calls.length).toBeGreaterThan(1);
       expect(r.start).not.toHaveBeenCalled();

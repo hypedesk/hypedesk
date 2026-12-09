@@ -622,7 +622,9 @@
     "update": {
       "none": "There is no update to install.",
       "downloadFailed": "Could not download the update. Check the connection and try again.",
-      "badSignature": "The update's signature does not match: it was not installed. Download it from GitHub instead."
+      "badSignature": "The update's signature does not match: it was not installed. Download it from GitHub instead.",
+      "webViewMissing": "The update to {{version}} was not installed: it needs the Microsoft Edge WebView2 Runtime, which could not be installed. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and try again.",
+      "setupFailed": "The update to {{version}} was not installed. The reason is in setup.log, in the logs folder of HypeDesk's data folder."
     }
   },
   "onboarding": {
@@ -777,6 +779,7 @@
     "megabytes": "{{received}} of {{total}} MB",
     "megabytesOnly": "{{received}} MB",
     "updated": "HypeDesk updated to {{version}}",
+    "dismiss": "Dismiss",
     "steps": {
       "download": "Download",
       "verify": "Verify signature",

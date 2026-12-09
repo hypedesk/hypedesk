@@ -43,6 +43,7 @@ function fakeCore(state: object | null) {
       if (!new Headers(init.headers).get("content-type")?.startsWith("application/json"))
         return Response.json({ error: "json_required" }, { status: 415 });
       if (core.refuse) return Response.json({ error: "update.none" }, { status: 409 });
+      if (url.endsWith("/dismiss")) return new Response(null, { status: 204 });
       core.state = downloading("download");
       return new Response(null, { status: 202 });
     }
@@ -256,4 +257,23 @@ test("a shown failure is re-checked: the core's state replaces it", async () => 
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("a failed setup shows its translated reason; Dismiss tells the core to forget it (#291)", async () => {
+  const failed = {
+    version: "0.1.0-alpha.2",
+    at: "2026-12-09T10:00:00",
+    error: { code: "update.webViewMissing", params: { version: "0.1.0-alpha.2" } },
+  };
+  const { core, fetch } = fakeCore({ status: "none", current: OFFER.current, failed });
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(screen.getByRole("alert").textContent).toContain(
+    "The update to 0.1.0-alpha.2 was not installed: it needs the Microsoft Edge WebView2 Runtime",
+  );
+  core.state = { status: "none", current: OFFER.current };
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  await settle();
+  expect(core.calls).toContain("POST /api/update/dismiss");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

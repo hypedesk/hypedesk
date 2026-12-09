@@ -70,6 +70,8 @@ export const MESSAGE_CODES = [
   "update.none",
   "update.downloadFailed",
   "update.badSignature",
+  "update.webViewMissing", // {version}
+  "update.setupFailed", // {version}
 ] as const;
 export type MessageCode = (typeof MESSAGE_CODES)[number];
 
@@ -155,4 +157,8 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "update.downloadFailed": "Could not download the update. Check the connection and try again.",
   "update.badSignature":
     "The update's signature does not match: it was not installed. Download it from GitHub instead.",
+  "update.webViewMissing":
+    "The update to {{version}} was not installed: it needs the Microsoft Edge WebView2 Runtime, which could not be installed. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and try again.",
+  "update.setupFailed":
+    "The update to {{version}} was not installed. The reason is in setup.log, in the logs folder of HypeDesk's data folder.",
 };

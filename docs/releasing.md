@@ -17,6 +17,14 @@ Alpha builds ship as GitHub **pre-releases**. The in-app updater (#227) reads th
 
 To re-run a failed release, open **Actions → Release → Run workflow** and pick the tag as the ref. Delete a half-published release first.
 
+## Installer switches
+
+Besides Inno Setup's own switches (`/VERYSILENT`, `/SUPPRESSMSGBOXES`, `/NORESTART`, `/LOG=<file>`), `apps/core/installer/hypedesk.iss` reads these (#291):
+
+- `/RESTARTCORE`: the core was running. The in-app updater passes it because the core stops itself before setup can see it running. Setup then starts the core again after installing.
+- `/NOLAUNCH`: start nothing after installing. Used by the CI smoke test.
+- `/TESTNOWEBVIEW2`: **CI only.** Setup acts as if the WebView2 Runtime were missing and could not be installed, without running the bootstrapper. `prerelease.yml` uses it for two cases. A server-only update installs anyway. With the app running, setup stops with exit code 7 and writes `update-failed.json`. Never ship or document this switch for users.
+
 ## Signing key
 
 The updater refuses any installer whose signature doesn't verify against the public key in [`apps/core/src/update/public-key.ts`](../apps/core/src/update/public-key.ts).

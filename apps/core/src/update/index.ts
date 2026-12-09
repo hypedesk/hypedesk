@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // In-app updater (#227): finds a newer GitHub pre-release, downloads its installer and `.sig`,
 // verifies the ed25519 signature against the key embedded in the core and only then runs the
-// installer silently and stops the core so it can replace the files (it relaunches HypeDesk).
+// installer silently and stops the core so it can replace the files. /RESTARTCORE tells setup the
+// core was running, since it may have exited before setup looks (#291): setup relaunches it.
 // Packaged Windows build only (desktop.ts); a check that fails just leaves the state alone.
+import { readFileSync, rmSync } from "node:fs";
 import type { Message } from "@hypedesk/shared";
 import { Hono } from "hono";
 import { MessageError, toMessage } from "../messages.ts";
 import { verifyRelease } from "./signature.ts";
 
 const RELEASES_URL = "https://api.github.com/repos/hypedesk/hypedesk/releases?per_page=30";
-const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
+const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"];
 
 /** The fields of a GitHub release we read. */
 export interface Release {
@@ -38,6 +40,58 @@ export type UpdateState =
   | ({ status: "available" } & Offer)
   | ({ status: "downloading"; step: UpdateStep; received: number; total: number } & Offer)
   | ({ status: "error"; error: Message } & Offer);
+
+/** A setup that stopped before installing (#291), from the marker it leaves in the data folder. */
+export interface FailedUpdate {
+  version: string;
+  /** When setup stopped, local time as setup wrote it. */
+  at: string;
+  error: Message;
+}
+
+/** Deletes the marker; a locked file (antivirus) is logged, never fatal to the core. */
+function removeFailed(file: string) {
+  try {
+    rmSync(file, { force: true });
+  } catch (e) {
+    console.error(`Could not delete ${file}:`, e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * Reads the marker setup writes when it stops (`{version, reason, at}`); reason "webview2" or any
+ * other. A marker for this version or older (installed since), an unreadable one or one over 1 KB
+ * is deleted.
+ */
+function readFailed(file: string | undefined, current: string): FailedUpdate | undefined {
+  if (!file) return undefined;
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch {
+    return undefined;
+  }
+  try {
+    const { version, reason, at } = JSON.parse(raw) as Record<string, unknown>;
+    if (
+      raw.length <= 1024 &&
+      typeof version === "string" &&
+      version.length <= 64 &&
+      compareVersions(version, current) > 0
+    ) {
+      const code = reason === "webview2" ? "update.webViewMissing" : "update.setupFailed";
+      return {
+        version,
+        at: typeof at === "string" ? at : "",
+        error: { code, params: { version } },
+      };
+    }
+  } catch {
+    // Not JSON or not a version: dropped below.
+  }
+  removeFailed(file);
+  return undefined;
+}
 
 const NOTES_MAX = 4000;
 
@@ -108,6 +162,8 @@ export interface UpdaterOptions {
   launch: (file: string, args: string[]) => void;
   /** Stops the core cleanly so the installer can replace its files. */
   stop: () => void;
+  /** Where setup leaves `update-failed.json` when it stops before installing (#291). */
+  failedFile?: string;
 }
 
 export function createUpdater({
@@ -117,8 +173,10 @@ export function createUpdater({
   write,
   launch,
   stop,
+  failedFile,
 }: UpdaterOptions) {
   let state: UpdateState = { status: "none", current };
+  let failed = readFailed(failedFile, current);
   const offer = (c: Candidate): Offer => ({
     current,
     version: c.version,
@@ -203,7 +261,12 @@ export function createUpdater({
   }
 
   const routes = new Hono()
-    .get("/", (c) => c.json(state))
+    .get("/", (c) => c.json(failed ? { ...state, failed } : state))
+    .post("/dismiss", (c) => {
+      failed = undefined;
+      if (failedFile) removeFailed(failedFile);
+      return c.body(null, 204);
+    })
     .post("/install", (c) => {
       if (!candidate || state.status === "none" || state.status === "downloading")
         return c.json({ error: "update.none" }, 409);
