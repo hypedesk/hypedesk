@@ -4,7 +4,7 @@
 // and stays masked until "Show".
 import { Skeleton } from "@hypedesk/ui";
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -140,7 +140,9 @@ function Unavailable({
 }) {
   const { t } = useTranslation();
   const copy = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  // Layout effect: the app is inert and the focus moved before the modal is painted, so nothing
+  // underneath can be clicked in between (and tests see the modal state as soon as it renders).
+  useLayoutEffect(() => {
     const root = document.getElementById("root");
     root?.setAttribute("inert", "");
     copy.current?.focus();
