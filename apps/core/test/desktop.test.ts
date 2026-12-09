@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startApi } from "../src/api/index.ts";
 import { createBus } from "../src/bus/index.ts";
-import { appWindowCommand, probeCore, runDesktop } from "../src/desktop.ts";
+import { appWindowCommand, probeCore, runDesktop, spawnOptions } from "../src/desktop.ts";
 import { corePort, dataDir } from "../src/index.ts";
 import { SecretStore } from "../src/secrets/index.ts";
 
@@ -55,6 +55,19 @@ describe("appWindowCommand", () => {
     });
   });
 
+  test("opens the desktop app instead when it is installed next to the core (#246)", () => {
+    const dir = "C:\\Users\\a\\AppData\\Local\\Programs\\HypeDesk";
+    const app = `${dir}\\HypeDesk.exe`;
+    expect(appWindowCommand(URL_, profile, winEnv, "win32", () => true, dir)).toEqual({
+      file: app,
+      args: [],
+      window: false,
+    });
+    expect(
+      appWindowCommand(URL_, profile, {}, "linux", (p) => p === "/opt/hd/HypeDesk", "/opt/hd"),
+    ).toEqual({ file: "/opt/hd/HypeDesk", args: [], window: false });
+  });
+
   test("finds a per-user Edge install", () => {
     const edge = "C:\\Users\\a\\AppData\\Local\\Microsoft\\Edge\\Application\\msedge.exe";
     expect(appWindowCommand(URL_, profile, winEnv, "win32", (p) => p === edge).file).toBe(edge);
@@ -71,6 +84,20 @@ describe("appWindowCommand", () => {
   test("uses the default browser on macOS and Linux", () => {
     expect(appWindowCommand(URL_, profile, {}, "darwin", () => true).file).toBe("open");
     expect(appWindowCommand(URL_, profile, {}, "linux", () => true).file).toBe("xdg-open");
+  });
+});
+
+describe("spawnOptions", () => {
+  test("detaches the desktop app so it outlives the core, and does not hide it", () => {
+    expect(spawnOptions({ file: "C:\\HypeDesk\\HypeDesk.exe", window: false })).toEqual({
+      stdio: "ignore",
+      windowsHide: false,
+      detached: true,
+    });
+  });
+  test("keeps Edge attached (its exit is the window closing) and hides cmd's console", () => {
+    expect(spawnOptions({ file: "msedge.exe", window: true }).detached).toBe(false);
+    expect(spawnOptions({ file: "cmd", window: false }).windowsHide).toBe(true);
   });
 });
 

@@ -58,7 +58,7 @@ Events (chat, gifts, likes, follows, shares, viewers) only arrive while you are 
 
 ## 3. HypeDesk
 
-1. Get HypeDesk (see [Quick start](../README.md#quick-start)) and run `hypedesk.exe`. The build is not code-signed yet: if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+1. Get HypeDesk (see [Quick start](../README.md#quick-start)) and start **HypeDesk** from the Start menu. The build is not code-signed yet: if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
 2. HypeDesk opens its setup wizard. On the first step, pick your **language**.
 3. **Platforms:** tick the platforms you stream on.
 4. **Sources:** HypeDesk scans this PC.

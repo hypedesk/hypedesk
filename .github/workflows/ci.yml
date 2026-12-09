@@ -73,6 +73,14 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # Rust crates in THIRD_PARTY_NOTICES.md (#246): needs cargo, so `bun run lint` leaves it out.
+      - if: runner.os == 'Linux'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - if: runner.os == 'Linux'
+        run: bun install --frozen-lockfile && bun scripts/third-party-notices.ts --cargo
+        working-directory: .
       # Release build for manual testing on Windows (with --release there is no console window).
       - if: runner.os == 'Windows'
         run: cargo build --locked --release

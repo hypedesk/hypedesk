@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, win32 } from "node:path";
+import { dirname, join, posix, win32 } from "node:path";
 import pkg from "../package.json" with { type: "json" };
 import { corePort, dataDir, main } from "./index.ts";
 import { createLogFile, logCrashes, teeConsole } from "./log.ts";
@@ -17,9 +17,11 @@ import { UPDATE_PUBLIC_KEY } from "./update/public-key.ts";
 type Env = Record<string, string | undefined>;
 
 /**
- * Edge's app mode with its own profile: own window and taskbar icon, and the spawned process lives
- * as long as the window, so `window: true` means its exit is the app closing. Otherwise the
- * default browser opens the URL and only Ctrl+C stops the core.
+ * The desktop app (#246) when it is installed next to the core in `appDir`: it owns the window and
+ * attaches to this core, and closing it leaves the core running. Without it, Edge's app mode with
+ * its own profile: own window and taskbar icon, and the spawned process lives as long as the
+ * window, so `window: true` means its exit is the app closing. Otherwise the default browser opens
+ * the URL and only Ctrl+C stops the core.
  */
 export function appWindowCommand(
   url: string,
@@ -27,7 +29,15 @@ export function appWindowCommand(
   env: Env = process.env,
   platform = process.platform,
   exists: (path: string) => boolean = existsSync,
+  appDir?: string,
 ): { file: string; args: string[]; window: boolean } {
+  if (appDir) {
+    const app = (platform === "win32" ? win32 : posix).join(
+      appDir,
+      platform === "win32" ? "HypeDesk.exe" : "HypeDesk",
+    );
+    if (exists(app)) return { file: app, args: [], window: false };
+  }
   if (platform === "darwin") return { file: "open", args: [url], window: false };
   if (platform !== "win32") return { file: "xdg-open", args: [url], window: false };
   const edge = [env["ProgramFiles(x86)"], env.ProgramFiles, env.LOCALAPPDATA]
@@ -43,6 +53,19 @@ export function appWindowCommand(
   ];
   return { file: edge, args, window: true };
 }
+
+/**
+ * Hide only the console of `cmd /c start`: a hidden start would also hide the desktop app.
+ * Anything that is not our window (the desktop app, a browser opener) is detached: on Windows,
+ * libuv puts other children in a kill-on-close job, so the app would die with the core (a hand-off
+ * exit, Shut down server, an update) instead of staying in the tray. Edge stays attached: its exit
+ * is the window closing.
+ */
+export const spawnOptions = (cmd: { file: string; window: boolean }) => ({
+  stdio: "ignore" as const,
+  windowsHide: cmd.file === "cmd",
+  detached: !cmd.window,
+});
 
 /** What answers on the core's port: a running HypeDesk, another program, or nothing. */
 export async function probeCore(port: number): Promise<"hypedesk" | "other" | "free"> {
@@ -67,8 +90,15 @@ const canBind = (port: number) =>
   });
 
 const openWindow = (url: string, dir: string) => {
-  const cmd = appWindowCommand(url, join(dir, "edge-profile"));
-  const child = spawn(cmd.file, cmd.args, { stdio: "ignore", windowsHide: !cmd.window });
+  const cmd = appWindowCommand(
+    url,
+    join(dir, "edge-profile"),
+    process.env,
+    process.platform,
+    existsSync,
+    dirname(process.execPath),
+  );
+  const child = spawn(cmd.file, cmd.args, spawnOptions(cmd));
   child.on("error", (e) =>
     console.error(`Could not open ${url} (${e.message}); open it in a browser.`),
   );
@@ -191,7 +221,7 @@ export async function runDesktop(
   if (noWindow) return;
   const started = Date.now();
   const { child, window } = open(url, dir);
-  if (!window) return console.log(`Opened ${url} in the default browser. Press Ctrl+C to stop.`);
+  if (!window) return console.log(`Opened ${url} outside the core (desktop app or browser).`);
   console.log("Close the HypeDesk window or press Ctrl+C to stop.");
   child.on("exit", () => {
     if (Date.now() - started > HANDOFF_MS) quit("window closed");
