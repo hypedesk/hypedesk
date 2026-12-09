@@ -175,13 +175,20 @@ export type Message = z.infer<typeof Message>;
 
 // Alert queue (#59). The core owns the queue; the dashboard widget and every overlay read the
 // same state from the `alerts` frame on /api/ws.
+const alertTypes = z.array(StreamEventType);
 export const AlertConfig = z.object({
   types: z
-    .object(Object.fromEntries(Platform.options.map((p) => [p, z.array(StreamEventType)])))
+    .object({
+      twitch: alertTypes,
+      kick: alertTypes,
+      tiktok: alertTypes,
+      youtube: alertTypes,
+      donations: alertTypes,
+    } satisfies Record<Platform, typeof alertTypes>)
     .meta({
       description:
         "Event types that alert, per platform. `like` turns on the like milestones (never per like).",
-    }) as z.ZodType<Record<Platform, StreamEventType[]>>,
+    }),
   minDiamonds: z.number().int().nonnegative().meta({
     description: "TikTok gifts worth fewer diamonds don't alert.",
   }),

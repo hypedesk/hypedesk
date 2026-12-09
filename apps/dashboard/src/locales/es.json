@@ -78,7 +78,8 @@
       "go-live": "Salir en vivo en TikTok",
       "quick-notes": "Notas rápidas",
       "clock": "Reloj",
-      "active-viewers": "Espectadores activos"
+      "active-viewers": "Espectadores activos",
+      "alert-queue": "Cola de alertas"
     }
   },
   "layout": "Diseño",
@@ -478,9 +479,13 @@
       "title": "Fuentes de navegador",
       "hint": "Pegalas en OBS con el core de HypeDesk corriendo. La guía de OBS en la documentación tiene tamaños y consejos.",
       "overlay": "Overlay de chat (Fuente de navegador)",
+      "alerts": "Overlay de alertas (fuente de navegador)",
+      "alertsVertical": "Overlay de alertas, canvas vertical 9:16 (Aitum Vertical / TikTok)",
       "dock": "Dock (Panel de navegador personalizado)",
       "copy": {
         "overlay": "Copiar URL del overlay de chat",
+        "alerts": "Copiar URL del overlay de alertas",
+        "alertsVertical": "Copiar URL del overlay de alertas vertical",
         "dock": "Copiar URL del dock"
       }
     },
@@ -905,5 +910,32 @@
   },
   "widgetView": {
     "missing": "Este widget no está en ningún diseño. Copiá su URL de nuevo desde el panel."
+  },
+  "alert-queue": {
+    "now": "Reproduciendo",
+    "idle": "Nada en pantalla",
+    "paused": "En pausa: las alertas nuevas esperan en la cola.",
+    "upcoming_one": "A continuación ({{count}})",
+    "upcoming_other": "A continuación ({{count}})",
+    "history": "Reproducidas",
+    "noHistory": "Todavía no hubo alertas en esta sesión.",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "skip": "Saltar",
+    "clear": "Vaciar cola",
+    "replay": "Repetir",
+    "likeMilestone_one": "{{count, number}} me gusta alcanzado",
+    "likeMilestone_other": "{{count, number}} me gusta alcanzados",
+    "settings": {
+      "title": "Ajustes de alertas",
+      "hint": "Los comparten todos los widgets de Cola de alertas y el overlay de alertas de OBS (/overlay/alerts; agregá canvas=v para un canvas vertical).",
+      "type": "Alerta",
+      "minDiamonds": "Mínimo de diamantes de TikTok",
+      "likeMilestone": "Hito de me gusta",
+      "duration": "Segundos en pantalla",
+      "merge": "Ventana para agrupar regalos masivos (segundos)",
+      "save": "Guardar ajustes de alertas",
+      "loadFailed": "No se pudieron cargar los ajustes de alertas. ¿Está corriendo el core?"
+    }
   }
 }

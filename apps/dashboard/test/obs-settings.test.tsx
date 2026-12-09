@@ -115,6 +115,8 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
   await settle();
   expect(screen.getByText("http://127.0.0.1:4848/overlay/chat")).toBeTruthy();
   expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
+  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts")).toBeTruthy();
+  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts?canvas=v")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Copy chat overlay URL" }));
   await settle();
   expect(screen.getByText("Copied ✓")).toBeTruthy();
@@ -131,6 +133,7 @@ test("adds ?lang to the chat overlay URL when the UI is not in English", async (
   mount(fakeApi());
   await settle();
   expect(screen.getByText("http://127.0.0.1:4848/overlay/chat?lang=es")).toBeTruthy();
+  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts?lang=es&canvas=v")).toBeTruthy();
   expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
 });
 

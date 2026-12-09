@@ -10,6 +10,7 @@ Podés copiar las URLs del dock y del overlay desde **Configuración → OBS →
 | --------------- | ------------------------------------- | ------------------- |
 | Dock            | `http://127.0.0.1:4848/?view=dock`    | Custom Browser Dock |
 | Overlay de chat | `http://127.0.0.1:4848/overlay/chat`  | Browser Source      |
+| Overlay de alertas | `http://127.0.0.1:4848/overlay/alerts` | Browser Source   |
 | Un widget       | `http://127.0.0.1:4848/?widget=<id>&transparent=1` | Browser Source |
 
 Los nombres de los menús de OBS quedan en inglés; si usás OBS en español, buscá las mismas opciones en el mismo lugar.
@@ -35,6 +36,15 @@ Opciones en la URL:
 - Combinalas con `&`: `/overlay/chat?platforms=tiktok&lang=es`.
 
 El overlay usa el tema activo en HypeDesk y se recarga solo cuando lo cambiás.
+
+## Agregar el overlay de alertas
+
+El overlay de alertas muestra las alertas en pantalla (follows, subs, regalos, bits, raids, regalos de TikTok, hitos de me gusta, Super Chats, donaciones…) de a una, como texto. Lo maneja el widget **Cola de alertas**: pausar, saltar, repetir, vaciar y **Ajustes de alertas** (qué alertas manda cada plataforma, el regalo mínimo de TikTok en diamantes, el hito de me gusta, cuánto dura una alerta en pantalla y la ventana para agrupar regalos masivos).
+
+1. En tu escena, **+** → **Browser** → nombre `HypeDesk alertas`, URL `http://127.0.0.1:4848/overlay/alerts?lang=es`. Tamaño: **1920 × 1080** (centra la alerta).
+2. En un lienzo de Aitum Vertical (9:16) agregá una segunda fuente con `http://127.0.0.1:4848/overlay/alerts?lang=es&canvas=v`, **1080 × 1920**. Deja la alerta lejos de la barra de arriba, los botones del costado, los comentarios y la barra de regalos de TikTok.
+
+Las dos fuentes muestran la misma alerta al mismo tiempo. Opciones: `platforms=tiktok` (solo las alertas de esas plataformas), `lang=es`, `canvas=v`. Selectores para Custom CSS: `#alert`, `#alert > .card` (con `data-platform` y `data-type`), `.title`, `.message`.
 
 ## Agregar un solo widget
 

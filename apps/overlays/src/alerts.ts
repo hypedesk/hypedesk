@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alert overlay for OBS Browser Sources (#59), served at `/overlay/alerts`. The core owns the queue
 // and its timer; this page shows `current` from the `alerts` frame on /api/ws, so every instance
-// (one per canvas) shows the same alert at the same time. Text only: media per type is #281.
+// (one per canvas) shows the same alert at the same time. Text only: media per type is issue 281.
 import { Platform } from "@hypedesk/shared";
 import { neutral, type Theme, toCss } from "@hypedesk/theme-kit";
 import { overlayCanvas, overlayCsp, scriptJson } from "./chat.ts";

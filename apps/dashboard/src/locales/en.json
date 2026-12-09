@@ -78,7 +78,8 @@
       "go-live": "Go live on TikTok",
       "quick-notes": "Quick notes",
       "clock": "Clock",
-      "active-viewers": "Active viewers"
+      "active-viewers": "Active viewers",
+      "alert-queue": "Alert queue"
     }
   },
   "layout": "Layout",
@@ -478,9 +479,13 @@
       "title": "Browser sources",
       "hint": "Paste these into OBS while the HypeDesk core is running. See the OBS guide in the docs for sizes and tips.",
       "overlay": "Chat overlay (Browser Source)",
+      "alerts": "Alert overlay (Browser Source)",
+      "alertsVertical": "Alert overlay, vertical 9:16 canvas (Aitum Vertical / TikTok)",
       "dock": "Dock (Custom Browser Dock)",
       "copy": {
         "overlay": "Copy chat overlay URL",
+        "alerts": "Copy alert overlay URL",
+        "alertsVertical": "Copy vertical alert overlay URL",
         "dock": "Copy dock URL"
       }
     },
@@ -905,5 +910,32 @@
   },
   "widgetView": {
     "missing": "This widget is not in any layout. Copy its URL again from the dashboard."
+  },
+  "alert-queue": {
+    "now": "Now playing",
+    "idle": "Nothing playing",
+    "paused": "Paused: new alerts wait in the queue.",
+    "upcoming_one": "Up next ({{count}})",
+    "upcoming_other": "Up next ({{count}})",
+    "history": "Played",
+    "noHistory": "No alerts yet this session.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "skip": "Skip",
+    "clear": "Clear queue",
+    "replay": "Replay",
+    "likeMilestone_one": "{{count, number}} like reached",
+    "likeMilestone_other": "{{count, number}} likes reached",
+    "settings": {
+      "title": "Alert settings",
+      "hint": "Shared by every Alert queue widget and the OBS alert overlay (/overlay/alerts; add canvas=v for a vertical canvas).",
+      "type": "Alert",
+      "minDiamonds": "Minimum TikTok diamonds",
+      "likeMilestone": "Like milestone",
+      "duration": "Seconds on screen",
+      "merge": "Gift bomb merge window (seconds)",
+      "save": "Save alert settings",
+      "loadFailed": "Could not load the alert settings. Is the core running?"
+    }
   }
 }
