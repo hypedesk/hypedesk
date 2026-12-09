@@ -2,7 +2,7 @@
 name: Pre-release (Windows)
 
 # Builds the release folder (hypedesk-core.exe, HypeDesk.exe, dashboard/) and the per-user installer
-# HypeDesk-Setup-<version>.exe (#185, #225, #246), smoke-tests the installed app and uploads both as a workflow artifact named with the commit
+# HypeDesk-Setup-<version>.exe with the WebView2 bootstrapper inside (#185, #225, #246, #291), smoke-tests the installed app and uploads both as a workflow artifact named with the commit
 # SHA. On demand, plus PRs that change the packaging (a workflow_dispatch workflow can only be
 # dispatched once it is on main). It publishes nothing itself: release.yml (#226) calls it, then
 # signs the installer with the update key and creates the GitHub pre-release. The binary has no
@@ -69,6 +69,20 @@ jobs:
           if ($info.FileDescription -ne "HypeDesk") { throw "FileDescription is '$($info.FileDescription)'" }
           if (-not $info.LegalCopyright) { throw "LegalCopyright is empty" }
 
+      # Microsoft's WebView2 Evergreen Bootstrapper ships inside the installer (#291), so the user
+      # never downloads it separately. Fetched per build, never committed; refused unless it carries
+      # a valid Authenticode signature from Microsoft.
+      - name: Get the WebView2 bootstrapper
+        shell: pwsh
+        run: |
+          $file = "apps/core/dist/MicrosoftEdgeWebview2Setup.exe"
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $file -UseBasicParsing
+          $sig = Get-AuthenticodeSignature $file
+          $subject = $sig.SignerCertificate.Subject
+          Write-Output "$((Get-Item $file).Length) bytes, signature $($sig.Status), signer $subject"
+          if ($sig.Status -ne "Valid") { throw "WebView2 bootstrapper signature is $($sig.Status): $($sig.StatusMessage)" }
+          if ($subject -notmatch "(^|, )O=Microsoft Corporation(,|$)") { throw "WebView2 bootstrapper is not signed by Microsoft: $subject" }
+
       # Inno Setup 6 ships with the runner image; install it if a newer image drops it.
       - name: Build installer
         shell: pwsh
@@ -81,8 +95,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
       # Silent install, headless core start with a throwaway %APPDATA% (the page, the API, the
-      # keychain binding and node:sqlite inside the binary), the desktop app attached to it, a silent
-      # upgrade over both running exes, then a silent uninstall that must keep the user data.
+      # keychain binding and node:sqlite inside the binary). The core opens nothing, however it is
+      # started (#291). Updates relaunch exactly what was running: the core alone stays alone, the
+      # app comes back with its core. Then a silent uninstall that must keep the user data.
       - name: Smoke test
         shell: pwsh
         run: |
@@ -91,26 +106,43 @@ jobs:
           $setup = (Get-Item apps/core/dist/HypeDesk-Setup-*.exe).FullName
           $dir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\HypeDesk"
           $exe = "$dir\hypedesk-core.exe"
-          function Install {
-            $s = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOLAUNCH" -Wait -PassThru
-            if ($s.ExitCode -ne 0) { throw "Setup exited with $($s.ExitCode)" }
+          $base = "http://127.0.0.1:4848"
+          function Install([string[]]$Extra = @()) {
+            # WaitForExit, not -Wait: -Wait also waits for what setup relaunches, which keeps running.
+            $s = Start-Process $setup -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log") + $Extra) -PassThru
+            $null = $s.Handle; $s.WaitForExit()
+            if ($s.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Setup exited with $($s.ExitCode)" }
           }
-          function Start-App([string[]]$Arguments = @("--no-window")) {
-            # Own console, not -NoNewWindow: setup closes the app through the Restart Manager,
-            # which signals the whole console and would stop this shell too.
-            $extra = if ($Arguments) { @{ ArgumentList = $Arguments } } else { @{} }
-            $p = Start-Process $exe @extra -PassThru `
-              -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt"
-            $base = "http://127.0.0.1:4848"
+          function Wait-Page {
             for ($i = 0; $i -lt 60; $i++) {
               try { $page = Invoke-WebRequest "$base/" -UseBasicParsing; break } catch { Start-Sleep -Milliseconds 500 }
             }
             if ($page.StatusCode -ne 200 -or $page.Content -notmatch "<div id=`"root`"") { throw "GET / failed" }
+          }
+          function Start-Core {
+            # Own console, not -NoNewWindow: setup closes the core through the Restart Manager,
+            # which signals the whole console and would stop this shell too.
+            $p = Start-Process $exe -PassThru `
+              -RedirectStandardOutput "$env:RUNNER_TEMP/out.txt" -RedirectStandardError "$env:RUNNER_TEMP/err.txt"
+            Wait-Page
             $p
           }
-          $p = $null; $app = $null
+          function Running([string]$Name) { @(Get-Process $Name -ErrorAction SilentlyContinue) }
+          # Processes started by the core, other than its console host.
+          function Children($p) {
+            @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Where-Object Name -ne "conhost.exe")
+          }
+          function Stop-All {
+            foreach ($name in "HypeDesk", "hypedesk-core") {
+              foreach ($x in Running $name) { Stop-Process -Id $x.Id -Force -ErrorAction SilentlyContinue; $x.WaitForExit() }
+            }
+          }
+          function Wait-For([string]$Name) {
+            for ($i = 0; $i -lt 60 -and -not (Running $Name); $i++) { Start-Sleep -Milliseconds 500 }
+            if (-not (Running $Name)) { throw "$Name is not running after the update" }
+          }
           try {
-            Install
+            Install @("/NOLAUNCH")
             foreach ($f in "dashboard/index.html", "HypeDesk.exe", "hypedesk-core.exe") {
               if (-not (Test-Path "$dir/$f")) { throw "Install folder incomplete: no $f in $dir" }
             }
@@ -121,12 +153,10 @@ jobs:
               $s = $shell.CreateShortcut($lnk)
               Write-Output "$name.lnk -> $($s.TargetPath) $($s.Arguments)"
             }
-            if ($shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "HypeDesk Server.lnk")).Arguments -ne "--no-window") {
-              throw "HypeDesk Server must start the core with --no-window"
-            }
+            if (Running HypeDesk) { throw "/NOLAUNCH still launched the app" }
 
-            $p = Start-App
-            $base = "http://127.0.0.1:4848"
+            # (a) A bare core start, and a second start that hands off, open nothing.
+            $p = Start-Core
             $sources = Invoke-RestMethod "$base/api/sources"
             Write-Output "GET /api/sources: $($sources | ConvertTo-Json -Compress)"
             $config = Invoke-RestMethod "$base/api/config"
@@ -135,31 +165,43 @@ jobs:
             $update = Invoke-RestMethod "$base/api/update"
             Write-Output "GET /api/update: $($update | ConvertTo-Json -Compress)"
             if (-not $update.status) { throw "No updater in the installed build" }
+            $second = Start-Process $exe -PassThru
+            if (-not $second.WaitForExit(30000)) { throw "A second core start did not hand off" }
+            Start-Sleep -Seconds 3
+            $extra = Children $p
+            if ($extra) { throw "The core started other processes: $($extra.Name -join ', ')" }
+            if (Running HypeDesk) { throw "Starting the core opened the desktop app" }
+            if ((Running hypedesk-core).Count -ne 1) { throw "Expected one hypedesk-core" }
 
-            # The desktop app attaches to the running core.
+            # (b) Update with only the core running: only the core comes back, no window.
+            Install
+            if (-not $p.WaitForExit(30000)) { throw "Setup did not close the running core" }
+            if (-not (Test-Path $db)) { throw "Upgrade lost the database" }
+            Wait-For hypedesk-core
+            Wait-Page
+            Start-Sleep -Seconds 5
+            if (Running HypeDesk) { throw "Updating a server-only HypeDesk opened the app" }
+            Write-Output "Server-only update: hypedesk-core back, no app"
+
+            # (c) Update with the app and the core running: both come back.
             $app = Start-Process "$dir\HypeDesk.exe" -PassThru
             Start-Sleep -Seconds 5
             if ($app.HasExited) { throw "HypeDesk.exe exited with $($app.ExitCode)" }
-            $cores = @(Get-Process hypedesk-core -ErrorAction SilentlyContinue)
-            if ($cores.Count -ne 1) { throw "Expected one hypedesk-core, found $($cores.Count): the app did not attach" }
-
-            # Upgrade over both running exes: setup closes them and keeps the data.
+            if ((Running hypedesk-core).Count -ne 1) { throw "Expected one hypedesk-core: the app did not attach" }
             Install
-            if (-not $p.WaitForExit(30000)) { throw "Setup did not close the running core" }
             if (-not $app.WaitForExit(30000)) { throw "Setup did not close the running app" }
-            if (-not (Test-Path $db)) { throw "Upgrade lost the database" }
-            $p = Start-App
-            Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+            Wait-For HypeDesk
+            Wait-For hypedesk-core
+            Wait-Page
+            Write-Output "App update: HypeDesk and hypedesk-core back"
 
-            # A bare core start opens the desktop app, detached: it must outlive the core (Shut
-            # down server, an update) and stay in the tray.
-            $p = Start-App @()
-            for ($i = 0; $i -lt 30 -and -not ($app = Get-Process HypeDesk -ErrorAction SilentlyContinue | Select-Object -First 1); $i++) { Start-Sleep -Milliseconds 500 }
-            if (-not $app) { throw "The core did not open HypeDesk.exe" }
-            Stop-Process -Id $p.Id -Force; $p.WaitForExit()
-            Start-Sleep -Seconds 2
-            if ($app.HasExited) { throw "HypeDesk.exe died with the core: it was not detached" }
-            Stop-Process -Id $app.Id -Force; $app.WaitForExit()
+            # The updater's flag: the core had already stopped itself, setup brings it back alone.
+            Stop-All
+            Install @("/RESTARTCORE")
+            Wait-For hypedesk-core
+            Start-Sleep -Seconds 5
+            if (Running HypeDesk) { throw "/RESTARTCORE opened the app" }
+            Stop-All
 
             # Uninstall removes the app, not the user data.
             Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
@@ -167,9 +209,9 @@ jobs:
             if (Test-Path $exe) { throw "Uninstall left $exe" }
             if (-not (Test-Path $db)) { throw "Uninstall deleted the user data" }
           } finally {
-            if ($p) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-            if ($app) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
-            Get-Content "$env:RUNNER_TEMP/out.txt", "$env:RUNNER_TEMP/err.txt" -ErrorAction SilentlyContinue
+            Stop-All
+            Get-Content "$env:RUNNER_TEMP/out.txt", "$env:RUNNER_TEMP/err.txt", "$env:RUNNER_TEMP/setup.log" -ErrorAction SilentlyContinue
+            Get-Content "$env:APPDATA/HypeDesk/logs/hypedesk-core.log" -ErrorAction SilentlyContinue
           }
 
       # On PRs github.sha is the merge commit; name the artifact after the commit that was pushed.
