@@ -55,6 +55,19 @@ describe("appWindowCommand", () => {
     });
   });
 
+  test("opens the desktop app instead when it is installed next to the core (#246)", () => {
+    const dir = "C:\\Users\\a\\AppData\\Local\\Programs\\HypeDesk";
+    const app = `${dir}\\HypeDesk.exe`;
+    expect(appWindowCommand(URL_, profile, winEnv, "win32", () => true, dir)).toEqual({
+      file: app,
+      args: [],
+      window: false,
+    });
+    expect(
+      appWindowCommand(URL_, profile, {}, "linux", (p) => p === "/opt/hd/HypeDesk", "/opt/hd"),
+    ).toEqual({ file: "/opt/hd/HypeDesk", args: [], window: false });
+  });
+
   test("finds a per-user Edge install", () => {
     const edge = "C:\\Users\\a\\AppData\\Local\\Microsoft\\Edge\\Application\\msedge.exe";
     expect(appWindowCommand(URL_, profile, winEnv, "win32", (p) => p === edge).file).toBe(edge);
