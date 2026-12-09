@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# HypeDesk desktop app (#245): a Tauri v2 client of the core. Built with Cargo only; packaging is
+# Inno Setup (#246), so neither the Tauri bundler nor its updater is used.
+[package]
+name = "hypedesk"
+# Keep equal to apps/core/package.json: the app offers to restart a core whose version differs.
+version = "0.1.0-alpha.6"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+serde_json = "1"
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true
