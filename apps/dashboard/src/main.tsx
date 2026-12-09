@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { App, registry } from "./App.tsx";
 import { createCoreHost } from "./core-host.ts";
+import { i18n, languages } from "./i18n.ts";
 import { createLayoutStore } from "./layouts-store.ts";
 import { gaming } from "./presets.ts";
 import { createThemes } from "./themes.ts";
+import { WidgetView } from "./WidgetView.tsx";
 import "./fonts.ts";
 import "./app.css";
 
@@ -19,8 +21,30 @@ document.head.append(style);
 const themes = createThemes({ base: location.origin, apply: (css) => (style.textContent = css) });
 void themes.load().catch(() => {});
 
+// `/?widget=<instanceId>` is one widget as an OBS Browser Source (#262), with optional
+// `transparent=1`, `canvas=h|v` and `lang` (OBS keeps its own storage, so the language is in the URL).
+const params = new URLSearchParams(location.search);
+const widget = params.get("widget");
+if (widget) {
+  const html = document.documentElement;
+  html.dataset.canvas = params.get("canvas") === "v" ? "v" : "h";
+  if (params.get("transparent") === "1") html.dataset.transparent = "";
+  const lang = params.get("lang");
+  if (lang && lang in languages) void i18n.changeLanguage(lang);
+}
+
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />,
+    widget ? (
+      <WidgetView
+        instanceId={widget}
+        layouts={layouts}
+        registry={registry}
+        host={host}
+        themes={themes}
+      />
+    ) : (
+      <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
+    ),
   );

@@ -483,6 +483,12 @@
         "overlay": "Copiar URL del overlay de chat",
         "dock": "Copiar URL del dock"
       }
+    },
+    "widget": {
+      "title": "En OBS",
+      "hint": "Agregá este widget a OBS como Fuente de navegador, con fondo transparente y el tema activo. Usá la URL vertical en un lienzo de Aitum Vertical (9:16).",
+      "copy": "Copiar URL para OBS",
+      "copyVertical": "Copiar URL para un lienzo vertical"
     }
   },
   "go-live": {
@@ -893,5 +899,8 @@
     "confirm": "¿Apagar el servidor de HypeDesk? Las fuentes se desconectan y cada ventana, dock y overlay pierde la conexión hasta que vuelvas a abrir HypeDesk.",
     "confirmButton": "Apagar",
     "stopped": "El servidor está detenido. Abrí HypeDesk de nuevo para reconectar."
+  },
+  "widgetView": {
+    "missing": "Este widget no está en ningún layout. Copiá su URL de nuevo desde el panel."
   }
 }

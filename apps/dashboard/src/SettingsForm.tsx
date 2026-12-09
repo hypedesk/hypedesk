@@ -35,9 +35,18 @@ export interface SettingsFormProps {
   stored: Record<string, unknown>;
   onSave(settings: Record<string, unknown>): void;
   onCancel(): void;
+  /** Shown under the form, e.g. the instance's OBS URLs (#262). */
+  children?: ReactNode;
 }
 
-export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsFormProps) {
+export function SettingsForm({
+  def,
+  title,
+  stored,
+  onSave,
+  onCancel,
+  children,
+}: SettingsFormProps) {
   const { t } = useTranslation();
   const uid = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -245,6 +254,7 @@ export function SettingsForm({ def, title, stored, onSave, onCancel }: SettingsF
           </button>
         </div>
       </form>
+      {children}
     </aside>
   );
 }

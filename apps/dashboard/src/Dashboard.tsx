@@ -43,8 +43,10 @@ const useShared = () => {
   return props;
 };
 
+type InstanceSource = Pick<DashboardProps, "layout" | "registry" | "onLayoutChange">;
+
 /** An instance's definition and props, or why it cannot render. */
-function instanceProps({ layout, registry, onLayoutChange }: DashboardProps, id: string) {
+function instanceProps({ layout, registry, onLayoutChange }: InstanceSource, id: string) {
   const instance = layout.widgets[id];
   const def = instance && registry.get(instance.widget);
   if (!instance || !def) return { error: "unknown" as const, widget: instance?.widget ?? id };
@@ -66,8 +68,9 @@ function instanceProps({ layout, registry, onLayoutChange }: DashboardProps, id:
   return { def, props: { instanceId: id, settings, setSettings } };
 }
 
-function WidgetPanel({ api }: IDockviewPanelProps) {
-  const r = instanceProps(useShared(), api.id);
+/** One instance's widget, without chrome: a dashboard panel, or a whole OBS source (#262). */
+export function WidgetInstance({ id, ...source }: InstanceSource & { id: string }) {
+  const r = instanceProps(source, id);
   const { t } = useTranslation();
   if (r.error === "unknown")
     return <div className="hd-panel-message">{t("unknownWidget", { id: r.widget })}</div>;
@@ -75,6 +78,10 @@ function WidgetPanel({ api }: IDockviewPanelProps) {
     return <div className="hd-panel-message">{t("invalidSettings", { name: r.def.name })}</div>;
   const Widget = r.def.component;
   return <Widget {...r.props} />;
+}
+
+function WidgetPanel({ api }: IDockviewPanelProps) {
+  return <WidgetInstance {...useShared()} id={api.id} />;
 }
 
 /** Tab without a close button; settings and remove appear only in edit mode. */

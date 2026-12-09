@@ -357,8 +357,13 @@ export async function startApi({
   });
 
   // Per-widget OBS sources reload what changed (#262).
-  if (db) app.route("/api/layouts", layoutRoutes(db, () => broadcast("changed", "layouts")));
-  if (db) app.route("/api/themes", themeRoutes(db, { onChange: () => broadcast("changed", "theme") }));
+  if (db)
+    app.route(
+      "/api/layouts",
+      layoutRoutes(db, () => broadcast("changed", "layouts")),
+    );
+  if (db)
+    app.route("/api/themes", themeRoutes(db, { onChange: () => broadcast("changed", "theme") }));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);

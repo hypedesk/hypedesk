@@ -50,6 +50,8 @@ function stream<T, M extends unknown[] = []>() {
 export interface CoreHost extends WidgetHost {
   /** Whether the WebSocket to the core is open. */
   connected: Store<boolean>;
+  /** The core changed its themes or layouts ("theme" | "layouts"), e.g. from another client (#262). */
+  onChanged(cb: (what: string) => void): () => void;
   close(): void;
 }
 
@@ -68,6 +70,7 @@ export function createCoreHost({
   const messages = stream<ChatMessage, [Delivery]>();
   const events = stream<StreamEvent, [Delivery]>();
   const deletions = stream<MessageDeletion>();
+  const changes = stream<string>();
   const stats = store<readonly ViewerStats[]>([]);
   const sources = store<readonly SourceState[]>([]);
   const connected = store(false);
@@ -140,6 +143,8 @@ export function createCoreHost({
       for (const m of affected)
         if (history.messages.has(`m|${m.id}`)) history.messages.set(`m|${m.id}`, m);
       deletions.emit(deletion);
+    } else if (type === "changed") {
+      changes.emit(data);
     } else if (type === "stats") {
       const s = data as ViewerStats;
       const list = stats.get();
@@ -197,6 +202,7 @@ export function createCoreHost({
     stats,
     sources,
     connected,
+    onChanged: changes.on,
     actions: {
       sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),
       deleteMessage: (id) =>

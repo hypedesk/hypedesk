@@ -88,7 +88,7 @@ export function chatClient(config: ChatConfig): void {
       const { type, data } = JSON.parse(String(e.data));
       if (type === "message") add(data);
       else if (type === "delete") remove(data.deletion);
-      // The page carries the theme's CSS, so a new active theme takes a reload (#262).
+      // The page carries the theme's CSS, so a new active theme takes a reload (issue 262).
       else if (type === "changed" && data === "theme") location.reload();
     };
     // The core may restart while OBS keeps the source open.
@@ -125,14 +125,14 @@ html, body { margin: 0; background: var(--color-overlay-bg); }
 ${Platform.options.map((p) => `#chat > li[data-platform="${p}"] { border-left-color: var(--color-platform-${p}, var(--color-accent)); }`).join("\n")}
 .name { font-weight: 600; margin-right: 0.4em; }
 .emote { height: 1.4em; vertical-align: middle; }
-/* Vertical (9:16) canvas: keep clear of the platform UI on the right and at the bottom (#262). */
+/* Vertical (9:16) canvas: keep clear of the platform UI on the right and at the bottom (issue 262). */
 body[data-canvas="v"] #chat { padding: 8px 15vw 20vh 8px; }
 `;
 
 // `<` can't close the JSON block early.
 const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
-/** `canvas=v` is an Aitum Vertical (9:16) canvas; anything else is the main one (#262). */
+/** `canvas=v` is an Aitum Vertical (9:16) canvas; anything else is the main one (issue 262). */
 export const overlayCanvas = (search: string) =>
   new URLSearchParams(search).get("canvas") === "v" ? "v" : "h";
 

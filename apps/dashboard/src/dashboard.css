@@ -84,3 +84,18 @@
 .hd-locked .dv-resize-container > [class^="dv-resize-handle-"] {
   pointer-events: none;
 }
+
+/* One widget as an OBS Browser Source (#262). */
+.hd-widget-view {
+  box-sizing: border-box;
+  height: 100%;
+}
+html[data-transparent],
+html[data-transparent] body,
+html[data-transparent] #root {
+  background: transparent;
+}
+/* Vertical (9:16) canvas: keep clear of the platform UI on the right and at the bottom. */
+html[data-canvas="v"] .hd-widget-view {
+  padding: 0 15vw 20vh 0;
+}
