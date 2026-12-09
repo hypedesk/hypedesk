@@ -120,13 +120,26 @@ jobs:
 
   # The only required status check on main: one stable name regardless of the matrix.
   # It aggregates whatever ran: Ubuntu + Windows on PRs, plus macOS elsewhere.
+  # The required check. macOS legs are advisory: GitHub-hosted macOS runners stall and get
+  # cancelled, which turned main red while Ubuntu and Windows passed. A macOS failure on main
+  # still opens or updates the tracking issue (report-macos), so it is not lost.
   ci-ok:
     needs: [ci, desktop]
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - run: test "${{ needs.ci.result }}" = success
-      - run: test "${{ needs.desktop.result }}" = success
+      - run: |
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100" \
+            --jq '[.jobs[] | select((.name | startswith("ci (") or startswith("desktop (")) and (.name | contains("macos") | not))]')
+          echo "$jobs" | jq -r '.[] | "\(.name): \(.conclusion)"'
+          # Ubuntu + Windows for both ci and desktop: never pass on an empty or partial list.
+          test "$(echo "$jobs" | jq length)" -ge 4
+          test "$(echo "$jobs" | jq '[.[] | select(.conclusion != "success")] | length')" = 0
 
   # A failed or abandoned macOS leg on main (push, nightly or dispatch) opens one
   # tracking issue, or comments on it if it is still open.
