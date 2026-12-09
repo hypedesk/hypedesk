@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 name: Pre-release (Windows)
 
-# Builds hypedesk.exe + dashboard/ and the per-user installer HypeDesk-Setup-<version>.exe (#185,
-# #225), smoke-tests the installed app and uploads both as a workflow artifact named with the commit
+# Builds the release folder (hypedesk-core.exe, HypeDesk.exe, dashboard/) and the per-user installer
+# HypeDesk-Setup-<version>.exe (#185, #225, #246), smoke-tests the installed app and uploads both as a workflow artifact named with the commit
 # SHA. On demand, plus PRs that change the packaging (a workflow_dispatch workflow can only be
 # dispatched once it is on main). It publishes nothing itself: release.yml (#226) calls it, then
 # signs the installer with the update key and creates the GitHub pre-release. The binary has no
@@ -25,6 +25,7 @@ on:
       - apps/core/src/update/**
       - apps/core/installer/**
       - apps/core/package.json
+      - apps/desktop/**
 
 permissions:
   contents: read
@@ -43,6 +44,14 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run --filter @hypedesk/core build:exe
+      # The desktop app (#245), next to the core in the release folder (#246).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop
+      - run: cargo build --locked --release
+        working-directory: apps/desktop
+      - run: Copy-Item apps/desktop/target/release/HypeDesk.exe apps/core/dist/hypedesk/
+        shell: pwsh
 
       # Inno Setup 6 ships with the runner image; install it if a newer image drops it.
       - name: Build installer
@@ -55,9 +64,9 @@ jobs:
           & $iscc.FullName "/DAppVersion=$version" apps/core/installer/hypedesk.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
-      # Silent install, headless start with a throwaway %APPDATA% (the page, the API, the keychain
-      # binding and node:sqlite inside the binary), a silent upgrade over the running app, then a
-      # silent uninstall that must keep the user data.
+      # Silent install, headless core start with a throwaway %APPDATA% (the page, the API, the
+      # keychain binding and node:sqlite inside the binary), the desktop app attached to it, a silent
+      # upgrade over both running exes, then a silent uninstall that must keep the user data.
       - name: Smoke test
         shell: pwsh
         run: |
@@ -65,7 +74,7 @@ jobs:
           $db = "$env:APPDATA/HypeDesk/hypedesk.db"
           $setup = (Get-Item apps/core/dist/HypeDesk-Setup-*.exe).FullName
           $dir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\HypeDesk"
-          $exe = "$dir\hypedesk.exe"
+          $exe = "$dir\hypedesk-core.exe"
           function Install {
             $s = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOLAUNCH" -Wait -PassThru
             if ($s.ExitCode -ne 0) { throw "Setup exited with $($s.ExitCode)" }
@@ -82,12 +91,22 @@ jobs:
             if ($page.StatusCode -ne 200 -or $page.Content -notmatch "<div id=`"root`"") { throw "GET / failed" }
             $p
           }
-          $p = $null
+          $p = $null; $app = $null
           try {
             Install
-            if (-not (Test-Path "$dir/dashboard/index.html")) { throw "Install folder incomplete: $dir" }
-            $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "HypeDesk.lnk"
-            if (-not (Test-Path $lnk)) { throw "No Start menu shortcut at $lnk" }
+            foreach ($f in "dashboard/index.html", "HypeDesk.exe", "hypedesk-core.exe") {
+              if (-not (Test-Path "$dir/$f")) { throw "Install folder incomplete: no $f in $dir" }
+            }
+            $shell = New-Object -ComObject WScript.Shell
+            foreach ($name in "HypeDesk", "HypeDesk Server") {
+              $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "$name.lnk"
+              if (-not (Test-Path $lnk)) { throw "No Start menu shortcut at $lnk" }
+              $s = $shell.CreateShortcut($lnk)
+              Write-Output "$name.lnk -> $($s.TargetPath) $($s.Arguments)"
+            }
+            if ($shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Programs")) "HypeDesk Server.lnk")).Arguments -ne "--no-window") {
+              throw "HypeDesk Server must start the core with --no-window"
+            }
 
             $p = Start-App
             $base = "http://127.0.0.1:4848"
@@ -100,9 +119,15 @@ jobs:
             Write-Output "GET /api/update: $($update | ConvertTo-Json -Compress)"
             if (-not $update.status) { throw "No updater in the installed build" }
 
-            # Upgrade over the running app: setup closes it and keeps the data.
+            # The desktop app attaches to the running core.
+            $app = Start-Process "$dir\HypeDesk.exe" -PassThru
+            Start-Sleep -Seconds 5
+            if ($app.HasExited) { throw "HypeDesk.exe exited with $($app.ExitCode)" }
+
+            # Upgrade over both running exes: setup closes them and keeps the data.
             Install
-            if (-not $p.WaitForExit(30000)) { throw "Setup did not close the running HypeDesk" }
+            if (-not $p.WaitForExit(30000)) { throw "Setup did not close the running core" }
+            if (-not $app.WaitForExit(30000)) { throw "Setup did not close the running app" }
             if (-not (Test-Path $db)) { throw "Upgrade lost the database" }
             $p = Start-App
             Stop-Process -Id $p.Id -Force; $p.WaitForExit()
@@ -114,6 +139,7 @@ jobs:
             if (-not (Test-Path $db)) { throw "Uninstall deleted the user data" }
           } finally {
             if ($p) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+            if ($app) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
             Get-Content "$env:RUNNER_TEMP/out.txt", "$env:RUNNER_TEMP/err.txt" -ErrorAction SilentlyContinue
           }
 

@@ -58,7 +58,7 @@ Los eventos (chat, regalos, likes, follows, compartidos, espectadores) solo lleg
 
 ## 3. HypeDesk
 
-1. Conseguí HypeDesk (ver [Quick start](../README.md#quick-start)) y ejecutá `hypedesk.exe`. Todavía no está firmado: si SmartScreen dice "Windows protegió tu PC", hacé clic en **Más información → Ejecutar de todas formas**.
+1. Conseguí HypeDesk (ver [Quick start](../README.md#quick-start)) e iniciá **HypeDesk** desde el menú Inicio. Todavía no está firmado: si SmartScreen dice "Windows protegió tu PC", hacé clic en **Más información → Ejecutar de todas formas**.
 2. HypeDesk abre su asistente de configuración. En el primer paso, elegí tu **idioma** (Español).
 3. **Plataformas:** marcá las plataformas en las que transmitís.
 4. **Fuentes:** HypeDesk busca en esta PC.
