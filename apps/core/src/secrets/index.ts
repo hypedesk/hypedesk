@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Secrets in the OS keychain (BRIEF §3, #52). Never log, export or print a value from here.
+import { maskInLogs } from "../log.ts";
 
 /** Closed set: later phases add OAuth tokens and `euler.apiKey`. Stream keys are never stored. */
 export const SECRET_NAMES = ["streamerbot.password", "obs.password", "streamlabs.token"] as const;
@@ -79,12 +80,16 @@ export class SecretStore {
     });
   }
 
-  get(name: SecretName): Promise<string | null> {
-    return this.#run(name, (b) => b.get(name));
+  async get(name: SecretName): Promise<string | null> {
+    const value = await this.#run(name, (b) => b.get(name));
+    // Whatever the code that connects does with it, the log file masks it (#244).
+    maskInLogs(value);
+    return value;
   }
 
   set(name: SecretName, value: string): Promise<void> {
     if (!value) return Promise.reject(new TypeError("A secret cannot be empty"));
+    maskInLogs(value);
     return this.#run(name, (b) => b.set(name, value));
   }
 
