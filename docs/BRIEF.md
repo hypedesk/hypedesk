@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 21 — December 8, 2026 (#244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 22 — December 9, 2026 (#281: asset packs, local media for the alert overlay next to themes; v21, December 8, 2026, #244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -305,7 +305,7 @@ A widget can be added **multiple times** with different settings (e.g. a TikTok-
 | Send message (target platform selector) | 1 |
 | Connection status | 1 |
 | Top gifters / session leaderboard | 1 |
-| Alert queue (pause, skip, replay) | 2 |
+| Alert queue (pause, skip, replay; media from asset packs, §6) | 2 |
 | Stream info (title/category on every platform at once) | 2 |
 | Polls / predictions | 2 |
 | OBS scenes and stats, clip marker | 2 |
@@ -415,6 +415,18 @@ Platform colors are **accents only** (thin bar on the left of a message + icon):
 }
 ```
 
+### Asset packs (#281)
+
+Themes style the UI with tokens. **Asset packs** bring media: the files of a stream pack the user already owns (WebM with alpha, images, sounds, fonts), used to build the alert overlay without a hosted alert service.
+
+- **Local only.** A pack is a folder in the user data dir (`%APPDATA%\HypeDesk\assets\<pack>\` on Windows). Packs are never committed; the repo ships one small example pack made of original MIT assets, used by the tests.
+- The core serves packs **read-only** under `/assets/<pack>/...` on its own origin, with path traversal blocked and an allowlist of file types (video, image, audio, font).
+- A **`pack.json`** manifest, validated by `pack.schema.json` in `schemas/` (MIT, exported for the MCP server and AI clients): name, author, license note, fonts, and **alert templates**.
+- A template targets an alert type, optionally a platform and an **amount tier** (e.g. TikTok gifts by diamonds). It sets background media, sound and volume, text lines with placeholders (`{user}`, `{amount}`, `{giftName}`, `{message}`), font, position, duration and animations, with optional `horizontal` (16:9) and `vertical` (9:16) layouts picked by the overlay's `canvas=h|v`.
+- **Safe by default:** user strings render as text, never HTML; media URLs must point at the core's `/assets/` origin.
+- No template for an alert → the text-only alert styled by the theme's `overlay.*` tokens.
+- Settings lists installed packs, selects the active one and has a "Test alert" per template and canvas.
+
 ---
 
 ## 7. MCP server (AI customization)
@@ -484,7 +496,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Installable build for testers: per-user Inno Setup installer, pre-release workflow publishing GitHub pre-releases, and an in-app updater with signed payloads (§3, §8). → #225, #226, #227
 
 ### Phase 2 — v1
-- [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
+- [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers); alert media from local asset packs (§6, #281).
 - [ ] Full MCP server (section 7) + `docs/mcp.md`.
 - [ ] Direct sources: Twitch (EventSub + Helix), Kick (Pusher chat + official API for actions), direct TikTok connector.
 - [ ] Mobile view over LAN with token/QR.
