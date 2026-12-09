@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Generates the dependency tables in THIRD_PARTY_NOTICES.md from the installed runtime
 // dependencies of every workspace (transitively) and checks their licenses (BRIEF §8).
+// With --cargo it also lists the Rust crates of the desktop app (apps/desktop) from `cargo metadata`;
+// that needs cargo, so `bun run lint` skips it and the desktop CI job runs it.
 // Usage: bun scripts/third-party-notices.ts          check (fails if out of date or a license is not allowed)
 //        bun scripts/third-party-notices.ts --write  regenerate the file
+//        add --cargo to either to include the Rust crates
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { expectedLicense } from "./check-spdx.ts";
@@ -41,6 +45,8 @@ const ALLOWED = new Set([
   "Apache-2.0",
   "OFL-1.1",
   "0BSD",
+  "Zlib",
+  "Unicode-3.0",
 ]);
 const FILE = "THIRD_PARTY_NOTICES.md";
 
@@ -50,9 +56,13 @@ const alternatives = (expr: string) =>
     .split(/\s+OR\s+/)
     .map((alt) => alt.split(/\s+AND\s+/).map((id) => id.trim()));
 
-/** True when at least one OR-alternative is made only of allowed licenses. */
-export const isAllowed = (expr: string): boolean =>
-  alternatives(expr).some((ids) => ids.every((id) => ALLOWED.has(id)));
+// Rust crates only: MPL-2.0 (cssparser, selectors via Tauri) is file-level copyleft, fine in the
+// AGPL desktop app as unmodified crates with their source linked, but not added for npm packages.
+const CARGO_EXTRA = ["MPL-2.0"];
+
+/** True when at least one OR-alternative is made only of allowed licenses (plus `extra`). */
+export const isAllowed = (expr: string, extra: string[] = []): boolean =>
+  alternatives(expr).some((ids) => ids.every((id) => ALLOWED.has(id) || extra.includes(id)));
 
 /** True when every OR-alternative includes GPL or AGPL code (LGPL is not flagged). */
 export const isCopyleft = (expr: string): boolean =>
@@ -126,6 +136,46 @@ export function collect(
   };
   for (const root of roots) visit(root);
   return [...found.values()].sort(byName);
+}
+
+/** The parts of `cargo metadata --format-version 1` we read. */
+export interface CargoMetadata {
+  packages: {
+    id: string;
+    name: string;
+    version: string;
+    license?: string | null;
+    repository?: string | null;
+  }[];
+  resolve: {
+    root: string;
+    nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[];
+  };
+}
+
+/** Normal (not build or dev) dependencies of the root crate, transitively, without the root. */
+export function cargoDeps(meta: CargoMetadata): Dep[] {
+  const packages = new Map(meta.packages.map((p) => [p.id, p]));
+  const nodes = new Map(meta.resolve.nodes.map((n) => [n.id, n]));
+  const seen = new Set<string>();
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    for (const dep of nodes.get(id)?.deps ?? [])
+      if (dep.dep_kinds.some((k) => k.kind === null)) visit(dep.pkg);
+  };
+  visit(meta.resolve.root);
+  seen.delete(meta.resolve.root);
+  return [...seen]
+    .flatMap((id) => packages.get(id) ?? [])
+    .map((p) => ({
+      name: p.name,
+      version: p.version,
+      // Old manifests write "MIT/Apache-2.0" for "MIT OR Apache-2.0".
+      license: (p.license ?? "UNKNOWN").replace(/\s*\/\s*/g, " OR "),
+      url: p.repository?.replace(/\.git$/, "") || `https://crates.io/crates/${p.name}`,
+    }))
+    .sort(byName);
 }
 
 export function checkLicenses(
@@ -216,11 +266,30 @@ if (import.meta.main) {
 
   const errors = checkLicenses(allRuntime, mitPackages);
   const current = readFileSync(FILE, "utf8").replace(/\r\n/g, "\n");
-  const next = replaceBlock(
+  let next = replaceBlock(
     replaceBlock(current, "runtime-dependencies", render(runtime, true)),
     "dev-dependencies",
     render([...dev.values()], false),
   );
+  if (process.argv.includes("--cargo")) {
+    // Windows is the shipped target: its platform crates (webview2, windows-*) are the ones listed.
+    const meta = execFileSync(
+      "cargo",
+      [
+        "metadata",
+        "--locked",
+        "--format-version",
+        "1",
+        "--filter-platform",
+        "x86_64-pc-windows-msvc",
+      ],
+      { cwd: "apps/desktop", encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    );
+    const crates = cargoDeps(JSON.parse(meta));
+    for (const d of crates.filter((d) => !isAllowed(d.license, CARGO_EXTRA)))
+      errors.push(`${d.name}@${d.version} (crate): license ${d.license} is not in the allow-list`);
+    next = replaceBlock(next, "cargo-dependencies", render(crates, true));
+  }
   if (process.argv.includes("--write")) {
     writeFileSync(FILE, next);
     console.log(`${FILE} written`);
