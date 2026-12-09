@@ -2,8 +2,9 @@
 // Settings → Appearance (#41): installed themes, import (drop, paste, URL) with live preview,
 // and export of the active theme.
 import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
-import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
 import { activeTheme, type ThemeController, ThemeRequestError } from "./themes.ts";
 import "./themes.css";
 
@@ -43,42 +44,64 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
       errors: error instanceof ThemeRequestError ? error.detail.errors : undefined,
     });
 
+  /** Previews `text`; `false` when it is not a theme (the problem alert says why). */
   const load = (text: string) => {
     themes.preview(null);
+    const invalid = (problem: Problem) => {
+      setProblem(problem);
+      return false;
+    };
     if (new Blob([text]).size > MAX_BYTES)
-      return setProblem({ message: t("themes.errors.too_large") });
+      return invalid({ message: t("themes.errors.too_large") });
     let data: unknown;
     try {
       data = JSON.parse(text);
     } catch {
-      return setProblem({ message: t("themes.errors.invalid_json") });
+      return invalid({ message: t("themes.errors.invalid_json") });
     }
     const result = validateTheme(data);
     if (!result.ok)
-      return setProblem({ message: t("themes.errors.invalid_theme"), errors: result.errors });
+      return invalid({ message: t("themes.errors.invalid_theme"), errors: result.errors });
     setProblem(null);
     themes.preview(result.theme);
+    return true;
   };
 
+  // `false` from these ends the ActionButton in its error state; the problem alert has the text.
   const paste = async () => {
+    let text: string;
     try {
-      load(await navigator.clipboard.readText());
+      text = await navigator.clipboard.readText();
     } catch {
       setProblem({ message: t("themes.errors.clipboard") });
+      throw new Error("clipboard");
     }
+    return load(text);
   };
 
+  const urlForm = useRef<HTMLFormElement>(null);
   const fromUrl = async () => {
+    // The button runs the action, so the browser's required/https check must be asked for.
+    if (!urlForm.current?.reportValidity()) return false;
     try {
-      load(await themes.fetchUrl(url.trim()));
+      if (!load(await themes.fetchUrl(url.trim()))) return false;
       setUrlOpen(false);
     } catch (error) {
       themes.preview(null);
       fail(error);
+      throw error;
     }
   };
 
-  const run = (task: Promise<void>) => task.then(() => setProblem(null), fail);
+  // The problem alert shows the failure; the rethrow lets the ActionButton know.
+  const run = (task: Promise<void>) =>
+    task.then(
+      () => setProblem(null),
+      (error) => {
+        fail(error);
+        throw error;
+      },
+    );
 
   return (
     <section className="hd-themes" aria-labelledby="hd-themes-title">
@@ -110,11 +133,15 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
           ];
           return (
             <li key={entry.id}>
-              <button
-                type="button"
+              <ActionButton
                 className="hd-theme-card"
+                // The pressed card is the feedback; errors show in the alert below.
+                doneLabel={null}
+                errorLabel={null}
                 aria-pressed={isActive}
-                onClick={() => !isActive && run(themes.activate(entry.id))}
+                onAction={async () => {
+                  if (!isActive) await run(themes.activate(entry.id));
+                }}
               >
                 <span
                   className="hd-theme-swatch"
@@ -129,7 +156,7 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
                 </span>
                 <span className="hd-theme-card-name">{entry.theme.name}</span>
                 <span className="hd-theme-card-tags">{tags.filter(Boolean).join(" · ")}</span>
-              </button>
+              </ActionButton>
             </li>
           );
         })}
@@ -158,9 +185,9 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
           <strong>{t("themes.importTitle")}</strong>
           <p className="hd-muted">{t("themes.importHint")}</p>
         </div>
-        <button type="button" className="hd-button" onClick={paste}>
+        <ActionButton errorLabel={null} onAction={paste}>
           {t("themes.paste")}
-        </button>
+        </ActionButton>
         <button
           type="button"
           className="hd-button"
@@ -173,10 +200,10 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
 
       {urlOpen && (
         <form
+          ref={urlForm}
           className="hd-theme-url"
           onSubmit={(e) => {
-            e.preventDefault();
-            fromUrl();
+            e.preventDefault(); // the submit button's onAction does the work
           }}
         >
           <input
@@ -189,9 +216,9 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button type="submit" className="hd-button">
+          <ActionButton type="submit" errorLabel={null} onAction={fromUrl}>
             {t("themes.load")}
-          </button>
+          </ActionButton>
         </form>
       )}
 
@@ -219,13 +246,13 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
               <button type="button" className="hd-button" onClick={() => themes.preview(null)}>
                 {t("themes.discard")}
               </button>
-              <button
-                type="button"
+              <ActionButton
                 className="hd-button hd-button-primary"
-                onClick={() => run(themes.install(state.preview as Theme))}
+                errorLabel={null}
+                onAction={() => run(themes.install(state.preview as Theme))}
               >
                 {t("themes.apply")}
-              </button>
+              </ActionButton>
             </>
           )}
         </figcaption>

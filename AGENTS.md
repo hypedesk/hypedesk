@@ -38,6 +38,12 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 - Before opening a PR, merge or rebase the latest `main`. If a PR becomes unmergeable because another session merged first, resolve the conflict keeping both sides and re-check.
 - Line endings are LF everywhere (`.gitattributes`). Never commit CRLF churn.
 
+## UI feedback
+
+- **Every async user action shows pending, then success or the translated error** (#269). Use `ActionButton` (`@hypedesk/ui`, wrapped with translated labels in `apps/dashboard/src/action.tsx`) and `CopyButton` for anything copied to the clipboard. Pass `errorLabel={null}` only when the component already shows that error in a `role="alert"`.
+- **No silent `.catch(() => {})` on user actions.** A swallowed error is allowed only on background work, with a comment saying why the user does not need to know.
+- Panels that load from the core show a `Skeleton` while loading, not an empty or blank state.
+
 ## Secrets, personal data, security
 
 - **Never commit** tokens, passwords, `client_secret`, stream keys or `.env` files. Commit `.env.example` instead. `recordings/` folders with raw captures stay gitignored.

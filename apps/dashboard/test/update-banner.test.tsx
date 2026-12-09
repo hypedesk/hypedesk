@@ -179,6 +179,19 @@ test("no notice when the stored version is not the running one", async () => {
   expect(container.textContent).toBe("");
 });
 
+test("Install now starts the install once", async () => {
+  const { core, fetch } = fakeCore(AVAILABLE);
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  const now = within(dialog()).getByRole("button", { name: "Install now" }) as HTMLButtonElement;
+  fireEvent.click(now);
+  // The dialog flips to the progress view, so the click is not repeatable.
+  expect(screen.queryByRole("button", { name: "Install now" })).toBeNull();
+  await settle();
+  expect(core.calls).toEqual(["GET /api/update", "POST /api/update/install"]);
+});
+
 test("a refused install shows the reason in the dialog instead of the notes again", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
   core.refuse = true;

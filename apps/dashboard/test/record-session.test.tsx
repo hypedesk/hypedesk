@@ -57,3 +57,13 @@ test("a failed load is shown, not swallowed", async () => {
   await settle();
   expect(screen.getByRole("alert")).toBeTruthy();
 });
+
+test("copying the folder without a clipboard selects the path and says so", async () => {
+  stubClipboard(undefined as unknown as Clipboard);
+  render(<RecordSessionSettings base="http://core" fetch={fakeApi().fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Copy folder path" }));
+  await settle();
+  expect(screen.getByText(/The text is selected/)).toBeTruthy();
+  expect(String(getSelection())).toBe("C:\\HD\\captures");
+});

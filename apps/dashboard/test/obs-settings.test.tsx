@@ -90,7 +90,7 @@ test.each([
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
   await settle();
-  expect(screen.getByRole("status").textContent).toBe(text);
+  expect(screen.getByText(text).getAttribute("role")).toBe("status");
   expect(api.state.calls).toContainEqual({
     method: "POST",
     path: "/api/golive/obs/test",
@@ -117,7 +117,7 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
   expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Copy chat overlay URL" }));
   await settle();
-  expect(screen.getByText("Copied.")).toBeTruthy();
+  expect(screen.getByText("Copied ✓")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
   await settle();
   expect(copied).toEqual([
@@ -140,6 +140,44 @@ test("without a clipboard (non-secure origin) it selects the URL and says so", a
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
   await settle();
-  expect(screen.getByRole("alert").textContent).toContain("Could not copy");
+  expect(screen.getByText(/Could not copy. The text is selected/)).toBeTruthy();
   expect(String(window.getSelection())).toBe("http://127.0.0.1:4848/?view=dock");
+});
+
+test("a failed save says so next to the button, and the button is busy meanwhile", async () => {
+  const api = fakeApi();
+  let fail!: () => void;
+  const fetch = ((url: string, init?: RequestInit) =>
+    init?.method === "PUT"
+      ? new Promise<Response>((r) => {
+          fail = () => r(new Response(null, { status: 500 }));
+        })
+      : api.fetch(url, init)) as typeof globalThis.fetch;
+  render(<ObsSettings base="http://127.0.0.1:4848" fetch={fetch} />);
+  await settle();
+  const save = screen.getByRole("button", { name: "Save URL" }) as HTMLButtonElement;
+  fireEvent.click(save);
+  expect(save.disabled).toBe(true);
+  expect(save.getAttribute("aria-busy")).toBe("true");
+  fail();
+  await settle();
+  expect(save.disabled).toBe(false);
+  expect(screen.getByText(i18n.t("obsSettings.error"))).toBeTruthy();
+});
+
+test("a failed first load shows a skeleton, then the alert, which clears once a reload works", async () => {
+  const api = fakeApi();
+  let down = true;
+  const fetch = ((url: string, init?: RequestInit) =>
+    down && (init?.method ?? "GET") === "GET"
+      ? Promise.resolve(new Response(null, { status: 503 }))
+      : api.fetch(url, init)) as typeof globalThis.fetch;
+  render(<ObsSettings base="http://127.0.0.1:4848" fetch={fetch} />);
+  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(i18n.t("obsSettings.error"));
+  down = false;
+  fireEvent.click(screen.getByRole("button", { name: "Save URL" }));
+  await settle();
+  expect(screen.queryByRole("alert")).toBeNull();
 });

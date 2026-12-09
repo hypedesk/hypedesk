@@ -424,7 +424,6 @@
     "title": "Paquete de acciones de Streamer.bot",
     "intro": "Responder y moderar en Twitch y Kick pasa por la acción \"HypeDesk Bridge\". Importala una vez en Streamer.bot, y de nuevo cuando HypeDesk se actualice.",
     "copy": "Copiar cadena de importación",
-    "copied": "Copiado",
     "download": "Descargar .sb",
     "steps": {
       "get": "Copiá la cadena de importación o descargá el archivo .sb.",
@@ -483,9 +482,7 @@
       "copy": {
         "overlay": "Copiar URL del overlay de chat",
         "dock": "Copiar URL del dock"
-      },
-      "copied": "Copiada.",
-      "copyFailed": "No se pudo copiar. La URL quedó seleccionada: presioná Ctrl+C (⌘C en Mac)."
+      }
     }
   },
   "go-live": {
@@ -534,7 +531,8 @@
       "obs-main": "Salida principal de OBS",
       "clipboard": "Copiar servidor y clave"
     },
-    "targetAuto": "Automático (el mejor disponible)"
+    "targetAuto": "Automático (el mejor disponible)",
+    "retry": "Reintentar"
   },
   "messages": {
     "source": {
@@ -877,5 +875,15 @@
     "copyShort": "Copiar",
     "badge": "Grabando",
     "error": "No se pudo leer ni cambiar la grabación de la sesión."
+  },
+  "action": {
+    "done": "Listo ✓",
+    "failed": "Algo salió mal. Probá de nuevo.",
+    "loading": "Cargando…"
+  },
+  "copy": {
+    "copied": "Copiado ✓",
+    "failed": "No se pudo copiar.",
+    "selected": "No se pudo copiar. El texto quedó seleccionado: presioná Ctrl+C (⌘C en Mac)."
   }
 }

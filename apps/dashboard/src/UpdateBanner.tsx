@@ -7,6 +7,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
 import { CoreError, coreError, messageText } from "./messages.ts";
 
 interface Offer {
@@ -153,6 +154,7 @@ export function UpdateBanner({
     setState(before);
     await poll();
     setFailure({ code: error.code, ...(error.params && { params: error.params }) });
+    return false;
   };
 
   const notice = updatedTo && (
@@ -293,13 +295,14 @@ export function UpdateBanner({
                 </button>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  {/* Progress and failures show in this dialog (the core's state), so no error label. */}
+                  <ActionButton
                     className="hd-button hd-button-primary"
-                    onClick={() => void install()}
+                    errorLabel={null}
+                    onAction={install}
                   >
                     {error ? t("update.retry") : t("update.installNow")}
-                  </button>
+                  </ActionButton>
                   <button type="button" className="hd-button" onClick={() => setOpen(false)}>
                     {error ? t("close") : t("update.notNow")}
                   </button>

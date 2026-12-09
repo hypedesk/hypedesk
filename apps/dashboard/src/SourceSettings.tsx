@@ -2,8 +2,11 @@
 // Settings → Sources (#161): the Streamer.bot password (write-only: only set / not set comes back)
 // and which sources the core starts. Both apply live; the core reconnects without a restart.
 // Below them, the HypeDesk Bridge action pack (#191).
+
+import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 
 type Config = {
@@ -45,10 +48,10 @@ export function SourceSettings({
     }
   };
 
-  const savePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    if (password && (await put("secrets/streamerbot.password", { value: password })))
-      setPassword("");
+  const savePassword = async () => {
+    const ok = await put("secrets/streamerbot.password", { value: password });
+    if (ok) setPassword("");
+    return ok;
   };
 
   const toggle = (id: string, on: boolean) => {
@@ -63,6 +66,7 @@ export function SourceSettings({
     <section aria-labelledby="hd-sources-title">
       <h3 id="hd-sources-title">{t("sourceSettings.title")}</h3>
       <p className="hd-muted">{t("sourceSettings.subtitle")}</p>
+      {!config && !failed && <Skeleton label={t("action.loading")} lines={2} />}
       {config?.startup?.available.map((id) => (
         <label key={id} className="hd-form-field">
           <span>
@@ -75,7 +79,7 @@ export function SourceSettings({
           </span>
         </label>
       ))}
-      <form onSubmit={savePassword}>
+      <form onSubmit={(e: FormEvent) => e.preventDefault()}>
         <label className="hd-form-field">
           {t("sourceSettings.password")}
           <input
@@ -90,9 +94,9 @@ export function SourceSettings({
           <strong>{isSet ? t("sourceSettings.set") : t("sourceSettings.notSet")}</strong> ·{" "}
           {t("sourceSettings.passwordHint")}
         </p>
-        <button className="hd-button" type="submit" disabled={!password}>
+        <ActionButton type="submit" disabled={!password} onAction={savePassword} errorLabel={null}>
           {t("sourceSettings.save")}
-        </button>
+        </ActionButton>
       </form>
       {failed && <p role="alert">{t("sourceSettings.error")}</p>}
       <h4>{t("bridgePack.title")}</h4>

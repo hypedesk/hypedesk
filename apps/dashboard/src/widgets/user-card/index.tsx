@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
+import { ActionButton } from "../../action.tsx";
 import { errorText } from "../../messages.ts";
 import { type Moderation, moderationBlock } from "../../moderation.ts";
 import { fragments } from "../chat/Chat.tsx";
@@ -71,9 +72,15 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
     timeout: reason("timeout"),
     ban: reason("ban"),
   };
-  const run = (p: Promise<void>) => {
+  // Rejects after showing the error, so the ActionButton also ends in its error state.
+  const run = async (p: Promise<void>) => {
     setError(undefined);
-    p.catch((e) => setError(errorText(t, e)));
+    try {
+      await p;
+    } catch (e) {
+      setError(errorText(t, e));
+      throw e;
+    }
   };
   const guard = (cap: Moderation, button: ReactNode) => (
     <span className="hd-user-action" title={off[cap]}>
@@ -137,29 +144,31 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
         </select>
         {guard(
           "timeout",
-          <button
-            type="button"
-            className="hd-button"
+          <ActionButton
+            errorLabel={null}
             disabled={!!off.timeout}
-            onClick={() =>
+            onAction={() =>
               run(actions.timeout({ platform: user.platform, userId: user.id, seconds }))
             }
           >
             {t("user-card.timeout")}
-          </button>,
+          </ActionButton>,
         )}
         {confirming ? (
           <>
-            <button
-              type="button"
+            <ActionButton
               className="hd-button hd-user-danger"
-              onClick={() => {
-                setConfirming(false);
-                run(actions.ban({ platform: user.platform, userId: user.id }));
+              errorLabel={null}
+              onAction={async () => {
+                try {
+                  await run(actions.ban({ platform: user.platform, userId: user.id }));
+                } finally {
+                  setConfirming(false);
+                }
               }}
             >
               {t("user-card.confirmBan")}
-            </button>
+            </ActionButton>
             <button type="button" className="hd-button" onClick={() => setConfirming(false)}>
               {t("cancel")}
             </button>
@@ -204,15 +213,16 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
             <q>{fragments(m)}</q>
             {guard(
               "deleteMessage",
-              <button
-                type="button"
+              <ActionButton
                 className="hd-button hd-user-delete"
+                errorLabel={null}
+                doneLabel={null}
                 aria-label={t("user-card.deleteMessage")}
                 disabled={!!off.deleteMessage || m.deleted}
-                onClick={() => run(actions.deleteMessage(m.id))}
+                onAction={() => run(actions.deleteMessage(m.id))}
               >
                 ×
-              </button>,
+              </ActionButton>,
             )}
           </li>
         ))}

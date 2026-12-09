@@ -424,7 +424,6 @@
     "title": "Streamer.bot action pack",
     "intro": "Reply and moderation on Twitch and Kick go through the \"HypeDesk Bridge\" action. Import it into Streamer.bot once, and again after HypeDesk updates.",
     "copy": "Copy import string",
-    "copied": "Copied",
     "download": "Download .sb",
     "steps": {
       "get": "Copy the import string or download the .sb file.",
@@ -483,9 +482,7 @@
       "copy": {
         "overlay": "Copy chat overlay URL",
         "dock": "Copy dock URL"
-      },
-      "copied": "Copied.",
-      "copyFailed": "Could not copy. The URL is selected: press Ctrl+C (⌘C on Mac)."
+      }
     }
   },
   "go-live": {
@@ -534,7 +531,8 @@
       "obs-main": "OBS main output",
       "clipboard": "Copy server and key"
     },
-    "targetAuto": "Automatic (best available)"
+    "targetAuto": "Automatic (best available)",
+    "retry": "Try again"
   },
   "messages": {
     "source": {
@@ -877,5 +875,15 @@
     "copyShort": "Copy",
     "badge": "Recording",
     "error": "Could not read or change the session recording."
+  },
+  "action": {
+    "done": "Done ✓",
+    "failed": "Something went wrong. Try again.",
+    "loading": "Loading…"
+  },
+  "copy": {
+    "copied": "Copied ✓",
+    "failed": "Could not copy.",
+    "selected": "Could not copy. The text is selected: press Ctrl+C (⌘C on Mac)."
   }
 }

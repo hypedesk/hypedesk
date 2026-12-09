@@ -40,7 +40,7 @@ test("shows the password status, saves it write-only and toggles sources", async
   render(<SourceSettings base="http://127.0.0.1:4848" fetch={api.fetch} />);
   await settle();
   expect(screen.getByText("Not set")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("is installed");
+  expect(screen.getByText(/is installed/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Check again" })).toBeTruthy();
   const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;
   const kick = screen.getByRole("checkbox", { name: /Kick/ }) as HTMLInputElement;
