@@ -1,1 +1,35 @@
-{ "chat": { "title": "HypeDesk chat" } }
+{
+  "chat": { "title": "HypeDesk chat" },
+  "alerts": {
+    "title": "HypeDesk alerts",
+    "anonymous": "Anonymous",
+    "aGift": "a gift",
+    "aReward": "a reward",
+    "events": {
+      "follow": "{{user}} followed!",
+      "sub": "{{user}} subscribed!",
+      "resub_one": "{{user}} resubscribed for {{amount}} month!",
+      "resub_other": "{{user}} resubscribed for {{amount}} months!",
+      "giftSub_one": "{{user}} gifted a sub!",
+      "giftSub_other": "{{user}} gifted {{amount}} subs!",
+      "giftSubTo": "{{user}} gifted a sub to {{recipient}}!",
+      "cheer_one": "{{user}} cheered {{amount}} bit!",
+      "cheer_other": "{{user}} cheered {{amount}} bits!",
+      "raid_one": "{{user}} is raiding with {{amount}} viewer!",
+      "raid_other": "{{user}} is raiding with {{amount}} viewers!",
+      "tiktokGift_one": "{{user}} sent {{gift}} ({{amount}} diamond)!",
+      "tiktokGift_other": "{{user}} sent {{gift}} ({{amount}} diamonds)!",
+      "like_one": "{{amount}} like!",
+      "like_other": "{{amount}} likes!",
+      "share": "{{user}} shared the stream!",
+      "superChat": "{{user}} sent a {{amount}} Super Chat!",
+      "membership": "{{user}} became a member!",
+      "giftMembership_one": "{{user}} gifted a membership!",
+      "giftMembership_other": "{{user}} gifted {{amount}} memberships!",
+      "kicksGift_one": "{{user}} sent {{amount}} Kick!",
+      "kicksGift_other": "{{user}} sent {{amount}} Kicks!",
+      "donation": "{{user}} donated {{amount}}!",
+      "redemption": "{{user}} redeemed {{reward}}!"
+    }
+  }
+}
