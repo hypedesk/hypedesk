@@ -95,7 +95,7 @@ const
   WebView2Link = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
 
 var
-  CoreWasRunning, AppWasRunning, WebView2Failed: Boolean;
+  CoreWasRunning, AppWasRunning, WebView2Failed, Prepared, Installed: Boolean;
 
 function HasParam(Name: String): Boolean;
 var
@@ -149,8 +149,14 @@ begin
   Result := RegQueryStringValue(Root, Key, 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0');
 end;
 
+// /TESTNOWEBVIEW2 (CI smoke test only) acts as if the runtime were missing and could not be installed.
 function WebView2Installed: Boolean;
 begin
+  if HasParam('/TESTNOWEBVIEW2') then
+  begin
+    Result := False;
+    Exit;
+  end;
   Result := HasVersion(HKLM, 'SOFTWARE\WOW6432Node\' + WebView2Key) or
     HasVersion(HKLM, 'SOFTWARE\' + WebView2Key) or
     HasVersion(HKCU, 'Software\' + WebView2Key);
@@ -158,13 +164,16 @@ end;
 
 // Runs before the Restart Manager closes anything, so this is where we see what runs (#291). The
 // app cannot open without WebView2: the bundled bootstrapper installs it (per-user without admin;
-// it downloads the runtime). If it is still missing, setup stops here (silent: exit code 7, the
-// message in the log) instead of installing an app that cannot open.
+// it downloads the runtime). If it is still missing, a server-only user (the core ran without the
+// app) updates anyway, since the core does not need it and the app is not launched. Anyone else
+// stops here (silent: exit code 7, the message in the log) instead of getting an app that cannot
+// open.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
   Result := '';
+  Prepared := True;
   AppWasRunning := IsRunning('HypeDesk.exe');
   // Only the in-app updater runs setup silently over an install with nothing running: the core
   // that launched it has already stopped. 0.1.0-alpha.7's updater does not pass /RESTARTCORE, so
@@ -172,26 +181,59 @@ begin
   CoreWasRunning := HasParam('/RESTARTCORE') or IsRunning('hypedesk-core.exe') or
     (WizardSilent and not AppWasRunning and FileExists(ExpandConstant('{app}\hypedesk-core.exe')));
   if WebView2Installed then Exit;
-  ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
-  if Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE,
-    ewWaitUntilTerminated, Code) then
-    Log('WebView2 setup exited with ' + IntToStr(Code))
-  else
-    Log('WebView2 setup did not start: ' + SysErrorMessage(Code));
+  if not HasParam('/TESTNOWEBVIEW2') then
+  begin
+    ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
+    if Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE,
+      ewWaitUntilTerminated, Code) then
+      Log('WebView2 setup exited with ' + IntToStr(Code))
+    else
+      Log('WebView2 setup did not start: ' + SysErrorMessage(Code));
+  end;
   if WebView2Installed then Exit;
+  if CoreWasRunning and not AppWasRunning then
+  begin
+    Log('Warning: no WebView2 Runtime. Updating the server anyway; the app will not open until it is installed from ' + WebView2Link);
+    Exit;
+  end;
   WebView2Failed := True;
   Result := 'HypeDesk needs the Microsoft Edge WebView2 Runtime, and it could not be installed ' +
     '(it needs an internet connection). Install it from ' + WebView2Link + ', then run this setup again.';
   Log(Result);
 end;
 
-// Setup stopped before replacing anything, but the updater already stopped the core: start the
-// installed one again so a server-only user is not left without HypeDesk.
+// The core's data folder, as the core computes it (%APPDATA%\HypeDesk).
+function FailedMarker: String;
+begin
+  Result := GetEnv('APPDATA');
+  if Result = '' then Result := ExpandConstant('{userappdata}');
+  Result := Result + '\HypeDesk\update-failed.json';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    Installed := True;
+    DeleteFile(FailedMarker);
+  end;
+end;
+
+// Setup stopped after PrepareToInstall without installing: leave a marker the core reads on start,
+// so the dashboard says why (the updater's core stopped before it could see the exit code), and
+// start the installed core again so a server-only user is not left without HypeDesk.
 procedure DeinitializeSetup;
 var
   Code: Integer;
+  Reason: String;
 begin
-  if WebView2Failed and CoreWasRunning and not HasParam('/NOLAUNCH') then
+  if not Prepared or Installed then Exit;
+  if WebView2Failed then Reason := 'webview2' else Reason := 'setup';
+  ForceDirectories(ExtractFileDir(FailedMarker));
+  if not SaveStringToFile(FailedMarker, '{"version":"{#AppVersion}","reason":"' + Reason +
+    '","at":"' + GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + '"}', False) then
+    Log('Could not write ' + FailedMarker);
+  if CoreWasRunning and not HasParam('/NOLAUNCH') then
     Exec(ExpandConstant('{app}\hypedesk-core.exe'), '', '', SW_HIDE, ewNoWait, Code);
 end;
 

@@ -107,11 +107,12 @@ jobs:
           $dir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Programs\HypeDesk"
           $exe = "$dir\hypedesk-core.exe"
           $base = "http://127.0.0.1:4848"
-          function Install([string[]]$Extra = @()) {
+          $marker = "$env:APPDATA/HypeDesk/update-failed.json"
+          function Install([string[]]$Extra = @(), [int]$Expect = 0) {
             # WaitForExit, not -Wait: -Wait also waits for what setup relaunches, which keeps running.
             $s = Start-Process $setup -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\setup.log") + $Extra) -PassThru
             $null = $s.Handle; $s.WaitForExit()
-            if ($s.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Setup exited with $($s.ExitCode)" }
+            if ($s.ExitCode -ne $Expect) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Setup exited with $($s.ExitCode), expected $Expect" }
           }
           function Wait-Page {
             for ($i = 0; $i -lt 60; $i++) {
@@ -205,6 +206,30 @@ jobs:
               Start-Sleep -Seconds 5
               if (Running HypeDesk) { throw "Silent update with the core stopped ($flags) opened the app" }
             }
+            Stop-All
+
+            # No WebView2 (simulated with /TESTNOWEBVIEW2). A server-only update installs anyway:
+            # only the core comes back, and no failure is recorded.
+            $p = Start-Core
+            Install @("/TESTNOWEBVIEW2")
+            if (-not $p.WaitForExit(30000)) { throw "Setup did not close the running core" }
+            Wait-For hypedesk-core
+            Start-Sleep -Seconds 5
+            if (Running HypeDesk) { throw "A server-only update without WebView2 opened the app" }
+            if (Test-Path $marker) { throw "A server-only update without WebView2 left $marker" }
+            # With the app running, setup stops (exit 7) before closing anything and leaves the
+            # marker the core reads on start, so the dashboard shows why.
+            Stop-All
+            $app = Start-Process "$dir\HypeDesk.exe" -PassThru
+            Wait-For hypedesk-core
+            Install @("/TESTNOWEBVIEW2") 7
+            $failed = Get-Content $marker -Raw | ConvertFrom-Json
+            Write-Output "update-failed.json: $($failed | ConvertTo-Json -Compress)"
+            if ($failed.reason -ne "webview2") { throw "Marker reason is '$($failed.reason)'" }
+            if ($app.HasExited) { throw "Setup stopped but still closed the app" }
+            # A successful update clears it.
+            Install
+            if (Test-Path $marker) { throw "A successful update left $marker" }
             Stop-All
 
             # Uninstall removes the app, not the user data.
