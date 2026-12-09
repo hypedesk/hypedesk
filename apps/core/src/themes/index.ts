@@ -32,7 +32,7 @@ const slug = (name: string) =>
 export interface ThemeRoutesOptions {
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   timeoutMs?: number;
-  /** Called after the active theme or an installed one changes, so OBS sources can follow (#262). */
+  /** Called after the active theme changes (or is reinstalled), so OBS sources can follow (#262). */
   onChange?: () => void;
 }
 
@@ -130,7 +130,8 @@ export function themeRoutes(
           oc.column("id").doUpdateSet({ version: row.version, manifest: row.manifest }),
         )
         .execute();
-      onChange();
+      // Installing a theme that is not the active one changes nothing on stream.
+      if ((await listThemes(db)).active === row.id) onChange();
       return c.json({ id: row.id, version: row.version }, 201);
     })
     .put("/active", async (c) => {

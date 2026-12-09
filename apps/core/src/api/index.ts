@@ -360,10 +360,13 @@ export async function startApi({
   if (db)
     app.route(
       "/api/layouts",
-      layoutRoutes(db, () => broadcast("changed", "layouts")),
+      layoutRoutes(db, (id) => broadcast("changed", { what: "layouts", id })),
     );
   if (db)
-    app.route("/api/themes", themeRoutes(db, { onChange: () => broadcast("changed", "theme") }));
+    app.route(
+      "/api/themes",
+      themeRoutes(db, { onChange: () => broadcast("changed", { what: "theme" }) }),
+    );
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);

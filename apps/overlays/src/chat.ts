@@ -89,7 +89,7 @@ export function chatClient(config: ChatConfig): void {
       if (type === "message") add(data);
       else if (type === "delete") remove(data.deletion);
       // The page carries the theme's CSS, so a new active theme takes a reload (issue 262).
-      else if (type === "changed" && data === "theme") location.reload();
+      else if (type === "changed" && data.what === "theme") location.reload();
     };
     // The core may restart while OBS keeps the source open.
     ws.onclose = () => setTimeout(connect, 2000);

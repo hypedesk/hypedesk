@@ -52,6 +52,12 @@ test("theme and layout changes are announced on /api/ws, so OBS sources follow t
     ws.onopen = r;
   });
   await put("/api/themes/active", { id: "builtin:high-contrast" });
+  // Installing a theme that is not active reloads nothing.
+  await fetch(url("/api/themes"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Other", mode: "dark", tokens: { accent: "#8B5CF6" } }),
+  });
   await put("/api/layouts/main", {
     name: "Main",
     widgets: { "chat-1": { widget: "core.chat", settings: {} } },
@@ -59,8 +65,8 @@ test("theme and layout changes are announced on /api/ws, so OBS sources follow t
   });
   await vi.waitFor(() =>
     expect(frames.filter((f) => f.type === "changed")).toEqual([
-      { type: "changed", data: "theme" },
-      { type: "changed", data: "layouts" },
+      { type: "changed", data: { what: "theme" } },
+      { type: "changed", data: { what: "layouts", id: "main" } },
     ]),
   );
   ws.close();

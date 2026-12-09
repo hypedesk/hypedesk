@@ -13,13 +13,12 @@ import "./app.css";
 // The core serves the dashboard (and Vite proxies /api in dev), so the core is this origin.
 const host = createCoreHost({ base: location.origin });
 
-const layouts = createLayoutStore({ preset: gaming, base: location.origin });
-void layouts.load();
-
 const style = document.createElement("style");
 document.head.append(style);
 const themes = createThemes({ base: location.origin, apply: (css) => (style.textContent = css) });
 void themes.load().catch(() => {});
+
+const layouts = createLayoutStore({ preset: gaming, base: location.origin });
 
 // `/?widget=<instanceId>` is one widget as an OBS Browser Source (#262), with optional
 // `transparent=1`, `canvas=h|v` and `lang` (OBS keeps its own storage, so the language is in the URL).
@@ -30,8 +29,9 @@ if (widget) {
   html.dataset.canvas = params.get("canvas") === "v" ? "v" : "h";
   if (params.get("transparent") === "1") html.dataset.transparent = "";
   const lang = params.get("lang");
-  if (lang && lang in languages) void i18n.changeLanguage(lang);
-}
+  if (lang && Object.hasOwn(languages, lang)) void i18n.changeLanguage(lang);
+  // Read-only (#262): the widget page loads its own layout and never writes through the store.
+} else void layouts.load();
 
 const root = document.getElementById("root");
 if (root)
@@ -39,7 +39,7 @@ if (root)
     widget ? (
       <WidgetView
         instanceId={widget}
-        layouts={layouts}
+        base={location.origin}
         registry={registry}
         host={host}
         themes={themes}

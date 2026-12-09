@@ -140,8 +140,14 @@ test.describe("edit mode", () => {
     await expect(dashboardRow(obs, text)).toBeVisible();
     // Only the widget: no dashboard chrome, no other panel.
     await expect(obs.locator(".hd-app, .dv-tab, [aria-label='Send message']")).toHaveCount(0);
-    const bg = () => obs.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe("rgba(0, 0, 0, 0)");
+    // Transparent all the way down: the page and the widget's own container.
+    for (const selector of ["body", ".hd-widget-view", ".hd-widget-view > *"])
+      expect(
+        await obs
+          .locator(selector)
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+      ).toBe("rgba(0, 0, 0, 0)");
 
     const token = () =>
       obs.evaluate(() =>

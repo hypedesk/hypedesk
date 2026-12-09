@@ -179,9 +179,9 @@ test("reloads when the active theme changes, so OBS follows it (#262)", () => {
   const reload = vi.fn();
   vi.stubGlobal("location", { ...location, reload });
   const ws = start();
-  ws.frame("changed", "layouts");
+  ws.frame("changed", { what: "layouts", id: "main" });
   expect(reload).not.toHaveBeenCalled();
-  ws.frame("changed", "theme");
+  ws.frame("changed", { what: "theme" });
   expect(reload).toHaveBeenCalledOnce();
 });
 

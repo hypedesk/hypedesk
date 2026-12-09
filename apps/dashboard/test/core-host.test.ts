@@ -63,13 +63,13 @@ test("connects to the core WebSocket and lists sources on open", async () => {
 
 test("a changed frame tells listeners what changed in the core (#262)", () => {
   const { host, ws } = setup();
-  const seen: string[] = [];
-  const off = host.onChanged((what) => seen.push(what));
-  ws().frame("changed", "theme");
-  ws().frame("changed", "layouts");
+  const seen: unknown[] = [];
+  const off = host.onChanged((change) => seen.push(change));
+  ws().frame("changed", { what: "theme" });
+  ws().frame("changed", { what: "layouts", id: "main" });
   off();
-  ws().frame("changed", "theme");
-  expect(seen).toEqual(["theme", "layouts"]);
+  ws().frame("changed", { what: "theme" });
+  expect(seen).toEqual([{ what: "theme" }, { what: "layouts", id: "main" }]);
   host.close();
 });
 

@@ -8,7 +8,7 @@ import { layouts } from "../db/layouts.ts";
 const ID = /^[\w-]{1,64}$/;
 
 /** `onChange` runs after every write, so a per-widget OBS source follows its settings (#262). */
-export function layoutRoutes(db: Db, onChange = () => {}) {
+export function layoutRoutes(db: Db, onChange: (id: string) => void = () => {}) {
   const repo = layouts(db);
   return new Hono()
     .get("/", async (c) => c.json({ active: await repo.active(), layouts: await repo.list() }))
@@ -22,19 +22,20 @@ export function layoutRoutes(db: Db, onChange = () => {}) {
       const result = validateLayout(await c.req.json().catch(() => undefined));
       if (!result.ok) return c.json({ error: "invalid_layout", errors: result.errors }, 400);
       await repo.put(id, result.layout);
-      onChange();
+      onChange(id);
       return c.body(null, 204);
     })
     .delete("/:id", async (c) => {
-      if (!(await repo.delete(c.req.param("id")))) return c.json({ error: "unknown_layout" }, 404);
-      onChange();
+      const id = c.req.param("id");
+      if (!(await repo.delete(id))) return c.json({ error: "unknown_layout" }, 404);
+      onChange(id);
       return c.body(null, 204);
     })
     .post("/:id/activate", async (c) => {
       const id = c.req.param("id");
       if (!(await repo.get(id))) return c.json({ error: "unknown_layout" }, 404);
       await repo.setActive(id);
-      onChange();
+      onChange(id);
       return c.body(null, 204);
     });
 }

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { defineWidget } from "@hypedesk/widget-sdk";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { z } from "zod";
 import type { Layout } from "../src/layout.ts";
-import { createLayoutStore } from "../src/layouts-store.ts";
 import { WidgetView } from "../src/WidgetView.tsx";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
@@ -19,69 +18,138 @@ const greeter = defineWidget({
   minSize: { width: 240, height: 200 },
   settingsSchema: z.object({ greeting: z.string() }),
   defaultSettings: { greeting: "hello" },
-  component: ({ settings }) => <p>{settings.greeting}</p>,
+  // A widget that edits its own settings, like Quick notes.
+  component: ({ settings, setSettings }) => (
+    <button type="button" onClick={() => setSettings({ greeting: "typed in OBS" })}>
+      {settings.greeting}
+    </button>
+  ),
 });
 const registry = { get: (id: string) => (id === greeter.id ? greeter : undefined) };
 
-const layout = (greeting: string): Layout => ({
+const layout = (widgets: Record<string, string>): Layout => ({
   name: "Test",
-  widgets: {
-    "a-1": { widget: "community.greeter", settings: { greeting } },
-    "b-1": { widget: "community.greeter", settings: { greeting: "other" } },
-  },
-  contexts: { desktop: { root: { tabs: ["a-1", "b-1"] } } },
+  widgets: Object.fromEntries(
+    Object.entries(widgets).map(([id, greeting]) => [
+      id,
+      { widget: "community.greeter", settings: { greeting } },
+    ]),
+  ),
+  contexts: { desktop: { root: { tabs: Object.keys(widgets) } } },
 });
 
-/** A layout store over a fake /api/layouts whose stored greeting the test can change. */
-function setup(instanceId: string) {
-  const stored = { greeting: "hi from settings" };
-  const store = createLayoutStore({
-    preset: layout("preset"),
-    base: "http://127.0.0.1:4848",
-    fetch: (async (url: string) =>
-      Response.json(
-        new URL(url).pathname === "/api/layouts"
-          ? { active: "main", layouts: [{ id: "main" }] }
-          : layout(stored.greeting),
-      )) as never,
-  });
+const DEBOUNCE = 20;
+const wait = (ms = DEBOUNCE * 3) => act(() => new Promise((r) => setTimeout(r, ms)));
+
+/** A fake /api/layouts: `other` is active, `main` holds a-1. `gate` holds the next layout GET. */
+async function setup(instanceId = "a-1") {
+  const stored: Record<string, Layout> = {
+    main: layout({ "a-1": "hi from settings", "b-1": "other" }),
+    other: layout({ "c-1": "elsewhere" }),
+  };
+  const requests: string[] = [];
+  let gate: Promise<void> | undefined;
+  const fetch = async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push(`${init?.method ?? "GET"} ${path}`);
+    if (path === "/api/layouts")
+      return Response.json({ active: "other", layouts: [{ id: "main" }, { id: "other" }] });
+    const held = gate;
+    gate = undefined;
+    const body = stored[decodeURIComponent(path.slice("/api/layouts/".length))];
+    await held;
+    return body ? Response.json(body) : Response.json({ error: "unknown_layout" }, { status: 404 });
+  };
   const core = fakeCore();
   const themes = fakeThemes();
   render(
     <WidgetView
       instanceId={instanceId}
-      layouts={store}
+      base="http://127.0.0.1:4848"
+      fetch={fetch as typeof globalThis.fetch}
       registry={registry}
       host={core.host}
       themes={themes.themes}
+      debounceMs={DEBOUNCE}
     />,
   );
-  return { store, core, themes, stored };
+  // The page loads once the socket is open, so a reconnect reloads what it may have missed.
+  await core.open();
+  const hold = () => {
+    let release!: () => void;
+    gate = new Promise((r) => {
+      release = r;
+    });
+    return () => act(async () => release());
+  };
+  return { core, themes, stored, requests, hold };
 }
 
-test("renders only that instance, with its settings from the stored layout (#262)", async () => {
-  const { store } = setup("a-1");
-  await act(() => store.load());
+test("renders only that instance, with its settings, found in any stored layout (#262)", async () => {
+  await setup();
+  await wait();
   expect(screen.getByText("hi from settings")).toBeTruthy();
   expect(screen.queryByText("other")).toBeNull();
   expect(document.querySelector(".hd-app, .dv-tab")).toBeNull();
 });
 
-test("reloads layouts and themes when the core says they changed (#262)", async () => {
-  const { store, core, themes, stored } = setup("a-1");
-  await act(() => store.load());
-  stored.greeting = "edited";
-  core.frame("changed", "layouts");
-  await act(async () => {});
-  expect(screen.getByText("edited")).toBeTruthy();
-  const before = themes.requests.length;
-  core.frame("changed", "theme");
-  await act(async () => {});
-  expect(themes.requests.length).toBe(before + 1);
+test("is read-only: a widget editing its settings never writes the layout (#262)", async () => {
+  const { requests } = await setup();
+  await wait();
+  fireEvent.click(screen.getByText("hi from settings"));
+  await wait();
+  expect(requests.every((r) => r.startsWith("GET "))).toBe(true);
+  expect(requests.some((r) => r.startsWith("PUT /api/layouts"))).toBe(false);
 });
 
-test("an unknown instance says so instead of rendering nothing (#262)", async () => {
-  const { store } = setup("gone-1");
-  await act(() => store.load());
+test("a burst of changes to its layout fetches only that layout, once (#262)", async () => {
+  const { core, stored, requests } = await setup();
+  await wait();
+  requests.length = 0;
+  stored.main = layout({ "a-1": "edited" });
+  for (let i = 0; i < 3; i++) await core.frame("changed", { what: "layouts", id: "main" });
+  await core.frame("changed", { what: "layouts", id: "other" });
+  await wait();
+  expect(requests).toEqual(["GET /api/layouts/main"]);
+  expect(screen.getByText("edited")).toBeTruthy();
+});
+
+test("a slower, older response does not overwrite a newer one (#262)", async () => {
+  const { core, stored, hold } = await setup();
+  await wait();
+  stored.main = layout({ "a-1": "old" });
+  const release = hold();
+  await core.frame("changed", { what: "layouts", id: "main" });
+  await wait();
+  stored.main = layout({ "a-1": "new" });
+  await core.frame("changed", { what: "layouts", id: "main" });
+  await wait();
+  expect(screen.getByText("new")).toBeTruthy();
+  await release();
+  await wait();
+  expect(screen.getByText("new")).toBeTruthy();
+});
+
+test("follows theme changes, and reloads theme and layout after a reconnect (#262)", async () => {
+  const { core, themes, stored, requests } = await setup();
+  await wait();
+  const before = themes.requests.length;
+  await core.frame("changed", { what: "theme" });
+  await wait();
+  expect(themes.requests.length).toBe(before + 1);
+  // Frames sent while the socket was down are lost: a reconnect reloads both.
+  stored.main = layout({ "a-1": "missed" });
+  requests.length = 0;
+  await core.drop();
+  await core.open();
+  await wait();
+  expect(requests).toContain("GET /api/layouts/main");
+  expect(themes.requests.length).toBe(before + 2);
+  expect(screen.getByText("missed")).toBeTruthy();
+});
+
+test("an instance in no layout says so (#262)", async () => {
+  await setup("gone-1");
+  await wait();
   expect(screen.getByText(/not in any layout/)).toBeTruthy();
 });
