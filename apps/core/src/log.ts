@@ -67,7 +67,7 @@ export function createLogFile(dir: string, { maxBytes = 1024 * 1024, keep = 3 } 
   };
 }
 
-/** Copies console output to the log; the console itself still prints (dev, `--no-window` runs). */
+/** Copies console output to the log; the console itself still prints (dev runs). */
 export function teeConsole(write: LogWrite) {
   for (const level of ["debug", "info", "warn", "error"] as const) {
     const print = console[level === "info" ? "log" : level].bind(console);

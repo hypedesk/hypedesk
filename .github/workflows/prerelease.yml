@@ -195,12 +195,16 @@ jobs:
             Wait-Page
             Write-Output "App update: HypeDesk and hypedesk-core back"
 
-            # The updater's flag: the core had already stopped itself, setup brings it back alone.
-            Stop-All
-            Install @("/RESTARTCORE")
-            Wait-For hypedesk-core
-            Start-Sleep -Seconds 5
-            if (Running HypeDesk) { throw "/RESTARTCORE opened the app" }
+            # The updater stops the core before setup looks. With /RESTARTCORE, and without it
+            # (0.1.0-alpha.7's updater: a silent setup over an install with nothing running), only
+            # the core comes back.
+            foreach ($flags in @(@("/RESTARTCORE"), @())) {
+              Stop-All
+              Install $flags
+              Wait-For hypedesk-core
+              Start-Sleep -Seconds 5
+              if (Running HypeDesk) { throw "Silent update with the core stopped ($flags) opened the app" }
+            }
             Stop-All
 
             # Uninstall removes the app, not the user data.

@@ -6,8 +6,9 @@
 ; Silent mode for the updater (#227): /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTCORE. A
 ; running HypeDesk (the app and the core: both exes are in {app}) is closed through the Restart
 ; Manager, and setup relaunches exactly what was running (#291): the core alone stays headless, the
-; app comes back with its core. Nothing running (a first install) launches the app. /RESTARTCORE:
-; the core was running (the updater stops it before setup can see it). /NOLAUNCH skips the
+; app comes back with its core. Nothing running launches the app, except a silent setup over an
+; existing install: that is the updater, whose core already stopped. /RESTARTCORE: the core was
+; running (the updater stops it before setup can see it). /NOLAUNCH skips the
 ; relaunch (CI smoke test). The WebView2 bootstrapper ships inside (prerelease.yml downloads it).
 ; User data is not here: config and DB live in %APPDATA%\HypeDesk and secrets in the OS keychain,
 ; so upgrades and uninstalls leave them alone.
@@ -97,8 +98,12 @@ var
   CoreWasRunning, AppWasRunning, WebView2Failed: Boolean;
 
 function HasParam(Name: String): Boolean;
+var
+  I: Integer;
 begin
-  Result := Pos(Name, Uppercase(GetCmdTail)) > 0;
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Name) = 0 then Result := True;
 end;
 
 function LaunchCore: Boolean;
@@ -112,7 +117,9 @@ begin
 end;
 
 // Whether {app}\Exe runs, matched by full path so another install or user does not count (WMI
-// gives the path of our own processes only).
+// gives the path of our own processes only). Paths compare case-insensitively, so the core of
+// 0.1.0-alpha.6 and earlier ({app}\hypedesk.exe) counts as the app: those users get the app back,
+// as their update always did.
 function IsRunning(Exe: String): Boolean;
 var
   Locator, Service, Procs, Path: Variant;
@@ -158,8 +165,12 @@ var
   Code: Integer;
 begin
   Result := '';
-  CoreWasRunning := HasParam('/RESTARTCORE') or IsRunning('hypedesk-core.exe');
   AppWasRunning := IsRunning('HypeDesk.exe');
+  // Only the in-app updater runs setup silently over an install with nothing running: the core
+  // that launched it has already stopped. 0.1.0-alpha.7's updater does not pass /RESTARTCORE, so
+  // infer it; the FileExists keeps alpha.6 installs (no hypedesk-core.exe) on the app.
+  CoreWasRunning := HasParam('/RESTARTCORE') or IsRunning('hypedesk-core.exe') or
+    (WizardSilent and not AppWasRunning and FileExists(ExpandConstant('{app}\hypedesk-core.exe')));
   if WebView2Installed then Exit;
   ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
   if Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE,
