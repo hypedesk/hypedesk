@@ -48,7 +48,7 @@ The URL looks like `http://127.0.0.1:4848/?widget=chat-1&transparent=1`. Options
 - `canvas=v`: vertical (9:16) canvas; the widget keeps clear of the right and bottom edges. Add the same widget twice, once per canvas, to show it on both.
 - `lang=es`: Spanish UI text (the copy buttons add it when HypeDesk is in Spanish).
 
-Changing the widget's settings or the theme in HypeDesk updates the source live. Removing the widget from every layout breaks its URL: the source then says so.
+Change the widget's settings in HypeDesk, not in OBS: the source shows them and the theme live, but never saves anything itself. Removing the widget from every layout breaks its URL: the source then says so.
 
 ## Custom CSS tips
 

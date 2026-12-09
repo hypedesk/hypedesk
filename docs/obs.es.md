@@ -50,7 +50,7 @@ La URL se ve así: `http://127.0.0.1:4848/?widget=chat-1&transparent=1`. Opcione
 - `canvas=v`: lienzo vertical (9:16); el widget deja libres los bordes derecho e inferior. Agregá el mismo widget dos veces, una por lienzo, para mostrarlo en los dos.
 - `lang=es`: textos en español (los botones de copiar lo agregan si HypeDesk está en español).
 
-Si cambiás los ajustes del widget o el tema en HypeDesk, la fuente se actualiza en vivo. Si sacás el widget de todos los diseños, su URL deja de funcionar y la fuente lo avisa.
+Cambiá los ajustes del widget en HypeDesk, no en OBS: la fuente muestra esos ajustes y el tema en vivo, pero nunca guarda nada. Si sacás el widget de todos los diseños, su URL deja de funcionar y la fuente lo avisa.
 
 ## Consejos de Custom CSS
 
