@@ -71,11 +71,10 @@ Callbacks may change between renders without resubscribing. Filter by platform i
 
 ## Event types
 
-`ChatMessage`, `StreamEvent`, `UnifiedUser`, `Platform`, … are generated from the MIT JSON Schemas in [`schemas/`](../../schemas) into `src/generated/events.ts`, because `@hypedesk/shared` (where the zod schemas live) is AGPL. After changing the event model, regenerate both:
+`ChatMessage`, `StreamEvent`, `UnifiedUser`, `Platform`, … are generated from the MIT JSON Schemas in [`schemas/`](../../schemas) into `src/generated/events.ts`, because `@hypedesk/shared` (where the zod schemas live) is AGPL. After changing the event model, regenerate them from the repo root:
 
 ```sh
-bun run --filter @hypedesk/shared schemas
-bun run --filter @hypedesk/widget-sdk types
+bun run gen:schemas
 ```
 
-A test fails when the generated file is stale.
+CI fails when `schemas/` or the generated file is stale.

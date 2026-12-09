@@ -54,17 +54,32 @@ const until = (cond: string, what: string) => `new Promise((resolve, reject) => 
   tick();
 })`;
 
+/**
+ * The layout has caught up with the page (#282). dockview re-lays out on the animation frame after
+ * its container resizes, and the top bar's height changes late: in Spanish at 400 px it wraps or
+ * not depending on the stats and the mono font. Measuring in between saw the bottom group cut off.
+ * dockview rounds its size to whole pixels, hence the 0.5 px.
+ */
+const SETTLED = `(() => {
+  const board = document.querySelector(".hd-dockview")?.getBoundingClientRect();
+  const grid = document.querySelector(".hd-dockview .dv-grid-view")?.getBoundingClientRect();
+  return document.fonts.status === "loaded" && !!board && !!grid &&
+    Math.abs(grid.width - board.width) <= 0.5 && Math.abs(grid.height - board.height) <= 0.5;
+})()`;
 /** The dashboard is up: chat chip rendered and a dock group laid out. */
 const WAIT = until(
-  `document.querySelector(".hd-chat-chip") && document.querySelector(".dv-groupview")?.getBoundingClientRect().height > 0`,
+  `document.querySelector(".hd-chat-chip") && document.querySelector(".dv-groupview")?.getBoundingClientRect().height > 0 && ${SETTLED}`,
   "the dock to render",
 );
 /** Edit mode is on: every sash is draggable. */
 const EDITING = until(
-  `document.querySelector(".hd-dockview .dv-sash:not(.dv-disabled)") && !document.querySelector(".hd-dockview .dv-sash.dv-disabled")`,
+  `document.querySelector(".hd-dockview .dv-sash:not(.dv-disabled)") && !document.querySelector(".hd-dockview .dv-sash.dv-disabled") && ${SETTLED}`,
   "edit mode",
 );
-const CATALOG = until(`document.querySelector(".hd-side-panel")`, "the Add widget panel");
+const CATALOG = until(
+  `document.querySelector(".hd-side-panel") && ${SETTLED}`,
+  "the Add widget panel",
+);
 
 describe.skipIf(!chromePath)("dock at 400 × 600", () => {
   let server: ViteDevServer;

@@ -66,8 +66,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          # Prepended to the generated notes. SignPath Foundation (#247) asks for the code signing
+          # policy on every release page.
+          NOTES: "[Code signing policy](https://github.com/hypedesk/hypedesk#code-signing-policy) · [Privacy policy](https://github.com/hypedesk/hypedesk/blob/main/PRIVACY.md)"
         run: |
           $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
           gh release create $env:TAG $setup "$setup.sig" --repo $env:GITHUB_REPOSITORY `
-            --prerelease --verify-tag --generate-notes --title "HypeDesk $($env:TAG.Substring(1))"
+            --prerelease --verify-tag --generate-notes --notes $env:NOTES --title "HypeDesk $($env:TAG.Substring(1))"
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
