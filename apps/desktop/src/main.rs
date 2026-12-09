@@ -6,14 +6,14 @@
 
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 use std::{env, fs, thread};
 
 use serde_json::{Value, json};
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::NewWindowResponse;
 use tauri::{
@@ -23,20 +23,263 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const START_TIMEOUT: Duration = Duration::from_secs(20);
-const AUTOSTART_LABEL: &str = if cfg!(windows) {
-    "Start with Windows (minimized)"
-} else {
-    "Start with the system (minimized)"
-};
+
+// Every string the app shows (#290): one table per language, same keys in each (a test checks).
+// Spanish follows the dashboard's wording (apps/dashboard/src/locales/es.json).
+const EN: &[(&str, &str)] = &[
+    ("open", "Open HypeDesk"),
+    ("status_checking", "Server: checking…"),
+    ("status_running", "Server: running"),
+    ("status_stopped", "Server: stopped (click to start)"),
+    ("autostart", "Start with the system (minimized)"),
+    ("autostart_windows", "Start with Windows (minimized)"),
+    ("on_quit", "When quitting"),
+    ("on_quit_ask", "Ask every time"),
+    ("on_quit_stop", "Shut down the server"),
+    ("on_quit_keep", "Keep the server running"),
+    ("quit", "Quit"),
+    ("quit_title", "Quit HypeDesk"),
+    ("quit_heading", "Also shut down the HypeDesk server?"),
+    (
+        "quit_text",
+        "If it keeps running, OBS docks, overlays and other devices keep working without this window.",
+    ),
+    (
+        "quit_remember",
+        "Remember my choice (change it later in the tray menu, under When quitting)",
+    ),
+    ("quit_keep", "Keep it running"),
+    ("quit_stop", "Shut down the server"),
+    ("quitting", "Quitting…"),
+    ("stopping", "Shutting down…"),
+    ("notice_heading", "HypeDesk keeps running in the tray"),
+    (
+        "notice_text",
+        "Open it again from the tray icon. To close it completely, choose Quit in the tray menu.",
+    ),
+    ("ok", "OK"),
+    ("starting_title", "Starting HypeDesk…"),
+    ("error_title", "HypeDesk could not start"),
+    (
+        "error_text",
+        "The HypeDesk server did not start. Its log may say why.",
+    ),
+    ("open_logs", "Open log folder"),
+    ("opening", "Opening…"),
+    ("try_again", "Try again"),
+    ("starting", "Starting…"),
+    ("restart_title", "Restart the HypeDesk server?"),
+    (
+        "restart_text",
+        "The running server is version {core} and this app is {app}. Restart the server to use the new version.",
+    ),
+    ("not_now", "Not now"),
+    ("restart", "Restart server"),
+    ("restarting", "Restarting…"),
+    (
+        "err_port",
+        "HYPEDESK_PORT must be a port from 1 to 65535, not \"{value}\".",
+    ),
+    (
+        "err_in_use",
+        "Port {port} is in use by another program. Close it or set HYPEDESK_PORT to a free port.",
+    ),
+    ("err_spawn", "Could not start {path}: {error}"),
+    (
+        "err_exited",
+        "The HypeDesk server stopped while starting ({status}).",
+    ),
+    (
+        "err_timeout",
+        "The HypeDesk server did not answer within {seconds} seconds.",
+    ),
+    (
+        "err_refused",
+        "The HypeDesk server refused to stop (HTTP {status}).",
+    ),
+    (
+        "err_unreachable",
+        "Could not reach the HypeDesk server to stop it: {error}",
+    ),
+    ("err_old", "The old HypeDesk server did not stop."),
+];
+
+const ES: &[(&str, &str)] = &[
+    ("open", "Abrir HypeDesk"),
+    ("status_checking", "Servidor: comprobando…"),
+    ("status_running", "Servidor: funcionando"),
+    ("status_stopped", "Servidor: detenido (clic para iniciarlo)"),
+    ("autostart", "Iniciar con el sistema (minimizado)"),
+    ("autostart_windows", "Iniciar con Windows (minimizado)"),
+    ("on_quit", "Al salir"),
+    ("on_quit_ask", "Preguntar cada vez"),
+    ("on_quit_stop", "Apagar el servidor"),
+    ("on_quit_keep", "Dejar el servidor funcionando"),
+    ("quit", "Salir"),
+    ("quit_title", "Salir de HypeDesk"),
+    ("quit_heading", "¿Apagar también el servidor de HypeDesk?"),
+    (
+        "quit_text",
+        "Si sigue funcionando, los docks de OBS, los overlays y otros dispositivos siguen andando sin esta ventana.",
+    ),
+    (
+        "quit_remember",
+        "Recordar mi elección (podés cambiarla después en el menú de la bandeja, en Al salir)",
+    ),
+    ("quit_keep", "Dejarlo funcionando"),
+    ("quit_stop", "Apagar el servidor"),
+    ("quitting", "Saliendo…"),
+    ("stopping", "Apagando…"),
+    ("notice_heading", "HypeDesk sigue funcionando en la bandeja"),
+    (
+        "notice_text",
+        "Abrilo de nuevo desde el ícono de la bandeja. Para cerrarlo por completo, elegí Salir en el menú de la bandeja.",
+    ),
+    ("ok", "Aceptar"),
+    ("starting_title", "Iniciando HypeDesk…"),
+    ("error_title", "HypeDesk no pudo iniciar"),
+    (
+        "error_text",
+        "El servidor de HypeDesk no inició. Su log puede decir por qué.",
+    ),
+    ("open_logs", "Abrir la carpeta de logs"),
+    ("opening", "Abriendo…"),
+    ("try_again", "Reintentar"),
+    ("starting", "Iniciando…"),
+    ("restart_title", "¿Reiniciar el servidor de HypeDesk?"),
+    (
+        "restart_text",
+        "El servidor en ejecución es la versión {core} y esta app es la {app}. Reiniciá el servidor para usar la versión nueva.",
+    ),
+    ("not_now", "Ahora no"),
+    ("restart", "Reiniciar servidor"),
+    ("restarting", "Reiniciando…"),
+    (
+        "err_port",
+        "HYPEDESK_PORT tiene que ser un puerto de 1 a 65535, no \"{value}\".",
+    ),
+    (
+        "err_in_use",
+        "Otro programa está usando el puerto {port}. Cerralo o configurá HYPEDESK_PORT con un puerto libre.",
+    ),
+    ("err_spawn", "No se pudo iniciar {path}: {error}"),
+    (
+        "err_exited",
+        "El servidor de HypeDesk se detuvo mientras iniciaba ({status}).",
+    ),
+    (
+        "err_timeout",
+        "El servidor de HypeDesk no respondió en {seconds} segundos.",
+    ),
+    (
+        "err_refused",
+        "El servidor de HypeDesk se negó a apagarse (HTTP {status}).",
+    ),
+    (
+        "err_unreachable",
+        "No se pudo conectar con el servidor de HypeDesk para apagarlo: {error}",
+    ),
+    ("err_old", "El servidor anterior de HypeDesk no se detuvo."),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Lang {
+    En,
+    Es,
+}
+
+/// Spanish for any `es` locale ("es", "es-AR", "es_ES.UTF-8"), English otherwise.
+fn lang_of(tag: &str) -> Lang {
+    let tag = tag.trim().to_ascii_lowercase();
+    match tag.strip_prefix("es") {
+        Some(rest) if rest.is_empty() || rest.starts_with(['-', '_', '.']) => Lang::Es,
+        _ => Lang::En,
+    }
+}
+
+/// The first entry of `defaults read -g AppleLanguages`, a plist array: `(\n    "es-AR",\n ...)`.
+#[cfg_attr(windows, allow(dead_code))]
+fn first_apple_language(out: &str) -> Option<&str> {
+    out.lines()
+        .map(|line| line.trim_matches(|c: char| c.is_whitespace() || "(),\"".contains(c)))
+        .find(|line| !line.is_empty())
+}
+
+/// The OS display language. The dashboard keeps its language in its own browser storage (#24
+/// will move it to the core), so the app follows the OS. LC_ALL, LC_MESSAGES or LANG win when set
+/// (POSIX order; also a way to try the other language).
+fn os_lang() -> Lang {
+    let env_tag = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|key| env::var(key).ok())
+        .find(|value| !value.is_empty());
+    match env_tag {
+        Some(tag) => lang_of(&tag),
+        None => system_lang(),
+    }
+}
+
+#[cfg(windows)]
+fn system_lang() -> Lang {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+    }
+    // SAFETY: no arguments, no side effects. A LANGID: the low 10 bits are the primary
+    // language, and 0x0a is Spanish.
+    let id = unsafe { GetUserDefaultUILanguage() };
+    if id & 0x3ff == 0x0a {
+        Lang::Es
+    } else {
+        Lang::En
+    }
+}
+
+/// Started from Finder, a macOS app gets no LANG: ask the system's preferred languages. Elsewhere
+/// `defaults` does not exist and this is English.
+#[cfg(not(windows))]
+fn system_lang() -> Lang {
+    let out = Command::new("defaults")
+        .args(["read", "-g", "AppleLanguages"])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+        .unwrap_or_default();
+    first_apple_language(&out).map_or(Lang::En, lang_of)
+}
+
+static LANG: LazyLock<Lang> = LazyLock::new(os_lang);
+
+fn text(lang: Lang, key: &str) -> &'static str {
+    let table = if lang == Lang::Es { ES } else { EN };
+    table
+        .iter()
+        .chain(EN)
+        .find(|(k, _)| *k == key)
+        .map_or("", |(_, v)| v)
+}
+
+/// The string for `key` in the app's language.
+fn t(key: &str) -> &'static str {
+    text(*LANG, key)
+}
+
+/// Replaces each `{name}` in `template` with its value.
+fn fill(template: &str, args: &[(&str, &str)]) -> String {
+    args.iter().fold(template.to_string(), |s, (name, value)| {
+        s.replace(&format!("{{{name}}}"), value)
+    })
+}
 
 /// Same as the core's `corePort()`: `HYPEDESK_PORT`, default 4848 when unset or empty. Port 0
 /// (any free port) is no use to a client, so it is an error here.
 fn parse_port(value: Option<&str>) -> Result<u16, String> {
     match value.map(str::trim) {
         None | Some("") => Ok(4848),
-        Some(text) => text.parse().ok().filter(|&port| port != 0).ok_or_else(|| {
-            format!("HYPEDESK_PORT must be a port from 1 to 65535, not \"{text}\".")
-        }),
+        Some(text) => text
+            .parse()
+            .ok()
+            .filter(|&port| port != 0)
+            .ok_or_else(|| fill(t("err_port"), &[("value", text)])),
     }
 }
 
@@ -176,13 +419,17 @@ fn spawn_core() -> Result<std::process::Child, String> {
     };
     #[cfg(not(windows))]
     let spawned = cmd.spawn();
-    spawned.map_err(|e| format!("Could not start {}: {e}", exe.display()))
+    spawned.map_err(|e| {
+        let path = exe.display().to_string();
+        fill(
+            t("err_spawn"),
+            &[("path", &path), ("error", &e.to_string())],
+        )
+    })
 }
 
 fn in_use(port: u16) -> String {
-    format!(
-        "Port {port} is in use by another program. Close it or set HYPEDESK_PORT to a free port."
-    )
+    fill(t("err_in_use"), &[("port", &port.to_string())])
 }
 
 /// Attaches to a running core or starts one, and waits until it answers. Ok(core version).
@@ -205,16 +452,12 @@ fn ensure_core(port: u16) -> Result<String, String> {
             // It exits 0 when it hands off to another HypeDesk that is starting on the port.
             break match probe(port) {
                 Core::Running(version) => Ok(version),
-                _ => Err(format!(
-                    "The HypeDesk server stopped while starting ({status})."
-                )),
+                _ => Err(fill(t("err_exited"), &[("status", &status.to_string())])),
             };
         }
         if started.elapsed() > START_TIMEOUT {
-            break Err(format!(
-                "The HypeDesk server did not answer within {} seconds.",
-                START_TIMEOUT.as_secs()
-            ));
+            let seconds = START_TIMEOUT.as_secs().to_string();
+            break Err(fill(t("err_timeout"), &[("seconds", &seconds)]));
         }
     };
     // Reap it whenever it exits, so it never lingers as a zombie on Unix.
@@ -225,12 +468,8 @@ fn ensure_core(port: u16) -> Result<String, String> {
 fn stop_core(port: u16) -> Result<(), String> {
     match request(port, "POST", "/api/shutdown") {
         Ok((202, _)) => Ok(()),
-        Ok((status, _)) => Err(format!(
-            "The HypeDesk server refused to stop (HTTP {status})."
-        )),
-        Err(e) => Err(format!(
-            "Could not reach the HypeDesk server to stop it: {e}"
-        )),
+        Ok((status, _)) => Err(fill(t("err_refused"), &[("status", &status.to_string())])),
+        Err(e) => Err(fill(t("err_unreachable"), &[("error", &e.to_string())])),
     }
 }
 
@@ -239,20 +478,42 @@ fn settings_path() -> PathBuf {
     data_dir().join("desktop.json")
 }
 
+fn load_settings_at(path: &Path) -> Value {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    // Anything but a JSON object (a hand-edited `[]`, `1`…) counts as empty: indexing it by key
+    // would panic.
+    serde_json::from_str(&text)
+        .ok()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}))
+}
+
+fn save_setting_at(path: &Path, key: &str, value: Value) -> io::Result<()> {
+    let mut settings = load_settings_at(path);
+    settings[key] = value;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    fs::write(path, settings.to_string())
+}
+
 fn load_settings() -> Value {
-    let text = fs::read_to_string(settings_path()).unwrap_or_default();
-    serde_json::from_str(&text).unwrap_or_else(|_| json!({}))
+    load_settings_at(&settings_path())
 }
 
 fn save_setting(key: &str, value: Value) {
-    let mut settings = load_settings();
-    settings[key] = value;
     let path = settings_path();
-    let saved =
-        fs::create_dir_all(data_dir()).and_then(|()| fs::write(&path, settings.to_string()));
-    if let Err(e) = saved {
+    if let Err(e) = save_setting_at(&path, key, value) {
         eprintln!("Could not save {}: {e}", path.display());
     }
+}
+
+/// The remembered Quit choice: shut the server down (true), keep it running (false), or ask
+/// (null or missing). Set by the Quit dialog's "Remember my choice" or the tray's When quitting.
+const QUIT_KEY: &str = "quitStopsServer";
+
+fn quit_choice(settings: &Value) -> Option<bool> {
+    settings[QUIT_KEY].as_bool()
 }
 
 fn show_main(app: &AppHandle) {
@@ -299,8 +560,8 @@ fn quit_app(app: &AppHandle, stop_server: bool) -> Result<(), String> {
 
 /// Tray → Quit: ask whether to also stop the server, unless the choice was remembered.
 fn request_quit(app: &AppHandle) {
-    let Some(stop) = load_settings()["quitStopsServer"].as_bool() else {
-        return dialog(app, "quit", "Quit HypeDesk");
+    let Some(stop) = quit_choice(&load_settings()) else {
+        return dialog(app, "quit", t("quit_title"));
     };
     // Off the tray handler: stopping the server waits for it.
     let app = app.clone();
@@ -308,7 +569,7 @@ fn request_quit(app: &AppHandle) {
         if let Err(e) = quit_app(&app, stop) {
             eprintln!("{e}");
             // The dialog shows the error when the user tries again from it.
-            dialog(&app, "quit", "Quit HypeDesk");
+            dialog(&app, "quit", t("quit_title"));
         }
     });
 }
@@ -334,7 +595,7 @@ async fn restart_core() -> Result<(), String> {
         let started = Instant::now();
         while probe(port) != Core::Down {
             if started.elapsed() > START_TIMEOUT {
-                return Err("The old HypeDesk server did not stop.".to_string());
+                return Err(t("err_old").to_string());
             }
             thread::sleep(Duration::from_millis(250));
         }
@@ -359,13 +620,21 @@ async fn quit(app: AppHandle, stop_server: bool, remember: bool) -> Result<(), S
         }
         // Only a choice that worked is remembered, and before exit ends the process.
         if remember {
-            save_setting("quitStopsServer", json!(stop_server));
+            save_setting(QUIT_KEY, json!(stop_server));
         }
         app.exit(0);
         Ok(())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// The app's strings in its language, for ui/index.html.
+#[tauri::command]
+fn strings() -> Value {
+    let lang = if *LANG == Lang::Es { "es" } else { "en" };
+    let table = EN.iter().map(|(key, _)| (key.to_string(), json!(t(key))));
+    json!({ "lang": lang, "strings": table.collect::<serde_json::Map<_, _>>() })
 }
 
 #[tauri::command]
@@ -389,6 +658,7 @@ fn main() {
             restart_core,
             open_logs,
             quit,
+            strings,
             dismiss
         ])
         .setup(move |app| {
@@ -437,23 +707,46 @@ fn main() {
 
 fn tray(app: &AppHandle) -> tauri::Result<()> {
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
-    let status = MenuItem::with_id(app, "status", "Server: checking…", false, None::<&str>)?;
+    let status = MenuItem::with_id(app, "status", t("status_checking"), false, None::<&str>)?;
+    let autostart_label = t(if cfg!(windows) {
+        "autostart_windows"
+    } else {
+        "autostart"
+    });
     let autostart = CheckMenuItem::with_id(
         app,
         "autostart",
-        AUTOSTART_LABEL,
+        autostart_label,
         true,
         autostart_on,
         None::<&str>,
     )?;
+    // When quitting: Ask / Shut down / Keep running, one checked like radio items (#290).
+    let remembered = quit_choice(&load_settings());
+    let quit_items = [
+        ("quit-ask", "on_quit_ask", None),
+        ("quit-stop", "on_quit_stop", Some(true)),
+        ("quit-keep", "on_quit_keep", Some(false)),
+    ]
+    .into_iter()
+    .map(|(id, key, choice)| {
+        CheckMenuItem::with_id(app, id, t(key), true, remembered == choice, None::<&str>)
+            .map(|item| (id, choice, item))
+    })
+    .collect::<tauri::Result<Vec<_>>>()?;
+    let on_quit = Submenu::with_id_and_items(app, "on-quit", t("on_quit"), true, &[])?;
+    for (_, _, item) in &quit_items {
+        on_quit.append(item)?;
+    }
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "open", "Open HypeDesk", true, None::<&str>)?,
+            &MenuItem::with_id(app, "open", t("open"), true, None::<&str>)?,
             &status,
             &PredefinedMenuItem::separator(app)?,
             &autostart,
-            &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
+            &on_quit,
+            &MenuItem::with_id(app, "quit", t("quit"), true, None::<&str>)?,
         ],
     )?;
     let autostart_item = autostart.clone();
@@ -485,7 +778,16 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
                 let _ = autostart_item.set_checked(launch.is_enabled().unwrap_or(on));
             }
             "quit" => request_quit(app),
-            _ => {}
+            id => {
+                if let Some((_, choice, _)) = quit_items.iter().find(|(item, ..)| *item == id) {
+                    save_setting(QUIT_KEY, json!(choice));
+                    // The check marks show what was really saved.
+                    let saved = quit_choice(&load_settings());
+                    for (_, choice, item) in &quit_items {
+                        let _ = item.set_checked(saved == *choice);
+                    }
+                }
+            }
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -506,12 +808,11 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     thread::spawn(move || {
         loop {
             let running = port().is_ok_and(|port| matches!(probe(port), Core::Running(_)));
-            let text = if running {
-                "Server: running"
+            let _ = status.set_text(t(if running {
+                "status_running"
             } else {
-                "Server: stopped (click to start)"
-            };
-            let _ = status.set_text(text);
+                "status_stopped"
+            }));
             let _ = status.set_enabled(!running);
             thread::sleep(Duration::from_secs(3));
         }
@@ -569,7 +870,8 @@ mod tests {
             .unwrap()
             .port();
         let error = ensure_core(port).unwrap_err();
-        assert!(error.starts_with("Could not start "), "{error}");
+        let prefix = t("err_spawn").split('{').next().unwrap();
+        assert!(error.starts_with(prefix), "{error}");
     }
 
     #[test]
@@ -591,5 +893,73 @@ mod tests {
         assert!(!ok("http://127.0.0.1:5000/"));
         assert!(!ok("http://localhost:4848/"));
         assert!(!ok("https://twitch.tv/"));
+    }
+
+    #[test]
+    fn picks_spanish_for_any_spanish_locale() {
+        for tag in ["es", "es-AR", "es_ES.UTF-8", " ES-mx"] {
+            assert_eq!(lang_of(tag), Lang::Es, "{tag}");
+        }
+        for tag in ["", "C", "en-US", "pt_BR.UTF-8", "est"] {
+            assert_eq!(lang_of(tag), Lang::En, "{tag}");
+        }
+    }
+
+    #[test]
+    fn reads_the_first_macos_language() {
+        let out = "(\n    \"es-AR\",\n    \"en-US\"\n)\n";
+        assert_eq!(first_apple_language(out), Some("es-AR"));
+        assert_eq!(first_apple_language(""), None);
+    }
+
+    #[test]
+    fn translates_every_string() {
+        let keys = |table: &'static [(&'static str, &'static str)]| {
+            table.iter().map(|(k, _)| *k).collect::<Vec<_>>()
+        };
+        assert_eq!(keys(EN), keys(ES));
+        assert_eq!(text(Lang::Es, "quit"), "Salir");
+        assert_eq!(text(Lang::En, "quit"), "Quit");
+        assert_eq!(
+            fill(text(Lang::Es, "err_in_use"), &[("port", "5000")]),
+            "Otro programa está usando el puerto 5000. Cerralo o configurá HYPEDESK_PORT con un \
+             puerto libre."
+        );
+    }
+
+    #[test]
+    fn the_pages_english_fallback_matches_the_table() {
+        let page = include_str!("../ui/index.html");
+        let fallback = page
+            .split("const english = {")
+            .nth(1)
+            .unwrap()
+            .split("};")
+            .next()
+            .unwrap();
+        let mut count = 0;
+        for line in fallback.lines().filter(|l| l.contains(": \"")) {
+            let (key, value) = line.trim().trim_end_matches(',').split_once(": ").unwrap();
+            assert_eq!(value.trim_matches('"'), text(Lang::En, key), "{key}");
+            count += 1;
+        }
+        assert!(count > 10);
+    }
+
+    #[test]
+    fn persists_the_quit_choice() {
+        let path = env::temp_dir().join(format!("hypedesk-test-{}.json", std::process::id()));
+        fs::write(&path, "[]").unwrap();
+        assert_eq!(load_settings_at(&path), json!({}));
+        let _ = fs::remove_file(&path);
+        assert_eq!(quit_choice(&load_settings_at(&path)), None);
+        save_setting_at(&path, "trayNoticeShown", json!(true)).unwrap();
+        for choice in [Some(true), Some(false), None] {
+            save_setting_at(&path, QUIT_KEY, json!(choice)).unwrap();
+            let settings = load_settings_at(&path);
+            assert_eq!(quit_choice(&settings), choice);
+            assert_eq!(settings["trayNoticeShown"], true);
+        }
+        fs::remove_file(&path).unwrap();
     }
 }

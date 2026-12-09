@@ -23,13 +23,16 @@ const readStored = () => {
   }
 };
 
-export const initialLanguage = (stored: string | null | undefined): Language =>
-  stored && stored in languages ? (stored as Language) : "en";
+/** The stored choice, else the browser's (OS) language when it is Spanish, else English (#290). */
+export const initialLanguage = (stored: string | null | undefined, browser?: string): Language => {
+  if (stored && stored in languages) return stored as Language;
+  return browser?.toLowerCase().split(/[-_]/)[0] === "es" ? "es" : "en";
+};
 
 export const i18n = i18next.createInstance();
 i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, es: { translation: es } },
-  lng: initialLanguage(readStored()),
+  lng: initialLanguage(readStored(), globalThis.navigator?.language),
   fallbackLng: "en",
   supportedLngs: Object.keys(languages),
   initAsync: false,
