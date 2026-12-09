@@ -1,0 +1,31 @@
+{
+  "event": "imDelete",
+  "data": {
+    "common": {
+      "method": "WebcastImDeleteMessage",
+      "msgId": "900000000000000053",
+      "roomId": "90000000000000006",
+      "createTime": "1796150483101",
+      "monitor": 0,
+      "isShowMsg": true,
+      "describe": "",
+      "foldType": "0",
+      "anchorFoldType": "0",
+      "priorityScore": "0",
+      "logId": "",
+      "msgProcessFilterK": "",
+      "msgProcessFilterV": "",
+      "fromIdc": "",
+      "toIdc": "",
+      "filterMsgTags": [],
+      "anchorPriorityScore": "0",
+      "roomMessageHeatLevel": "0",
+      "foldTypeForWeb": "0",
+      "anchorFoldTypeForWeb": "0",
+      "clientSendTime": "0",
+      "dispatchStrategy": 0
+    },
+    "deleteMsgIds": [],
+    "deleteUserIds": ["6867245424114697221"]
+  }
+}

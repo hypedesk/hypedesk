@@ -14,7 +14,7 @@ import { describe, expect, test } from "vitest";
 // Recorded Phase 0 fixtures: the schemas must hold the real payloads' values (BRIEF §4).
 // biome-ignore lint/suspicious/noExplicitAny: raw upstream payloads are untyped
 const fixture = (path: string): any => {
-  const json = JSON.parse(readFileSync(join(import.meta.dirname, "../../../spikes", path), "utf8")); // boundary-ok: replays Phase 0 recordings from the root spikes/ folder
+  const json = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", path), "utf8"));
   return Array.isArray(json) ? json[0] : json;
 };
 
@@ -22,7 +22,7 @@ const noRoles = { broadcaster: false, mod: false, vip: false, subscriber: false 
 
 describe("ChatMessage", () => {
   test("Twitch chat via Streamer.bot (recorded)", () => {
-    const { data } = fixture("streamerbot/fixtures/recorded/Twitch.ChatMessage.json");
+    const { data } = fixture("streamerbot/Twitch.ChatMessage.json");
     const msg = ChatMessage.parse({
       id: `twitch:${data.messageId}`,
       platform: "twitch",
@@ -54,7 +54,7 @@ describe("ChatMessage", () => {
   });
 
   test("Kick chat has no platform timestamp: receive time is a valid timestamp", () => {
-    const rec = fixture("streamerbot/fixtures/recorded/Kick.ChatMessage.json");
+    const rec = fixture("streamerbot/Kick.ChatMessage.json");
     const { data } = rec;
     expect(data.meta?.createdAt).toBeUndefined();
     const msg = ChatMessage.parse({
@@ -112,7 +112,7 @@ describe("ChatMessage", () => {
 
 describe("StreamEvent", () => {
   test("Twitch gift sub carries the recipient (synthetic, #2)", () => {
-    const { data } = fixture("streamerbot/fixtures/synthetic/Twitch.GiftSub.json");
+    const { data } = fixture("streamerbot/Twitch.GiftSub.json");
     const toUser = (u: { id: string; login: string; name: string }) => ({
       platform: "twitch",
       id: u.id,
@@ -135,7 +135,7 @@ describe("StreamEvent", () => {
   });
 
   test("TikTok gift (recorded): diamonds = diamondCount × repeatCount", () => {
-    const { data } = fixture("tikfinity/fixtures/tiktok-direct/gift.json");
+    const { data } = fixture("tiktok-direct/gift.json");
     const ev = StreamEvent.parse({
       id: `tiktok:${data.common.msgId}`,
       platform: "tiktok",
@@ -174,7 +174,7 @@ describe("MessageDeletion", () => {
   const base = { platform: "tiktok", sourceId: "tiktok:tikfinity", timestamp: 1 };
 
   test("TikTok imDelete (recorded) carries only user ids: scope 'user'", () => {
-    const { data } = fixture("tikfinity/fixtures/tiktok-direct/imDelete.json");
+    const { data } = fixture("tiktok-direct/imDelete.json");
     expect(data.deleteMsgIds).toEqual([]);
     const del = MessageDeletion.parse({
       scope: "user",
@@ -203,7 +203,7 @@ describe("MessageDeletion", () => {
 });
 
 test("ViewerStats (recorded TikTok roomUser)", () => {
-  const room = fixture("tikfinity/fixtures/tiktok-direct/roomUser.json").data;
+  const room = fixture("tiktok-direct/roomUser.json").data;
   const stats = ViewerStats.parse({
     platform: "tiktok",
     viewers: Number(room.total),

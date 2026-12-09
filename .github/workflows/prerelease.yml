@@ -43,6 +43,18 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run --filter @hypedesk/core build:exe
+      # SignPath (#247) refuses binaries without product name and version metadata.
+      - name: Check exe metadata
+        shell: pwsh
+        run: |
+          $info = (Get-Item apps/core/dist/hypedesk/hypedesk.exe).VersionInfo
+          $info | Format-List ProductName, CompanyName, FileDescription, ProductVersion, FileVersion, LegalCopyright
+          $version = (Get-Content apps/core/package.json -Raw | ConvertFrom-Json).version.Split("-")[0]
+          if ($info.ProductName -ne "HypeDesk") { throw "ProductName is '$($info.ProductName)'" }
+          if ($info.CompanyName -ne "HypeDesk") { throw "CompanyName is '$($info.CompanyName)'" }
+          if ($info.FileDescription -ne "HypeDesk") { throw "FileDescription is '$($info.FileDescription)'" }
+          if (-not $info.LegalCopyright) { throw "LegalCopyright is empty" }
+          if (-not "$($info.ProductVersion)".StartsWith($version)) { throw "ProductVersion '$($info.ProductVersion)' does not start with $version" }
 
       # Inno Setup 6 ships with the runner image; install it if a newer image drops it.
       - name: Build installer

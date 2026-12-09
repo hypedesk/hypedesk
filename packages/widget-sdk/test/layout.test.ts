@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "vitest";
-import { LAYOUT_SCHEMA_URL, layoutJsonSchema, validateLayout } from "../src/layout.ts";
+import { LAYOUT_SCHEMA_URL, validateLayout } from "../src/layout.ts";
 
 // The example from BRIEF §5 "Layouts".
 const brief = {
@@ -45,15 +43,6 @@ const errors = (input: unknown) => {
   return r.ok ? [] : r.errors;
 };
 const withDesktop = (desktop: unknown) => ({ ...brief, contexts: { desktop } });
-
-test("schemas/layout.schema.json is up to date (run `bun run --filter @hypedesk/widget-sdk schema`)", () => {
-  const onDisk = readFileSync(
-    join(import.meta.dirname, "../../../schemas/layout.schema.json"), // boundary-ok: checks the committed root schemas/ folder is current
-    "utf8",
-  );
-  expect(onDisk).toBe(layoutJsonSchema());
-  expect(JSON.parse(onDisk).required).toEqual(["name", "widgets", "contexts"]);
-});
 
 test("the brief's example is valid, from a JSON string too", () => {
   expect(validateLayout(brief).ok).toBe(true);

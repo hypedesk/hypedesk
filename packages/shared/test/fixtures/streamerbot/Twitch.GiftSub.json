@@ -1,0 +1,49 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "GiftSub"
+  },
+  "data": {
+    "user": {
+      "id": "200004",
+      "login": "viewer4",
+      "name": "Viewer4",
+      "type": "twitch",
+      "role": 1,
+      "badges": [],
+      "color": "#1E90FF",
+      "subscribed": false,
+      "subscriptionTier": null,
+      "monthsSubscribed": 0
+    },
+    "messageId": "syn-giftsub",
+    "systemMessage": "Viewer4 gifted a Tier 1 sub to Viewer5!",
+    "broadcaster": {
+      "id": "100001",
+      "login": "streamer",
+      "name": "Streamer",
+      "type": "twitch"
+    },
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false,
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false,
+    "durationMonths": 1,
+    "cumlativeTotal": 3,
+    "recipient": {
+      "id": "200005",
+      "login": "viewer5",
+      "name": "Viewer5",
+      "type": "twitch"
+    },
+    "subTier": "1000",
+    "communityGiftId": null,
+    "fromCommunitySubGift": false,
+    "randomCommunitySubGift": false,
+    "communitySubGiftCount": 0,
+    "communitySubGiftCumulativeTotal": 0
+  }
+}
