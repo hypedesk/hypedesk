@@ -73,7 +73,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hypedesk-desktop-windows
-          path: apps/desktop/target/release/hypedesk.exe
+          path: apps/desktop/target/release/HypeDesk.exe
           retention-days: 7
 
   # E2E smoke suite (#134): Playwright + Chromium against the real core with fake sources.

@@ -9,6 +9,11 @@ edition = "2024"
 license = "AGPL-3.0-only"
 publish = false
 
+# HypeDesk.exe: never the core's name (hypedesk.exe today, hypedesk-core.exe after #246).
+[[bin]]
+name = "HypeDesk"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

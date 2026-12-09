@@ -8,13 +8,17 @@ use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 use std::{env, fs, thread};
 
 use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::webview::NewWindowResponse;
+use tauri::{
+    AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -25,12 +29,48 @@ const AUTOSTART_LABEL: &str = if cfg!(windows) {
     "Start with the system (minimized)"
 };
 
-/// Same port as the core: `HYPEDESK_PORT`, default 4848.
-fn port() -> u16 {
-    env::var("HYPEDESK_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(4848)
+/// Same as the core's `corePort()`: `HYPEDESK_PORT`, default 4848 when unset or empty. Port 0
+/// (any free port) is no use to a client, so it is an error here.
+fn parse_port(value: Option<&str>) -> Result<u16, String> {
+    match value.map(str::trim) {
+        None | Some("") => Ok(4848),
+        Some(text) => text.parse().ok().filter(|&port| port != 0).ok_or_else(|| {
+            format!("HYPEDESK_PORT must be a port from 1 to 65535, not \"{text}\".")
+        }),
+    }
+}
+
+static PORT: LazyLock<Result<u16, String>> =
+    LazyLock::new(|| parse_port(env::var("HYPEDESK_PORT").ok().as_deref()));
+
+fn port() -> Result<u16, String> {
+    PORT.clone()
+}
+
+/// The main window stays on the dashboard and the app's own pages; anything else opens in the
+/// system browser.
+fn is_app_url(url: &Url, port: u16) -> bool {
+    match url.scheme() {
+        "http" | "https" if url.host_str() == Some("tauri.localhost") => true,
+        "http" => url.host_str() == Some("127.0.0.1") && url.port() == Some(port),
+        scheme => scheme == "tauri" || scheme == "about",
+    }
+}
+
+/// Opens a folder or URL with the system's default handler.
+fn open_external(target: &str) -> Result<(), String> {
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(opener)
+        .arg(target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// Same folder as the core's `dataDir()`: `%APPDATA%\HypeDesk` on Windows, `~/.hypedesk` elsewhere.
@@ -95,8 +135,12 @@ fn probe(port: u16) -> Core {
     }
 }
 
-/// `hypedesk-core` next to this executable (the installer puts both in one folder, #246).
+/// `hypedesk-core` next to this executable (the installer puts both in one folder, #246), or
+/// `HYPEDESK_CORE` (development: a locally built core).
 fn core_exe() -> PathBuf {
+    if let Some(path) = env::var_os("HYPEDESK_CORE").filter(|p| !p.is_empty()) {
+        return path.into();
+    }
     let exe = env::current_exe().unwrap_or_default();
     exe.with_file_name(if cfg!(windows) {
         "hypedesk-core.exe"
@@ -113,19 +157,26 @@ fn spawn_core() -> Result<std::process::Child, String> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
-        cmd.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0800_0000);
-    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
-    cmd.spawn()
-        .map_err(|e| format!("Could not start {}: {e}", exe.display()))
+    #[cfg(windows)]
+    let spawned = {
+        use std::os::windows::process::CommandExt;
+        // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+        const FLAGS: u32 = 0x0000_0008 | 0x0000_0200 | 0x0800_0000;
+        // CREATE_BREAKAWAY_FROM_JOB: leave a job that would kill the core with the app (some
+        // launchers use one). A job that forbids breaking away answers ERROR_ACCESS_DENIED.
+        match cmd.creation_flags(FLAGS | 0x0100_0000).spawn() {
+            Err(e) if e.raw_os_error() == Some(5) => cmd.creation_flags(FLAGS).spawn(),
+            other => other,
+        }
+    };
+    #[cfg(not(windows))]
+    let spawned = cmd.spawn();
+    spawned.map_err(|e| format!("Could not start {}: {e}", exe.display()))
 }
 
 fn in_use(port: u16) -> String {
@@ -171,9 +222,15 @@ fn ensure_core(port: u16) -> Result<String, String> {
     result
 }
 
-fn stop_core(port: u16) {
-    if let Err(e) = request(port, "POST", "/api/shutdown") {
-        eprintln!("Could not stop the HypeDesk server: {e}");
+fn stop_core(port: u16) -> Result<(), String> {
+    match request(port, "POST", "/api/shutdown") {
+        Ok((202, _)) => Ok(()),
+        Ok((status, _)) => Err(format!(
+            "The HypeDesk server refused to stop (HTTP {status})."
+        )),
+        Err(e) => Err(format!(
+            "Could not reach the HypeDesk server to stop it: {e}"
+        )),
     }
 }
 
@@ -206,40 +263,54 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// A small dialog window running `ui/index.html` in the mode named by the hash.
-fn dialog(app: &AppHandle, mode: &str, title: &str) {
-    if let Some(window) = app.get_webview_window(mode) {
-        let _ = window.set_focus();
-        return;
-    }
-    let url = WebviewUrl::App(format!("index.html#{mode}").into());
-    let built = WebviewWindowBuilder::new(app, mode, url)
-        .title(title)
-        .inner_size(460.0, 220.0)
-        .resizable(false)
-        .minimizable(false)
-        .maximizable(false)
-        .always_on_top(true)
-        .center()
-        .build();
-    if let Err(e) = built {
-        eprintln!("Could not open the {mode} window: {e}");
-    }
+/// A small dialog window running `ui/index.html` in the mode named by the hash. Built on its own
+/// thread: building a window inside an event handler deadlocks on Windows (Tauri docs).
+fn dialog(app: &AppHandle, mode: &'static str, title: &'static str) {
+    let app = app.clone();
+    thread::spawn(move || {
+        if let Some(window) = app.get_webview_window(mode) {
+            let _ = window.set_focus();
+            return;
+        }
+        let url = WebviewUrl::App(format!("index.html#{mode}").into());
+        let built = WebviewWindowBuilder::new(&app, mode, url)
+            .title(title)
+            .inner_size(460.0, 220.0)
+            .resizable(false)
+            .minimizable(false)
+            .maximizable(false)
+            .always_on_top(true)
+            .center()
+            .build();
+        if let Err(e) = built {
+            eprintln!("Could not open the {mode} window: {e}");
+        }
+    });
 }
 
-fn quit_app(app: &AppHandle, stop_server: bool) {
+/// Exits the app, first stopping the server if asked. If it cannot be stopped, the app stays.
+fn quit_app(app: &AppHandle, stop_server: bool) -> Result<(), String> {
     if stop_server {
-        stop_core(port());
+        stop_core(port()?)?;
     }
     app.exit(0);
+    Ok(())
 }
 
 /// Tray → Quit: ask whether to also stop the server, unless the choice was remembered.
 fn request_quit(app: &AppHandle) {
-    match load_settings()["quitStopsServer"].as_bool() {
-        Some(stop) => quit_app(app, stop),
-        None => dialog(app, "quit", "Quit HypeDesk"),
-    }
+    let Some(stop) = load_settings()["quitStopsServer"].as_bool() else {
+        return dialog(app, "quit", "Quit HypeDesk");
+    };
+    // Off the tray handler: stopping the server waits for it.
+    let app = app.clone();
+    thread::spawn(move || {
+        if let Err(e) = quit_app(&app, stop) {
+            eprintln!("{e}");
+            // The dialog shows the error when the user tries again from it.
+            dialog(&app, "quit", "Quit HypeDesk");
+        }
+    });
 }
 
 // Commands for ui/index.html. Only the app's own pages get IPC: the dashboard is a remote URL.
@@ -247,18 +318,19 @@ fn request_quit(app: &AppHandle) {
 /// Attach or launch, for the start page: where to go, and both versions to compare.
 #[tauri::command]
 async fn startup() -> Result<Value, String> {
-    let version = tauri::async_runtime::spawn_blocking(|| ensure_core(port()))
+    let port = port()?;
+    let version = tauri::async_runtime::spawn_blocking(move || ensure_core(port))
         .await
         .map_err(|e| e.to_string())??;
-    Ok(json!({ "url": format!("http://127.0.0.1:{}/", port()), "core": version, "app": VERSION }))
+    Ok(json!({ "url": format!("http://127.0.0.1:{port}/"), "core": version, "app": VERSION }))
 }
 
 /// Stops the running core and starts this app's one (after an update left an old core running).
 #[tauri::command]
 async fn restart_core() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let port = port();
-        stop_core(port);
+        let port = port()?;
+        stop_core(port)?;
         let started = Instant::now();
         while probe(port) != Core::Down {
             if started.elapsed() > START_TIMEOUT {
@@ -276,26 +348,24 @@ async fn restart_core() -> Result<(), String> {
 fn open_logs() -> Result<(), String> {
     let logs = data_dir().join("logs");
     fs::create_dir_all(&logs).map_err(|e| e.to_string())?;
-    let opener = if cfg!(windows) {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    Command::new(opener)
-        .arg(&logs)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    open_external(&logs.to_string_lossy())
 }
 
 #[tauri::command]
-fn quit(app: AppHandle, stop_server: bool, remember: bool) {
-    if remember {
-        save_setting("quitStopsServer", json!(stop_server));
-    }
-    quit_app(&app, stop_server);
+async fn quit(app: AppHandle, stop_server: bool, remember: bool) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if stop_server {
+            stop_core(port()?)?;
+        }
+        // Only a choice that worked is remembered, and before exit ends the process.
+        if remember {
+            save_setting("quitStopsServer", json!(stop_server));
+        }
+        app.exit(0);
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -322,7 +392,26 @@ fn main() {
             dismiss
         ])
         .setup(move |app| {
+            // An invalid HYPEDESK_PORT is reported by the start page; nothing is allowed then.
+            let port = port().unwrap_or(0);
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .on_navigation(move |url| {
+                    let allowed = is_app_url(url, port);
+                    if !allowed && let Err(e) = open_external(url.as_str()) {
+                        eprintln!("Could not open {url}: {e}");
+                    }
+                    allowed
+                })
+                .on_new_window(move |url, _| {
+                    // Dashboard pop-outs stay in the app; other links go to the browser.
+                    if is_app_url(&url, port) {
+                        return NewWindowResponse::Allow;
+                    }
+                    if let Err(e) = open_external(url.as_str()) {
+                        eprintln!("Could not open {url}: {e}");
+                    }
+                    NewWindowResponse::Deny
+                })
                 .title("HypeDesk")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(400.0, 300.0)
@@ -377,7 +466,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
             "status" => {
                 // Enabled only while the server is stopped: start it again.
                 thread::spawn(|| {
-                    if let Err(e) = ensure_core(port()) {
+                    if let Err(e) = port().and_then(ensure_core) {
                         eprintln!("{e}");
                     }
                 });
@@ -416,7 +505,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     // Server status in the menu, checked every few seconds.
     thread::spawn(move || {
         loop {
-            let running = matches!(probe(port()), Core::Running(_));
+            let running = port().is_ok_and(|port| matches!(probe(port), Core::Running(_)));
             let text = if running {
                 "Server: running"
             } else {
@@ -481,5 +570,26 @@ mod tests {
             .port();
         let error = ensure_core(port).unwrap_err();
         assert!(error.starts_with("Could not start "), "{error}");
+    }
+
+    #[test]
+    fn reads_the_port_like_the_core() {
+        assert_eq!(parse_port(None), Ok(4848));
+        assert_eq!(parse_port(Some("")), Ok(4848));
+        assert_eq!(parse_port(Some(" 5000 ")), Ok(5000));
+        assert!(parse_port(Some("abc")).is_err());
+        assert!(parse_port(Some("0")).is_err());
+        assert!(parse_port(Some("70000")).is_err());
+    }
+
+    #[test]
+    fn keeps_the_window_on_the_dashboard_and_its_own_pages() {
+        let ok = |u: &str| is_app_url(&Url::parse(u).unwrap(), 4848);
+        assert!(ok("http://127.0.0.1:4848/settings"));
+        assert!(ok("tauri://localhost/index.html"));
+        assert!(ok("http://tauri.localhost/index.html"));
+        assert!(!ok("http://127.0.0.1:5000/"));
+        assert!(!ok("http://localhost:4848/"));
+        assert!(!ok("https://twitch.tv/"));
     }
 }

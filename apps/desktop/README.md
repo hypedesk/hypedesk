@@ -7,6 +7,8 @@ window shows the dashboard from `http://127.0.0.1:<port>/`. Closing it hides it 
 the tray asks whether to also stop the server (`POST /api/shutdown`).
 
 - `src/main.rs`: everything native (attach or launch, tray, single instance, autostart).
+- The main window stays on the dashboard (`http://127.0.0.1:<port>`) and the app's own pages;
+  other links open in the system browser.
 - `ui/index.html`: the app's own pages: start/error screen, the quit dialog and the tray notice.
   Only these local pages get IPC; the dashboard is a remote page and gets none.
 - The app's own settings (remembered quit choice, notice shown) live in `<dataDir>/desktop.json`.
@@ -16,7 +18,8 @@ Built with Cargo only: no Tauri CLI, bundler or updater. Packaging is Inno Setup
 ```sh
 cd apps/desktop
 cargo test
-cargo run            # needs a core on the port, or hypedesk-core next to target/debug/hypedesk
+cargo run            # attaches to a core on the port, or starts hypedesk-core next to the binary
+HYPEDESK_CORE=../core/dist/hypedesk cargo run   # or starts this core instead
 cargo run -- --minimized   # what autostart runs: no window, only the tray
 ```
 
