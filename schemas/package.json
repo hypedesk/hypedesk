@@ -2,7 +2,7 @@
   "name": "@hypedesk/schemas",
   "version": "0.0.0",
   "private": true,
-  "description": "JSON Schemas of the HypeDesk event model. Generated from packages/shared: run `bun run --filter @hypedesk/shared schemas`.",
+  "description": "JSON Schemas of the HypeDesk event model, themes and layouts. Generated from the zod sources: run `bun run gen:schemas` at the repo root.",
   "license": "MIT",
   "files": ["*.schema.json"]
 }

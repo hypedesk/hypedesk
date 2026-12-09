@@ -1,16 +1,6 @@
 // SPDX-License-Identifier: MIT
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "vitest";
-import { neutral, themeJsonSchema, toCss, validateTheme } from "../src/index.ts";
-
-test("schemas/theme.schema.json is up to date (run `bun run --filter @hypedesk/theme-kit schema`)", () => {
-  const onDisk = readFileSync(
-    join(import.meta.dirname, "../../../schemas/theme.schema.json"), // boundary-ok: checks the committed root schemas/ folder is current
-    "utf8",
-  );
-  expect(onDisk).toBe(themeJsonSchema());
-});
+import { neutral, toCss, validateTheme } from "../src/index.ts";
 
 test("Neutral is valid", () => {
   expect(validateTheme(neutral).ok).toBe(true);

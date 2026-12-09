@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Generated from schemas/*.schema.json by scripts/generate-types.ts. Do not edit.
+// Generated from schemas/*.schema.json by scripts/gen-schemas.ts. Do not edit.
 export type Capabilities = {
   readChat: boolean;
   readEvents: boolean;
