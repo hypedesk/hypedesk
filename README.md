@@ -42,9 +42,9 @@ On startup the core detects Streamer.bot (`127.0.0.1:8080`) and TikFinity (`127.
 A test build that runs without installing Bun. It is not a release yet: maintainers build it on demand.
 
 1. In the repository, open **Actions → Pre-release (Windows)**, pick the latest successful run and download the `hypedesk-windows-x64-<commit>` artifact (you need to be signed in to GitHub). Artifacts expire after 14 days.
-2. Unzip it anywhere. Keep `hypedesk.exe` next to the `dashboard` folder.
-3. Run `hypedesk.exe`. The build is **not code-signed yet**, so Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. Signing comes with the installer in Phase 3.
-4. The core starts on `http://127.0.0.1:4848` and HypeDesk opens in its own Microsoft Edge app window (or your default browser if Edge is missing). There is no console window. Closing the HypeDesk window, or **Settings → Shut down server**, stops HypeDesk; running `hypedesk.exe` again while it runs just opens the window. Logs are in `%APPDATA%\HypeDesk\logs\hypedesk-core.log`.
+2. Run `HypeDesk-Setup-<version>.exe` (per-user, no admin; it installs the Microsoft Edge WebView2 Runtime if Windows 10 lacks it), or unzip the `hypedesk` folder anywhere and keep `HypeDesk.exe`, `hypedesk-core.exe` and the `dashboard` folder together.
+3. Start **HypeDesk** from the Start menu (or `HypeDesk.exe`). The build is **not code-signed yet**, so Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. Signing comes with the installer in Phase 3.
+4. The app starts the core (`hypedesk-core.exe`) on `http://127.0.0.1:4848` and shows HypeDesk in its own window. There is no console window. Closing the window keeps the core running for the OBS docks (it lives in the tray); **Settings → Shut down server** stops it. **HypeDesk Server** in the Start menu starts only the core, with no window, for the OBS docks or the phone. Logs are in `%APPDATA%\HypeDesk\logs\hypedesk-core.log`.
 5. Your data lives in `%APPDATA%\HypeDesk`; passwords stay in the Windows Credential Manager. Continue from step 4 below for the OBS dock and overlays.
 
 ### From source

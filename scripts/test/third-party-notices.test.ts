@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import {
+  type CargoMetadata,
+  cargoDeps,
   checkLicenses,
   collect,
   isAllowed,
@@ -20,6 +22,62 @@ describe("isAllowed", () => {
     "rejects %s",
     (expr) => expect(isAllowed(expr)).toBe(false),
   );
+  it("takes extra ids for one ecosystem", () => {
+    expect(isAllowed("MPL-2.0")).toBe(false);
+    expect(isAllowed("MPL-2.0", ["MPL-2.0"])).toBe(true);
+  });
+});
+
+describe("cargoDeps", () => {
+  const pkg = (name: string, license: string | null, repository: string | null = null) => ({
+    id: `${name}-id`,
+    name,
+    version: "1.0.0",
+    license,
+    repository,
+  });
+  const meta: CargoMetadata = {
+    packages: [
+      pkg("hypedesk", "AGPL-3.0-only"),
+      pkg("tauri", "Apache-2.0 OR MIT", "https://github.com/tauri-apps/tauri"),
+      pkg("old", "MIT/Apache-2.0"),
+      pkg("builder", "MIT"),
+      pkg("tester", "MIT"),
+    ],
+    resolve: {
+      root: "hypedesk-id",
+      nodes: [
+        {
+          id: "hypedesk-id",
+          deps: [
+            { pkg: "tauri-id", dep_kinds: [{ kind: null }] },
+            { pkg: "builder-id", dep_kinds: [{ kind: "build" }] },
+            { pkg: "tester-id", dep_kinds: [{ kind: "dev" }] },
+          ],
+        },
+        { id: "tauri-id", deps: [{ pkg: "old-id", dep_kinds: [{ kind: null }] }] },
+        { id: "old-id", deps: [] },
+        { id: "builder-id", deps: [] },
+        { id: "tester-id", deps: [] },
+      ],
+    },
+  };
+  it("lists the normal dependencies of the root crate, transitively, without the root", () => {
+    expect(cargoDeps(meta)).toEqual([
+      {
+        name: "old",
+        version: "1.0.0",
+        license: "MIT OR Apache-2.0",
+        url: "https://crates.io/crates/old",
+      },
+      {
+        name: "tauri",
+        version: "1.0.0",
+        license: "Apache-2.0 OR MIT",
+        url: "https://github.com/tauri-apps/tauri",
+      },
+    ]);
+  });
 });
 
 describe("isCopyleft", () => {

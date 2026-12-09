@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Packages HypeDesk as a folder (#185): the compiled core plus the dashboard build next to it.
+// Packages HypeDesk as a folder (#185): the compiled core (hypedesk-core, #246) plus the dashboard
+// build next to it. The desktop app (HypeDesk.exe, apps/desktop) is built with Cargo and copied in
+// by CI before the installer is made.
 // The dashboard stays a folder, not embedded: the core serves it from disk with node:fs, and
 // embedding would need Bun's embedded-file API in the core (AGENTS.md: core on node:* APIs).
 // The keyring binding is native, so build on the target OS (CI uses windows-latest).
@@ -14,7 +16,7 @@ const target = process.argv[2] ?? "bun-windows-x64";
 const core = fileURLToPath(new URL("..", import.meta.url));
 const root = join(core, "..", "..");
 const out = join(core, "dist", "hypedesk");
-const exe = join(out, target.includes("windows") ? "hypedesk.exe" : "hypedesk");
+const exe = join(out, target.includes("windows") ? "hypedesk-core.exe" : "hypedesk-core");
 const { version } = JSON.parse(readFileSync(join(core, "package.json"), "utf8")) as {
   version: string;
 };
