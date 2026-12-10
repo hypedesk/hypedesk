@@ -34,6 +34,8 @@ export interface AlertQueueOptions {
   config?: AlertConfig;
   /** Called after every state change, e.g. to broadcast the `alerts` frame. */
   onChange?: (state: AlertState) => void;
+  /** Time on screen for an alert, e.g. from its asset pack template (#281); undefined: the config's. */
+  duration?: (alert: Alert) => number | undefined;
 }
 
 export interface AlertQueue {
@@ -46,6 +48,8 @@ export interface AlertQueue {
   clear(): void;
   /** Queues a past alert next; false when the id is not in the history. */
   replay(id: string): boolean;
+  /** Queues a test alert next (#281), for one canvas or all; it never enters the history. */
+  test(event: StreamEvent, canvas?: Alert["canvas"]): void;
   close(): void;
 }
 
@@ -53,7 +57,11 @@ const noRaw = ({ raw: _, ...e }: StreamEvent): StreamEvent => e;
 
 export function createAlertQueue(
   bus: Pick<Bus, "onEvent">,
-  { config: initial = DEFAULT_ALERT_CONFIG, onChange = () => {} }: AlertQueueOptions = {},
+  {
+    config: initial = DEFAULT_ALERT_CONFIG,
+    onChange = () => {},
+    duration = () => undefined,
+  }: AlertQueueOptions = {},
 ): AlertQueue {
   let config = initial;
   let paused = false;
@@ -81,7 +89,7 @@ export function createAlertQueue(
     timer = undefined;
     const now = Date.now();
     if (current && current.endsAt <= now) {
-      if (!current.alert.replay) {
+      if (!current.alert.replay && !current.alert.test) {
         history.unshift(current.alert);
         history.length = Math.min(history.length, HISTORY_MAX);
       }
@@ -93,10 +101,11 @@ export function createAlertQueue(
       if (head.readyAt > now) timer = setTimeout(advance, head.readyAt - now);
       else {
         queue.shift();
+        const alert = strip(head);
         current = {
-          alert: strip(head),
+          alert,
           startedAt: now,
-          endsAt: now + config.durationMs,
+          endsAt: now + (duration(alert) ?? config.durationMs),
           play: ++play,
         };
       }
@@ -183,6 +192,17 @@ export function createAlertQueue(
       advance();
       changed();
       return true;
+    },
+    test(event, canvas) {
+      queue.unshift({
+        id: `test|${event.id}`,
+        event: noRaw(event),
+        test: true,
+        ...(canvas ? { canvas } : {}),
+        readyAt: 0,
+      });
+      advance();
+      changed();
     },
     close() {
       off();

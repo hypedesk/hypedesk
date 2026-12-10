@@ -234,3 +234,29 @@ test("a new config applies to the next events", () => {
   expect(q.state().current).toBeUndefined();
   expect(q.config().types.twitch).toEqual([]);
 });
+
+test("a test alert plays next, keeps its canvas and stays out of the history (#281)", () => {
+  const { bus, q, ids } = setup({ durationMs: 5000 });
+  bus.emit(ev({ type: "follow" }));
+  bus.emit(ev({ type: "raid", amount: 3 }));
+  q.test(ev({ type: "cheer", amount: 100 }), "v");
+  expect(ids()).toEqual(["e3", "e2"]);
+  expect(q.state().queue[0]).toMatchObject({ test: true, canvas: "v" });
+  vi.advanceTimersByTime(5000);
+  expect(q.state().current?.alert.event.id).toBe("e3");
+  vi.advanceTimersByTime(5000);
+  expect(q.state().history.map((a) => a.event.id)).toEqual(["e1"]);
+});
+
+test("`duration` sets the time on screen per alert, else the configured one (#281)", () => {
+  const bus = fakeBus();
+  const q = createAlertQueue(bus, {
+    config: { ...DEFAULT_ALERT_CONFIG, durationMs: 5000 },
+    duration: (a) => (a.event.type === "raid" ? 9000 : undefined),
+  });
+  bus.emit(ev({ type: "raid", amount: 3 }));
+  expect(q.state().current?.endsAt).toBe(Date.now() + 9000);
+  vi.advanceTimersByTime(9000);
+  bus.emit(ev({ type: "follow" }));
+  expect(q.state().current?.endsAt).toBe(Date.now() + 5000);
+});
