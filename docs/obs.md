@@ -44,6 +44,23 @@ The alert overlay shows on-stream alerts (follows, subs, gifts, bits, raids, Tik
 
 Both sources show the same alert at the same time. Options: `platforms=tiktok` (only those platforms' alerts), `lang=es`, `canvas=v`. Selectors for Custom CSS: `#alert`, `#alert > .card` (with `data-platform` and `data-type`), `.title`, `.message`.
 
+### Media from an asset pack
+
+To show a stream pack you own (WebM with alpha, images, sounds, fonts) instead of text, put the pack in its own folder in `%APPDATA%\HypeDesk\assets\<pack>\` (`~/.hypedesk/assets/<pack>/` on macOS and Linux) with a `pack.json` ([schema](../schemas/pack.schema.json), example in [`packs/example`](../packs/example/pack.json)). Then, in **Alert settings** → **Asset pack**, pick it, press **Use pack**, and press **16:9** or **9:16** next to a template to send a test alert to that canvas. A minimal `pack.json`:
+
+```json
+{
+  "name": "My pack",
+  "alerts": [
+    { "type": "follow", "media": "follow.webm", "lines": [{ "text": "{user} followed!" }] },
+    { "type": "tiktokGift", "minAmount": 100, "media": "big.webm", "sound": "big.mp3",
+      "lines": [{ "text": "{user} sent {amount} × {giftName}" }], "vertical": { "width": 60 } }
+  ]
+}
+```
+
+Alerts without a matching template stay text. Never commit a pack you bought. Selectors: `#alert > .pack` (with `data-type`), `.lines`, `.line`.
+
 ## Add a single widget
 
 Any dashboard widget can be a Browser Source on its own, with its settings and the active theme.

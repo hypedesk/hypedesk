@@ -79,6 +79,7 @@ export async function main({
     dashboardDir,
     startup: sources,
     capturesDir,
+    packsDir: join(dirname(dbPath), "assets"),
     // YouTube subscribes to every event only while recording: reconnect it to apply the switch.
     onRecording: async (on) => {
       capture.setRecording(on);

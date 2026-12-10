@@ -82,6 +82,10 @@ export type Alert = {
   };
   /** Queued again from the history. */
   replay?: boolean;
+  /** A test alert from Settings (#281). */
+  test?: boolean;
+  /** Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them. */
+  canvas?: "h" | "v";
 };
 export type AlertConfig = {
   /** Event types that alert, per platform. `like` turns on the like milestones (never per like). */
@@ -266,6 +270,10 @@ export type AlertState = {
       };
       /** Queued again from the history. */
       replay?: boolean;
+      /** A test alert from Settings (#281). */
+      test?: boolean;
+      /** Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them. */
+      canvas?: "h" | "v";
     };
     /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
     startedAt: number;
@@ -356,6 +364,10 @@ export type AlertState = {
     };
     /** Queued again from the history. */
     replay?: boolean;
+    /** A test alert from Settings (#281). */
+    test?: boolean;
+    /** Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them. */
+    canvas?: "h" | "v";
   }[];
   /** Played alerts of the session, newest first. */
   history: {
@@ -440,6 +452,10 @@ export type AlertState = {
     };
     /** Queued again from the history. */
     replay?: boolean;
+    /** A test alert from Settings (#281). */
+    test?: boolean;
+    /** Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them. */
+    canvas?: "h" | "v";
   }[];
 };
 export type Capabilities = {

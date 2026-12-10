@@ -46,6 +46,10 @@ El overlay de alertas muestra las alertas en pantalla (follows, subs, regalos, b
 
 Las dos fuentes muestran la misma alerta al mismo tiempo. Opciones: `platforms=tiktok` (solo las alertas de esas plataformas), `lang=es`, `canvas=v`. Selectores para Custom CSS: `#alert`, `#alert > .card` (con `data-platform` y `data-type`), `.title`, `.message`.
 
+### Medios de un pack de recursos
+
+Para mostrar un stream pack que tengas (WebM con alfa, imágenes, sonidos, fuentes) en vez de texto, poné el pack en su propia carpeta en `%APPDATA%\HypeDesk\assets\<pack>\` (`~/.hypedesk/assets/<pack>/` en macOS y Linux) con un `pack.json` ([schema](../schemas/pack.schema.json), ejemplo en [`packs/example`](../packs/example/pack.json)). Después, en **Ajustes de alertas** → **Pack de recursos**, elegilo, tocá **Usar pack** y tocá **16:9** o **9:16** al lado de una plantilla para mandar una alerta de prueba a ese lienzo. Las alertas sin plantilla siguen como texto. Nunca subas al repo un pack comprado. Selectores: `#alert > .pack` (con `data-type`), `.lines`, `.line`.
+
 ## Agregar un solo widget
 
 Cualquier widget del panel puede ser una Browser Source por separado, con sus ajustes y el tema activo.

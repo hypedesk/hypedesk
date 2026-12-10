@@ -11,6 +11,7 @@ import {
   type DataSource,
   type Message,
   Platform,
+  pickTemplate,
   type Unsubscribe,
 } from "@hypedesk/shared";
 import { Hono } from "hono";
@@ -33,6 +34,7 @@ import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
+import { assetRoutes, createPacks, packRoutes } from "./packs.ts";
 
 export interface ApiOptions {
   bus: Bus;
@@ -55,6 +57,8 @@ export interface ApiOptions {
   onRecording?: (on: boolean) => Promise<void>;
   /** TikTok Go Live routes (#76), mounted at /api/golive. */
   golive?: Hono;
+  /** Asset packs folder (#281): served read-only at /assets, listed at /api/packs. */
+  packsDir?: string;
   /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
   update?: Hono;
   /** Stops the whole core (#244), called once `POST /api/shutdown` has answered. Not served without it. */
@@ -71,6 +75,7 @@ export interface ApiServer {
 
 const HOST = "127.0.0.1";
 const ALERTS_KEY = "alerts.config";
+const PACK_KEY = "alerts.pack";
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
 
 const hostname = (host: string) => {
@@ -137,6 +142,7 @@ export async function startApi({
   capturesDir,
   onRecording,
   golive,
+  packsDir,
   update,
   shutdown,
 }: ApiOptions): Promise<ApiServer> {
@@ -170,9 +176,25 @@ export async function startApi({
   const session = createSession(bus);
   // Alert queue (#59): a stored config that no longer validates falls back to the defaults.
   const stored = AlertConfig.safeParse(db && (await settings(db).get(ALERTS_KEY)));
+  // Asset packs (#281): the active one gives the alert overlay its media and each alert its duration.
+  const packs =
+    packsDir === undefined
+      ? undefined
+      : await createPacks(
+          packsDir,
+          db && {
+            get: () => settings(db).get(PACK_KEY),
+            set: (id) => settings(db).set(PACK_KEY, id),
+          },
+          () => broadcast("changed", { what: "pack" }),
+        );
   const alerts = createAlertQueue(bus, {
     config: stored.success ? stored.data : DEFAULT_ALERT_CONFIG,
     onChange: (state) => broadcast("alerts", state),
+    duration: (a) => {
+      const active = packs?.active();
+      return active && pickTemplate(active.pack.alerts, a.event)?.durationMs;
+    },
   });
   const offs = [
     session.close,
@@ -389,7 +411,14 @@ export async function startApi({
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
   if (update) app.route("/api/update", update);
-  app.route("/overlay", overlayRoutes(db && (() => activeTheme(db))));
+  if (packs) {
+    app.route("/api/packs", packRoutes(packs));
+    app.route("/assets", assetRoutes(packs));
+  }
+  app.route(
+    "/overlay",
+    overlayRoutes(db && (() => activeTheme(db)), () => packs?.active()),
+  );
   const dashboard = dashboardRoutes(dashboardDir);
   if (dashboard) app.route("/", dashboard);
 

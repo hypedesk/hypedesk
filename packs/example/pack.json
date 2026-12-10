@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schemas/pack.schema.json",
+  "name": "Example",
+  "author": "HypeDesk contributors",
+  "license": "MIT. Drawn from code by generate.ts; see LICENSE.",
+  "alerts": [
+    {
+      "type": "follow",
+      "media": "star.png",
+      "sound": "chime.wav",
+      "volume": 0.6,
+      "lines": [{ "text": "{user} followed!", "size": 40 }],
+      "horizontal": { "x": 50, "y": 30, "width": 12 },
+      "vertical": { "width": 30 }
+    },
+    {
+      "type": "tiktokGift",
+      "platform": "tiktok",
+      "maxAmount": 99,
+      "media": "star.png",
+      "sound": "chime.wav",
+      "lines": [{ "text": "{user}" }, { "text": "sent {amount} × {giftName}", "size": 28 }],
+      "horizontal": { "width": 10 },
+      "vertical": { "width": 25 }
+    },
+    {
+      "type": "tiktokGift",
+      "platform": "tiktok",
+      "minAmount": 100,
+      "media": "star.png",
+      "sound": "chime.wav",
+      "in": "zoom",
+      "durationMs": 9000,
+      "lines": [
+        { "text": "{user}", "size": 56, "color": "#ffd23f" },
+        { "text": "sent {amount} × {giftName}!", "size": 36 }
+      ],
+      "horizontal": { "width": 20 },
+      "vertical": { "width": 50 }
+    }
+  ]
+}

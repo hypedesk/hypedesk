@@ -100,13 +100,15 @@ export function chatClient(config: ChatConfig): void {
 const SCRIPT = `(${chatClient})(JSON.parse(document.getElementById("config").textContent));`;
 
 /** Header for an overlay page: only its inline `script` runs, and it only talks to its own origin. */
-export const overlayCsp = (script: string) =>
+/** `self` also allows images, fonts and media from the core's origin (asset packs, issue 281). */
+export const overlayCsp = (script: string, self = false) =>
   [
     "default-src 'none'",
     `script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`,
     "style-src 'unsafe-inline'",
-    "img-src https:",
-    "font-src https: data:",
+    self ? "img-src 'self' https:" : "img-src https:",
+    self ? "font-src 'self' https: data:" : "font-src https: data:",
+    ...(self ? ["media-src 'self'"] : []),
     "connect-src 'self'",
   ].join("; ");
 
