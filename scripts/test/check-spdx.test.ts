@@ -35,6 +35,7 @@ describe("expectedLicense", () => {
     ["packages/theme-kit/src/index.ts", "MIT"],
     ["schemas/src/event.ts", "MIT"],
     ["themes/neon/theme.css", "MIT"],
+    ["packs/example/generate.ts", "MIT"],
     ["apps/core/src/index.ts", "AGPL-3.0-only"],
     ["packages/shared/src/index.ts", "AGPL-3.0-only"],
     ["packages/ui/src/index.ts", "AGPL-3.0-only"],

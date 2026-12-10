@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { jsonSchemaFiles } from "@hypedesk/shared";
+import { jsonSchemaFiles, packJsonSchema } from "@hypedesk/shared";
 import { themeJsonSchema } from "@hypedesk/theme-kit";
 import { layoutJsonSchema } from "@hypedesk/widget-sdk/layout";
 
@@ -112,12 +112,13 @@ export function generateEventTypes(eventSchemas: Record<string, string>): string
   return format(`${out.join("\n")}\n`);
 }
 
-/** Every file in `schemas/`: the event model (PascalCase, one per type), theme and layout. */
+/** Every file in `schemas/`: the event model (PascalCase, one per type), theme, layout, asset pack. */
 export function schemaFiles(): Record<string, string> {
   return {
     ...jsonSchemaFiles(),
     "theme.schema.json": themeJsonSchema(),
     "layout.schema.json": layoutJsonSchema(),
+    "pack.schema.json": packJsonSchema(),
   };
 }
 
