@@ -64,6 +64,12 @@ const EN: &[(&str, &str)] = &[
         "error_text",
         "The HypeDesk server did not start. Its log may say why.",
     ),
+    ("stopped_title", "The HypeDesk server stopped"),
+    (
+        "stopped_text",
+        "Start it again. If it keeps stopping, its log may say why.",
+    ),
+    ("start", "Start"),
     ("open_logs", "Open log folder"),
     ("opening", "Opening…"),
     ("try_again", "Try again"),
@@ -142,6 +148,12 @@ const ES: &[(&str, &str)] = &[
         "error_text",
         "El servidor de HypeDesk no inició. Su log puede decir por qué.",
     ),
+    ("stopped_title", "El servidor de HypeDesk se detuvo"),
+    (
+        "stopped_text",
+        "Volvé a iniciarlo. Si se sigue deteniendo, su log puede decir por qué.",
+    ),
+    ("start", "Iniciar"),
     ("open_logs", "Abrir la carpeta de logs"),
     ("opening", "Abriendo…"),
     ("try_again", "Reintentar"),
@@ -297,6 +309,36 @@ fn is_app_url(url: &Url, port: u16) -> bool {
         "http" | "https" if url.host_str() == Some("tauri.localhost") => true,
         "http" => url.host_str() == Some("127.0.0.1") && url.port() == Some(port),
         scheme => scheme == "tauri" || scheme == "about",
+    }
+}
+
+/// What the main window shows, for following the core's health (#287).
+#[derive(Debug, PartialEq)]
+enum Page {
+    Dashboard,
+    /// `ui/index.html#stopped`: the core stopped after the dashboard loaded.
+    Stopped,
+    /// The start page, or anything else: it handles the core itself.
+    Other,
+}
+
+fn page_of(url: &Url, port: u16) -> Page {
+    if url.scheme() == "http" && url.host_str() == Some("127.0.0.1") && url.port() == Some(port) {
+        Page::Dashboard
+    } else if url.fragment() == Some("stopped") && is_app_url(url, port) {
+        Page::Stopped
+    } else {
+        Page::Other
+    }
+}
+
+/// Where to send the main window when the core's health changes: only on a change, and only
+/// from the page that change affects, so a page that failed for another reason is left alone.
+fn recovery(was_running: bool, running: bool, page: Page) -> Option<Page> {
+    match (was_running, running, page) {
+        (true, false, Page::Dashboard) => Some(Page::Stopped),
+        (false, true, Page::Stopped) => Some(Page::Dashboard),
+        _ => None,
     }
 }
 
@@ -687,7 +729,10 @@ fn main() {
                 .min_inner_size(400.0, 300.0)
                 .visible(!minimized)
                 .build()?;
-            tray(app.handle())?;
+            let main = app.get_webview_window("main");
+            let mut stopped = main.ok_or(tauri::Error::WindowNotFound)?.url()?;
+            stopped.set_fragment(Some("stopped"));
+            tray(app.handle(), stopped)?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -705,7 +750,8 @@ fn main() {
         .expect("error while running HypeDesk");
 }
 
-fn tray(app: &AppHandle) -> tauri::Result<()> {
+/// `stopped` is the URL of the main window's stopped screen.
+fn tray(app: &AppHandle, stopped: Url) -> tauri::Result<()> {
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let status = MenuItem::with_id(app, "status", t("status_checking"), false, None::<&str>)?;
     let autostart_label = t(if cfg!(windows) {
@@ -804,10 +850,28 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     }
     builder.build(app)?;
 
-    // Server status in the menu, checked every few seconds.
+    // Server status in the menu, checked every few seconds. The main window follows it (#287).
+    let app = app.clone();
     thread::spawn(move || {
+        let mut was_running = None;
         loop {
-            let running = port().is_ok_and(|port| matches!(probe(port), Core::Running(_)));
+            let port = port().unwrap_or(0);
+            let running = port != 0 && matches!(probe(port), Core::Running(_));
+            if let (Some(was), Some(window)) = (was_running, app.get_webview_window("main"))
+                && let Ok(url) = window.url()
+            {
+                let target = match recovery(was, running, page_of(&url, port)) {
+                    Some(Page::Stopped) => Some(stopped.clone()),
+                    Some(_) => Url::parse(&format!("http://127.0.0.1:{port}/")).ok(),
+                    None => None,
+                };
+                if let Some(target) = target
+                    && let Err(e) = window.navigate(target)
+                {
+                    eprintln!("Could not move the window: {e}");
+                }
+            }
+            was_running = Some(running);
             let _ = status.set_text(t(if running {
                 "status_running"
             } else {
@@ -893,6 +957,36 @@ mod tests {
         assert!(!ok("http://127.0.0.1:5000/"));
         assert!(!ok("http://localhost:4848/"));
         assert!(!ok("https://twitch.tv/"));
+    }
+
+    #[test]
+    fn follows_the_core_when_it_stops_and_comes_back() {
+        use Page::*;
+        // Running -> stopped: off the dashboard to the app's own screen.
+        assert_eq!(recovery(true, false, Dashboard), Some(Stopped));
+        // Stopped -> running: back from that screen to the dashboard.
+        assert_eq!(recovery(false, true, Stopped), Some(Dashboard));
+        // No change in health: stay, even on a page that failed for another reason.
+        assert_eq!(recovery(true, true, Dashboard), None);
+        assert_eq!(recovery(false, false, Stopped), None);
+        // The start page and dialogs handle the core themselves (version check, errors).
+        assert_eq!(recovery(true, false, Other), None);
+        assert_eq!(recovery(false, true, Other), None);
+        assert_eq!(recovery(false, true, Dashboard), None);
+        assert_eq!(recovery(true, false, Stopped), None);
+    }
+
+    #[test]
+    fn tells_which_page_the_window_shows() {
+        let page = |u: &str| page_of(&Url::parse(u).unwrap(), 4848);
+        assert_eq!(page("http://127.0.0.1:4848/settings"), Page::Dashboard);
+        assert_eq!(page("tauri://localhost/index.html#stopped"), Page::Stopped);
+        assert_eq!(
+            page("http://tauri.localhost/index.html#stopped"),
+            Page::Stopped
+        );
+        assert_eq!(page("tauri://localhost/index.html"), Page::Other);
+        assert_eq!(page("http://127.0.0.1:5000/"), Page::Other);
     }
 
     #[test]
