@@ -47,6 +47,24 @@ const CONFIG: AlertConfig = {
   mergeMs: 3000,
 };
 
+const PACKS = {
+  dir: "C:\\Users\\me\\AppData\\Roaming\\HypeDesk\\assets",
+  active: "example",
+  packs: [
+    { id: "broken", error: "name: expected string" },
+    {
+      id: "example",
+      pack: {
+        name: "Example",
+        alerts: [
+          { type: "follow" },
+          { type: "tiktokGift", platform: "tiktok", minAmount: 100, maxAmount: 999 },
+        ],
+      },
+    },
+  ],
+};
+
 let requests: { method: string; path: string; body?: unknown }[];
 beforeEach(() => {
   requests = [];
@@ -58,6 +76,7 @@ beforeEach(() => {
       requests.push({ method, path, body: init?.body && JSON.parse(String(init.body)) });
       if (path === "/api/alerts/replay/nope") return new Response("{}", { status: 404 });
       if (path === "/api/alerts/config" && method === "GET") return Response.json(CONFIG);
+      if (path === "/api/packs" && method === "GET") return Response.json(PACKS);
       return new Response(null, { status: 204 });
     }),
   );
@@ -175,4 +194,32 @@ test("Spanish", async () => {
   await mount(STATE);
   expect(screen.getByRole("region", { name: "Reproduciendo" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy();
+});
+
+test("asset packs: lists packs, tests each template per canvas, selects the active pack", async () => {
+  await mount(STATE);
+  fireEvent.click(screen.getByText("Alert settings"));
+  await settle();
+  expect(screen.getByText(/AppData\\Roaming\\HypeDesk\\assets/)).toBeTruthy();
+  expect(screen.getByText(/broken: name: expected string/)).toBeTruthy();
+  const select = screen.getByLabelText("Active pack") as HTMLSelectElement;
+  expect(select.value).toBe("example");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Test TikTok gift · TikTok · 100–999 on 9:16" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Test Follow on 16:9" }));
+  await settle();
+  const tests = requests.filter((r) => r.path === "/api/alerts/test").map((r) => r.body);
+  expect(tests).toEqual([
+    { type: "tiktokGift", platform: "tiktok", amount: 100, canvas: "v" },
+    { type: "follow", platform: "twitch", amount: 1, canvas: "h" },
+  ]);
+  fireEvent.change(select, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Use pack" }));
+  await settle();
+  expect(requests.find((r) => r.path === "/api/packs/active")).toEqual({
+    method: "PUT",
+    path: "/api/packs/active",
+    body: { id: null },
+  });
 });
