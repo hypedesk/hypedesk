@@ -36,6 +36,16 @@ test("serves the chat overlay page with a strict CSP", async () => {
   expect(html).toContain('"platforms":["kick"]');
 });
 
+test("serves the alert overlay page with a strict CSP (#59)", async () => {
+  const res = await fetch(url("/overlay/alerts?canvas=v&platforms=tiktok"));
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
+  const html = await res.text();
+  expect(html).toContain('data-canvas="v"');
+  expect(html).toContain('"platforms":["tiktok"]');
+  expect(html).toContain(toCss(neutral));
+});
+
 test("the overlay follows the active theme (#262)", async () => {
   expect(await (await fetch(url("/overlay/chat"))).text()).toContain(toCss(neutral));
   expect((await put("/api/themes/active", { id: "builtin:high-contrast" })).status).toBe(204);

@@ -6,6 +6,7 @@ import { type HttpBindings, serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { createNodeWebSocket } from "@hono/node-ws";
 import {
+  AlertConfig,
   type ConnectionStatus,
   type DataSource,
   type Message,
@@ -15,8 +16,9 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import pkg from "../../package.json" with { type: "json" };
+import { createAlertQueue, DEFAULT_ALERT_CONFIG } from "../alerts/index.ts";
 import type { Bus } from "../bus/index.ts";
-import type { Db } from "../db/index.ts";
+import { type Db, settings } from "../db/index.ts";
 import { errorBody } from "../messages.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
@@ -25,6 +27,7 @@ import type { SourceStartup } from "../sources/startup.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { activeTheme, themeRoutes } from "../themes/index.ts";
+import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
@@ -67,6 +70,7 @@ export interface ApiServer {
 }
 
 const HOST = "127.0.0.1";
+const ALERTS_KEY = "alerts.config";
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
 
 const hostname = (host: string) => {
@@ -164,8 +168,15 @@ export async function startApi({
 
   // Session replay (#153): sent to each new client before it joins the live stream.
   const session = createSession(bus);
+  // Alert queue (#59): a stored config that no longer validates falls back to the defaults.
+  const stored = AlertConfig.safeParse(db && (await settings(db).get(ALERTS_KEY)));
+  const alerts = createAlertQueue(bus, {
+    config: stored.success ? stored.data : DEFAULT_ALERT_CONFIG,
+    onChange: (state) => broadcast("alerts", state),
+  });
   const offs = [
     session.close,
+    alerts.close,
     bus.onMessage((m) => broadcast("message", m)),
     bus.onEvent((e) => broadcast("event", e)),
     bus.onStats((s) => broadcast("stats", s)),
@@ -203,6 +214,7 @@ export async function startApi({
           for (const id of sources.keys())
             ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
           for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
+          ws.send(JSON.stringify({ type: "alerts", data: alerts.state() }));
         },
         onClose: () => {
           if (send) clients.delete(send);
@@ -367,6 +379,12 @@ export async function startApi({
       "/api/themes",
       themeRoutes(db, { onChange: () => broadcast("changed", { what: "theme" }) }),
     );
+  app.route(
+    "/api/alerts",
+    alertRoutes(alerts, async (c) => {
+      if (db) await settings(db).set(ALERTS_KEY, c);
+    }),
+  );
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);

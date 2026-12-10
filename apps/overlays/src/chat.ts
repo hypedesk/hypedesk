@@ -99,15 +99,18 @@ export function chatClient(config: ChatConfig): void {
 
 const SCRIPT = `(${chatClient})(JSON.parse(document.getElementById("config").textContent));`;
 
-/** Header for the page: only the inline client runs, and it only talks to its own origin. */
-export const CHAT_CSP = [
-  "default-src 'none'",
-  `script-src 'sha256-${createHash("sha256").update(SCRIPT).digest("base64")}'`,
-  "style-src 'unsafe-inline'",
-  "img-src https:",
-  "font-src https: data:",
-  "connect-src 'self'",
-].join("; ");
+/** Header for an overlay page: only its inline `script` runs, and it only talks to its own origin. */
+export const overlayCsp = (script: string) =>
+  [
+    "default-src 'none'",
+    `script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`,
+    "style-src 'unsafe-inline'",
+    "img-src https:",
+    "font-src https: data:",
+    "connect-src 'self'",
+  ].join("; ");
+
+export const CHAT_CSP = overlayCsp(SCRIPT);
 
 const STYLE = `
 html, body { margin: 0; background: var(--color-overlay-bg); }
@@ -130,7 +133,7 @@ body[data-canvas="v"] #chat { padding: 8px 15vw 20vh 8px; }
 `;
 
 // `<` can't close the JSON block early.
-const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
+export const scriptJson = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 /** `canvas=v` is an Aitum Vertical (9:16) canvas; anything else is the main one (issue 262). */
 export const overlayCanvas = (search: string) =>
@@ -156,7 +159,7 @@ ${toCss(theme)}${STYLE}</style>
 </head>
 <body data-canvas="${overlayCanvas(search)}">
 <ol id="chat"></ol>
-<script type="application/json" id="config">${json(config)}</script>
+<script type="application/json" id="config">${scriptJson(config)}</script>
 <script>${SCRIPT}</script>
 </body>
 </html>

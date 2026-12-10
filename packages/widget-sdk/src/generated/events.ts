@@ -1,5 +1,447 @@
 // SPDX-License-Identifier: MIT
 // Generated from the @hypedesk/shared JSON Schemas by scripts/gen-schemas.ts. Do not edit.
+export type Alert = {
+  id: string;
+  /** The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached. */
+  event: {
+    id: string;
+    platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+    sourceId: string;
+    type:
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption";
+    /** The actor (gifter, cheerer, raider…); absent for anonymous gifts. */
+    user?: {
+      platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+      id: string;
+      login: string;
+      displayName: string;
+      avatarUrl?: string;
+      color?: string;
+      badges: {
+        id: string;
+        imageUrl?: string;
+        label: string;
+      }[];
+      roles: {
+        broadcaster: boolean;
+        mod: boolean;
+        vip: boolean;
+        subscriber: boolean;
+      };
+    };
+    /** Single gift recipient (Twitch GiftSub, Kick GiftSubscription). */
+    recipient?: {
+      platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+      id: string;
+      login: string;
+      displayName: string;
+      avatarUrl?: string;
+      color?: string;
+      badges: {
+        id: string;
+        imageUrl?: string;
+        label: string;
+      }[];
+      roles: {
+        broadcaster: boolean;
+        mod: boolean;
+        vip: boolean;
+        subscriber: boolean;
+      };
+    };
+    /** Bits, diamonds, sub/gift count, raid viewers, months, likes, money… */
+    amount?: number;
+    currency?: string;
+    message?: string;
+    giftName?: string;
+    giftImageUrl?: string;
+    /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
+    service?: string;
+    /** Channel point reward behind a redemption. */
+    reward?: {
+      id: string;
+      title: string;
+    };
+    /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+    timestamp: number;
+    raw?: unknown;
+  };
+  /** Queued again from the history. */
+  replay?: boolean;
+};
+export type AlertConfig = {
+  /** Event types that alert, per platform. `like` turns on the like milestones (never per like). */
+  types: {
+    twitch: (
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption"
+    )[];
+    kick: (
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption"
+    )[];
+    tiktok: (
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption"
+    )[];
+    youtube: (
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption"
+    )[];
+    donations: (
+      | "follow"
+      | "sub"
+      | "resub"
+      | "giftSub"
+      | "cheer"
+      | "raid"
+      | "tiktokGift"
+      | "like"
+      | "share"
+      | "superChat"
+      | "membership"
+      | "giftMembership"
+      | "kicksGift"
+      | "donation"
+      | "redemption"
+    )[];
+  };
+  /** TikTok gifts worth fewer diamonds don't alert. */
+  minDiamonds: number;
+  /** Alert every N likes per platform in the session; 0 = never. */
+  likeMilestone: number;
+  /** How long one alert stays on screen, in ms. */
+  durationMs: number;
+  /** Gift subs and gift memberships from the same user within this window become one alert. */
+  mergeMs: number;
+};
+export type AlertState = {
+  paused: boolean;
+  current?: {
+    alert: {
+      id: string;
+      /** The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached. */
+      event: {
+        id: string;
+        platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+        sourceId: string;
+        type:
+          | "follow"
+          | "sub"
+          | "resub"
+          | "giftSub"
+          | "cheer"
+          | "raid"
+          | "tiktokGift"
+          | "like"
+          | "share"
+          | "superChat"
+          | "membership"
+          | "giftMembership"
+          | "kicksGift"
+          | "donation"
+          | "redemption";
+        /** The actor (gifter, cheerer, raider…); absent for anonymous gifts. */
+        user?: {
+          platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+          id: string;
+          login: string;
+          displayName: string;
+          avatarUrl?: string;
+          color?: string;
+          badges: {
+            id: string;
+            imageUrl?: string;
+            label: string;
+          }[];
+          roles: {
+            broadcaster: boolean;
+            mod: boolean;
+            vip: boolean;
+            subscriber: boolean;
+          };
+        };
+        /** Single gift recipient (Twitch GiftSub, Kick GiftSubscription). */
+        recipient?: {
+          platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+          id: string;
+          login: string;
+          displayName: string;
+          avatarUrl?: string;
+          color?: string;
+          badges: {
+            id: string;
+            imageUrl?: string;
+            label: string;
+          }[];
+          roles: {
+            broadcaster: boolean;
+            mod: boolean;
+            vip: boolean;
+            subscriber: boolean;
+          };
+        };
+        /** Bits, diamonds, sub/gift count, raid viewers, months, likes, money… */
+        amount?: number;
+        currency?: string;
+        message?: string;
+        giftName?: string;
+        giftImageUrl?: string;
+        /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
+        service?: string;
+        /** Channel point reward behind a redemption. */
+        reward?: {
+          id: string;
+          title: string;
+        };
+        /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+        timestamp: number;
+        raw?: unknown;
+      };
+      /** Queued again from the history. */
+      replay?: boolean;
+    };
+    /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+    startedAt: number;
+    /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+    endsAt: number;
+    /** Increases on every play, so a replay of the same alert restarts it. */
+    play: number;
+  };
+  queue: {
+    id: string;
+    /** The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached. */
+    event: {
+      id: string;
+      platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+      sourceId: string;
+      type:
+        | "follow"
+        | "sub"
+        | "resub"
+        | "giftSub"
+        | "cheer"
+        | "raid"
+        | "tiktokGift"
+        | "like"
+        | "share"
+        | "superChat"
+        | "membership"
+        | "giftMembership"
+        | "kicksGift"
+        | "donation"
+        | "redemption";
+      /** The actor (gifter, cheerer, raider…); absent for anonymous gifts. */
+      user?: {
+        platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+        id: string;
+        login: string;
+        displayName: string;
+        avatarUrl?: string;
+        color?: string;
+        badges: {
+          id: string;
+          imageUrl?: string;
+          label: string;
+        }[];
+        roles: {
+          broadcaster: boolean;
+          mod: boolean;
+          vip: boolean;
+          subscriber: boolean;
+        };
+      };
+      /** Single gift recipient (Twitch GiftSub, Kick GiftSubscription). */
+      recipient?: {
+        platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+        id: string;
+        login: string;
+        displayName: string;
+        avatarUrl?: string;
+        color?: string;
+        badges: {
+          id: string;
+          imageUrl?: string;
+          label: string;
+        }[];
+        roles: {
+          broadcaster: boolean;
+          mod: boolean;
+          vip: boolean;
+          subscriber: boolean;
+        };
+      };
+      /** Bits, diamonds, sub/gift count, raid viewers, months, likes, money… */
+      amount?: number;
+      currency?: string;
+      message?: string;
+      giftName?: string;
+      giftImageUrl?: string;
+      /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
+      service?: string;
+      /** Channel point reward behind a redemption. */
+      reward?: {
+        id: string;
+        title: string;
+      };
+      /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+      timestamp: number;
+      raw?: unknown;
+    };
+    /** Queued again from the history. */
+    replay?: boolean;
+  }[];
+  /** Played alerts of the session, newest first. */
+  history: {
+    id: string;
+    /** The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached. */
+    event: {
+      id: string;
+      platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+      sourceId: string;
+      type:
+        | "follow"
+        | "sub"
+        | "resub"
+        | "giftSub"
+        | "cheer"
+        | "raid"
+        | "tiktokGift"
+        | "like"
+        | "share"
+        | "superChat"
+        | "membership"
+        | "giftMembership"
+        | "kicksGift"
+        | "donation"
+        | "redemption";
+      /** The actor (gifter, cheerer, raider…); absent for anonymous gifts. */
+      user?: {
+        platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+        id: string;
+        login: string;
+        displayName: string;
+        avatarUrl?: string;
+        color?: string;
+        badges: {
+          id: string;
+          imageUrl?: string;
+          label: string;
+        }[];
+        roles: {
+          broadcaster: boolean;
+          mod: boolean;
+          vip: boolean;
+          subscriber: boolean;
+        };
+      };
+      /** Single gift recipient (Twitch GiftSub, Kick GiftSubscription). */
+      recipient?: {
+        platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+        id: string;
+        login: string;
+        displayName: string;
+        avatarUrl?: string;
+        color?: string;
+        badges: {
+          id: string;
+          imageUrl?: string;
+          label: string;
+        }[];
+        roles: {
+          broadcaster: boolean;
+          mod: boolean;
+          vip: boolean;
+          subscriber: boolean;
+        };
+      };
+      /** Bits, diamonds, sub/gift count, raid viewers, months, likes, money… */
+      amount?: number;
+      currency?: string;
+      message?: string;
+      giftName?: string;
+      giftImageUrl?: string;
+      /** Payment service behind a donation (e.g. "kofi", "streamelements"). */
+      service?: string;
+      /** Channel point reward behind a redemption. */
+      reward?: {
+        id: string;
+        title: string;
+      };
+      /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+      timestamp: number;
+      raw?: unknown;
+    };
+    /** Queued again from the history. */
+    replay?: boolean;
+  }[];
+};
 export type Capabilities = {
   readChat: boolean;
   readEvents: boolean;

@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Alert queue (#59). Tokens only. */
+.hd-alerts {
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.hd-alerts h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.hd-alerts p {
+  margin: 0;
+}
+.hd-alerts-now {
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg-panel-header);
+  border-left: 3px solid var(--color-accent);
+}
+.hd-alerts-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hd-alerts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hd-alerts-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hd-alerts-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hd-alerts-user {
+  font-weight: 600;
+}
+.hd-alerts summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+.hd-alerts-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+.hd-alerts-types {
+  border-collapse: collapse;
+}
+.hd-alerts-types th,
+.hd-alerts-types td {
+  padding: 2px 4px;
+  text-align: center;
+  font-weight: normal;
+}
+.hd-alerts-types tbody th {
+  text-align: left;
+}

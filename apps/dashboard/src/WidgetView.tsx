@@ -10,6 +10,7 @@ import type { CoreHost } from "./core-host.ts";
 import { WidgetInstance } from "./Dashboard.tsx";
 import type { Layout } from "./layout.ts";
 import type { ThemeController } from "./themes.ts";
+import { AlertsContext } from "./widgets/alert-queue/index.tsx";
 
 export interface WidgetViewProps {
   instanceId: string;
@@ -112,14 +113,16 @@ export function WidgetView({
   if (found === "missing") return <p className="hd-panel-message">{t("widgetView.missing")}</p>;
   return (
     <WidgetHostProvider host={host}>
-      <div className="hd-widget-view">
-        <WidgetInstance
-          id={instanceId}
-          layout={found.layout}
-          registry={registry}
-          onLayoutChange={readOnly}
-        />
-      </div>
+      <AlertsContext value={host.alerts}>
+        <div className="hd-widget-view">
+          <WidgetInstance
+            id={instanceId}
+            layout={found.layout}
+            registry={registry}
+            onLayoutChange={readOnly}
+          />
+        </div>
+      </AlertsContext>
     </WidgetHostProvider>
   );
 }

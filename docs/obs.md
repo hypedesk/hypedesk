@@ -10,6 +10,7 @@ You can copy the dock and overlay URLs from **Settings → OBS → Browser sourc
 | ------------ | ------------------------------------- | ------------------- |
 | Dock         | `http://127.0.0.1:4848/?view=dock`    | Custom Browser Dock |
 | Chat overlay | `http://127.0.0.1:4848/overlay/chat`  | Browser Source      |
+| Alert overlay | `http://127.0.0.1:4848/overlay/alerts` | Browser Source     |
 | One widget   | `http://127.0.0.1:4848/?widget=<id>&transparent=1` | Browser Source |
 
 ## Add the dock
@@ -33,6 +34,15 @@ Options in the URL:
 - Combine them with `&`: `/overlay/chat?platforms=tiktok&lang=es`.
 
 The overlay uses the theme that is active in HypeDesk, and reloads itself when you change it.
+
+## Add the alert overlay
+
+The alert overlay shows on-stream alerts (follows, subs, gifts, bits, raids, TikTok gifts, like milestones, Super Chats, donations…) one at a time, as text. The **Alert queue** widget controls it: pause, skip, replay, clear, and **Alert settings** (which alerts each platform sends, the minimum TikTok gift in diamonds, the like milestone, how long an alert stays on screen and the gift-bomb merge window).
+
+1. In your scene, **+** → **Browser** → name it `HypeDesk alerts`, URL `http://127.0.0.1:4848/overlay/alerts`. Size: **1920 × 1080** (it centers the alert).
+2. On an Aitum Vertical (9:16) canvas add a second source with `http://127.0.0.1:4848/overlay/alerts?canvas=v`, **1080 × 1920**. It keeps the alert clear of TikTok's top bar, side buttons, comments and gift bar.
+
+Both sources show the same alert at the same time. Options: `platforms=tiktok` (only those platforms' alerts), `lang=es`, `canvas=v`. Selectors for Custom CSS: `#alert`, `#alert > .card` (with `data-platform` and `data-type`), `.title`, `.message`.
 
 ## Add a single widget
 

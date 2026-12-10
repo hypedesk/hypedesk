@@ -8,6 +8,7 @@ import {
   streamEventTypeValues,
   useStreamEvents,
 } from "@hypedesk/widget-sdk";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -101,6 +102,23 @@ function amount(e: StreamEvent, lng: string): string {
   return new Intl.NumberFormat(lng).format(e.amount);
 }
 
+/** What happened, without the user: "Gifted 5 subs: message". Shared with the alert queue (#59). */
+export function eventText(t: TFunction, e: StreamEvent): string {
+  const key =
+    e.type === "resub" && !e.amount
+      ? "sub"
+      : e.type === "giftSub" && e.recipient
+        ? "giftSubTo"
+        : e.type;
+  const line = t(`activity-feed.events.${key}`, {
+    count: e.amount ?? 1,
+    gift: e.giftName ?? t("activity-feed.aGift"),
+    reward: e.reward?.title ?? t("activity-feed.aReward"),
+    recipient: e.recipient?.displayName,
+  });
+  return e.message ? t("activity-feed.withMessage", { text: line, message: e.message }) : line;
+}
+
 function ActivityFeed({ settings }: { settings: Settings }) {
   const { t, i18n } = useTranslation();
   const [events, setEvents] = useState<StreamEvent[]>([]);
@@ -108,21 +126,7 @@ function ActivityFeed({ settings }: { settings: Settings }) {
   // Filtered on render, so a settings change applies to what is already in the feed.
   const shown = events.filter((e) => shows(e, settings));
 
-  const text = (e: StreamEvent) => {
-    const key =
-      e.type === "resub" && !e.amount
-        ? "sub"
-        : e.type === "giftSub" && e.recipient
-          ? "giftSubTo"
-          : e.type;
-    const line = t(`activity-feed.events.${key}`, {
-      count: e.amount ?? 1,
-      gift: e.giftName ?? t("activity-feed.aGift"),
-      reward: e.reward?.title ?? t("activity-feed.aReward"),
-      recipient: e.recipient?.displayName,
-    });
-    return e.message ? t("activity-feed.withMessage", { text: line, message: e.message }) : line;
-  };
+  const text = (e: StreamEvent) => eventText(t, e);
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable log must be reachable by keyboard (WCAG 2.1.1).

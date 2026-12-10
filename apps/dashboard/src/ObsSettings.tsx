@@ -16,8 +16,11 @@ const obsHost = (base: string) => `http://127.0.0.1:${new URL(base).port}`;
 
 const browserUrls = (base: string, lang: string) => {
   const host = obsHost(base);
+  const q = lang === "en" ? "" : `?lang=${lang}`;
   return [
-    ["overlay", `${host}/overlay/chat${lang === "en" ? "" : `?lang=${lang}`}`],
+    ["overlay", `${host}/overlay/chat${q}`],
+    ["alerts", `${host}/overlay/alerts${q}`],
+    ["alertsVertical", `${host}/overlay/alerts${q || "?"}${q ? "&" : ""}canvas=v`],
     ["dock", `${host}/?view=dock`],
   ] as const;
 };

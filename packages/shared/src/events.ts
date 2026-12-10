@@ -172,3 +172,62 @@ export const Message = z.object({
   params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
 export type Message = z.infer<typeof Message>;
+
+// Alert queue (#59). The core owns the queue; the dashboard widget and every overlay read the
+// same state from the `alerts` frame on /api/ws.
+const alertTypes = z.array(StreamEventType);
+export const AlertConfig = z.object({
+  types: z
+    .object({
+      twitch: alertTypes,
+      kick: alertTypes,
+      tiktok: alertTypes,
+      youtube: alertTypes,
+      donations: alertTypes,
+    } satisfies Record<Platform, typeof alertTypes>)
+    .meta({
+      description:
+        "Event types that alert, per platform. `like` turns on the like milestones (never per like).",
+    }),
+  minDiamonds: z.number().int().nonnegative().meta({
+    description: "TikTok gifts worth fewer diamonds don't alert.",
+  }),
+  likeMilestone: z.number().int().nonnegative().meta({
+    description: "Alert every N likes per platform in the session; 0 = never.",
+  }),
+  durationMs: z.number().int().min(1000).max(60_000).meta({
+    description: "How long one alert stays on screen, in ms.",
+  }),
+  mergeMs: z.number().int().nonnegative().max(30_000).meta({
+    description:
+      "Gift subs and gift memberships from the same user within this window become one alert.",
+  }),
+});
+export type AlertConfig = z.infer<typeof AlertConfig>;
+
+export const Alert = z.object({
+  id: z.string(),
+  event: StreamEvent.meta({
+    description:
+      "The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached.",
+  }),
+  replay: z.boolean().optional().meta({ description: "Queued again from the history." }),
+});
+export type Alert = z.infer<typeof Alert>;
+
+export const AlertState = z.object({
+  paused: z.boolean(),
+  current: z
+    .object({
+      alert: Alert,
+      startedAt: timestamp,
+      endsAt: timestamp,
+      play: z.number().int().nonnegative().meta({
+        description: "Increases on every play, so a replay of the same alert restarts it.",
+      }),
+    })
+    .optional(),
+  queue: z.array(Alert),
+  history: z.array(Alert).meta({ description: "Played alerts of the session, newest first." }),
+});
+export type AlertState = z.infer<typeof AlertState>;

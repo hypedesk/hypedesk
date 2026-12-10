@@ -2,6 +2,7 @@
 // The WidgetHost on top of the core's local API (#22): /api/ws for the live stream,
 // GET /api/sources for source metadata, POST /api/actions/:platform/:action for actions.
 import type {
+  AlertState,
   ChatMessage,
   Delivery,
   MessageDeletion,
@@ -52,6 +53,8 @@ export type CoreChange = { what: "theme" } | { what: "layouts"; id: string };
 export interface CoreHost extends WidgetHost {
   /** Whether the WebSocket to the core is open. */
   connected: Store<boolean>;
+  /** The core's alert queue (#59); undefined until the first `alerts` frame. */
+  alerts: Store<AlertState | undefined>;
   /** The core changed the active theme or a layout (`id`), e.g. from another client (#262). */
   onChanged(cb: (change: CoreChange) => void): () => void;
   close(): void;
@@ -76,6 +79,7 @@ export function createCoreHost({
   const stats = store<readonly ViewerStats[]>([]);
   const sources = store<readonly SourceState[]>([]);
   const connected = store(false);
+  const alerts = store<AlertState | undefined>(undefined);
   let socket: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -145,6 +149,8 @@ export function createCoreHost({
       for (const m of affected)
         if (history.messages.has(`m|${m.id}`)) history.messages.set(`m|${m.id}`, m);
       deletions.emit(deletion);
+    } else if (type === "alerts") {
+      alerts.set(data);
     } else if (type === "changed") {
       changes.emit(data);
     } else if (type === "stats") {
@@ -204,6 +210,7 @@ export function createCoreHost({
     stats,
     sources,
     connected,
+    alerts,
     onChanged: changes.on,
     actions: {
       sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),
