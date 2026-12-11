@@ -48,13 +48,28 @@
   height: 100%;
 }
 
+/* dockview's own focus ring uses --dv-tab-divider-color, which this theme leaves unset (#340). */
+.hd-dockview .dv-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* 24x24 minimum target (WCAG 2.5.8). */
 .hd-tab-action {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
   border: 0;
   background: none;
   color: var(--color-text-secondary);
   cursor: pointer;
   border-radius: var(--radius-control);
   padding: 0 calc(var(--spacing) * 1);
+}
+.hd-tab-action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .hd-tab-action:hover,
