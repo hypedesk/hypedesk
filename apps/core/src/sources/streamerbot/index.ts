@@ -15,6 +15,7 @@ import {
   type MessageDeletion,
   type SourceAccount,
   type StreamEvent,
+  type StreamInfoUpdate,
   type Unsubscribe,
   type ViewerStats,
   withRaw,
@@ -123,6 +124,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     event: listeners<[StreamEvent]>(),
     stats: listeners<[ViewerStats]>(),
     del: listeners<[MessageDeletion]>(),
+    info: listeners<[StreamInfoUpdate]>(),
   };
 
   // Per-connection state.
@@ -182,7 +184,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     if ("viewers" in x) out.stats.emit(x);
     else if ("scope" in x) out.del.emit(x);
     else if ("fragments" in x) out.message.emit(x);
-    else out.event.emit(x);
+    else if ("type" in x) out.event.emit(x);
+    else out.info.emit(x);
   };
 
   const onFrame = (raw: unknown) => {
@@ -407,6 +410,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     onEvent: out.event.on,
     onStats: out.stats.on,
     onDelete: out.del.on,
+    onStreamInfo: out.info.on,
     async sendMessage(text, replyToId) {
       if (replyToId) {
         ensure("replyMessage");

@@ -9,6 +9,7 @@ import type {
   Platform,
   SourceKind,
   StreamEvent,
+  StreamInfoUpdate,
   ViewerStats,
 } from "./events.ts";
 
@@ -36,6 +37,8 @@ export interface DataSource {
   onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
   onStats(cb: (s: ViewerStats) => void): Unsubscribe;
   onDelete?(cb: (d: MessageDeletion) => void): Unsubscribe;
+  /** The category and title set on the platform, when they are known or change (#311). */
+  onStreamInfo?(cb: (info: StreamInfoUpdate) => void): Unsubscribe;
   sendMessage?(text: string, replyToId?: string): Promise<void>;
   deleteMessage?(messageId: string): Promise<void>;
   timeout?(userId: string, seconds: number, reason?: string): Promise<void>;

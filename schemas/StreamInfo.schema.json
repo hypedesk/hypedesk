@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "game": {
+      "description": "Resolved game: the override, else the main platform's category, else the most recent other one.",
+      "type": "string"
+    },
+    "title": {
+      "description": "Resolved title, in the same order.",
+      "type": "string"
+    },
+    "mainPlatform": {
+      "type": "string",
+      "enum": [
+        "twitch",
+        "kick",
+        "tiktok"
+      ]
+    },
+    "override": {
+      "description": "Set by hand in the dashboard or REST; wins until cleared.",
+      "type": "object",
+      "properties": {
+        "game": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "platforms": {
+      "type": "object",
+      "properties": {
+        "twitch": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "description": "Category or game set on the platform.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "updatedAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+            }
+          },
+          "required": [
+            "updatedAt"
+          ],
+          "additionalProperties": false
+        },
+        "kick": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "description": "Category or game set on the platform.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "updatedAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+            }
+          },
+          "required": [
+            "updatedAt"
+          ],
+          "additionalProperties": false
+        },
+        "tiktok": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "description": "Category or game set on the platform.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "updatedAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+            }
+          },
+          "required": [
+            "updatedAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "description": "Last known category and title per platform."
+    }
+  },
+  "required": [
+    "mainPlatform",
+    "platforms"
+  ],
+  "additionalProperties": false
+}
