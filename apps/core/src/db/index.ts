@@ -33,6 +33,10 @@ export type Db = Kysely<Database>;
 /** Opens (or creates) the database and runs pending migrations. Works on Bun and Node. */
 export async function openDb(path = ":memory:"): Promise<Db> {
   const raw = new DatabaseSync(path);
+  // Kysely commits each migration statement on its own. WAL with synchronous=NORMAL skips the
+  // per-commit journal file and fsyncs, which made opening a file DB take seconds on Windows
+  // (#331). A crash can lose the last commits, never corrupt the file. No-op for ":memory:".
+  raw.exec("pragma journal_mode = wal; pragma synchronous = normal");
   // node:sqlite has no Kysely driver; SqliteDialect takes this better-sqlite3-shaped subset.
   const database = {
     close: () => raw.close(),
