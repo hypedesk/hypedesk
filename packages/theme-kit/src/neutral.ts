@@ -9,7 +9,7 @@ export const neutral = {
     bg: { app: "#1B1C20", panel: "#24262B", panelHeader: "#2C2F35", hover: "#31343B" },
     border: { default: "#373A41" },
     text: { primary: "#E4E5E7", secondary: "#9DA1A9" },
-    accent: "#3B82F6",
+    accent: "#60A5FA",
     danger: "#E5484D",
     warning: "#F5A524",
     success: "#3DD68C",

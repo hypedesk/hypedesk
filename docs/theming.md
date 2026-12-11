@@ -22,7 +22,7 @@ The quickest way to start is to export one of them and edit it.
   "mode": "dark",
   "tokens": {
     "bg": { "app": "#1B1C20", "panel": "#24262B" },
-    "accent": "#3B82F6",
+    "accent": "#60A5FA",
     "font": { "ui": "Inter", "mono": "JetBrains Mono", "scale": 1 },
     "radius": { "panel": 4 },
     "density": "compact"
@@ -53,7 +53,7 @@ Colors are hex: `#RRGGBB`, or `#RRGGBBAA` with alpha. Sizes are numbers in pixel
 | `border.default` | `--color-border-default` | Panel, input and button borders, separators. | `#373A41` |
 | `text.primary` | `--color-text-primary` | Body text: chat messages, labels, values. | `#E4E5E7` |
 | `text.secondary` | `--color-text-secondary` | Muted text: timestamps, hints, captions. | `#9DA1A9` |
-| `accent` | `--color-accent` | Active and selected states, primary buttons, **focus outlines**, drag targets. | `#3B82F6` |
+| `accent` | `--color-accent` | Active and selected states, primary buttons, **focus outlines**, drag targets. Also link and badge text, so it must read at 4.5:1 on every `bg`. | `#60A5FA` |
 | `danger` | `--color-danger` | Errors, destructive actions, the LIVE dot. | `#E5484D` |
 | `warning` | `--color-warning` | Connecting/reconnecting states, missing items. | `#F5A524` |
 | `success` | `--color-success` | Connected states, confirmations. | `#3DD68C` |
@@ -88,7 +88,7 @@ Overlays also use the `platform.*` colors. The chat overlay currently renders wi
 
 - `bg.*` go light. Keep the same order of steps as Neutral (`app` → `panel` → `panelHeader` → `hover`), so panels still separate from the background and hover stays visible.
 - `text.*` go dark.
-- `accent` and the status colors usually need to be **darker** than their dark-mode versions to stay readable on white. Compare Neutral's `#3B82F6` accent with Neutral Light's `#1D4ED8`.
+- `accent` and the status colors usually need to be **darker** than their dark-mode versions to stay readable on white. Compare Neutral's `#60A5FA` accent with Neutral Light's `#1D4ED8`.
 - The overlay is independent of `mode`: a light message box (`#FFFFFFE6`) with dark text works as well as a dark one.
 
 ## Density and fonts
