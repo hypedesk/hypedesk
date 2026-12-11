@@ -153,17 +153,25 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
       : { tabs: d.views };
 
   // `o` is the orientation this branch lays its children out in.
-  const node = (n: SerializedGridObject<GroupPanelViewState>, o: Orientation): LayoutNode => {
-    if (n.type === "leaf") return tabGroup(n.data as GroupPanelViewState);
-    const children = n.data as SerializedGridObject<GroupPanelViewState>[];
-    if (children.length === 1 && children[0]) return node(children[0], orthogonal(o));
-    const total = children.reduce((sum, c) => sum + (c.size ?? 0), 0);
+  // Groups without views (dockview keeps one in the grid while its panel is
+  // popped out, #371) are dropped, and splits left with one child collapse.
+  const node = (
+    n: SerializedGridObject<GroupPanelViewState>,
+    o: Orientation,
+  ): LayoutNode | null => {
+    if (n.type === "leaf") {
+      const d = n.data as GroupPanelViewState;
+      return d.views.length > 0 ? tabGroup(d) : null;
+    }
+    const kept = (n.data as SerializedGridObject<GroupPanelViewState>[])
+      .map((c) => ({ size: c.size ?? 0, node: node(c, orthogonal(o)) }))
+      .filter((c): c is { size: number; node: LayoutNode } => c.node !== null);
+    if (kept.length === 0) return null;
+    if (kept.length === 1 && kept[0]) return kept[0].node;
+    const total = kept.reduce((sum, c) => sum + c.size, 0);
     return {
       split: direction(o),
-      children: children.map((c) => ({
-        size: round((c.size ?? 0) / total),
-        ...node(c, orthogonal(o)),
-      })),
+      children: kept.map((c) => ({ ...c.node, size: round(c.size / total) })),
     };
   };
 
@@ -204,7 +212,9 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
     })),
   ];
 
-  const ctxLayout: ContextLayout = { root: node(s.grid.root, s.grid.orientation), floating };
+  // Every docked group empty (all popped out): keep the last saved tree.
+  const root = node(s.grid.root, s.grid.orientation) ?? layout.contexts[ctx]?.root ?? { tabs: [] };
+  const ctxLayout: ContextLayout = { root: { ...root }, floating };
   // Drop the root's size: it is the whole dashboard.
   delete ctxLayout.root.size;
   const contexts = { ...layout.contexts, [ctx]: ctxLayout };
