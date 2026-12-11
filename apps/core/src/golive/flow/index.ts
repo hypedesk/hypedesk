@@ -28,6 +28,8 @@ export interface GoLiveDeps {
   settings: GoLiveSettings;
   /** How often the target is polled for "stream stopped" (spike #11: 3 s). */
   pollMs?: number;
+  /** The title and category of a LIVE TikTok accepted, for stream info (#311). */
+  onLive?: (p: GoLivePreset) => void;
 }
 
 export interface GoLivePreset {
@@ -109,7 +111,13 @@ const ACCESS_ERRORS: Partial<Record<StreamKeyStatus["access"], MessageCode>> = {
 
 export type GoLiveFlow = Awaited<ReturnType<typeof createGoLiveFlow>>;
 
-export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3000 }: GoLiveDeps) {
+export async function createGoLiveFlow({
+  provider,
+  targets,
+  settings,
+  pollMs = 3000,
+  onLive = () => {},
+}: GoLiveDeps) {
   type Live = {
     session: StreamSession;
     target: StreamTarget;
@@ -246,6 +254,7 @@ export async function createGoLiveFlow({ provider, targets, settings, pollMs = 3
         target.close();
         throw clean(e);
       }
+      onLive({ title: input.title, category: input.category });
       const startedAt = Date.now();
       await settings.set(K.session, {
         sessionId: session.sessionId,

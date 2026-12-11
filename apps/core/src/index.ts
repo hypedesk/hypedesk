@@ -81,8 +81,20 @@ export async function main({
     capture,
     factories,
   });
-  const golive = await createGoLive({ settings: settings(db), secrets });
-  const api = await startApi({
+  // TikTok's category and title are the ones our Go Live module started with (#311).
+  let api: Awaited<ReturnType<typeof startApi>> | undefined;
+  const golive = await createGoLive({
+    settings: settings(db),
+    secrets,
+    onLive: ({ title, category }) =>
+      api?.streamInfo.update({
+        platform: "tiktok",
+        title,
+        ...(category.name ? { category: category.name } : {}),
+        updatedAt: Date.now(),
+      }),
+  });
+  api = await startApi({
     bus,
     secrets,
     port,

@@ -368,3 +368,40 @@ describe("normalize", () => {
     expect(normalize(null)).toEqual([]);
   });
 });
+
+// Synthetic until a live records them (#92): field names from https://docs.streamer.bot/api/websocket/events
+// (twitch/stream-update, twitch/stream-online, kick/channel-update; read 2026-12-11).
+describe("stream info (#311)", () => {
+  const fixtures = new Map(
+    loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url))).map((f) => [
+      f.name,
+      f.payload,
+    ]),
+  );
+  it.each([
+    ["Twitch.StreamUpdate.json", "twitch", "Celeste", "Any% practice, then chat"],
+    ["Twitch.StreamOnline.json", "twitch", "Just Chatting", "Just chatting"],
+    ["Kick.ChannelUpdate.json", "kick", "Hades", "Hades runs"],
+  ])("%s gives the platform's category and title", (name, platform, category, title) => {
+    expect(normalize(fixtures.get(name))).toEqual([
+      expect.objectContaining({ platform, category, title }),
+    ]);
+  });
+
+  it("reads EventSub channel.update and drops an update without category or title", () => {
+    const env = (data: object) => ({
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      event: { source: "Twitch", type: "StreamUpdate" },
+      data,
+    });
+    expect(normalize(env({ title: "T", category_name: "C" }))).toEqual([
+      {
+        platform: "twitch",
+        category: "C",
+        title: "T",
+        updatedAt: Date.parse("2026-12-01T18:30:00.000Z"),
+      },
+    ]);
+    expect(normalize(env({ status: "", game: null }))).toEqual([]);
+  });
+});

@@ -5,9 +5,21 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { z } from "zod";
-import { ChatMessage, MessageDeletion, StreamEvent, ViewerStats } from "../events.ts";
+import {
+  ChatMessage,
+  MessageDeletion,
+  StreamEvent,
+  StreamInfoUpdate,
+  ViewerStats,
+} from "../events.ts";
 
-export const Unified = z.union([ChatMessage, StreamEvent, MessageDeletion, ViewerStats]);
+export const Unified = z.union([
+  ChatMessage,
+  StreamEvent,
+  MessageDeletion,
+  ViewerStats,
+  StreamInfoUpdate,
+]);
 export type Unified = z.infer<typeof Unified>;
 /** A source normalizer: one upstream payload → zero, one or many unified items. */
 export type Normalize = (payload: unknown) => Unified | Unified[] | undefined;

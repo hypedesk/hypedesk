@@ -13,6 +13,7 @@ import type {
   Platform,
   StreamEvent,
   StreamEventType,
+  StreamInfoUpdate,
   UnifiedUser,
   ViewerStats,
 } from "@hypedesk/shared";
@@ -33,6 +34,8 @@ export const EVENTS = {
       "UserBanned",
       "UserTimedOut",
       "RewardRedemption",
+      "StreamUpdate",
+      "StreamOnline",
     ],
   },
   // Not Kick.FirstWords: Streamer.bot's per-session first message duplicates the chat message (spike #2).
@@ -45,6 +48,7 @@ export const EVENTS = {
       "GiftSubscription",
       "MassGiftSubscription",
       "KicksGifted",
+      "ChannelUpdate",
     ],
   },
   // Not GiftMembershipReceived (one per recipient: MembershipGift counts them) nor FirstWords (spike #2).
@@ -104,7 +108,12 @@ export const YOUTUBE_ALL = [
   "UserBanned",
 ] as const;
 
-export type Normalized = ChatMessage | StreamEvent | MessageDeletion | ViewerStats;
+export type Normalized =
+  | ChatMessage
+  | StreamEvent
+  | MessageDeletion
+  | ViewerStats
+  | StreamInfoUpdate;
 
 // biome-ignore lint/suspicious/noExplicitAny: upstream payloads are untyped by nature
 type Any = any;
@@ -223,6 +232,31 @@ function deletion(platform: Platform, d: Any, env: Any): MessageDeletion {
 }
 
 type Mapper = (d: Any, env: Any) => Normalized | undefined;
+
+const text200 = (v: unknown) =>
+  typeof v === "string" && v.trim() ? v.trim().slice(0, 200) : undefined;
+/** Category and title (#311); nothing when the payload has neither. */
+function streamInfo(platform: Platform, category: unknown, title: unknown, env: Any, d: Any) {
+  const c = text200(category);
+  const t = text200(title);
+  if (!c && !t) return undefined;
+  return {
+    platform,
+    ...(c ? { category: c } : {}),
+    ...(t ? { title: t } : {}),
+    updatedAt: time(d.createdAt, env.timeStamp),
+  } satisfies StreamInfoUpdate;
+}
+// Twitch: `status` is the title, `game` the category (StreamOnline capitalizes the game's keys).
+// EventSub channel.update names them `title` and `category_name`.
+const twitchInfo: Mapper = (d, env) =>
+  streamInfo(
+    "twitch",
+    d.game?.name ?? d.game?.Name ?? d.category_name,
+    d.status ?? d.title,
+    env,
+    d,
+  );
 
 /** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
 const money = (v: unknown) => {
@@ -373,6 +407,8 @@ const MAPPERS: Record<string, Mapper> = {
         : {}),
     });
   },
+  "Twitch.StreamUpdate": twitchInfo,
+  "Twitch.StreamOnline": twitchInfo,
   // Not mapped: Twitch.FirstWord duplicates the chat message; other events wait for their issue.
 
   // Kick chat has no platform timestamp and no first-ever flag (spike #2): time it at reception.
@@ -387,6 +423,7 @@ const MAPPERS: Record<string, Mapper> = {
   }),
   // Kick events also read the snake_case of Kick's webhooks (`subscriber`, `gifter`, `giftees`), in case
   // Streamer.bot passes them through as it does Twitch EventSub (#206).
+  "Kick.ChannelUpdate": (d, env) => streamInfo("kick", d.categoryName, d.title, env, d),
   "Kick.Follow": (d, env) => event("kick", "follow", kick(d), env, d.user ?? kickUser(d.follower)),
   "Kick.Subscription": (d, env) =>
     event("kick", "sub", kick(d), env, d.user ?? kickUser(d.subscriber), { amount: 1 }),

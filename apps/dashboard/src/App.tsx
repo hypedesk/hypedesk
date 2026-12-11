@@ -22,6 +22,7 @@ import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
+import { StreamInfoSettings } from "./StreamInfoSettings.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
@@ -256,6 +257,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       </section>
       <SourceSettings />
       <ObsSettings />
+      <StreamInfoSettings />
       <RecordSessionSettings />
       <ThemeSettings themes={themes} />
       <ShutdownServer />

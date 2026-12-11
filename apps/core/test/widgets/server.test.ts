@@ -477,3 +477,16 @@ describe("store", () => {
     c.ws.close();
   });
 });
+
+describe("stream info (#311)", () => {
+  test("load carries the current stream info and changes are pushed", async () => {
+    api.streamInfo.update({ platform: "twitch", category: "Just Chatting", updatedAt: Date.now() });
+    const { instances } = await install();
+    const c = connect(instances[0]?.id ?? "");
+    const load = (await c.next("load")) as { data: { streamInfo: unknown } };
+    expect(JSON.stringify(load.data.streamInfo)).toContain("Just Chatting");
+    api.streamInfo.update({ platform: "twitch", title: "Ranked", updatedAt: Date.now() });
+    expect(JSON.stringify((await c.next("streamInfo")).data)).toContain("Ranked");
+    c.ws.close();
+  });
+});
