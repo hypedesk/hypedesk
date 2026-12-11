@@ -88,11 +88,11 @@ describe("session data", () => {
     s.stats({ platform: "twitch", viewers: 3, updatedAt: 1 });
     s.stats({ platform: "twitch", viewers: 7, updatedAt: 2 });
     s.goals([]);
-    s.streamInfo({ main: "kick" });
+    s.streamInfo({ mainPlatform: "kick", platforms: {} });
     expect(s.data()).toMatchObject({
       viewers: { twitch: { viewers: 7 } },
       goals: [],
-      streamInfo: { main: "kick" },
+      streamInfo: { mainPlatform: "kick", platforms: {} },
     });
   });
 });

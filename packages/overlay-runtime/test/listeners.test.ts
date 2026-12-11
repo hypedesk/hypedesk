@@ -140,8 +140,10 @@ describe("toListeners", () => {
     expect(toListeners({ type: "goals", data: [] })).toEqual([
       { listener: "hypedesk:goals", event: [] },
     ]);
-    expect(toListeners({ type: "streamInfo", data: { main: "twitch" } })).toEqual([
-      { listener: "hypedesk:streamInfo", event: { main: "twitch" } },
+    expect(
+      toListeners({ type: "streamInfo", data: { mainPlatform: "twitch", platforms: {} } }),
+    ).toEqual([
+      { listener: "hypedesk:streamInfo", event: { mainPlatform: "twitch", platforms: {} } },
     ]);
   });
 });

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Session data for `onWidgetLoad` and `onSessionUpdate`, built in the page from the replay sent on
 // connect and the live frames after it (BRIEF §6: replay becomes session data, never new alerts).
-import type { Platform, StreamEvent, ViewerStats } from "./generated/events.ts";
-import type { Goal, StreamInfo } from "./protocol.ts";
+import type { Platform, StreamEvent, StreamInfo, ViewerStats } from "./generated/events.ts";
+import type { Goal } from "./protocol.ts";
 
 export type Metric =
   | "follows"

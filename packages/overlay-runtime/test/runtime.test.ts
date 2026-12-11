@@ -154,7 +154,7 @@ describe("onWidgetLoad", () => {
       { type: "stats", data: { platform: "twitch", viewers: 5, updatedAt: 1 }, replay: true },
       { type: "event", data: cheer, replay: true },
       { type: "message", data: {} as never, replay: true },
-      { type: "streamInfo", data: { main: "twitch" }, replay: true },
+      { type: "streamInfo", data: { mainPlatform: "twitch", platforms: {} }, replay: true },
       { type: "load", data: { ...load, goals: [] } },
     );
     expect(seen).toHaveLength(1);
@@ -170,7 +170,7 @@ describe("onWidgetLoad", () => {
           totals: { bits: 100 },
           viewers: { twitch: { viewers: 5 } },
           goals: [],
-          streamInfo: { main: "twitch" },
+          streamInfo: { mainPlatform: "twitch", platforms: {} },
         },
       },
     });
@@ -264,7 +264,7 @@ describe("live frames", () => {
       { type: "button", data: { field: "reset", value: "1" } },
       { type: "kvstore", data: { key: "k", value: 1 } },
       { type: "goals", data: [] },
-      { type: "streamInfo", data: { main: "kick" } },
+      { type: "streamInfo", data: { mainPlatform: "kick", platforms: {} } },
       { type: "settings", data: { fieldData: { color: "#000" } } },
     );
     expect(listeners()).toEqual([

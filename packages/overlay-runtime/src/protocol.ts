@@ -9,6 +9,7 @@ import type {
   MessageDeletion,
   Platform,
   StreamEvent,
+  StreamInfo,
   ViewerStats,
 } from "./generated/events.ts";
 
@@ -51,8 +52,6 @@ export interface Goal {
   current: number;
   active: boolean;
 }
-/** Current category and title per platform (#311); the core's `streamInfo` frame as-is. */
-export type StreamInfo = Record<string, unknown>;
 
 /** Last frame of a (re)connection: everything before it was replay. */
 export interface LoadData {
