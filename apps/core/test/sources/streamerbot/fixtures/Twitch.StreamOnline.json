@@ -1,0 +1,24 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:00:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "StreamOnline"
+  },
+  "data": {
+    "broadcaster": { "id": "100001", "login": "streamer1", "name": "Streamer1", "type": "twitch" },
+    "channelId": "100001",
+    "channel": "streamer1",
+    "id": "stream-1",
+    "type": "live",
+    "startedAt": "2026-12-01T18:00:00.000Z",
+    "status": "Just chatting",
+    "game": { "Id": "509658", "Name": "Just Chatting", "BoxArtUrl": null, "IGDBId": null },
+    "tags": ["English"],
+    "createdAt": "2026-12-01T18:00:00.000Z",
+    "isTest": false,
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false
+  }
+}

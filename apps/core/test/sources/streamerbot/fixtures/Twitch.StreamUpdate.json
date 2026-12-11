@@ -1,0 +1,22 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "StreamUpdate"
+  },
+  "data": {
+    "channelId": "100001",
+    "channel": "streamer1",
+    "status": "Any% practice, then chat",
+    "oldStatus": "Just chatting",
+    "game": { "id": "504461", "name": "Celeste", "boxArtUrl": null, "igdbId": "26226" },
+    "oldGame": { "id": "509658", "name": "Just Chatting", "boxArtUrl": null, "igdbId": null },
+    "broadcaster": { "id": "100001", "login": "streamer1", "name": "Streamer1", "type": "twitch" },
+    "createdAt": "2026-12-01T18:30:00.000Z",
+    "isTest": false,
+    "isInSharedChat": false,
+    "isSharedChatHost": false,
+    "isFromSharedChatGuest": false
+  }
+}

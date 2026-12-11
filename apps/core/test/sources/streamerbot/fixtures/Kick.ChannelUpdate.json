@@ -1,0 +1,21 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:30:00.000Z",
+  "event": {
+    "source": "Kick",
+    "type": "ChannelUpdate"
+  },
+  "data": {
+    "channelId": "300000",
+    "channel": "kstreamer",
+    "title": "Hades runs",
+    "categoryId": 1001,
+    "categoryName": "Hades",
+    "categoryThumbnail": null,
+    "oldTitle": "Chatting",
+    "oldCategoryId": 15,
+    "oldCategoryName": "Just Chatting",
+    "oldCategoryThumbnail": null,
+    "is_test": false
+  }
+}
