@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Rejects hardcoded colors in widget code and styles: widgets only use theme tokens (BRIEF §6).
-// Also checks that the official themes' text tokens read at 4.5:1 on every background (#339).
+// Also checks that the official themes' text tokens read at 4.5:1 on every background (#339, #363).
 // Usage: bun scripts/check-colors.ts
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -68,10 +68,11 @@ export function checkFiles(paths: string[], read: (path: string) => string): str
     );
 }
 
-const TEXT_TOKENS = ["text-primary", "text-secondary", "accent"];
+// Status colors are text too: inline errors, role="alert" messages, status labels (#363).
+const TEXT_TOKENS = ["text-primary", "text-secondary", "accent", "danger", "warning", "success"];
 const BACKGROUNDS = ["bg-app", "bg-panel", "bg-panel-header", "bg-hover"];
 
-/** Text tokens (primary, secondary, accent: links and badges) under WCAG AA 4.5:1 on any background. */
+/** Text tokens (primary, secondary, accent and status colors) under WCAG AA 4.5:1 on any background. */
 export function checkThemeContrast(themes: Theme[]): string[] {
   return themes.flatMap((theme) => {
     const v = toCssVariables(theme);

@@ -54,7 +54,7 @@ Colors are hex: `#RRGGBB`, or `#RRGGBBAA` with alpha. Sizes are numbers in pixel
 | `text.primary` | `--color-text-primary` | Body text: chat messages, labels, values. | `#E4E5E7` |
 | `text.secondary` | `--color-text-secondary` | Muted text: timestamps, hints, captions. | `#9DA1A9` |
 | `accent` | `--color-accent` | Active and selected states, primary buttons, **focus outlines**, drag targets. Also link and badge text, so it must read at 4.5:1 on every `bg`. | `#60A5FA` |
-| `danger` | `--color-danger` | Errors, destructive actions, the LIVE dot. | `#E5484D` |
+| `danger` | `--color-danger` | Errors, destructive actions, the LIVE dot. Also error and alert text, so it must read at 4.5:1 on every `bg` (as must `warning` and `success`). | `#F87171` |
 | `warning` | `--color-warning` | Connecting/reconnecting states, missing items. | `#F5A524` |
 | `success` | `--color-success` | Connected states, confirmations. | `#3DD68C` |
 | `platform.twitch` / `.kick` / `.tiktok` / `.youtube` | `--color-platform-*` | The thin bar beside a message and the platform icon. Accents only: the icon is always shown, so color is never the only cue. | `#9146FF` / `#53FC18` / `#FE2C55` / `#FF0000` |
@@ -130,8 +130,8 @@ The official themes are tested against these WCAG 2.x contrast targets ([`contra
 |---|---|---|
 | `text.primary` | ≥ 7:1 (AAA) | ≥ 4.5:1 (AA) |
 | `text.secondary` | ≥ 4.5:1 (AA) | ≥ 4.5:1 (AA) |
-| `accent`, `danger`, `warning`, `success` | ≥ 4.5:1 (AA) | — |
-| `--color-on-accent` on `accent` | ≥ 4.5:1 (AA) | — |
+| `accent`, `danger`, `warning`, `success` | ≥ 4.5:1 (AA) | ≥ 4.5:1 (AA) |
+| `--color-on-accent` on `accent` | ≥ 4.5:1 (AA) | ≥ 4.5:1 (AA) |
 | `overlay.text` on `overlay.messageBg`, over black and over white | same as `text.primary` | ≥ 4.5:1 (AA) |
 
 The overlay check flattens the message box over both a black and a white frame, because on stream it sits on top of whatever the camera or game shows. A see-through box needs enough alpha to keep the text readable on both.
