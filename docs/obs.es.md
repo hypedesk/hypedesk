@@ -84,4 +84,3 @@ Ejemplos:
 Para ser claros con lo que todavía no está:
 
 - `canvas=v` solo agrega márgenes de zona segura a los widgets del panel por separado.
-- El core ya cuenta las metas (#310), pero el panel todavía no tiene un widget de metas (#64): se crean por REST, `POST http://127.0.0.1:4848/api/goals` con `{ "title", "metric", "target" }`.
