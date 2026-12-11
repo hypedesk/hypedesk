@@ -95,8 +95,14 @@ function usePanelTitle(id: string) {
 
 /** Tab with the title only: buttons inside role=tab are nested-interactive (#340). */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
+  const { editMode } = useShared();
   return (
     <div className="hd-tab">
+      {editMode && (
+        <span className="hd-tab-grip" aria-hidden="true">
+          ⋮⋮
+        </span>
+      )}
       <span className="hd-tab-title">{usePanelTitle(api.id)}</span>
     </div>
   );

@@ -117,3 +117,34 @@ html[data-transparent] .hd-widget-view {
 html[data-canvas="v"] .hd-widget-view {
   padding: 0 15vw 20vh 0;
 }
+
+/* ---- Edit-mode affordances (#373) ----
+   Only outside .hd-locked: locked mode looks exactly as before. */
+.hd-dashboard:not(.hd-locked) .dv-tab {
+  cursor: grab;
+}
+.hd-dashboard:not(.hd-locked) .dv-tab:active {
+  cursor: grabbing;
+}
+.hd-tab-grip {
+  color: var(--color-text-secondary);
+  letter-spacing: -0.2em;
+}
+/* dockview sets an inline "outline: none" on every group, so only !important wins. */
+/* biome-ignore-start lint/complexity/noImportantStyles: beats dockview's inline outline style */
+.hd-dashboard:not(.hd-locked) .dv-groupview {
+  outline-width: 1px !important;
+  outline-style: dashed !important;
+  outline-color: var(--color-border-default) !important;
+  outline-offset: -1px;
+}
+.hd-dashboard:not(.hd-locked) .dv-groupview:hover {
+  outline-color: var(--color-accent) !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: beats dockview's inline outline style */
+@media (prefers-reduced-motion: no-preference) {
+  .hd-dashboard:not(.hd-locked) .dv-groupview {
+    transition: outline-color 120ms ease-out;
+  }
+}
+/* ---- end #373 ---- */

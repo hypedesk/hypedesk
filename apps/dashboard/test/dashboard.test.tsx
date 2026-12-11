@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+
+import { readFileSync } from "node:fs";
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
@@ -211,3 +213,52 @@ test("setSettings rejects a patch that fails the settings schema", () => {
   expect(() => lastSetSettings({ count: 3 })).toThrow();
   expect(props.onLayoutChange).not.toHaveBeenCalled();
 });
+
+// Fresh mounts per mode: happy-dom does not recompute styles when an ancestor's class changes.
+function withDashboardCss(run: () => Promise<void>) {
+  return async () => {
+    const style = document.createElement("style");
+    style.textContent = readFileSync(`${import.meta.dirname}/../src/dashboard.css`, "utf8");
+    document.head.append(style);
+    try {
+      await run();
+    } finally {
+      style.remove();
+    }
+  };
+}
+const firstTab = (c: HTMLElement) => c.querySelector(".dv-tab") as Element;
+const firstGroup = (c: HTMLElement) => c.querySelector(".dv-groupview") as Element;
+
+test(
+  "edit mode shows a grab cursor and grip on tabs and a dashed group outline (#373)",
+  withDashboardCss(async () => {
+    const { view } = setup(true);
+    await flush();
+    expect(getComputedStyle(firstTab(view.container)).cursor).toBe("grab");
+    const outline = getComputedStyle(firstGroup(view.container));
+    expect(outline.outlineStyle).toBe("dashed");
+    expect(outline.outlineWidth).toBe("1px");
+    const grip = firstTab(view.container).querySelector(".hd-tab-grip") as Element;
+    // Decorative, left of the title, and out of the tab's accessible name.
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
+    expect(grip.nextElementSibling?.className).toBe("hd-tab-title");
+  }),
+);
+
+test(
+  "locked mode shows no drag affordances (#373)",
+  withDashboardCss(async () => {
+    const { view, props } = setup(false);
+    await flush();
+    expect(getComputedStyle(firstTab(view.container)).cursor).not.toBe("grab");
+    expect(getComputedStyle(firstGroup(view.container)).outlineStyle).not.toBe("dashed");
+    expect(view.container.querySelector(".hd-tab-grip")).toBeNull();
+    // Leaving edit mode takes the grip away again.
+    view.rerender(<Dashboard {...props} editMode />);
+    await flush();
+    view.rerender(<Dashboard {...props} editMode={false} />);
+    await flush();
+    expect(view.container.querySelector(".hd-tab-grip")).toBeNull();
+  }),
+);
