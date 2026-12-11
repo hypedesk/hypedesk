@@ -2,15 +2,14 @@
 
 [Español](obs.es.md)
 
-HypeDesk gives OBS a **dock** (the dashboard inside OBS), a **chat overlay** and **any single widget** (Browser Sources for your scene). All of them are served by the HypeDesk core, so **the core must be running** (open the HypeDesk app) before OBS can load them. If OBS starts first, right-click the source or dock and choose **Refresh** once HypeDesk is up.
+HypeDesk gives OBS a **dock** (the dashboard inside OBS), **overlay widgets** (chat, alerts, info bar, goals) and **any single dashboard widget** (Browser Sources for your scene). All of them are served by the HypeDesk core, so **the core must be running** (open the HypeDesk app) before OBS can load them. If OBS starts first, right-click the source or dock and choose **Refresh** once HypeDesk is up.
 
 You can copy the dock and overlay URLs from **Settings → OBS → Browser sources** in HypeDesk, and a widget's URL from its settings (see below).
 
 | Page         | URL                                   | Use in OBS          |
 | ------------ | ------------------------------------- | ------------------- |
 | Dock         | `http://127.0.0.1:4848/?view=dock`    | Custom Browser Dock |
-| Chat overlay | `http://127.0.0.1:4848/overlay/chat`  | Browser Source      |
-| Alert overlay | `http://127.0.0.1:4848/overlay/alerts` | Browser Source     |
+| Overlay widget | `http://127.0.0.1:4849/w/<instance>/` | Browser Source |
 | One widget   | `http://127.0.0.1:4848/?widget=<id>&transparent=1` | Browser Source |
 
 ## Add the dock
@@ -19,47 +18,26 @@ You can copy the dock and overlay URLs from **Settings → OBS → Browser sourc
 2. Dock Name `HypeDesk`, URL `http://127.0.0.1:4848/?view=dock` → **Apply**.
 3. Drag the dock where you want it. It needs about **400 × 600** to be comfortable; wider gives more room to the widgets.
 
-## Add the chat overlay
+## Overlay widgets: chat, alerts, info bar, goals
 
-1. In your scene, **+** → **Browser** → name it `HypeDesk chat`.
-2. URL `http://127.0.0.1:4848/overlay/chat`.
-3. Recommended size: **400 × 600** for a side column, or **1080 × 1920** in a vertical (9:16) canvas. Messages stack from the bottom.
-4. Leave the background transparent. OBS's default Custom CSS (`body { background-color: rgba(0, 0, 0, 0); ... }`) is fine.
+Everything HypeDesk puts on stream is an **overlay widget**, served from its own origin, `http://127.0.0.1:4849`. HypeDesk ships four official ones: **Chat**, **Alert Box**, **Info bar** and **Goals**. You can add each one several times as **instances**: each instance has its own name, settings and URL, for example "Alerts – horizontal" and "Alerts – vertical".
 
-Options in the URL:
+1. In HypeDesk, **Settings** → **Overlay widgets** (below OBS). Next to the widget, type an instance name and press **Add instance**. **Settings of <name>** → **Save settings** changes it.
+2. **Copy URL of <name>**. It looks like `http://127.0.0.1:4849/w/<instance>/`. Add `?lang=es` for Spanish texts.
+3. In your scene, **+** → **Browser** → paste the URL. Size and place the source in OBS: the widget fills it. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
 
-- `?platforms=twitch,kick`: show only some platforms (`twitch`, `kick`, `youtube`, `tiktok`).
-- `?lang=es`: Spanish UI text.
-- `?canvas=v`: the source is on a vertical (9:16) canvas, e.g. Aitum Vertical. Messages keep clear of the platform's buttons on the right and at the bottom.
-- Combine them with `&`: `/overlay/chat?platforms=tiktok&lang=es`.
+Every instance shows the same alert at the same time, and settings changes show up live. The old `/overlay/chat` and `/overlay/alerts` URLs now send OBS to your first Chat or Alert Box instance, or explain how to move.
 
-The overlay uses the theme that is active in HypeDesk, and reloads itself when you change it.
+### Alert Box with a pack you bought
 
-## Add the alert overlay
+1. Copy the pack (WebM with alpha, MP3, fonts) into your **media library**, `%APPDATA%\HypeDesk\media\` (`~/.hypedesk/media/` on macOS and Linux), e.g. `media\Holographics\Follow.webm`. Never commit a pack you bought.
+2. Add an Alert Box instance. Its settings have a **General** group (font, size, colors, the longest time an alert may hold the queue) and 18 numbered **Alert N** variations.
+3. A variation applies to an **event**, an optional **platform** and an **amount** range (bits, TikTok diamonds, viewers, months…; maximum 0 means none). The first enabled variation that matches wins, so put specific ones (TikTok gift 1000+) before general ones. By default, TikTok gifts come in three tiers: 1–99, 100–999 and 1000+ diamonds.
+4. Per variation, pick a **video** (WebM with alpha; it plays to the end unless you set a duration), or an **image**, a **sound**, the **volume** (video and sound), two **text lines** with `{user}`, `{amount}`, `{giftName}`, `{message}`, `{recipient}` and `{reward}` (empty first line: the default text in the URL's language), a **font** (a family name, or a font file from the library), size, text position and the in/out animations.
+5. Under **Test alerts**, press **Test <event> (<platform>)** to fire a test alert through the queue.
 
-The alert overlay shows on-stream alerts (follows, subs, gifts, bits, raids, TikTok gifts, like milestones, Super Chats, donations…) one at a time, as text. The **Alert queue** widget controls it: pause, skip, replay, clear, and **Alert settings** (which alerts each platform sends, the minimum TikTok gift in diamonds, the like milestone, how long an alert stays on screen and the gift-bomb merge window).
+Selectors for Custom CSS: `#alert > .alert` (with `data-variation`, `data-type`, `data-platform`), `.media`, `.text`, `.line`, `.token-user` (and the other placeholders).
 
-1. In your scene, **+** → **Browser** → name it `HypeDesk alerts`, URL `http://127.0.0.1:4848/overlay/alerts`. Size: **1920 × 1080** (it centers the alert).
-2. On an Aitum Vertical (9:16) canvas add a second source with `http://127.0.0.1:4848/overlay/alerts?canvas=v`, **1080 × 1920**. It keeps the alert clear of TikTok's top bar, side buttons, comments and gift bar.
-
-Both sources show the same alert at the same time. Options: `platforms=tiktok` (only those platforms' alerts), `lang=es`, `canvas=v`. Selectors for Custom CSS: `#alert`, `#alert > .card` (with `data-platform` and `data-type`), `.title`, `.message`.
-
-### Media from an asset pack
-
-To show a stream pack you own (WebM with alpha, images, sounds, fonts) instead of text, put the pack in its own folder in `%APPDATA%\HypeDesk\assets\<pack>\` (`~/.hypedesk/assets/<pack>/` on macOS and Linux) with a `pack.json` ([schema](../schemas/pack.schema.json), example in [`packs/example`](../packs/example/pack.json)). Then, in **Alert settings** → **Asset pack**, pick it, press **Use pack**, and press **16:9** or **9:16** next to a template to send a test alert to that canvas. A minimal `pack.json`:
-
-```json
-{
-  "name": "My pack",
-  "alerts": [
-    { "type": "follow", "media": "follow.webm", "lines": [{ "text": "{user} followed!" }] },
-    { "type": "tiktokGift", "minAmount": 100, "media": "big.webm", "sound": "big.mp3",
-      "lines": [{ "text": "{user} sent {amount} × {giftName}" }], "vertical": { "width": 60 } }
-  ]
-}
-```
-
-Alerts without a matching template stay text. Never commit a pack you bought. Selectors: `#alert > .pack` (with `data-type`), `.lines`, `.line`.
 
 ## Add a single widget
 
@@ -79,7 +57,7 @@ Change the widget's settings in HypeDesk, not in OBS: the source shows them and 
 
 ## Custom CSS tips
 
-The Browser Source's **Custom CSS** box is applied on top of the overlay. Useful selectors:
+The Browser Source's **Custom CSS** box is applied on top of the overlay. Useful selectors in the Chat widget:
 
 | Selector       | What it is                       |
 | -------------- | -------------------------------- |
@@ -103,5 +81,5 @@ Examples:
 
 Being honest about what is not there yet:
 
-- `canvas=v` only adds safe-zone margins: there is no separate layout per canvas yet.
-- There are **no alert or goal overlays** yet. Only chat.
+- `canvas=v` only adds safe-zone margins to single dashboard widgets.
+- Goals show up once the core counts them (#310).

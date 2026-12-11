@@ -528,3 +528,41 @@ describe("stream info (#311)", () => {
     c.ws.close();
   });
 });
+
+describe("theme, media library and old overlay URLs (#312)", () => {
+  test("pages carry the active theme as CSS variables and reload when it changes", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const html = await (await fetch(w(`/w/${id}/`))).text();
+    expect(html).toMatch(/<style id="hypedesk-theme">:root \{[^<]*--color-overlay-text:/);
+    expect(html.indexOf("hypedesk-theme")).toBeLessThan(html.indexOf("widget.css"));
+    const a = connect(id);
+    await a.next("load");
+    expect(
+      (await send(core("/api/themes/active"), { id: "builtin:high-contrast" }, "PUT")).status,
+    ).toBe(204);
+    await a.next("reload");
+    a.ws.close();
+  });
+
+  test("GET /api/media lists the library's media files by input type", async () => {
+    writeFileSync(join(root, "media", "Title.otf"), "otf!");
+    const res = await fetch(core("/api/media"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { path: "Title.otf", type: "font-input", size: 4 },
+      { path: "clips/a b.webm", type: "video-input", size: 4 },
+    ]);
+    expect((await fetch(w("/library/Title.otf"))).headers.get("content-type")).toBe("font/otf");
+  });
+
+  test("/overlay/chat and /overlay/alerts point to the widget that replaced them", async () => {
+    const moved = await fetch(core("/overlay/alerts?lang=es"), { redirect: "manual" });
+    expect(moved.status).toBe(200);
+    expect(await moved.text()).toContain("Alert Box");
+    const { instances } = await install(widgetFiles("chat"));
+    const res = await fetch(core("/overlay/chat?lang=es&platforms=twitch"), { redirect: "manual" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`${instances[0]?.url}?lang=es`);
+  });
+});

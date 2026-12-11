@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Session data for `onWidgetLoad` and `onSessionUpdate`, built in the page from the replay sent on
 // connect and the live frames after it (BRIEF §6: replay becomes session data, never new alerts).
-import type { Platform, StreamEvent, StreamInfo, ViewerStats } from "./generated/events.ts";
+import type {
+  ChatMessage,
+  MessageDeletion,
+  Platform,
+  StreamEvent,
+  StreamInfo,
+  ViewerStats,
+} from "./generated/events.ts";
 import type { Goal } from "./protocol.ts";
 
 export type Metric =
@@ -34,6 +41,7 @@ export interface SessionData {
 }
 
 const RECENTS_MAX = 25;
+const MESSAGES_MAX = 50;
 const ZERO = (): Record<Metric, number> => ({
   follows: 0,
   subs: 0,
@@ -92,6 +100,7 @@ export function createSessionData() {
   let goals: Goal[] = [];
   let info: StreamInfo | undefined;
   const recents: StreamEvent[] = [];
+  let messages: ChatMessage[] = [];
 
   return {
     /** Adds an event; false when it was seen before (replays repeat events). */
@@ -115,6 +124,19 @@ export function createSessionData() {
       }
       return true;
     },
+    /** Keeps the last chat messages, so a chat widget can show them after a (re)load. */
+    message(m: ChatMessage) {
+      if (messages.some((x) => x.platform === m.platform && x.id === m.id)) return;
+      messages.push(m);
+      if (messages.length > MESSAGES_MAX) messages = messages.slice(-MESSAGES_MAX);
+    },
+    delete(d: MessageDeletion) {
+      messages = messages.filter((m) =>
+        d.scope === "message"
+          ? m.id !== d.messageId
+          : !(m.platform === d.platform && m.user?.id === d.userId),
+      );
+    },
     stats(s: ViewerStats) {
       viewers[s.platform] = s;
     },
@@ -131,6 +153,8 @@ export function createSessionData() {
       goals,
       ...(info && { streamInfo: info }),
     }),
+    /** The last chat messages still on screen, oldest first. */
+    messages: () => [...messages],
     /** The last events, newest first. */
     recents: () => [...recents],
   };

@@ -1,0 +1,41 @@
+{
+  "showTwitch": { "type": "checkbox", "label": "Show Twitch", "value": true, "group": "Platforms" },
+  "showKick": { "type": "checkbox", "label": "Show Kick", "value": true, "group": "Platforms" },
+  "showTiktok": { "type": "checkbox", "label": "Show TikTok", "value": true, "group": "Platforms" },
+  "showYoutube": {
+    "type": "checkbox",
+    "label": "Show YouTube",
+    "value": true,
+    "group": "Platforms"
+  },
+  "maxMessages": {
+    "type": "number",
+    "label": "Messages on screen",
+    "value": 50,
+    "min": 1,
+    "max": 200,
+    "group": "Chat"
+  },
+  "hideAfter": {
+    "type": "number",
+    "label": "Hide after (seconds, 0 = never)",
+    "value": 0,
+    "min": 0,
+    "group": "Chat"
+  },
+  "showBadges": { "type": "checkbox", "label": "Show badges", "value": true, "group": "Look" },
+  "useNameColors": {
+    "type": "checkbox",
+    "label": "Use the viewers' name colors",
+    "value": false,
+    "group": "Look"
+  },
+  "fontSize": {
+    "type": "number",
+    "label": "Font size in px (0 = theme)",
+    "value": 0,
+    "min": 0,
+    "max": 120,
+    "group": "Look"
+  }
+}

@@ -47,6 +47,8 @@ export interface WidgetServerOptions {
   port: number;
   /** The user's media library, served at /library (`library:<path>` media values). */
   mediaDir?: string;
+  /** The active theme as CSS (`:root { --… }`), put in every page before widget.css (#312). */
+  theme?: () => Promise<string>;
   /** Session replay sent before `load` (#153). */
   replay?: () => SessionFrame[];
   extras?: () => LoadExtras;
@@ -79,6 +81,7 @@ export async function startWidgetServer({
   bus,
   port,
   mediaDir,
+  theme = async () => "",
   replay = () => [],
   extras = () => ({ channel: {}, currency: { code: "USD", symbol: "$" } }),
   release = () => {},
@@ -270,7 +273,7 @@ export async function startWidgetServer({
     return c.redirect(`${url.pathname}/${url.search}`, 301);
   });
 
-  app.get("/w/:instance/*", (c) => {
+  app.get("/w/:instance/*", async (c) => {
     const id = c.req.param("instance");
     const instance = widgets.instance(id);
     const widget = instance && widgets.get(instance.widgetId);
@@ -288,6 +291,7 @@ export async function startWidgetServer({
         filled("widget.html", "html"),
         { instance: { id, name: instance.name, widgetId: instance.widgetId } },
         /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/.test(lang) ? lang : "en",
+        await theme().catch(() => ""),
       );
       return c.html(page);
     }

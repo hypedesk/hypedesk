@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/widget.schema.json",
+  "id": "alert-box",
+  "name": "Alert Box",
+  "author": "HypeDesk contributors",
+  "version": "1.0.0",
+  "license": "MIT. The default star and chime are original (scripts/alert-box-assets.ts). Media you pick from your library keep their own license.",
+  "description": "Shows the alert queue's current alert: a video, image, sound and text per event type, platform and amount tier."
+}

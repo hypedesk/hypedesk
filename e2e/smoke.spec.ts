@@ -9,6 +9,12 @@ const chatLog = (page: Page) => page.getByRole("log", { name: "Unified chat" });
 const dashboardRow = (page: Page, text: string) =>
   chatLog(page).locator("article", { hasText: text });
 const overlayRow = (page: Page, text: string) => page.locator("#chat > li", { hasText: text });
+/** The OBS chat overlay: an instance of the official Chat widget (#312). */
+const chatWidget = async (request: APIRequestContext) => {
+  const res = await request.post("/api/widgets/chat/instances", { data: { name: uid("Chat") } });
+  expect(res.status()).toBe(201);
+  return ((await res.json()) as { url: string }).url;
+};
 
 test("a chat message reaches the dashboard's unified chat and the OBS overlay", async ({
   page,
@@ -17,7 +23,7 @@ test("a chat message reaches the dashboard's unified chat and the OBS overlay", 
 }) => {
   const overlay = await context.newPage();
   await page.goto("/");
-  await overlay.goto("/overlay/chat");
+  await overlay.goto(await chatWidget(request));
   const twitch = uid("hello from twitch");
   const tiktok = uid("hello from tiktok");
 
@@ -37,7 +43,7 @@ test("a deletion strikes the message in the dashboard and hides it in the overla
 }) => {
   const overlay = await context.newPage();
   await page.goto("/");
-  await overlay.goto("/overlay/chat");
+  await overlay.goto(await chatWidget(request));
   const id = uid("tw");
   const deleted = uid("delete me");
   const banned = uid("ban me");

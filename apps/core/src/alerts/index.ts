@@ -50,8 +50,8 @@ export interface AlertQueue {
   clear(): void;
   /** Queues a past alert next; false when the id is not in the history. */
   replay(id: string): boolean;
-  /** Queues a test alert next (#281), for one canvas or all; it never enters the history. */
-  test(event: StreamEvent, canvas?: Alert["canvas"]): void;
+  /** Queues a test alert next (#281); it never enters the history. Every widget instance shows it. */
+  test(event: StreamEvent): void;
   close(): void;
 }
 
@@ -202,12 +202,11 @@ export function createAlertQueue(
       changed();
       return true;
     },
-    test(event, canvas) {
+    test(event) {
       queue.unshift({
         id: `test|${event.id}`,
         event: noRaw(event),
         test: true,
-        ...(canvas ? { canvas } : {}),
         readyAt: 0,
       });
       advance();

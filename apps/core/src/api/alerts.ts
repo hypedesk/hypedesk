@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // REST for the alert queue (#59). The state itself goes out as `alerts` frames on /api/ws.
 import { randomUUID } from "node:crypto";
-import { Alert, AlertConfig, Platform, StreamEventType } from "@hypedesk/shared";
+import { AlertConfig, Platform, StreamEventType } from "@hypedesk/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AlertQueue } from "../alerts/index.ts";
 
-/** "Test alert" in Settings (#281): a fake event of a type, for one canvas or all. */
+/** "Test alert" in Settings (#281): a fake event of a type, shown by every widget instance (#312). */
 const TestAlert = z.object({
   type: StreamEventType,
   platform: Platform,
   amount: z.number().nonnegative().optional(),
-  canvas: Alert.shape.canvas,
 });
 
 /** `save` persists a new config; without it the config lasts until the core stops. */
@@ -43,29 +42,26 @@ export function alertRoutes(
       const parsed = TestAlert.safeParse(await c.req.json().catch(() => undefined));
       if (!parsed.success)
         return c.json({ error: "invalid_test", issues: parsed.error.issues }, 400);
-      const { type, platform, amount, canvas } = parsed.data;
-      queue.test(
-        {
-          id: `test-${randomUUID()}`,
+      const { type, platform, amount } = parsed.data;
+      queue.test({
+        id: `test-${randomUUID()}`,
+        platform,
+        sourceId: "test",
+        type,
+        user: {
           platform,
-          sourceId: "test",
-          type,
-          user: {
-            platform,
-            id: "hypedesk",
-            login: "hypedesk",
-            displayName: "HypeDesk",
-            badges: [],
-            roles: { broadcaster: false, mod: false, vip: false, subscriber: false },
-          },
-          ...(amount === undefined ? {} : { amount }),
-          ...(type === "tiktokGift" ? { giftName: "Rose" } : {}),
-          ...(type === "redemption" ? { reward: { id: "test", title: "Test" } } : {}),
-          message: "Test alert",
-          timestamp: Date.now(),
+          id: "hypedesk",
+          login: "hypedesk",
+          displayName: "HypeDesk",
+          badges: [],
+          roles: { broadcaster: false, mod: false, vip: false, subscriber: false },
         },
-        canvas,
-      );
+        ...(amount === undefined ? {} : { amount }),
+        ...(type === "tiktokGift" ? { giftName: "Rose" } : {}),
+        ...(type === "redemption" ? { reward: { id: "test", title: "Test" } } : {}),
+        message: "Test alert",
+        timestamp: Date.now(),
+      });
       return ok();
     })
     .post("/replay/:id", (c) =>

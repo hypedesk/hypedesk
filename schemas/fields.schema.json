@@ -312,6 +312,45 @@
         "properties": {
           "type": {
             "type": "string",
+            "const": "font-input"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "\"\" for none; a path inside the widget folder (assets/x), \"library:<path>\" in the user's media library, or an https: URL (ttf, otf, woff, woff2). A list when multiple."
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
             "const": "googleFont"
           },
           "label": {

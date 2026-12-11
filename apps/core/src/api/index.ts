@@ -11,10 +11,10 @@ import {
   type DataSource,
   type Message,
   Platform,
-  pickTemplate,
   StreamInfo,
   type Unsubscribe,
 } from "@hypedesk/shared";
+import { neutral, toCss } from "@hypedesk/theme-kit";
 import { Hono } from "hono";
 import { z } from "zod";
 import pkg from "../../package.json" with { type: "json" };
@@ -36,9 +36,9 @@ import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { layoutRoutes } from "./layouts.ts";
+import { mediaRoutes } from "./media.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
-import { assetRoutes, createPacks, packRoutes } from "./packs.ts";
 import { streamInfoRoutes } from "./stream-info.ts";
 import { widgetRoutes } from "./widgets.ts";
 
@@ -63,8 +63,6 @@ export interface ApiOptions {
   onRecording?: (on: boolean) => Promise<void>;
   /** TikTok Go Live routes (#76), mounted at /api/golive. */
   golive?: Hono;
-  /** Asset packs folder (#281): served read-only at /assets, listed at /api/packs. */
-  packsDir?: string;
   /**
    * Overlay widgets (#308): installed into this folder and served from their own origin on
    * `widgetPort` (default 4849; 0 picks a free one). Not served without it.
@@ -90,7 +88,6 @@ export interface ApiServer {
 
 const HOST = "127.0.0.1";
 const ALERTS_KEY = "alerts.config";
-const PACK_KEY = "alerts.pack";
 const STREAM_INFO_KEY = "streamInfo";
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
 
@@ -158,7 +155,6 @@ export async function startApi({
   capturesDir,
   onRecording,
   golive,
-  packsDir,
   widgets: widgetOptions,
   update,
   shutdown,
@@ -193,18 +189,6 @@ export async function startApi({
   const session = createSession(bus);
   // Alert queue (#59): a stored config that no longer validates falls back to the defaults.
   const stored = AlertConfig.safeParse(db && (await settings(db).get(ALERTS_KEY)));
-  // Asset packs (#281): the active one gives the alert overlay its media and each alert its duration.
-  const packs =
-    packsDir === undefined
-      ? undefined
-      : await createPacks(
-          packsDir,
-          db && {
-            get: () => settings(db).get(PACK_KEY),
-            set: (id) => settings(db).set(PACK_KEY, id),
-          },
-          () => broadcast("changed", { what: "pack" }),
-        );
   // Overlay widgets (#308): open widgets that hold alerts decide how long one stays on screen.
   let widgetServer: WidgetServer | undefined;
   const alerts = createAlertQueue(bus, {
@@ -213,12 +197,7 @@ export async function startApi({
       broadcast("alerts", state);
       widgetServer?.alerts(state);
     },
-    duration: (a) => {
-      const held = widgetServer?.holdMs();
-      if (held !== undefined) return held;
-      const active = packs?.active();
-      return active && pickTemplate(active.pack.alerts, a.event)?.durationMs;
-    },
+    duration: () => widgetServer?.holdMs(),
   });
   // Stream info (#311): saved on every change, so the last known values survive a restart.
   const savedInfo = StreamInfo.safeParse(db && (await settings(db).get(STREAM_INFO_KEY)));
@@ -441,7 +420,13 @@ export async function startApi({
   if (db)
     app.route(
       "/api/themes",
-      themeRoutes(db, { onChange: () => broadcast("changed", { what: "theme" }) }),
+      themeRoutes(db, {
+        onChange: () => {
+          broadcast("changed", { what: "theme" });
+          // Widget pages carry the theme's CSS variables (#312).
+          widgetServer?.broadcast("reload", undefined);
+        },
+      }),
     );
   const widgets =
     widgetOptions &&
@@ -457,6 +442,7 @@ export async function startApi({
       bus,
       port: widgetOptions.port,
       mediaDir: widgetOptions.mediaDir,
+      theme: async () => toCss(db ? await activeTheme(db) : neutral),
       replay: () => session.frames(),
       extras: () => ({
         // The accounts the connected sources read as, per platform.
@@ -506,13 +492,13 @@ export async function startApi({
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
   if (update) app.route("/api/update", update);
-  if (packs) {
-    app.route("/api/packs", packRoutes(packs));
-    app.route("/assets", assetRoutes(packs));
-  }
+  if (widgetOptions?.mediaDir) app.route("/api/media", mediaRoutes(widgetOptions.mediaDir));
   app.route(
     "/overlay",
-    overlayRoutes(db && (() => activeTheme(db)), () => packs?.active()),
+    overlayRoutes((widgetId) => {
+      const first = widgets?.instances(widgetId)[0];
+      return first && widgetServer && `http://${HOST}:${widgetServer.port}/w/${first.id}/`;
+    }),
   );
   const dashboard = dashboardRoutes(dashboardDir);
   if (dashboard) app.route("/", dashboard);
