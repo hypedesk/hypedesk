@@ -11,6 +11,7 @@ import { SecretStore } from "./secrets/index.ts";
 import { CAPTURE_KEY, createCapture, RECORD_KEY } from "./sources/capture.ts";
 import { logDetection } from "./sources/detect/index.ts";
 import { createSourceStartup, type SourceFactories } from "./sources/startup.ts";
+import { DEFAULT_WIDGET_PORT } from "./widgets/server.ts";
 
 /** Per-user data folder (#185): `%APPDATA%\HypeDesk` on Windows, `~/.hypedesk` elsewhere. */
 export const dataDir = (
@@ -26,10 +27,18 @@ export const dataDir = (
 export const corePort = (env: Record<string, string | undefined> = process.env) =>
   Number(env.HYPEDESK_PORT || 4848);
 
+/** The widget origin (#308): `HYPEDESK_WIDGET_PORT`, default 4849. */
+export const widgetPort = (env: Record<string, string | undefined> = process.env) =>
+  Number(env.HYPEDESK_WIDGET_PORT || DEFAULT_WIDGET_PORT);
+
 export interface MainOptions {
   port?: number;
   /** Defaults to `apps/dashboard/dist`; the packaged binary passes its own copy. */
   dashboardDir?: string;
+  /** Overlay widget origin (#308). */
+  widgetPort?: number;
+  /** Official widgets; defaults to the repo's `widgets/`, the packaged binary passes its copy. */
+  officialWidgetsDir?: string;
   /** Raw captures go to `captures/` next to it. */
   dbPath?: string;
   /** Defaults to the OS keychain. */
@@ -45,6 +54,8 @@ export interface MainOptions {
 /** Production defaults; tests (E2E harness, smoke test) replace what they need (#211). */
 export async function main({
   port = corePort(),
+  widgetPort: widgetsPort = widgetPort(),
+  officialWidgetsDir,
   dashboardDir,
   dbPath = process.env.HYPEDESK_DB ?? join(dataDir(), "hypedesk.db"),
   secrets = new SecretStore(),
@@ -52,8 +63,8 @@ export async function main({
   update,
   onShutdown,
 }: MainOptions = {}) {
-  if (!Number.isInteger(port) || port < 0 || port > 65535)
-    throw new RangeError(`Invalid port: ${port}`);
+  for (const p of [port, widgetsPort])
+    if (!Number.isInteger(p) || p < 0 || p > 65535) throw new RangeError(`Invalid port: ${p}`);
   mkdirSync(dirname(dbPath), { recursive: true });
   const db = await openDb(dbPath);
   const bus = createBus();
@@ -92,6 +103,16 @@ export async function main({
     startup: sources,
     capturesDir,
     packsDir: join(dirname(dbPath), "assets"),
+    // An in-memory database (tests) has no data folder to install widgets into.
+    widgets:
+      dbPath === ":memory:"
+        ? undefined
+        : {
+            dir: join(dirname(dbPath), "widgets"),
+            mediaDir: join(dirname(dbPath), "media"),
+            officialDir: officialWidgetsDir,
+            port: widgetsPort,
+          },
     // YouTube subscribes to every event only while recording: reconnect it to apply the switch.
     onRecording: async (on) => {
       capture.setRecording(on);
@@ -102,6 +123,7 @@ export async function main({
     shutdown: onShutdown,
   });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
+  if (api.widgetPort) console.log(`Overlay widgets on http://${api.address}:${api.widgetPort}`);
   void logDetection();
   void sources.start(api.addSource).catch((e) => console.error("Starting sources failed:", e));
   const stop = async () => {
