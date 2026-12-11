@@ -4,6 +4,7 @@
 // `schemas/` is MIT and must not depend on AGPL `@hypedesk/shared` (BRIEF §10). CI fails when the
 // committed output is stale.
 // The SDK must not import `@hypedesk/shared` (AGPL), so the schemas are the bridge for its types.
+// Also bundles the overlay runtime into `RUNTIME_SCRIPT` (#309).
 // Usage: bun run gen:schemas
 import { execFileSync } from "node:child_process";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -21,6 +22,32 @@ const schemasDir = join(import.meta.dirname, "../schemas");
 const typesFiles = ["widget-sdk", "overlay-runtime"].map((pkg) =>
   join(import.meta.dirname, `../packages/${pkg}/src/generated/events.ts`),
 );
+
+const runtimeFile = join(
+  import.meta.dirname,
+  "../packages/overlay-runtime/src/generated/runtime.ts",
+);
+
+/** The overlay runtime bundled for the browser (#309), as the `RUNTIME_SCRIPT` string module. */
+function runtimeScript(): string {
+  // `bun build` (this script runs under Bun) prints the bundle to stdout.
+  const js = execFileSync(
+    process.execPath,
+    ["build", "packages/overlay-runtime/src/browser.ts", "--target=browser", "--format=iife"],
+    { cwd: join(import.meta.dirname, ".."), encoding: "utf8" },
+  );
+  return format(
+    [
+      "// SPDX-License-Identifier: MIT",
+      "// Generated from src/browser.ts by scripts/gen-schemas.ts. Do not edit.",
+      "// biome-ignore-all lint: a bundled string, not source.",
+      "/** The runtime every widget page loads, served at `/runtime.js`. */",
+      `export const RUNTIME_SCRIPT = ${JSON.stringify(js)};`,
+      "",
+    ].join("\n"),
+    runtimeFile,
+  );
+}
 
 const KNOWN = new Set([
   "$schema",
@@ -87,9 +114,9 @@ export function toTs(schema: Schema): string {
   }
 }
 
-function format(code: string): string {
+function format(code: string, path = typesFiles[0]): string {
   const biome = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
-  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${typesFiles[0]}`], {
+  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${path}`], {
     input: code,
     encoding: "utf8",
   });
@@ -137,4 +164,5 @@ if (import.meta.main) {
     writeFileSync(join(schemasDir, name), content);
   const types = generateEventTypes(jsonSchemaFiles());
   for (const file of typesFiles) writeFileSync(file, types);
+  writeFileSync(runtimeFile, runtimeScript());
 }
