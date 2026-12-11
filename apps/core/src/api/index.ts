@@ -21,6 +21,7 @@ import pkg from "../../package.json" with { type: "json" };
 import { createAlertQueue, DEFAULT_ALERT_CONFIG } from "../alerts/index.ts";
 import type { Bus } from "../bus/index.ts";
 import { type Db, settings } from "../db/index.ts";
+import { createGoals, type Goals } from "../goals/index.ts";
 import { errorBody } from "../messages.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
@@ -35,6 +36,7 @@ import { startWidgetServer, type WidgetServer } from "../widgets/server.ts";
 import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
+import { goalRoutes } from "./goals.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { mediaRoutes } from "./media.ts";
 import { onboardingRoutes } from "./onboarding.ts";
@@ -83,6 +85,7 @@ export interface ApiServer {
   widgetPort?: number;
   /** Stream info (#311), for what no source carries (the TikTok Go Live title and category). */
   streamInfo: StreamInfoStore;
+  goals: Goals;
   close(): Promise<void>;
 }
 
@@ -215,6 +218,15 @@ export async function startApi({
           .catch((e) => console.error("Saving stream info failed:", e));
     },
   });
+  // Goals (#310): counted from the bus, stored by the goals module itself.
+  const goals = await createGoals({
+    bus,
+    db,
+    onChange: (g) => {
+      broadcast("goals", g);
+      widgetServer?.broadcast("goals", g);
+    },
+  });
   const offs = [
     session.close,
     alerts.close,
@@ -258,6 +270,7 @@ export async function startApi({
           for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
           ws.send(JSON.stringify({ type: "alerts", data: alerts.state() }));
           ws.send(JSON.stringify({ type: "streamInfo", data: streamInfo.state(), replay: true }));
+          ws.send(JSON.stringify({ type: "goals", data: goals.list(), replay: true }));
         },
         onClose: () => {
           if (send) clients.delete(send);
@@ -455,6 +468,7 @@ export async function startApi({
         ),
         currency: { code: "USD", symbol: "$" },
         streamInfo: streamInfo.state(),
+        goals: goals.list(),
       }),
       release: (play) => alerts.release(play),
       store: db && {
@@ -488,6 +502,7 @@ export async function startApi({
     ),
   );
   app.route("/api/stream-info", streamInfoRoutes(streamInfo));
+  app.route("/api/goals", goalRoutes(goals));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
@@ -526,8 +541,10 @@ export async function startApi({
       };
     },
     streamInfo,
+    goals,
     close: async () => {
       await widgetServer?.close();
+      await goals.close();
       await new Promise<void>((resolve) => {
         for (const off of offs) off();
         clients.clear();
