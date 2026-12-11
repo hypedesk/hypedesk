@@ -239,3 +239,9 @@ test("From URL with an invalid theme stays open and does not say Done", async ()
   expect(screen.queryByText("Done ✓")).toBeNull();
   expect(screen.getByRole("textbox", { name: "Theme URL (https)" })).toBeTruthy();
 });
+
+test("the theme JSON is a scroll region reachable from the keyboard (#336)", async () => {
+  await setup();
+  const pre = screen.getByText(/"accent": "#3B82F6"/).closest("pre") as HTMLElement;
+  expect(pre.tabIndex).toBe(0);
+});

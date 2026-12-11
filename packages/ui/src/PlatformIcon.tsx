@@ -22,7 +22,16 @@ export interface PlatformIconProps {
 }
 
 export const PlatformIcon = ({ platform, label, className }: PlatformIconProps) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor" role="img" aria-label={label}>
+  // 1em by default so an unstyled parent cannot stretch it (#335); CSS still overrides the size.
+  <svg
+    className={className}
+    width="1em"
+    height="1em"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    role="img"
+    aria-label={label}
+  >
     <title>{label}</title>
     <path d={PATHS[platform]} />
   </svg>

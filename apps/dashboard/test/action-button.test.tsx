@@ -107,3 +107,41 @@ test("CopyButton on a non-secure origin (no navigator.clipboard) fails without t
   await settle();
   expect(screen.getByRole("status").textContent).toBe("Could not copy.");
 });
+
+test("with `confirm`, cancelling leaves the button idle: no run, no success label (#334)", async () => {
+  const ask = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal("confirm", ask);
+  try {
+    const onAction = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionButton confirm="Delete it?" onAction={onAction}>
+        Delete
+      </ActionButton>,
+    );
+    const button = screen.getByRole("button", { name: "Delete" });
+    fireEvent.click(button);
+    await settle();
+    expect(ask).toHaveBeenCalledWith("Delete it?");
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByRole("status").className).toContain("hd-action-idle");
+
+    fireEvent.click(button);
+    await settle();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("Done ✓");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("`doneLabel={null}` announces nothing on success", async () => {
+  render(
+    <ActionButton doneLabel={null} onAction={() => Promise.resolve()}>
+      Next
+    </ActionButton>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await settle();
+  expect(screen.getByRole("status").textContent).toBe("");
+});

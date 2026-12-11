@@ -484,6 +484,7 @@ export function Onboarding({
             {nextId ? (
               <ActionButton
                 className="hd-button hd-button-primary"
+                doneLabel={null}
                 errorLabel={null}
                 disabled={id === "widgets" && !count}
                 onAction={next}

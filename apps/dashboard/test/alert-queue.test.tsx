@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import type { AlertConfig, AlertState, StreamEvent } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -100,6 +101,27 @@ test("shows now playing, the upcoming list and the history", async () => {
   ]);
   const history = within(screen.getByRole("region", { name: "Played" }));
   expect(history.getByRole("listitem").textContent).toContain("Raid with 12 viewers");
+});
+
+test("a queue row keeps the name on one line next to a fixed-size icon (#335)", async () => {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(
+    `${import.meta.dirname}/../src/widgets/alert-queue/alert-queue.css`,
+    "utf8",
+  );
+  document.head.append(style);
+  try {
+    await mount(STATE);
+    const upcoming = screen.getByRole("region", { name: "Up next (2)" });
+    const icon = upcoming.querySelector(".hd-alerts-line svg") as Element;
+    expect(getComputedStyle(icon).flexShrink).toBe("0");
+    const name = getComputedStyle(upcoming.querySelector(".hd-alerts-user") as Element);
+    expect(name.whiteSpace).toBe("nowrap");
+    expect(name.overflow).toBe("hidden");
+    expect(name.textOverflow).toBe("ellipsis");
+  } finally {
+    style.remove();
+  }
 });
 
 test("pause, skip, clear and replay call the core", async () => {
