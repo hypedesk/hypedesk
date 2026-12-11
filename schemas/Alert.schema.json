@@ -278,14 +278,6 @@
     "test": {
       "description": "A test alert from Settings (#281).",
       "type": "boolean"
-    },
-    "canvas": {
-      "description": "Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them.",
-      "type": "string",
-      "enum": [
-        "h",
-        "v"
-      ]
     }
   },
   "required": [
