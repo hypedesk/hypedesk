@@ -251,6 +251,8 @@ const memory = new Map([["streamerbot.password", PASSWORD]]);
 const core = await main({
   onShutdown: () => void shutdowns++,
   port: CORE_PORT,
+  // Any free port: a HypeDesk running on this machine keeps 4849.
+  widgetPort: 0,
   dbPath,
   secrets: new SecretStore({
     get: async (n) => memory.get(n) ?? null,

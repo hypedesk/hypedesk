@@ -45,6 +45,8 @@ export interface AlertQueue {
   pause(): void;
   resume(): void;
   skip(): void;
+  /** Ends the current alert early when it is still `play` (overlay widget hold, #308). */
+  release(play: number): boolean;
   clear(): void;
   /** Queues a past alert next; false when the id is not in the history. */
   replay(id: string): boolean;
@@ -174,6 +176,13 @@ export function createAlertQueue(
       if (current) current = { ...current, endsAt: Date.now() };
       advance();
       changed();
+    },
+    release(p) {
+      if (current?.play !== p) return false;
+      current = { ...current, endsAt: Date.now() };
+      advance();
+      changed();
+      return true;
     },
     clear() {
       queue = [];

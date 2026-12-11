@@ -116,6 +116,7 @@ export async function runDesktop({
   try {
     app = await start({
       dashboardDir: existsSync(join(bundled, "index.html")) ? bundled : undefined,
+      officialWidgetsDir: join(dirname(process.execPath), "widgets"),
       port,
       update: updater?.routes,
       onShutdown: () => quit("shutdown requested"),

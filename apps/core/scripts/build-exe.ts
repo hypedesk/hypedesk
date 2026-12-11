@@ -11,6 +11,7 @@ import { copyFileSync, cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DASHBOARD_DIR } from "../src/api/dashboard.ts";
+import { OFFICIAL_WIDGETS_DIR } from "../src/widgets/index.ts";
 
 const target = process.argv[2] ?? "bun-windows-x64";
 const core = fileURLToPath(new URL("..", import.meta.url));
@@ -50,6 +51,7 @@ run([
     : []),
 ]);
 cpSync(DASHBOARD_DIR, join(out, "dashboard"), { recursive: true });
+cpSync(OFFICIAL_WIDGETS_DIR, join(out, "widgets"), { recursive: true });
 for (const file of ["LICENSE", "THIRD_PARTY_NOTICES.md"])
   copyFileSync(join(root, file), join(out, file));
 console.log(`Built ${exe}`);
