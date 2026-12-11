@@ -108,6 +108,80 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
     writeFileSync(join(dir, `${name}.png`), Buffer.from(data, "base64"));
   };
 
+  test("sashes highlight within ~80 ms and show a grip in edit mode only (#366)", async () => {
+    const page = await open("lang=en");
+    /** The first sash's grip, its hover colour, and the theme colours they should match. */
+    const SASH = `(() => {
+      const board = document.querySelector(".hd-dockview");
+      const sash = board.querySelector(".dv-sash");
+      const token = (name) => {
+        const probe = document.createElement("div");
+        probe.style.background = "var(" + name + ")";
+        board.append(probe);
+        const c = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return c;
+      };
+      const grip = getComputedStyle(sash, "::after");
+      const s = sash.getBoundingClientRect();
+      return {
+        delay: getComputedStyle(board).getPropertyValue("--dv-active-sash-transition-delay").trim(),
+        duration: getComputedStyle(board).getPropertyValue("--dv-active-sash-transition-duration").trim(),
+        vertical: sash.parentElement.parentElement.classList.contains("dv-horizontal"),
+        x: s.x + s.width / 2, y: s.y + s.height / 2,
+        sash: getComputedStyle(sash).backgroundColor,
+        grip: { content: grip.content, width: grip.width, height: grip.height, color: grip.backgroundColor, transition: grip.transitionDuration },
+        border: token("--color-border-default"),
+        accent: token("--color-accent"),
+      };
+    })()`;
+    type Sash = {
+      delay: string;
+      duration: string;
+      vertical: boolean;
+      x: number;
+      y: number;
+      sash: string;
+      grip: Record<string, string>;
+      border: string;
+      accent: string;
+    };
+    try {
+      // The Windows runner reports reduced motion (animations off), so pin both cases.
+      const motion = (value: string) =>
+        page.send("Emulation.setEmulatedMedia", {
+          features: [{ name: "prefers-reduced-motion", value }],
+        });
+      await motion("no-preference");
+      const locked = await page.eval<Sash>(SASH);
+      expect(locked.delay).toBe("0.08s");
+      expect(locked.grip.content).toBe("none");
+
+      await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
+      await page.eval(EDITING);
+      const rest = await page.eval<Sash>(SASH);
+      await shot(page, "sash-edit");
+      expect(rest.grip.content).not.toBe("none");
+      expect([rest.grip.width, rest.grip.height]).toEqual(
+        rest.vertical ? ["2px", "24px"] : ["24px", "2px"],
+      );
+      expect(rest.grip.color).toBe(rest.border);
+
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rest.x, y: rest.y });
+      await page.eval(`new Promise((r) => setTimeout(r, 250))`);
+      await shot(page, "sash-hover");
+      const hover = await page.eval<Sash>(SASH);
+      expect(hover.sash).toBe(hover.accent);
+      expect(hover.grip.color).toBe(hover.accent);
+
+      await motion("reduce");
+      const still = await page.eval<Sash>(SASH);
+      expect([still.delay, still.duration, still.grip.transition]).toEqual(["0s", "0s", "0s"]);
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
   for (const lang of ["en", "es"]) {
     test(`${lang}: no horizontal overflow at 320 and 400 px, no panel cut off`, async () => {
       const narrow = await openPage(`${base}test/dock/index.html?view=dock&lang=${lang}`, 320, H);
