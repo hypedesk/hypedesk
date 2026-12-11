@@ -47,21 +47,21 @@ Values of removed fields are dropped; buttons keep their own value.
 first and then `hypedesk:*`. The listener names follow the convention authors know; the payloads are
 ours.
 
-| frame                                                     | listeners                              |
-| --------------------------------------------------------- | -------------------------------------- |
-| `follow`                                                  | `follower-latest` + `hypedesk:event`   |
-| `sub`, `resub`, `membership`, `giftSub`, `giftMembership` | `subscriber-latest` + `hypedesk:event` |
-| `cheer`                                                   | `cheer-latest` + `hypedesk:event`      |
-| `donation`, `superChat`                                   | `tip-latest` + `hypedesk:event`        |
-| `raid`                                                    | `raid-latest` + `hypedesk:event`       |
-| `kicksGift`                                               | `kicks-latest` + `hypedesk:event`      |
-| `tiktokGift`, `like`, `share`, `redemption`               | `hypedesk:event`                       |
-| chat message                                              | `message` + `hypedesk:message`         |
-| deletion (`scope: "message"` / `"user"`)                  | `delete-message` / `delete-messages`   |
-| the alert queue's current alert                           | `hypedesk:alert`                       |
-| `skip` frame (dashboard skipped the current alert)        | `event:skip`                           |
-| `button` frame (a `button` field pressed)                 | `widget-button` `{ field, value }`     |
-| `kvstore` frame                                           | `kvstore:update` `{ data: { key, value } }` |
+| frame                                                     | listeners                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `follow`                                                  | `follower-latest` + `hypedesk:event`                                         |
+| `sub`, `resub`, `membership`, `giftSub`, `giftMembership` | `subscriber-latest` + `hypedesk:event`                                       |
+| `cheer`                                                   | `cheer-latest` + `hypedesk:event`                                            |
+| `donation`, `superChat`                                   | `tip-latest` + `hypedesk:event`                                              |
+| `raid`                                                    | `raid-latest` + `hypedesk:event`                                             |
+| `kicksGift`                                               | `kicks-latest` + `hypedesk:event`                                            |
+| `tiktokGift`, `like`, `share`, `redemption`               | `hypedesk:event`                                                             |
+| chat message                                              | `message` + `hypedesk:message`                                               |
+| deletion (`scope: "message"` / `"user"`)                  | `delete-message` / `delete-messages`                                         |
+| the alert queue's current alert                           | `hypedesk:alert`                                                             |
+| `skip` frame (dashboard skipped the current alert)        | `event:skip`                                                                 |
+| `button` frame (a `button` field pressed)                 | `widget-button` `{ field, value }`                                           |
+| `kvstore` frame                                           | `kvstore:update` `{ data: { key, value } }`                                  |
 | `goals`, `streamInfo`, `settings` frames                  | `hypedesk:goals`, `hypedesk:streamInfo`, `hypedesk:settings` `{ fieldData }` |
 
 Payloads (`detail.event`):
