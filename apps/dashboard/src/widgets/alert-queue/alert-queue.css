@@ -51,8 +51,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.hd-alerts-line svg {
+  flex: none;
+}
 .hd-alerts-user {
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hd-alerts summary {
   cursor: pointer;
