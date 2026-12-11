@@ -10,7 +10,7 @@ export const neutral = {
     border: { default: "#373A41" },
     text: { primary: "#E4E5E7", secondary: "#9DA1A9" },
     accent: "#60A5FA",
-    danger: "#E5484D",
+    danger: "#F87171",
     warning: "#F5A524",
     success: "#3DD68C",
     platform: { twitch: "#9146FF", kick: "#53FC18", tiktok: "#FE2C55", youtube: "#FF0000" },

@@ -385,8 +385,8 @@ Inspired by OBS: sober, neutral, professional, dense. Cool grays, a single muted
 | `border.default` | `#373A41` |
 | `text.primary` | `#E4E5E7` |
 | `text.secondary` | `#9DA1A9` |
-| `accent` | `#3B82F6` (muted blue; active states and focus) |
-| `danger` / `warning` / `success` | `#E5484D` / `#F5A524` / `#3DD68C` |
+| `accent` | `#60A5FA` (blue; active states, focus, links and badges: must read at 4.5:1 on every `bg`) |
+| `danger` / `warning` / `success` | `#F87171` / `#F5A524` / `#3DD68C` (also used as text: 4.5:1 on every `bg`) |
 | Typography | Inter (UI), JetBrains Mono (timestamps, numbers) |
 | Radius | 4 px (panels), 3 px (controls) |
 
@@ -408,7 +408,7 @@ Platform colors are **accents only** (thin bar on the left of a message + icon):
   "mode": "dark",
   "tokens": {
     "bg": { "app": "#1B1C20", "panel": "#24262B" },
-    "accent": "#3B82F6",
+    "accent": "#60A5FA",
     "font": { "ui": "Inter", "mono": "JetBrains Mono", "scale": 1.0 },
     "radius": { "panel": 4 },
     "density": "compact"
