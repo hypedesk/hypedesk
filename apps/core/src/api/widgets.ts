@@ -1,22 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // REST for overlay widgets (BRIEF §6, #308) on the core's origin: list, install from a folder or a
 // .zip, remove, data.json, and instances (#313), each with its own settings and URL.
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { MEDIA_TYPES } from "@hypedesk/overlay-runtime";
 import { Hono } from "hono";
 import { z } from "zod";
 import { checkFiles, readFolder, readZip, WidgetFileError } from "../widgets/files.ts";
 import {
   type InstalledWidget,
+  parseWidget,
   WidgetError,
   type WidgetInstance,
   type Widgets,
 } from "../widgets/index.ts";
 
 const Data = z.record(z.string(), z.unknown());
+// `dryRun` (#313): validate and preview (name, author, license, permissions) without installing.
+const flags = { replace: z.boolean().optional(), dryRun: z.boolean().optional() };
 const Install = z.union([
-  z.object({ path: z.string().min(1), replace: z.boolean().optional() }),
-  z.object({ zip: z.base64(), replace: z.boolean().optional() }),
-  z.object({ files: z.record(z.string(), z.base64()), replace: z.boolean().optional() }),
+  z.object({ path: z.string().min(1), ...flags }),
+  z.object({ zip: z.base64(), ...flags }),
+  z.object({ files: z.record(z.string(), z.base64()), ...flags }),
 ]);
 const NewInstance = z.object({ name: z.string().trim().min(1).max(100), data: Data.optional() });
 const InstancePatch = z.object({
@@ -38,6 +42,20 @@ const STATUS = {
   unknown_widget: 404,
   unknown_instance: 404,
 } as const;
+
+const MEDIA = Object.entries(MEDIA_TYPES).flatMap(([type, exts]) =>
+  exts.map((ext) => [ext, type] as const),
+);
+/** The widget's own media files, for the media picker of the settings form (#313). */
+function assets(dir: string) {
+  return (readdirSync(dir, { recursive: true, encoding: "utf8" }) as string[])
+    .map((p) => p.replaceAll("\\", "/"))
+    .flatMap((path) => {
+      const type = MEDIA.find(([ext]) => path.toLowerCase().endsWith(`.${ext}`))?.[1];
+      return type ? [{ path, type }] : [];
+    })
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
 
 /** Reads a folder or a .zip on this computer (the core is local). */
 function fromPath(path: string) {
@@ -69,6 +87,7 @@ export function widgetRoutes(
     official: w.official,
     fields: w.fields,
     data: w.data,
+    assets: assets(w.dir),
     instances: widgets.instances(w.manifest.id).map(instance),
   });
   const parse = async <S extends z.ZodType>(req: Request, schema: S) =>
@@ -101,6 +120,12 @@ export function widgetRoutes(
           : "zip" in b
             ? readZip(Buffer.from(b.zip, "base64"))
             : checkFiles(Object.entries(b.files).map(([p, d]) => [p, Buffer.from(d, "base64")]));
+      if (b.dryRun) {
+        const { manifest } = parseWidget(files);
+        const existing = widgets.get(manifest.id);
+        if (existing?.official) throw new WidgetError("official");
+        return c.json({ ...manifest, exists: existing !== undefined });
+      }
       return c.json(widget(widgets.install(files, { replace: b.replace })), 201);
     })
     .delete("/:id", (c) => {
