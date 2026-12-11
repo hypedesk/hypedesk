@@ -1,8 +1,8 @@
 # @hypedesk/overlay-runtime
 
 MIT. The public contract of HypeDesk **overlay widgets** (BRIEF §6 "Overlay widgets"): the
-`widget.json` and `fields.json` schemas, the `data.json` resolution and the listener mapping. The
-runtime script every widget page loads lands here too (#309).
+`widget.json` and `fields.json` schemas, the `data.json` resolution, the listener mapping, and the
+runtime script every widget page loads (#309).
 
 ## `widget.json`
 
@@ -47,18 +47,22 @@ Values of removed fields are dropped; buttons keep their own value.
 first and then `hypedesk:*`. The listener names follow the convention authors know; the payloads are
 ours.
 
-| frame                                                     | listeners                              |
-| --------------------------------------------------------- | -------------------------------------- |
-| `follow`                                                  | `follower-latest` + `hypedesk:event`   |
-| `sub`, `resub`, `membership`, `giftSub`, `giftMembership` | `subscriber-latest` + `hypedesk:event` |
-| `cheer`                                                   | `cheer-latest` + `hypedesk:event`      |
-| `donation`, `superChat`                                   | `tip-latest` + `hypedesk:event`        |
-| `raid`                                                    | `raid-latest` + `hypedesk:event`       |
-| `kicksGift`                                               | `kicks-latest` + `hypedesk:event`      |
-| `tiktokGift`, `like`, `share`, `redemption`               | `hypedesk:event`                       |
-| chat message                                              | `message` + `hypedesk:message`         |
-| deletion (`scope: "message"` / `"user"`)                  | `delete-message` / `delete-messages`   |
-| the alert queue's current alert                           | `hypedesk:alert`                       |
+| frame                                                     | listeners                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `follow`                                                  | `follower-latest` + `hypedesk:event`                                         |
+| `sub`, `resub`, `membership`, `giftSub`, `giftMembership` | `subscriber-latest` + `hypedesk:event`                                       |
+| `cheer`                                                   | `cheer-latest` + `hypedesk:event`                                            |
+| `donation`, `superChat`                                   | `tip-latest` + `hypedesk:event`                                              |
+| `raid`                                                    | `raid-latest` + `hypedesk:event`                                             |
+| `kicksGift`                                               | `kicks-latest` + `hypedesk:event`                                            |
+| `tiktokGift`, `like`, `share`, `redemption`               | `hypedesk:event`                                                             |
+| chat message                                              | `message` + `hypedesk:message`                                               |
+| deletion (`scope: "message"` / `"user"`)                  | `delete-message` / `delete-messages`                                         |
+| the alert queue's current alert                           | `hypedesk:alert`                                                             |
+| `skip` frame (dashboard skipped the current alert)        | `event:skip`                                                                 |
+| `button` frame (a `button` field pressed)                 | `widget-button` `{ field, value }`                                           |
+| `kvstore` frame                                           | `kvstore:update` `{ data: { key, value } }`                                  |
+| `goals`, `streamInfo`, `settings` frames                  | `hypedesk:goals`, `hypedesk:streamInfo`, `hypedesk:settings` `{ fieldData }` |
 
 Payloads (`detail.event`):
 
@@ -75,3 +79,39 @@ Payloads (`detail.event`):
 - `delete-message`: `{ msgId }`; `delete-messages`: `{ userId }`.
 - `hypedesk:event`, `hypedesk:message`, `hypedesk:alert`: the full `StreamEvent`, `ChatMessage` and
   `Alert` of the event model ([`schemas/`](../../schemas/)).
+
+## Runtime (`/runtime.js`)
+
+`RUNTIME_SCRIPT` is `src/browser.ts` bundled by `bun run gen:schemas`; the widget origin (#308)
+serves it at `/runtime.js`. The page loads it before `widget.js`, with the instance in a
+`<script id="hypedesk-init" type="application/json">{"instance":{…}}</script>` block (otherwise the
+id comes from the `/w/<instanceId>/` path).
+
+It opens the instance's read-only socket (`/w/<instanceId>/ws`) and reconnects with backoff (0.5 s
+doubling to 10 s) when the core restarts, except on close code `4404` (instance deleted). Window
+events:
+
+- `onWidgetLoad` once, after the replay: `{ fieldData, channel, session, recents, currency, instance }`.
+  There is no `canvas`: each instance has its own URL and the user sizes it in OBS (#312, #313).
+- `onEventReceived`: `{ listener, event }` (table above). Replayed frames never dispatch listeners.
+- `onSessionUpdate`: `{ session }`, after each live event, viewer count, goals or stream info change,
+  and after a reconnect (with `hypedesk:settings` first if the settings changed meanwhile).
+
+`session` is built in the page from the replay and live frames: `totals` (follows, subs, bits, likes,
+diamonds, gifts, donations, kicks, raids, shares; all platforms summed), `top` (top supporter by
+bits, diamonds, donations, kicks and gifted subs), `viewers` per platform, `goals` and `streamInfo`.
+`recents` are the last 25 events, newest first.
+
+The `HypeDesk` global:
+
+- `store.get(key)` / `store.set(key, value)`: the per-user key-value store (JSON values up to 64 KB,
+  keys `[A-Za-z0-9_.-]{1,64}`); a write reaches every widget as `kvstore:update`.
+- `resumeQueue()`: releases this instance's hold on the current alert. An instance whose
+  `widgetDuration` field is above 0 holds each `hypedesk:alert` up to that many seconds; the core
+  queue moves on after every holding instance resumed.
+- `sanitize(text)`: HTML-escaped, without control characters. Prefer `textContent`.
+- `getOverlayStatus()`: `{ connected, instance }`.
+
+Types for authors: `/// <reference types="@hypedesk/overlay-runtime/global" />` types `HypeDesk` and
+the three window events. The wire contract with the server is `src/protocol.ts` (`ServerFrame`,
+`RUNTIME_PATHS`).

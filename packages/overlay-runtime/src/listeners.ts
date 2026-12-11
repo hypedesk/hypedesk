@@ -2,20 +2,30 @@
 // Core frames → `onEventReceived` listeners (BRIEF §6 "Overlay widgets", #307): the conventional
 // listeners authors already know, plus our multiplatform `hypedesk:*` ones. The payload shapes are
 // ours; only the listener names follow the convention. See README.md.
+
+import type { FieldData } from "./fields.ts";
 import type {
   Alert,
   ChatMessage,
   MessageDeletion,
   Platform,
   StreamEvent,
+  StreamInfo,
 } from "./generated/events.ts";
+import type { Goal } from "./protocol.ts";
 
 /** A core frame the runtime turns into listeners. */
 export type Frame =
   | { type: "event"; data: StreamEvent }
   | { type: "message"; data: ChatMessage }
   | { type: "delete"; data: MessageDeletion }
-  | { type: "alert"; data: Alert };
+  | { type: "alert"; data: Alert }
+  | { type: "skip" }
+  | { type: "settings"; data: { fieldData: FieldData } }
+  | { type: "button"; data: { field: string; value: string } }
+  | { type: "kvstore"; data: { key: string; value: unknown } }
+  | { type: "goals"; data: Goal[] }
+  | { type: "streamInfo"; data: StreamInfo };
 
 /** `follower-latest`, `raid-latest`: who, on which platform; `amount` = raid viewers. */
 export interface LatestEvent {
@@ -64,7 +74,15 @@ export type ListenerEvent =
   | { listener: "delete-messages"; event: { userId: string } }
   | { listener: "hypedesk:event"; event: StreamEvent }
   | { listener: "hypedesk:message"; event: ChatMessage }
-  | { listener: "hypedesk:alert"; event: Alert };
+  | { listener: "hypedesk:alert"; event: Alert }
+  | { listener: "event:skip"; event: Record<string, never> }
+  /** `field`: the button's field name; `value`: its value. */
+  | { listener: "widget-button"; event: { field: string; value: string } }
+  | { listener: "kvstore:update"; event: { data: { key: string; value: unknown } } }
+  | { listener: "hypedesk:goals"; event: Goal[] }
+  | { listener: "hypedesk:streamInfo"; event: StreamInfo }
+  /** The instance's settings changed live; `fieldData` is the new full set. */
+  | { listener: "hypedesk:settings"; event: { fieldData: FieldData } };
 
 const CONVENTIONAL: Partial<Record<StreamEvent["type"], ListenerEvent["listener"]>> = {
   follow: "follower-latest",
@@ -158,5 +176,17 @@ export function toListeners(frame: Frame): ListenerEvent[] {
         : [{ listener: "delete-messages", event: { userId: frame.data.userId } }];
     case "alert":
       return [{ listener: "hypedesk:alert", event: frame.data }];
+    case "skip":
+      return [{ listener: "event:skip", event: {} }];
+    case "settings":
+      return [{ listener: "hypedesk:settings", event: frame.data }];
+    case "button":
+      return [{ listener: "widget-button", event: frame.data }];
+    case "kvstore":
+      return [{ listener: "kvstore:update", event: { data: frame.data } }];
+    case "goals":
+      return [{ listener: "hypedesk:goals", event: frame.data }];
+    case "streamInfo":
+      return [{ listener: "hypedesk:streamInfo", event: frame.data }];
   }
 }
