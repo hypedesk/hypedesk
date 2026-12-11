@@ -41,13 +41,15 @@ export interface ChatState {
   messages: readonly ChatRow[];
   /** The user whose name was clicked last, for the user card. */
   selectedUser: ChatUser | null;
-  /** The message whose author was clicked last, for the moderation shortcuts (#68). */
+  /** The message the moderation shortcuts act on (#68): clicked, or moved to with the arrows (issue 341). */
   selectedMessage: ChatRow | null;
   add(m: ChatRow): void;
   remove(d: MessageDeletion): void;
   select(user: ChatUser | null): void;
   /** Selects a message and its author. */
   selectMessage(m: ChatRow): void;
+  /** Selects a message only: the user card keeps its user (issue 341). */
+  focusMessage(m: ChatRow): void;
   clear(): void;
 }
 
@@ -83,7 +85,9 @@ export const useChatStore = create<ChatState>()((set) => ({
       return {
         messages: next,
         selectedUser: user,
-        selectedMessage: sm && { ...sm, user }, // selectMessage keeps it on the selected user
+        // focusMessage can leave it on another user's message.
+        selectedMessage:
+          sm && sm.platform === m.platform && sm.user.id === m.user.id ? { ...sm, user } : sm,
       };
     }),
   remove: (d) =>
@@ -94,6 +98,7 @@ export const useChatStore = create<ChatState>()((set) => ({
     }),
   select: (selectedUser) => set({ selectedUser, selectedMessage: null }),
   selectMessage: (m) => set({ selectedUser: m.user, selectedMessage: m }),
+  focusMessage: (selectedMessage) => set({ selectedMessage }),
   clear: () => {
     ids.clear();
     set({ messages: [], selectedUser: null, selectedMessage: null });
