@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Rejects hardcoded colors in widget code and styles: widgets only use theme tokens (BRIEF §6).
+// Also checks that the official themes' text tokens read at 4.5:1 on every background (#339).
 // Usage: bun scripts/check-colors.ts
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import {
+  contrastRatio,
+  highContrast,
+  neutral,
+  neutralLight,
+  type Theme,
+  toCssVariables,
+} from "@hypedesk/theme-kit";
 
 // packages/theme-kit defines the tokens, so it is deliberately out of scope.
 const WIDGETS =
@@ -59,6 +68,25 @@ export function checkFiles(paths: string[], read: (path: string) => string): str
     );
 }
 
+const TEXT_TOKENS = ["text-primary", "text-secondary", "accent"];
+const BACKGROUNDS = ["bg-app", "bg-panel", "bg-panel-header", "bg-hover"];
+
+/** Text tokens (primary, secondary, accent: links and badges) under WCAG AA 4.5:1 on any background. */
+export function checkThemeContrast(themes: Theme[]): string[] {
+  return themes.flatMap((theme) => {
+    const v = toCssVariables(theme);
+    return TEXT_TOKENS.flatMap((fg) =>
+      BACKGROUNDS.flatMap((bg) => {
+        const [a, b] = [v[`--color-${fg}`] as string, v[`--color-${bg}`] as string];
+        const ratio = contrastRatio(a, b);
+        return ratio < 4.5
+          ? [`${theme.name}: ${fg} ${a} on ${bg} ${b} is ${ratio.toFixed(2)}:1 (needs 4.5)`]
+          : [];
+      }),
+    );
+  });
+}
+
 if (import.meta.main) {
   // Tracked plus new untracked files, honouring .gitignore.
   const paths = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
@@ -66,8 +94,11 @@ if (import.meta.main) {
   })
     .split("\n")
     .filter((path) => path && existsSync(path)); // skip deleted-but-staged files
-  const errors = checkFiles(paths, (path) => readFileSync(path, "utf8"));
+  const errors = [
+    ...checkFiles(paths, (path) => readFileSync(path, "utf8")),
+    ...checkThemeContrast([neutral, neutralLight, highContrast]),
+  ];
   for (const error of errors) console.error(error);
   if (errors.length > 0) process.exit(1);
-  console.log("No hardcoded colors in widgets");
+  console.log("No hardcoded colors in widgets; theme text tokens meet 4.5:1");
 }
