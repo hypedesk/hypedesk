@@ -260,3 +260,16 @@ test("`duration` sets the time on screen per alert, else the configured one (#28
   bus.emit(ev({ type: "follow" }));
   expect(q.state().current?.endsAt).toBe(Date.now() + 5000);
 });
+
+test("release ends the current alert only when its play matches (#308 widget hold)", () => {
+  const { bus, q, now } = setup();
+  bus.emit(ev({ type: "follow" }));
+  bus.emit(ev({ type: "raid" }));
+  const play = q.state().current?.play ?? 0;
+  expect(q.release(play + 1)).toBe(false);
+  expect(now()).toBe("follow");
+  expect(q.release(play)).toBe(true);
+  expect(now()).toBe("raid");
+  expect(q.state().history.map((a) => a.event.type)).toEqual(["follow"]);
+  expect(q.release(play)).toBe(false);
+});
