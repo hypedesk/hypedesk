@@ -37,6 +37,7 @@ import { useChatStore } from "./widgets/chat/store.ts";
 import { clock } from "./widgets/clock/index.tsx";
 import { connectionStatus } from "./widgets/connection-status/index.tsx";
 import { goLive } from "./widgets/go-live/index.tsx";
+import { GoalsContext, goals } from "./widgets/goals/index.tsx";
 import { quickNotes } from "./widgets/quick-notes/index.tsx";
 import { sendMessage } from "./widgets/send-message/index.tsx";
 import { topGifters } from "./widgets/top-gifters/index.tsx";
@@ -62,6 +63,7 @@ registry.register(activeViewersWidget);
 registry.register(quickNotes);
 registry.register(clock);
 registry.register(alertQueue);
+registry.register(goals);
 
 export interface AppProps {
   widgets?: typeof registry;
@@ -304,96 +306,100 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     return (
       <WidgetHostProvider host={host}>
         <AlertsContext value={host.alerts}>
-          <LayoutManager store={store} registry={widgets} onClose={() => setManaging(false)} />
+          <GoalsContext value={host.goals}>
+            <LayoutManager store={store} registry={widgets} onClose={() => setManaging(false)} />
+          </GoalsContext>
         </AlertsContext>
       </WidgetHostProvider>
     );
   return (
     <WidgetHostProvider host={host}>
       <AlertsContext value={host.alerts}>
-        <div className="hd-app" data-context={context}>
-          <TopBar
-            context={context}
-            layoutSwitcher={
-              <LayoutSwitcher
-                store={store}
-                compact={context !== "desktop"}
-                onManage={() => setManaging(true)}
-              />
-            }
-            editMode={editMode}
-            onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
-            onToggleEdit={toggleEdit}
-            settingsOpen={settingsOpen}
-            viewerMode={viewerMode}
-            onToggleSettings={toggleSettings}
-          />
-          {context === "desktop" && <UpdateBanner />}
-          <main className="hd-main">
-            {state.ready && (
-              <Dashboard
-                key={state.active}
-                layout={layout}
-                context={context}
-                registry={widgets}
-                editMode={editMode}
-                onLayoutChange={setLayout}
-                onOpenSettings={setEditing}
-                focus={focus}
+        <GoalsContext value={host.goals}>
+          <div className="hd-app" data-context={context}>
+            <TopBar
+              context={context}
+              layoutSwitcher={
+                <LayoutSwitcher
+                  store={store}
+                  compact={context !== "desktop"}
+                  onManage={() => setManaging(true)}
+                />
+              }
+              editMode={editMode}
+              onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
+              onToggleEdit={toggleEdit}
+              settingsOpen={settingsOpen}
+              viewerMode={viewerMode}
+              onToggleSettings={toggleSettings}
+            />
+            {context === "desktop" && <UpdateBanner />}
+            <main className="hd-main">
+              {state.ready && (
+                <Dashboard
+                  key={state.active}
+                  layout={layout}
+                  context={context}
+                  registry={widgets}
+                  editMode={editMode}
+                  onLayoutChange={setLayout}
+                  onOpenSettings={setEditing}
+                  focus={focus}
+                />
+              )}
+              {editMode && (!dock || editing || catalogOpen) && sidePanel()}
+              {settingsOpen && settingsPanel}
+            </main>
+            <StatusBar
+              context={context}
+              coreAddress={coreAddress}
+              themeName={themeName}
+              coreConnected={host.connected}
+              saveMessage={state.saveMessage}
+              onOpenConnections={openConnections}
+            />
+            <p role="status" className="hd-shortcut-notice">
+              {notice}
+            </p>
+            {helpOpen && (
+              <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />
+            )}
+            {tour && (
+              <Coachmarks
+                steps={[
+                  { id: "layout" },
+                  { id: "edit" },
+                  {
+                    id: "add",
+                    target: "add-widget",
+                    enter: () => {
+                      setEditMode(true);
+                      setCatalogOpen(true);
+                    },
+                  },
+                  { id: "moderation" },
+                ]}
+                onClose={() => {
+                  setTour(false);
+                  setEditMode(false);
+                  setCatalogOpen(false);
+                }}
               />
             )}
-            {editMode && (!dock || editing || catalogOpen) && sidePanel()}
-            {settingsOpen && settingsPanel}
-          </main>
-          <StatusBar
-            context={context}
-            coreAddress={coreAddress}
-            themeName={themeName}
-            coreConnected={host.connected}
-            saveMessage={state.saveMessage}
-            onOpenConnections={openConnections}
-          />
-          <p role="status" className="hd-shortcut-notice">
-            {notice}
-          </p>
-          {helpOpen && (
-            <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />
-          )}
-          {tour && (
-            <Coachmarks
-              steps={[
-                { id: "layout" },
-                { id: "edit" },
-                {
-                  id: "add",
-                  target: "add-widget",
-                  enter: () => {
-                    setEditMode(true);
-                    setCatalogOpen(true);
-                  },
-                },
-                { id: "moderation" },
-              ]}
-              onClose={() => {
-                setTour(false);
-                setEditMode(false);
-                setCatalogOpen(false);
-              }}
-            />
-          )}
-          {onboarding && (
-            <Onboarding
-              registry={widgets}
-              themes={themes}
-              onSkip={() => setOnboarding(false)}
-              onFinish={(next) => {
-                if (next) store.add(next, true);
-                setOnboarding(false);
-                setTour(true);
-              }}
-            />
-          )}
-        </div>
+            {onboarding && (
+              <Onboarding
+                registry={widgets}
+                themes={themes}
+                onSkip={() => setOnboarding(false)}
+                onFinish={(next) => {
+                  if (next) store.add(next, true);
+                  setOnboarding(false);
+                  setTour(true);
+                }}
+              />
+            )}
+          </div>
+        </GoalsContext>
       </AlertsContext>
     </WidgetHostProvider>
   );

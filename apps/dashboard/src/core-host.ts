@@ -5,6 +5,7 @@ import type {
   AlertState,
   ChatMessage,
   Delivery,
+  Goal,
   MessageDeletion,
   SourceState,
   Store,
@@ -55,6 +56,8 @@ export interface CoreHost extends WidgetHost {
   connected: Store<boolean>;
   /** The core's alert queue (#59); undefined until the first `alerts` frame. */
   alerts: Store<AlertState | undefined>;
+  /** The core's goals (#310); undefined until the first `goals` frame. */
+  goals: Store<readonly Goal[] | undefined>;
   /** The core changed the active theme or a layout (`id`), e.g. from another client (#262). */
   onChanged(cb: (change: CoreChange) => void): () => void;
   close(): void;
@@ -80,6 +83,7 @@ export function createCoreHost({
   const sources = store<readonly SourceState[]>([]);
   const connected = store(false);
   const alerts = store<AlertState | undefined>(undefined);
+  const goals = store<readonly Goal[] | undefined>(undefined);
   let socket: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -151,6 +155,8 @@ export function createCoreHost({
       deletions.emit(deletion);
     } else if (type === "alerts") {
       alerts.set(data);
+    } else if (type === "goals") {
+      goals.set(data);
     } else if (type === "changed") {
       changes.emit(data);
     } else if (type === "stats") {
@@ -211,6 +217,7 @@ export function createCoreHost({
     sources,
     connected,
     alerts,
+    goals,
     onChanged: changes.on,
     actions: {
       sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),
