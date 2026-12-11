@@ -340,10 +340,8 @@ export function OverlayWidgets({
             )}
             {!w.official && (
               <ActionButton
-                onAction={act(async () => {
-                  if (!confirm(t("overlayWidgets.removeConfirm", { name: w.name }))) return;
-                  await call("DELETE", `widgets/${w.id}`);
-                })}
+                confirm={t("overlayWidgets.removeConfirm", { name: w.name })}
+                onAction={act(() => call("DELETE", `widgets/${w.id}`))}
               >
                 {t("overlayWidgets.remove")}
               </ActionButton>
@@ -396,10 +394,8 @@ function InstanceRow({
         {t("overlayWidgets.settings", { name: i.name })}
       </button>{" "}
       <ActionButton
-        onAction={async () => {
-          if (!confirm(t("overlayWidgets.removeInstanceConfirm", { name: i.name }))) return;
-          await onRemove();
-        }}
+        confirm={t("overlayWidgets.removeInstanceConfirm", { name: i.name })}
+        onAction={onRemove}
       >
         {t("overlayWidgets.removeInstance", { name: i.name })}
       </ActionButton>
