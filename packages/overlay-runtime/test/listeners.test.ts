@@ -125,4 +125,25 @@ describe("toListeners", () => {
       { listener: "hypedesk:alert", event: alert },
     ]);
   });
+
+  it("maps the widget frames to their listeners", () => {
+    expect(toListeners({ type: "skip" })).toEqual([{ listener: "event:skip", event: {} }]);
+    expect(toListeners({ type: "settings", data: { fieldData: { a: 1 } } })).toEqual([
+      { listener: "hypedesk:settings", event: { fieldData: { a: 1 } } },
+    ]);
+    expect(toListeners({ type: "button", data: { field: "reset", value: "x" } })).toEqual([
+      { listener: "widget-button", event: { field: "reset", value: "x" } },
+    ]);
+    expect(toListeners({ type: "kvstore", data: { key: "k", value: 2 } })).toEqual([
+      { listener: "kvstore:update", event: { data: { key: "k", value: 2 } } },
+    ]);
+    expect(toListeners({ type: "goals", data: [] })).toEqual([
+      { listener: "hypedesk:goals", event: [] },
+    ]);
+    expect(
+      toListeners({ type: "streamInfo", data: { mainPlatform: "twitch", platforms: {} } }),
+    ).toEqual([
+      { listener: "hypedesk:streamInfo", event: { mainPlatform: "twitch", platforms: {} } },
+    ]);
+  });
 });

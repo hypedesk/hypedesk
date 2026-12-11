@@ -531,6 +531,8 @@ export const connectionStatusValues = [
   "error",
 ] as const;
 export type ConnectionStatus = (typeof connectionStatusValues)[number];
+export const mainPlatformValues = ["twitch", "kick", "tiktok"] as const;
+export type MainPlatform = (typeof mainPlatformValues)[number];
 export type Message = {
   /** Stable code, e.g. `source.notConnected`. */
   code: string;
@@ -707,6 +709,54 @@ export const streamEventTypeValues = [
   "redemption",
 ] as const;
 export type StreamEventType = (typeof streamEventTypeValues)[number];
+export type StreamInfo = {
+  /** Resolved game: the override, else the main platform's category, else the most recent other one. */
+  game?: string;
+  /** Resolved title, in the same order. */
+  title?: string;
+  mainPlatform: "twitch" | "kick" | "tiktok";
+  /** Set by hand in the dashboard or REST; wins until cleared. */
+  override?: {
+    game?: string;
+    title?: string;
+  };
+  /** Last known category and title per platform. */
+  platforms: {
+    twitch?: {
+      /** Category or game set on the platform. */
+      category?: string;
+      title?: string;
+      /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+      updatedAt: number;
+    };
+    kick?: {
+      /** Category or game set on the platform. */
+      category?: string;
+      title?: string;
+      /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+      updatedAt: number;
+    };
+    tiktok?: {
+      /** Category or game set on the platform. */
+      category?: string;
+      title?: string;
+      /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+      updatedAt: number;
+    };
+  };
+};
+export type StreamInfoOverride = {
+  game?: string;
+  title?: string;
+};
+export type StreamInfoUpdate = {
+  platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+  /** Category or game set on the platform. */
+  category?: string;
+  title?: string;
+  /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+  updatedAt: number;
+};
 export type UnifiedUser = {
   platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
   id: string;
