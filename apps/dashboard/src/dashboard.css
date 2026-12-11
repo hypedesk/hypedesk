@@ -33,11 +33,27 @@
   --dv-separator-border: transparent;
   --dv-paneview-header-border-color: var(--color-border-default);
   --dv-active-sash-color: var(--color-accent);
-  --dv-drag-over-background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  /* dockview paints the overlay border from the shorthand; -color only feeds the tab line (#372). */
+  --dv-drag-over-border: 2px solid var(--color-accent);
   --dv-drag-over-border-color: var(--color-accent);
   --dv-tabs-and-actions-container-font-size: 12px;
   --dv-tabs-and-actions-container-height: 32px;
 }
+
+/* --- Drop overlay (#372) ------------------------------------------------------------------ */
+/* Same selectors as dockview's, scoped under .hd-dockview so they win on specificity. */
+.hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection,
+.hd-dockview .dv-drop-target-container .dv-drop-target-anchor {
+  border-radius: var(--radius-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection,
+  .hd-dockview .dv-drop-target-container .dv-drop-target-anchor {
+    transition: none;
+  }
+}
+/* --- end drop overlay (#372) -------------------------------------------------------------- */
 
 .hd-tab {
   font-weight: 600;
@@ -117,6 +133,43 @@ html[data-transparent] .hd-widget-view {
 html[data-canvas="v"] .hd-widget-view {
   padding: 0 15vw 20vh 0;
 }
+
+/* --- Sashes (#366) ---------------------------------------------------------------------------
+ * dockview waits 0.5 s before highlighting a hovered sash, so the border between panels never
+ * looked movable. Highlight it almost at once, and in edit mode draw a small grip on each sash.
+ * While locked the sashes take no pointer events, so the grip stays hidden there. */
+.hd-dockview {
+  --dv-active-sash-transition-duration: 0.1s;
+  --dv-active-sash-transition-delay: 0.08s;
+}
+.hd-dashboard:not(.hd-locked) .dv-sash:not(.dv-disabled)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+  background-color: var(--color-border-default);
+  pointer-events: none;
+  transition: background-color var(--dv-active-sash-transition-duration)
+    var(--dv-active-sash-transition-delay);
+}
+.hd-dashboard:not(.hd-locked) .dv-vertical > .dv-sash-container > .dv-sash::after {
+  width: 24px;
+  height: 2px;
+}
+.hd-dashboard:not(.hd-locked) .dv-sash:not(.dv-disabled):is(:hover, :active)::after {
+  background-color: var(--color-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview {
+    --dv-active-sash-transition-duration: 0s;
+    --dv-active-sash-transition-delay: 0s;
+  }
+}
+/* --- end sashes (#366) --- */
 
 /* ---- Edit-mode affordances (#373) ----
    Only outside .hd-locked: locked mode looks exactly as before. */

@@ -214,6 +214,44 @@ test("setSettings rejects a patch that fails the settings schema", () => {
   expect(props.onLayoutChange).not.toHaveBeenCalled();
 });
 
+// #369: dockview's tablist closes a tab on Delete/Backspace and ignores `locked`.
+const pressOnTab = (c: HTMLElement, key: string) => {
+  const tab = c.querySelector<HTMLElement>(".dv-tab") as HTMLElement;
+  tab.focus();
+  act(() => {
+    tab.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+};
+
+test.each([false, true])(
+  "Delete/Backspace on a tab never closes a panel (edit mode: %s)",
+  async (editMode) => {
+    const { view, props } = setup(editMode);
+    await flush();
+    pressOnTab(view.container, "Backspace");
+    pressOnTab(view.container, "Delete");
+    await flush();
+    expect(view.container.querySelectorAll(".dv-tab")).toHaveLength(2);
+    for (const [saved] of vi.mocked(props.onLayoutChange).mock.calls) {
+      expect(Object.keys(saved.widgets)).toEqual(["chat-1", "x-1"]);
+    }
+  },
+);
+
+test("Delete on a tab still reaches window shortcuts (delete message)", async () => {
+  const { view } = setup(false);
+  await flush();
+  const seen: string[] = [];
+  const listener = (e: KeyboardEvent) => seen.push(e.key);
+  addEventListener("keydown", listener);
+  try {
+    pressOnTab(view.container, "Delete");
+  } finally {
+    removeEventListener("keydown", listener);
+  }
+  expect(seen).toEqual(["Delete"]);
+});
+
 // Fresh mounts per mode: happy-dom does not recompute styles when an ancestor's class changes.
 function withDashboardCss(run: () => Promise<void>) {
   return async () => {
