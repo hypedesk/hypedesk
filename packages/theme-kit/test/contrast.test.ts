@@ -52,8 +52,8 @@ function pairs(theme: Theme, primary: number, others: number, accents: string[])
 }
 
 const cases: [string, Theme, Pair[]][] = [
-  // Neutral's accent is text too (links, badges, pressed buttons: #339); its status colors are not yet.
-  ["Neutral (AA text)", neutral, pairs(neutral, 4.5, 4.5, ["accent"])],
+  // Neutral's accent (links, badges: #339) and status colors (errors, alerts: #363) are text too.
+  ["Neutral (AA text)", neutral, pairs(neutral, 4.5, 4.5, ALL_ACCENTS)],
   ["Neutral Light", neutralLight, pairs(neutralLight, 7, 4.5, ALL_ACCENTS)],
   ["High Contrast", highContrast, pairs(highContrast, 7, 4.5, ALL_ACCENTS)],
 ];

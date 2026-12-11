@@ -133,4 +133,14 @@ describe("checkThemeContrast", () => {
       "Neutral: accent #3B82F6 on bg-hover #31343B is 3.39:1 (needs 4.5)",
     ]);
   });
+
+  it("flags status colors used as text (#363)", () => {
+    const dim = { ...neutral, tokens: { ...neutral.tokens, danger: "#E5484D" } };
+    expect(checkThemeContrast([dim])).toEqual([
+      "Neutral: danger #E5484D on bg-app #1B1C20 is 4.35:1 (needs 4.5)",
+      "Neutral: danger #E5484D on bg-panel #24262B is 3.87:1 (needs 4.5)",
+      "Neutral: danger #E5484D on bg-panel-header #2C2F35 is 3.43:1 (needs 4.5)",
+      "Neutral: danger #E5484D on bg-hover #31343B is 3.18:1 (needs 4.5)",
+    ]);
+  });
 });
