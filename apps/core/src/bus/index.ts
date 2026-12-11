@@ -7,6 +7,7 @@ import type {
   MessageDeletion,
   Platform,
   StreamEvent,
+  StreamInfoUpdate,
   Unsubscribe,
   ViewerStats,
 } from "@hypedesk/shared";
@@ -33,6 +34,8 @@ export interface Bus {
   onEvent(cb: (e: StreamEvent) => void): Unsubscribe;
   onStats(cb: (s: ViewerStats) => void): Unsubscribe;
   onDelete(cb: DeletionListener): Unsubscribe;
+  /** Category and title per platform (#311), from the read source. */
+  onStreamInfo(cb: (i: StreamInfoUpdate) => void): Unsubscribe;
 }
 
 /** Keys seen within a time window. Map insertion order = arrival order, so expiry pops the front. */
@@ -88,6 +91,7 @@ export function createBus({
     event: listeners<[StreamEvent]>(),
     stats: listeners<[ViewerStats]>(),
     del: listeners<Parameters<DeletionListener>>(),
+    info: listeners<[StreamInfoUpdate]>(),
   };
 
   const reads = (s: DataSource) => (read.get(s.platform) ?? s.id) === s.id;
@@ -145,6 +149,7 @@ export function createBus({
         s.onEvent((e) => onEvent(s, e)),
         s.onStats((st) => reads(s) && out.stats.emit(st)),
         s.onDelete?.((d) => onDelete(s, d)),
+        s.onStreamInfo?.((i) => reads(s) && out.info.emit(i)),
       ];
       return () => {
         for (const off of offs) off?.();
@@ -163,5 +168,6 @@ export function createBus({
     onEvent: out.event.on,
     onStats: out.stats.on,
     onDelete: out.del.on,
+    onStreamInfo: out.info.on,
   };
 }

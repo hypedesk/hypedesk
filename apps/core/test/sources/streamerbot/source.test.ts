@@ -211,6 +211,22 @@ describe("streamerbot source: data", () => {
     expect(deletions).toMatchObject([{ scope: "user", userId: "200021" }]);
   });
 
+  it("emits the channel's category and title (#311), not as an event", async () => {
+    const { source, ws } = await connected();
+    const infos: unknown[] = [];
+    const events: unknown[] = [];
+    source.onStreamInfo?.((i) => infos.push(i));
+    source.onEvent((e) => events.push(e));
+    ws().recv({
+      event: { source: "Twitch", type: "StreamUpdate" },
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      data: { status: "Any%", game: { id: "1", name: "Celeste" } },
+    });
+    await tick();
+    expect(infos).toMatchObject([{ platform: "twitch", category: "Celeste", title: "Any%" }]);
+    expect(events).toEqual([]);
+  });
+
   it("attaches the raw payload in debug mode", async () => {
     const { source, ws } = await connected({}, { debug: true });
     const messages: ChatMessage[] = [];

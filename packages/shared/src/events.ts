@@ -235,3 +235,45 @@ export const AlertState = z.object({
   history: z.array(Alert).meta({ description: "Played alerts of the session, newest first." }),
 });
 export type AlertState = z.infer<typeof AlertState>;
+
+// Stream info (#311): the category and title set on each platform, and the game and title overlay
+// widgets show (`streamInfo` frame on /api/ws, `hypedesk:streamInfo` in overlay widgets).
+const infoText = z.string().trim().min(1).max(200);
+export const StreamInfoUpdate = z.object({
+  platform: Platform,
+  category: infoText.optional().meta({ description: "Category or game set on the platform." }),
+  title: infoText.optional(),
+  updatedAt: timestamp,
+});
+export type StreamInfoUpdate = z.infer<typeof StreamInfoUpdate>;
+
+/** Platforms that can be the main one: the ones whose category is the game. */
+export const MainPlatform = z.enum(["twitch", "kick", "tiktok"]);
+export type MainPlatform = z.infer<typeof MainPlatform>;
+
+export const StreamInfoOverride = z.object({
+  game: infoText.optional(),
+  title: infoText.optional(),
+});
+export type StreamInfoOverride = z.infer<typeof StreamInfoOverride>;
+
+const platformInfo = StreamInfoUpdate.omit({ platform: true });
+export const StreamInfo = z.object({
+  game: z.string().optional().meta({
+    description:
+      "Resolved game: the override, else the main platform's category, else the most recent other one.",
+  }),
+  title: z.string().optional().meta({ description: "Resolved title, in the same order." }),
+  mainPlatform: MainPlatform,
+  override: StreamInfoOverride.optional().meta({
+    description: "Set by hand in the dashboard or REST; wins until cleared.",
+  }),
+  platforms: z
+    .object({
+      twitch: platformInfo.optional(),
+      kick: platformInfo.optional(),
+      tiktok: platformInfo.optional(),
+    })
+    .meta({ description: "Last known category and title per platform." }),
+});
+export type StreamInfo = z.infer<typeof StreamInfo>;

@@ -3,22 +3,26 @@
 import { MessageError } from "../messages.ts";
 import type { SecretStore } from "../secrets/index.ts";
 import { goLiveRoutes } from "./api.ts";
-import { createGoLiveFlow, type GoLiveSettings } from "./flow/index.ts";
+import { createGoLiveFlow, type GoLivePreset, type GoLiveSettings } from "./flow/index.ts";
 import { createStreamlabsProvider, loadStreamlabsTokenFromPc } from "./streamlabs/index.ts";
 import { detectTargets, obsSettings } from "./targets/index.ts";
 
 export async function createGoLive({
   settings,
   secrets,
+  onLive,
 }: {
   settings: GoLiveSettings;
   secrets: SecretStore;
+  /** Title and category of each started LIVE (stream info, #311). */
+  onLive?: (p: GoLivePreset) => void;
 }) {
   const obs = obsSettings({ settings, secrets });
   const flow = await createGoLiveFlow({
     provider: createStreamlabsProvider({ secrets }),
     targets: async () => detectTargets({ secrets, url: await obs.url() }),
     settings,
+    onLive,
   });
   const loadTokenFromPc = async () => {
     if (!(await loadStreamlabsTokenFromPc({ secrets })).found)

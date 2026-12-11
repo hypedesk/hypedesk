@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
-import { createGoLiveFlow, type GoLiveFlow } from "../../src/golive/flow/index.ts";
+import {
+  createGoLiveFlow,
+  type GoLiveFlow,
+  type GoLivePreset,
+} from "../../src/golive/flow/index.ts";
 import { MessageError, toMessage } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
@@ -18,11 +22,16 @@ afterEach(async () => {
   await db.destroy();
 });
 
-async function setup({ provider = fakeProvider(), targets = [fakeTarget()] } = {}) {
+async function setup({
+  provider = fakeProvider(),
+  targets = [fakeTarget()],
+  onLive = vi.fn<(p: GoLivePreset) => void>(),
+} = {}) {
   const flow = await createGoLiveFlow({
     provider,
     targets: async () => targets,
     settings: settings(db),
+    onLive,
   });
   flows.push(flow);
   await flow.setEnabled(true);
@@ -108,6 +117,24 @@ test("start: checks, starts, pushes to the target and persists the session id", 
   });
   // Not saved unless asked.
   expect((await flow.status()).preset?.title).toBe("");
+});
+
+test("a started LIVE reports its title and category for stream info (#311)", async () => {
+  const onLive = vi.fn<(p: GoLivePreset) => void>();
+  const { flow } = await setup({ onLive });
+  await flow.start({ ...go, category: { id: "42", name: "Celeste" } });
+  expect(onLive).toHaveBeenCalledWith({
+    title: "Late night",
+    category: { id: "42", name: "Celeste" },
+  });
+});
+
+test("a refused start reports nothing", async () => {
+  const onLive = vi.fn<(p: GoLivePreset) => void>();
+  const { flow, provider } = await setup({ onLive });
+  provider.start.mockRejectedValueOnce(new Error("nope"));
+  await expect(flow.start(go)).rejects.toThrow();
+  expect(onLive).not.toHaveBeenCalled();
 });
 
 test("save: stores title and category (never the key) and pre-fills the next time", async () => {

@@ -951,5 +951,21 @@
       },
       "loadFailed": "Could not load the asset packs. Is the core running?"
     }
+  },
+  "streamInfo": {
+    "title": "Stream info",
+    "subtitle": "The game and title overlay widgets show (e.g. the Info bar). It follows the category set on your platforms.",
+    "now": "Now showing: {{game}} · {{title}}",
+    "none": "none",
+    "main": "Main platform",
+    "mainHint": "Its category is the game. If it has none, the most recent one from another platform is used.",
+    "saveMain": "Save main platform",
+    "game": "Game",
+    "streamTitle": "Title",
+    "overrideHint": "Set by hand: wins over every platform until you clear it. Leave a field empty to keep following the platforms.",
+    "saveOverride": "Save override",
+    "clearOverride": "Clear override",
+    "error": "Could not save. Is the core running?",
+    "loadError": "Could not load stream info. Is the core running?"
   }
 }
