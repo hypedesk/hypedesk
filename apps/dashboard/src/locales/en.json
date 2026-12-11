@@ -79,7 +79,8 @@
       "quick-notes": "Quick notes",
       "clock": "Clock",
       "active-viewers": "Active viewers",
-      "alert-queue": "Alert queue"
+      "alert-queue": "Alert queue",
+      "goals": "Goals"
     }
   },
   "layout": "Layout",
@@ -995,6 +996,39 @@
     "test": {
       "title": "Test alerts",
       "button": "Test {{type}} ({{platform}})"
+    }
+  },
+  "goals": {
+    "new": "New goal",
+    "editTitle": "Edit {{title}}",
+    "title": "Title",
+    "metric": "Counts",
+    "platformsHint": "Platforms (none = all)",
+    "target": "Target",
+    "current": "Current",
+    "create": "Create goal",
+    "save": "Save goal",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the goal \"{{title}}\"? Its progress is lost.",
+    "paused": "Paused",
+    "allPlatforms": "All platforms",
+    "progress": "{{current, number}} / {{target, number}}",
+    "empty": "No goals yet. Create one to track follows, subs, bits, diamonds and more.",
+    "metrics": {
+      "follows": "Follows",
+      "subs": "Subs",
+      "bits": "Bits",
+      "likes": "Likes",
+      "diamonds": "TikTok diamonds",
+      "gifts": "Gifts",
+      "donations": "Donations",
+      "kicks": "Kicks",
+      "raids": "Raids",
+      "manual": "Manual"
     }
   }
 }

@@ -79,7 +79,8 @@
       "quick-notes": "Notas rápidas",
       "clock": "Reloj",
       "active-viewers": "Espectadores activos",
-      "alert-queue": "Cola de alertas"
+      "alert-queue": "Cola de alertas",
+      "goals": "Metas"
     }
   },
   "layout": "Diseño",
@@ -995,6 +996,39 @@
     "test": {
       "title": "Probar alertas",
       "button": "Probar {{type}} ({{platform}})"
+    }
+  },
+  "goals": {
+    "new": "Nueva meta",
+    "editTitle": "Editar {{title}}",
+    "title": "Título",
+    "metric": "Cuenta",
+    "platformsHint": "Plataformas (ninguna = todas)",
+    "target": "Objetivo",
+    "current": "Actual",
+    "create": "Crear meta",
+    "save": "Guardar meta",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar la meta \"{{title}}\"? Se pierde su progreso.",
+    "paused": "En pausa",
+    "allPlatforms": "Todas las plataformas",
+    "progress": "{{current, number}} / {{target, number}}",
+    "empty": "Todavía no hay metas. Creá una para seguir follows, subs, bits, diamantes y más.",
+    "metrics": {
+      "follows": "Seguidores",
+      "subs": "Suscripciones",
+      "bits": "Bits",
+      "likes": "Likes",
+      "diamonds": "Diamantes de TikTok",
+      "gifts": "Regalos",
+      "donations": "Donaciones",
+      "kicks": "Kicks",
+      "raids": "Raids",
+      "manual": "Manual"
     }
   }
 }

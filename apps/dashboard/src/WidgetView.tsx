@@ -11,6 +11,7 @@ import { WidgetInstance } from "./Dashboard.tsx";
 import type { Layout } from "./layout.ts";
 import type { ThemeController } from "./themes.ts";
 import { AlertsContext } from "./widgets/alert-queue/index.tsx";
+import { GoalsContext } from "./widgets/goals/index.tsx";
 
 export interface WidgetViewProps {
   instanceId: string;
@@ -114,14 +115,16 @@ export function WidgetView({
   return (
     <WidgetHostProvider host={host}>
       <AlertsContext value={host.alerts}>
-        <div className="hd-widget-view">
-          <WidgetInstance
-            id={instanceId}
-            layout={found.layout}
-            registry={registry}
-            onLayoutChange={readOnly}
-          />
-        </div>
+        <GoalsContext value={host.goals}>
+          <div className="hd-widget-view">
+            <WidgetInstance
+              id={instanceId}
+              layout={found.layout}
+              registry={registry}
+              onLayoutChange={readOnly}
+            />
+          </div>
+        </GoalsContext>
       </AlertsContext>
     </WidgetHostProvider>
   );

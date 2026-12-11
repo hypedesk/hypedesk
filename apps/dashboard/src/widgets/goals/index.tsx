@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Goals (issue 64): the goals the core counts (issue 310), live from the `goals` frame, with create, edit,
+// pause/resume and delete over /api/goals. The OBS side is the Goals overlay widget (issue 312).
+import { Skeleton } from "@hypedesk/ui";
+import {
+  defineWidget,
+  type Goal,
+  type GoalMetric,
+  goalMetricValues,
+  platformValues,
+  type Store,
+} from "@hypedesk/widget-sdk";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { z } from "zod";
+import { ActionButton } from "../../action.tsx";
+import { coreError } from "../../messages.ts";
+import "./goals.css";
+
+const none: Store<readonly Goal[] | undefined> = {
+  get: () => undefined,
+  subscribe: () => () => {},
+};
+/** The core's goals; the dashboard provides `CoreHost.goals`. */
+export const GoalsContext = createContext(none);
+
+async function api(path: string, method: string, body?: unknown): Promise<void> {
+  const res = await fetch(`/api/goals${path}`, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  if (!res.ok) throw await coreError(res);
+}
+
+type Draft = Pick<Goal, "title" | "metric" | "platforms" | "target"> & { current?: number };
+const NEW: Draft = { title: "", metric: "follows", platforms: [], target: 100 };
+
+function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [d, setD] = useState<Draft>(
+    goal
+      ? {
+          title: goal.title,
+          metric: goal.metric,
+          platforms: goal.platforms,
+          target: goal.target,
+          current: goal.current,
+        }
+      : NEW,
+  );
+  const valid = d.title.trim() !== "" && d.target > 0 && (d.current ?? 0) >= 0;
+  const number = (key: "target" | "current", min: number) => (
+    <label className="hd-form-field">
+      {t(`goals.${key}`)}
+      <input
+        className="hd-input"
+        type="number"
+        min={min}
+        value={d[key]}
+        onChange={(e) => setD({ ...d, [key]: Number(e.target.value) })}
+      />
+    </label>
+  );
+  return (
+    <fieldset className="hd-goals-form">
+      <legend>{goal ? t("goals.editTitle", { title: goal.title }) : t("goals.new")}</legend>
+      <label className="hd-form-field">
+        {t("goals.title")}
+        <input
+          className="hd-input"
+          maxLength={100}
+          value={d.title}
+          onChange={(e) => setD({ ...d, title: e.target.value })}
+        />
+      </label>
+      <label className="hd-form-field">
+        {t("goals.metric")}
+        <select
+          className="hd-input"
+          value={d.metric}
+          onChange={(e) => setD({ ...d, metric: e.target.value as GoalMetric })}
+        >
+          {goalMetricValues.map((m) => (
+            <option key={m} value={m}>
+              {t(`goals.metrics.${m}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="hd-goals-platforms">
+        <legend>{t("goals.platformsHint")}</legend>
+        {platformValues.map((p) => (
+          <label key={p}>
+            <input
+              type="checkbox"
+              checked={d.platforms.includes(p)}
+              onChange={(e) =>
+                setD({
+                  ...d,
+                  platforms: platformValues.filter((x) =>
+                    x === p ? e.target.checked : d.platforms.includes(x),
+                  ),
+                })
+              }
+            />
+            {t(`platforms.${p}`)}
+          </label>
+        ))}
+      </fieldset>
+      {number("target", 1)}
+      {goal && number("current", 0)}
+      <div className="hd-goals-actions">
+        <ActionButton
+          disabled={!valid}
+          onAction={async () => {
+            await (goal ? api(`/${encodeURIComponent(goal.id)}`, "PATCH", d) : api("", "POST", d));
+            onDone();
+          }}
+        >
+          {goal ? t("goals.save") : t("goals.create")}
+        </ActionButton>
+        <button type="button" className="hd-button" onClick={onDone}>
+          {t("goals.cancel")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+function GoalItem({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
+  const { t } = useTranslation();
+  const path = `/${encodeURIComponent(g.id)}`;
+  const platforms = g.platforms.length
+    ? g.platforms.map((p) => t(`platforms.${p}`)).join(", ")
+    : t("goals.allPlatforms");
+  return (
+    <li aria-label={g.title} className={g.active ? "" : "hd-goals-inactive"}>
+      <div className="hd-goals-head">
+        <strong>{g.title}</strong>
+        <span>{t("goals.progress", { current: g.current, target: g.target })}</span>
+      </div>
+      <progress value={g.current} max={g.target} aria-label={g.title} />
+      <div className="hd-goals-meta">
+        <span>
+          {t(`goals.metrics.${g.metric}`)} · {platforms}
+        </span>
+        {!g.active && <span className="hd-goals-paused">{t("goals.paused")}</span>}
+      </div>
+      <div className="hd-goals-actions">
+        <ActionButton onAction={() => api(path, "PATCH", { active: !g.active })}>
+          {g.active ? t("goals.pause") : t("goals.resume")}
+        </ActionButton>
+        <button type="button" className="hd-button" onClick={onEdit}>
+          {t("goals.edit")}
+        </button>
+        <ActionButton
+          onAction={() =>
+            confirm(t("goals.deleteConfirm", { title: g.title })) ? api(path, "DELETE") : undefined
+          }
+        >
+          {t("goals.delete")}
+        </ActionButton>
+      </div>
+    </li>
+  );
+}
+
+function Goals() {
+  const { t } = useTranslation();
+  const store = useContext(GoalsContext);
+  const list = useSyncExternalStore(store.subscribe, store.get);
+  /** The goal being edited, "new" for the create form. */
+  const [editing, setEditing] = useState<string>();
+  if (!list) return <Skeleton label={t("action.loading")} />;
+  const edited = list.find((g) => g.id === editing);
+  return (
+    <div className="hd-goals">
+      {editing === "new" || edited ? (
+        <GoalForm key={editing} goal={edited} onDone={() => setEditing(undefined)} />
+      ) : (
+        <button type="button" className="hd-button" onClick={() => setEditing("new")}>
+          {t("goals.new")}
+        </button>
+      )}
+      {list.length === 0 && <p className="hd-muted">{t("goals.empty")}</p>}
+      <ul className="hd-goals-list">
+        {list.map((g) => (
+          <GoalItem key={g.id} goal={g} onEdit={() => setEditing(g.id)} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export const goals = defineWidget({
+  id: "core.goals",
+  name: "Goals",
+  description:
+    "Follow, sub, bits, diamonds and other goals counted by the core, with live progress. Show them in OBS with the Goals overlay widget.",
+  icon: "target",
+  category: "events",
+  minSize: { width: 240, height: 180 },
+  settingsSchema: z.object({}),
+  defaultSettings: {},
+  component: Goals,
+});
