@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Messages from the core are codes with params (BRIEF §4, #181), translated here through the
-// `messages.<code>` keys of the locales. An unknown code shows as is.
+// `messages.<code>` keys of the locales. An unknown code shows `messages.error.unknown` with the code.
 import type { Message } from "@hypedesk/widget-sdk";
 import type { TFunction } from "i18next";
 
@@ -31,7 +31,10 @@ export async function coreError(res: Response): Promise<CoreError> {
 export function messageText(t: TFunction, { code, params = {} }: Message): string {
   const { cause, ...rest } = params;
   const text = (c: string, values: object) =>
-    t(`messages.${c}`, { ...values, defaultValue: c }) as string;
+    t(`messages.${c}`, {
+      ...values,
+      defaultValue: t("messages.error.unknown", { code: c }),
+    }) as string;
   return text(code, cause === undefined ? rest : { ...rest, cause: text(String(cause), rest) });
 }
 
