@@ -133,3 +133,40 @@ html[data-transparent] .hd-widget-view {
 html[data-canvas="v"] .hd-widget-view {
   padding: 0 15vw 20vh 0;
 }
+
+/* --- Sashes (#366) ---------------------------------------------------------------------------
+ * dockview waits 0.5 s before highlighting a hovered sash, so the border between panels never
+ * looked movable. Highlight it almost at once, and in edit mode draw a small grip on each sash.
+ * While locked the sashes take no pointer events, so the grip stays hidden there. */
+.hd-dockview {
+  --dv-active-sash-transition-duration: 0.1s;
+  --dv-active-sash-transition-delay: 0.08s;
+}
+.hd-dashboard:not(.hd-locked) .dv-sash:not(.dv-disabled)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+  background-color: var(--color-border-default);
+  pointer-events: none;
+  transition: background-color var(--dv-active-sash-transition-duration)
+    var(--dv-active-sash-transition-delay);
+}
+.hd-dashboard:not(.hd-locked) .dv-vertical > .dv-sash-container > .dv-sash::after {
+  width: 24px;
+  height: 2px;
+}
+.hd-dashboard:not(.hd-locked) .dv-sash:not(.dv-disabled):is(:hover, :active)::after {
+  background-color: var(--color-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview {
+    --dv-active-sash-transition-duration: 0s;
+    --dv-active-sash-transition-delay: 0s;
+  }
+}
+/* --- end sashes (#366) --- */

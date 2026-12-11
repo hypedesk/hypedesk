@@ -125,6 +125,30 @@ describe("toDockview", () => {
 });
 
 describe("fromDockview", () => {
+  test("drops groups without views and collapses single-child splits (#371)", () => {
+    const layout = gaming();
+    const s = toDockview(layout, "desktop", SIZE, lookup);
+    type Obj = { type: string; size: number; data: unknown };
+    const [metrics, chat, feed] = s.grid.root.data as Obj[];
+    if (!metrics || !chat || !feed) throw new Error("expected three leaves");
+    // Pop-out leaves an empty reference group; also nest one in a branch.
+    (chat.data as { views: string[] }).views = [];
+    const emptyLeaf = { type: "leaf", size: 100, data: { id: "x", views: [] } };
+    s.grid.root.data = [
+      metrics,
+      chat,
+      { type: "branch", size: feed.size, data: [{ ...feed, size: 400 }, emptyLeaf] },
+    ] as typeof s.grid.root.data;
+    const out = fromDockview(s, layout, "desktop");
+    expect(out.contexts.desktop?.root).toEqual({
+      split: "row",
+      children: [
+        { size: 0.5, tabs: ["metrics-1"] },
+        { size: 0.5, tabs: ["feed-1"] },
+      ],
+    });
+  });
+
   test("round-trips every context of the BRIEF example", () => {
     const layout = gaming();
     expect(roundTrip(layout, "desktop")).toEqual(layout);
