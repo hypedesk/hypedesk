@@ -478,14 +478,8 @@
     "browser": {
       "title": "Fuentes de navegador",
       "hint": "Pegalas en OBS con el core de HypeDesk corriendo. La guía de OBS en la documentación tiene tamaños y consejos.",
-      "overlay": "Overlay de chat (Fuente de navegador)",
-      "alerts": "Overlay de alertas (fuente de navegador)",
-      "alertsVertical": "Overlay de alertas, canvas vertical 9:16 (Aitum Vertical / TikTok)",
       "dock": "Dock (Panel de navegador personalizado)",
       "copy": {
-        "overlay": "Copiar URL del overlay de chat",
-        "alerts": "Copiar URL del overlay de alertas",
-        "alertsVertical": "Copiar URL del overlay de alertas vertical",
         "dock": "Copiar URL del dock"
       }
     },
@@ -953,5 +947,54 @@
     "clearOverride": "Borrar ajuste manual",
     "error": "No se pudo guardar. ¿Está corriendo el core?",
     "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?"
+  },
+  "overlayWidgets": {
+    "title": "Widgets de overlay",
+    "hint": "Cada widget se puede agregar varias veces. Cada instancia tiene su propio nombre, ajustes y URL: pegá la URL en OBS como Fuente de navegador (del tamaño del widget) con el core de HypeDesk abierto.",
+    "loadFailed": "No se pudieron cargar los widgets de overlay.",
+    "empty": "Todavía no hay widgets de overlay instalados.",
+    "official": "Oficial",
+    "author": "De {{author}}",
+    "license": "Licencia: {{license}}",
+    "network": "Carga desde internet",
+    "noInstances": "Sin agregar: agregá una instancia para obtener su URL.",
+    "instanceName": "Nombre de la instancia",
+    "addInstance": "Agregar instancia",
+    "rename": "Renombrar",
+    "copyUrl": "Copiar URL de {{name}}",
+    "settings": "Ajustes de {{name}}",
+    "removeInstance": "Quitar {{name}}",
+    "removeInstanceConfirm": "¿Quitar la instancia “{{name}}”? Su URL deja de funcionar en OBS.",
+    "remove": "Desinstalar widget",
+    "removeConfirm": "¿Desinstalar “{{name}}” y todas sus instancias?",
+    "install": {
+      "folder": "Instalar desde una carpeta",
+      "zip": "Instalar desde un .zip",
+      "previewTitle": "Widget a instalar",
+      "network": "⚠ Este widget puede cargar scripts, estilos, fuentes y medios desde internet.",
+      "noNetwork": "Solo usa sus propios archivos (sin acceso a internet).",
+      "replace": "Ya está instalado: instalarlo lo reemplaza y conserva sus instancias.",
+      "confirm": "Instalar",
+      "cancel": "Cancelar",
+      "invalid": "Este widget no se puede instalar:"
+    },
+    "errors": {
+      "official": "Ya hay un widget oficial con este id; no se puede reemplazar.",
+      "too_large": "El widget es demasiado grande (máx. 200 MB, 2000 archivos).",
+      "invalid_zip": "No es un archivo .zip válido.",
+      "invalid_path": "El widget tiene un archivo fuera de su carpeta.",
+      "file_type": "El widget tiene un tipo de archivo no permitido."
+    },
+    "form": {
+      "save": "Guardar ajustes",
+      "close": "Cerrar",
+      "invalid": "Corregí estos ajustes:",
+      "pickColor": "Elegir un color",
+      "mediaPlaceholder": "assets/archivo.webm, library:archivo.webm o https://…"
+    },
+    "test": {
+      "title": "Probar alertas",
+      "button": "Probar {{type}} ({{platform}})"
+    }
   }
 }

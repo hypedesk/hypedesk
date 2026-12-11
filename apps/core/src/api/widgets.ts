@@ -7,16 +7,20 @@ import { z } from "zod";
 import { checkFiles, readFolder, readZip, WidgetFileError } from "../widgets/files.ts";
 import {
   type InstalledWidget,
+  parseWidget,
   WidgetError,
   type WidgetInstance,
   type Widgets,
 } from "../widgets/index.ts";
+import { listMedia } from "./media.ts";
 
 const Data = z.record(z.string(), z.unknown());
+// `dryRun` (#313): validate and preview (name, author, license, permissions) without installing.
+const flags = { replace: z.boolean().optional(), dryRun: z.boolean().optional() };
 const Install = z.union([
-  z.object({ path: z.string().min(1), replace: z.boolean().optional() }),
-  z.object({ zip: z.base64(), replace: z.boolean().optional() }),
-  z.object({ files: z.record(z.string(), z.base64()), replace: z.boolean().optional() }),
+  z.object({ path: z.string().min(1), ...flags }),
+  z.object({ zip: z.base64(), ...flags }),
+  z.object({ files: z.record(z.string(), z.base64()), ...flags }),
 ]);
 const NewInstance = z.object({ name: z.string().trim().min(1).max(100), data: Data.optional() });
 const InstancePatch = z.object({
@@ -69,6 +73,8 @@ export function widgetRoutes(
     official: w.official,
     fields: w.fields,
     data: w.data,
+    // The widget's own media, for the settings form's picker (#313).
+    assets: listMedia(w.dir).map(({ path, type }) => ({ path, type })),
     instances: widgets.instances(w.manifest.id).map(instance),
   });
   const parse = async <S extends z.ZodType>(req: Request, schema: S) =>
@@ -101,6 +107,12 @@ export function widgetRoutes(
           : "zip" in b
             ? readZip(Buffer.from(b.zip, "base64"))
             : checkFiles(Object.entries(b.files).map(([p, d]) => [p, Buffer.from(d, "base64")]));
+      if (b.dryRun) {
+        const { manifest } = parseWidget(files);
+        const existing = widgets.get(manifest.id);
+        if (existing?.official) throw new WidgetError("official");
+        return c.json({ ...manifest, exists: existing !== undefined });
+      }
       return c.json(widget(widgets.install(files, { replace: b.replace })), 201);
     })
     .delete("/:id", (c) => {
