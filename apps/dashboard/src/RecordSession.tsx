@@ -70,8 +70,7 @@ export function RecordSessionSettings(props: Props) {
   const { t } = useTranslation();
   const { recording, dir, failed, set } = useRecording(props);
   return (
-    <section aria-labelledby="hd-record-title">
-      <h3 id="hd-record-title">{t("recordSession.title")}</h3>
+    <section>
       <label className="hd-form-field">
         <span>
           <input type="checkbox" checked={recording} onChange={(e) => void set(e.target.checked)} />{" "}

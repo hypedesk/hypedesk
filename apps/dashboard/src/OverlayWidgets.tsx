@@ -167,8 +167,7 @@ export function OverlayWidgets({
     t(`activity-feed.settings.platforms.options.${p}`, { defaultValue: p });
 
   return (
-    <section aria-labelledby="hd-overlay-widgets-title">
-      <h4 id="hd-overlay-widgets-title">{t("overlayWidgets.title")}</h4>
+    <section>
       <p className="hd-muted">{t("overlayWidgets.hint")}</p>
 
       <div className="hd-field-row">
@@ -212,9 +211,9 @@ export function OverlayWidgets({
       )}
       {preview && (
         <section className="hd-card" aria-label={t("overlayWidgets.install.previewTitle")}>
-          <h5>
+          <h2>
             {preview.manifest.name} <span className="hd-muted">v{preview.manifest.version}</span>
-          </h5>
+          </h2>
           <p>{t("overlayWidgets.author", { author: preview.manifest.author })}</p>
           <p>{t("overlayWidgets.license", { license: preview.manifest.license })}</p>
           <p>
@@ -256,10 +255,10 @@ export function OverlayWidgets({
         const newName = names[w.id] ?? `${w.name} ${w.instances.length + 1}`;
         return (
           <article key={w.id} className="hd-card" aria-label={w.name}>
-            <h5>
+            <h2>
               {w.name} <span className="hd-muted">v{w.version}</span>
               {w.official && <span className="hd-badge">{t("overlayWidgets.official")}</span>}
-            </h5>
+            </h2>
             <p className="hd-muted">
               {t("overlayWidgets.author", { author: w.author })} ·{" "}
               {t("overlayWidgets.license", { license: w.license })}
@@ -321,7 +320,7 @@ export function OverlayWidgets({
             </div>
             {allTests.size > 0 && (
               <>
-                <h6>{t("overlayWidgets.test.title")}</h6>
+                <h3>{t("overlayWidgets.test.title")}</h3>
                 <ul className="hd-field-row">
                   {[...allTests.values()].map((test) => (
                     <li key={`${test.type}|${test.platform}|${test.amount ?? 0}`}>

@@ -240,6 +240,7 @@ test("top bar viewers: per platform with icons (no data hidden) or one unified t
   expect(within(top).queryByRole("img", { name: "Twitch" })).toBeNull();
 
   fireEvent.click(within(top).getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Top bar viewers" }));
   const mode = screen.getByRole("combobox", { name: "Top bar viewers" }) as HTMLSelectElement;
   expect(mode.value).toBe("platforms");
   fireEvent.change(mode, { target: { value: "unified" } });

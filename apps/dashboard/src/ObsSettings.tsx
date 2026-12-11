@@ -118,8 +118,7 @@ export function ObsSettings({
   };
 
   return (
-    <section aria-labelledby="hd-obs-title">
-      <h3 id="hd-obs-title">{t("obsSettings.title")}</h3>
+    <section>
       <p className="hd-muted">{t("obsSettings.subtitle")}</p>
       {loaded ? (
         <>
@@ -185,7 +184,15 @@ export function ObsSettings({
       )}
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
       {failed && <p role="alert">{t("obsSettings.error")}</p>}
-      <h4>{t("obsSettings.browser.title")}</h4>
+    </section>
+  );
+}
+
+/** The URLs OBS can load as a Browser Source or Custom Browser Dock (#265). */
+export function ObsBrowserSources({ base = location.origin }: { base?: string }) {
+  const { t } = useTranslation();
+  return (
+    <section>
       <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
       <ul>
         {browserUrls(base).map(([key, url]) => (

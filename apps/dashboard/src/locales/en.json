@@ -34,6 +34,25 @@
   "save": "Save",
   "cancel": "Cancel",
   "settings": "Settings",
+  "settingsNav": {
+    "back": "Back to dashboard",
+    "allSettings": "All settings",
+    "groups": {
+      "general": "General",
+      "connections": "Connections",
+      "obs": "OBS",
+      "overlays": "Overlays",
+      "stream": "Stream",
+      "appearance": "Appearance",
+      "advanced": "Advanced"
+    },
+    "pages": {
+      "obs": "OBS connection",
+      "theme": "Theme"
+    },
+    "shortcutsHint": "Every keyboard shortcut HypeDesk has. Press ? anywhere to see them.",
+    "showShortcuts": "Show keyboard shortcuts"
+  },
   "brand": "HypeDesk",
   "brandShort": "HD",
   "viewers": "Viewers",

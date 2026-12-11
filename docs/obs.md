@@ -22,7 +22,7 @@ You can copy the dock and overlay URLs from **Settings → OBS → Browser sourc
 
 Everything HypeDesk puts on stream is an **overlay widget**, served from its own origin, `http://127.0.0.1:4849`. HypeDesk ships four official ones: **Chat**, **Alert Box**, **Info bar** and **Goals**. You can add each one several times as **instances**: each instance has its own name, settings and URL, for example "Alerts – horizontal" and "Alerts – vertical".
 
-1. In HypeDesk, **Settings** → **Overlay widgets** (below OBS). Next to the widget, type an instance name and press **Add instance**. **Settings of <name>** → **Save settings** changes it.
+1. In HypeDesk, **Settings** → **Overlays** → **Overlay widgets**. Next to the widget, type an instance name and press **Add instance**. **Settings of <name>** → **Save settings** changes it.
 2. **Copy URL of <name>**. It looks like `http://127.0.0.1:4849/w/<instance>/`. Add `?lang=es` for Spanish texts.
 3. In your scene, **+** → **Browser** → paste the URL. Size and place the source in OBS: the widget fills it. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
 

@@ -185,10 +185,12 @@ test("the status bar shows the active theme's name", async () => {
   expect(within(status).getByText("Theme: Night stream")).toBeTruthy();
 });
 
-test("the Settings panel holds the Appearance section", async () => {
+test("Settings → Appearance → Theme holds the theme picker", async () => {
   render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-  expect(screen.getByRole("heading", { name: "Appearance" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+  expect(screen.getByRole("heading", { level: 1, name: "Theme" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Export current theme" })).toBeTruthy();
 });
 
 test("Apply is disabled and busy while it runs", async () => {
