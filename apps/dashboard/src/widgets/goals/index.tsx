@@ -156,9 +156,8 @@ function GoalItem({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
           {t("goals.edit")}
         </button>
         <ActionButton
-          onAction={() =>
-            confirm(t("goals.deleteConfirm", { title: g.title })) ? api(path, "DELETE") : undefined
-          }
+          confirm={t("goals.deleteConfirm", { title: g.title })}
+          onAction={() => api(path, "DELETE")}
         >
           {t("goals.delete")}
         </ActionButton>
