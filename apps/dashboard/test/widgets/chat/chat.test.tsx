@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { StreamEvent as StreamEventSchema } from "@hypedesk/shared";
 import events from "@hypedesk/shared/fixtures/chat-events.json";
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
@@ -177,6 +178,25 @@ test("deleted messages are struck through or hidden, per setting", () => {
   expect(within(rows()[0] as HTMLElement).getByText("(deleted)")).toBeTruthy();
   rerender({ deletedMessages: "hide" });
   expect(rows()).toHaveLength(1);
+});
+
+test("names use the text color; the platform color stays on the bar and the icon (#338)", () => {
+  const style = document.createElement("style");
+  style.textContent = `:root { --color-text-primary: rgb(1, 2, 3); --color-platform-twitch: rgb(145, 70, 255); }
+${readFileSync(`${import.meta.dirname}/../../../src/widgets/chat/chat.css`, "utf8")}`;
+  document.head.append(style);
+  try {
+    const { frame } = setup();
+    frame("message", message(1));
+    const row = rows()[0] as HTMLElement;
+    const name = within(row).getByRole("button", { name: "User1" });
+    expect(getComputedStyle(name).color).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(row).borderLeftColor).toBe("rgb(145, 70, 255)");
+    const icon = within(row).getByRole("img", { name: "Twitch" });
+    expect(getComputedStyle(icon).color).toBe("rgb(145, 70, 255)");
+  } finally {
+    style.remove();
+  }
 });
 
 test("clicking a name selects that user for the user card", () => {
