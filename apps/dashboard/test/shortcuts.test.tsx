@@ -140,7 +140,7 @@ test("E toggles edit mode, A opens the catalog and Ctrl+, the settings", () => {
   fireEvent.keyDown(window, { key: "a", code: "KeyA" });
   expect(screen.getByRole("searchbox", { name: "Search widgets" })).toBeTruthy();
   fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
-  expect(screen.getByRole("complementary", { name: "Settings" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
 });
 
 test("typing in a field does not trigger shortcuts", () => {

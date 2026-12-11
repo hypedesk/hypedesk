@@ -230,6 +230,7 @@ test("the app opens the wizard on first launch only, and Settings runs it again"
     await settle();
     expect(screen.queryByRole("dialog", { name: "Initial setup" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Initial setup" }));
     fireEvent.click(screen.getByRole("button", { name: "Run the setup again" }));
     expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
   } finally {

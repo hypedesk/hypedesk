@@ -23,8 +23,7 @@ export function ShutdownServer({ base = location.origin, fetch: http = fetch }: 
     setStep("stopped");
   };
   return (
-    <section aria-labelledby="hd-shutdown-title">
-      <h3 id="hd-shutdown-title">{t("shutdown.title")}</h3>
+    <section>
       {step === "stopped" ? (
         <p role="status">{t("shutdown.stopped")}</p>
       ) : step === "confirm" ? (

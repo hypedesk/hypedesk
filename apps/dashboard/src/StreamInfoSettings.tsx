@@ -66,8 +66,7 @@ export function StreamInfoSettings({
   };
 
   return (
-    <section aria-labelledby="hd-stream-info-title">
-      <h3 id="hd-stream-info-title">{t("streamInfo.title")}</h3>
+    <section>
       <p className="hd-muted">{t("streamInfo.subtitle")}</p>
       {info ? (
         <>

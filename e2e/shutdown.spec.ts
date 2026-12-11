@@ -13,6 +13,7 @@ for (const path of ["/", "/?view=dock"]) {
     const before = await count();
     await page.goto(path);
     await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "Server", exact: true }).click();
     await page.getByRole("button", { name: "Shut down server" }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
     expect(await count()).toBe(before);

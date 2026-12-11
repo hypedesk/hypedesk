@@ -121,6 +121,7 @@ test("Settings → OBS: an instance URL, test an alert tier and change settings 
 
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await expect(card.getByText(instance.url)).toBeVisible();
 

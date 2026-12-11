@@ -3,6 +3,7 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import { BridgePack } from "./BridgePack.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
@@ -13,12 +14,13 @@ import { addInstance, type Layout, resolveContext } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { errorText } from "./messages.ts";
 import { type Moderation, moderationBlock } from "./moderation.ts";
-import { ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
+import { ObsBrowserSources, ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
+import { type SettingsGroup, SettingsView } from "./SettingsView.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
@@ -225,48 +227,122 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     return () => removeEventListener("keydown", listener);
   }, []);
 
-  const settingsPanel = (
-    <aside className="hd-side-panel hd-settings-panel" aria-label={t("settings")}>
-      <h2>{t("settings")}</h2>
-      <LanguageSelect />
-      <label className="hd-form-field">
-        {t("viewerMode.title")}
-        <select
-          className="hd-input"
-          value={viewerMode}
-          onChange={(e) => {
-            const mode = e.target.value as ViewerMode;
-            setViewerMode(mode);
-            saveViewerMode(mode);
-          }}
-        >
-          <option value="platforms">{t("viewerMode.platforms")}</option>
-          <option value="unified">{t("viewerMode.unified")}</option>
-        </select>
-      </label>
-      <section aria-labelledby="hd-onb-rerun">
-        <h3 id="hd-onb-rerun">{t("onboarding.title")}</h3>
-        <p className="hd-muted">{t("onboarding.rerunHint")}</p>
-        <button
-          type="button"
-          className="hd-button"
-          onClick={() => {
-            setSettingsOpen(false);
-            setOnboarding(true);
-          }}
-        >
-          {t("onboarding.rerun")}
-        </button>
-      </section>
-      <SourceSettings />
-      <ObsSettings />
-      <OverlayWidgets />
-      <StreamInfoSettings />
-      <RecordSessionSettings />
-      <ThemeSettings themes={themes} />
-      <ShutdownServer />
-    </aside>
-  );
+  // Settings (#343): one page per option, grouped like the audit's tree.
+  const settingsGroups: SettingsGroup[] = [
+    {
+      label: t("settingsNav.groups.general"),
+      pages: [
+        { id: "language", label: t("language"), render: () => <LanguageSelect /> },
+        {
+          id: "viewers",
+          label: t("viewerMode.title"),
+          render: () => (
+            <label className="hd-form-field">
+              {t("viewerMode.title")}
+              <select
+                className="hd-input"
+                value={viewerMode}
+                onChange={(e) => {
+                  const mode = e.target.value as ViewerMode;
+                  setViewerMode(mode);
+                  saveViewerMode(mode);
+                }}
+              >
+                <option value="platforms">{t("viewerMode.platforms")}</option>
+                <option value="unified">{t("viewerMode.unified")}</option>
+              </select>
+            </label>
+          ),
+        },
+        {
+          id: "setup",
+          label: t("onboarding.title"),
+          render: () => (
+            <>
+              <p className="hd-muted">{t("onboarding.rerunHint")}</p>
+              <button
+                type="button"
+                className="hd-button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setOnboarding(true);
+                }}
+              >
+                {t("onboarding.rerun")}
+              </button>
+            </>
+          ),
+        },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.connections"),
+      pages: [
+        { id: "sources", label: t("sourceSettings.title"), render: () => <SourceSettings /> },
+        { id: "bridgePack", label: t("bridgePack.title"), render: () => <BridgePack /> },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.obs"),
+      pages: [
+        { id: "obs", label: t("settingsNav.pages.obs"), render: () => <ObsSettings /> },
+        {
+          id: "browserSources",
+          label: t("obsSettings.browser.title"),
+          render: () => <ObsBrowserSources />,
+        },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.overlays"),
+      pages: [
+        {
+          id: "overlayWidgets",
+          label: t("overlayWidgets.title"),
+          render: () => <OverlayWidgets />,
+        },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.stream"),
+      pages: [
+        { id: "streamInfo", label: t("streamInfo.title"), render: () => <StreamInfoSettings /> },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.appearance"),
+      pages: [
+        {
+          id: "theme",
+          label: t("settingsNav.pages.theme"),
+          render: () => <ThemeSettings themes={themes} />,
+        },
+      ],
+    },
+    {
+      label: t("settingsNav.groups.advanced"),
+      pages: [
+        {
+          id: "recordSession",
+          label: t("recordSession.title"),
+          render: () => <RecordSessionSettings />,
+        },
+        {
+          id: "shortcuts",
+          label: t("shortcuts.title"),
+          render: () => (
+            <>
+              <p className="hd-muted">{t("settingsNav.shortcutsHint")}</p>
+              <button type="button" className="hd-button" onClick={() => setHelpOpen(true)}>
+                {t("settingsNav.showShortcuts")}
+              </button>
+            </>
+          ),
+        },
+        { id: "server", label: t("shutdown.title"), render: () => <ShutdownServer /> },
+      ],
+    },
+  ];
 
   const sidePanel = () => {
     const instance = editing ? layout.widgets[editing] : undefined;
@@ -334,7 +410,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               onToggleSettings={toggleSettings}
             />
             {context === "desktop" && <UpdateBanner />}
-            <main className="hd-main">
+            <main className="hd-main" data-settings={settingsOpen || undefined}>
               {state.ready && (
                 <Dashboard
                   key={state.active}
@@ -348,7 +424,13 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                 />
               )}
               {editMode && (!dock || editing || catalogOpen) && sidePanel()}
-              {settingsOpen && settingsPanel}
+              {settingsOpen && (
+                <SettingsView
+                  groups={settingsGroups}
+                  compact={context !== "desktop"}
+                  onClose={() => setSettingsOpen(false)}
+                />
+              )}
             </main>
             <StatusBar
               context={context}

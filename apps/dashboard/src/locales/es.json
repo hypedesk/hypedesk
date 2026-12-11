@@ -33,7 +33,26 @@
   "notEditable": "{{field}}: no se puede editar acá (editalo en el JSON del diseño)",
   "save": "Guardar",
   "cancel": "Cancelar",
-  "settings": "Ajustes",
+  "settings": "Configuración",
+  "settingsNav": {
+    "back": "Volver al panel",
+    "allSettings": "Toda la configuración",
+    "groups": {
+      "general": "General",
+      "connections": "Conexiones",
+      "obs": "OBS",
+      "overlays": "Overlays",
+      "stream": "Stream",
+      "appearance": "Apariencia",
+      "advanced": "Avanzado"
+    },
+    "pages": {
+      "obs": "Conexión con OBS",
+      "theme": "Tema"
+    },
+    "shortcutsHint": "Todos los atajos de teclado de HypeDesk. Apretá ? en cualquier lugar para verlos.",
+    "showShortcuts": "Ver atajos de teclado"
+  },
   "brand": "HypeDesk",
   "brandShort": "HD",
   "viewers": "Espectadores",
@@ -583,14 +602,14 @@
       "disabled": "TikTok Go Live no está activado.",
       "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
       "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
-      "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Ajustes → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
+      "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Configuración → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
       "noTarget": "No se encontró dónde transmitir a TikTok.",
       "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
       "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",
       "notApproved": "Esta cuenta de TikTok no está aprobada para LIVE con Streamlabs.",
       "banned": "Esta cuenta de TikTok tiene prohibido hacer LIVE.",
       "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo.",
-      "obsOffline": "HypeDesk no se puede conectar con OBS en {{url}}. Abrí OBS, activá Herramientas → Ajustes del servidor WebSocket → Habilitar servidor WebSocket, y revisá la URL y la contraseña en Ajustes → OBS."
+      "obsOffline": "HypeDesk no se puede conectar con OBS en {{url}}. Abrí OBS, activá Herramientas → Ajustes del servidor WebSocket → Habilitar servidor WebSocket, y revisá la URL y la contraseña en Configuración → OBS."
     },
     "streamlabs": {
       "unreachable": "No se puede conectar con Streamlabs.",
@@ -653,11 +672,11 @@
     "welcome": {
       "title": "Te damos la bienvenida a HypeDesk",
       "subtitle": "Un solo panel para todo lo que pasa en tu stream.",
-      "body": "HypeDesk reúne el chat y los eventos de Twitch, Kick, TikTok y YouTube en un lugar que organizás a tu gusto, en tu PC, en un dock de OBS o en tu teléfono. Esta configuración lleva unos dos minutos; podés saltearla ahora y repetirla desde Ajustes."
+      "body": "HypeDesk reúne el chat y los eventos de Twitch, Kick, TikTok y YouTube en un lugar que organizás a tu gusto, en tu PC, en un dock de OBS o en tu teléfono. Esta configuración lleva unos dos minutos; podés saltearla ahora y repetirla desde Configuración."
     },
     "platforms": {
       "title": "¿Dónde transmitís?",
-      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Ajustes.",
+      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Configuración.",
       "twitch": "Chat, follows, subs, bits y raids, vía Streamer.bot",
       "kick": "Chat, follows y subs, vía Streamer.bot",
       "tiktok": "Chat, regalos, likes y follows, vía TikFinity (API no oficial)",
@@ -674,8 +693,8 @@
         "auth_required": "Encontrado · requiere contraseña",
         "not_found": "No encontrado"
       },
-      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Ajustes",
-      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Ajustes",
+      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Configuración",
+      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Configuración",
       "streamerbot": {
         "name": "Streamer.bot",
         "covers": "Twitch, Kick, YouTube y donaciones",
@@ -737,7 +756,7 @@
     "done": {
       "title": "¡Todo listo!",
       "subtitle": "Tu diseño {{name}} está listo.",
-      "body": "Sigue un recorrido corto por el panel: modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Ajustes."
+      "body": "Sigue un recorrido corto por el panel: modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Configuración."
     },
     "tour": {
       "label": "Recorrido del panel",

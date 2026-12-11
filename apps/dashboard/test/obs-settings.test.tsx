@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { i18n } from "../src/i18n.ts";
-import { ObsSettings, WidgetObsUrls } from "../src/ObsSettings.tsx";
+import { ObsBrowserSources, ObsSettings, WidgetObsUrls } from "../src/ObsSettings.tsx";
 import { settle } from "./helpers.ts";
 
 function fakeApi(result = "connected") {
@@ -111,8 +111,7 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
   const copied: string[] = [];
   stubClipboard({ writeText: async (text: string) => void copied.push(text) });
   // Opened from a phone on the LAN: OBS runs on the core's PC, so the URLs use loopback.
-  render(<ObsSettings base="http://192.168.1.20:4848" fetch={fakeApi().fetch} />);
-  await settle();
+  render(<ObsBrowserSources base="http://192.168.1.20:4848" />);
   // The chat and alert overlays are overlay widget instances now (#313), listed by OverlayWidgets.
   expect(screen.queryByText(/overlay\/(chat|alerts)/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
@@ -123,8 +122,7 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
 
 test("without a clipboard (non-secure origin) it selects the URL and says so", async () => {
   stubClipboard(undefined);
-  mount(fakeApi());
-  await settle();
+  render(<ObsBrowserSources base="http://127.0.0.1:4848" />);
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
   await settle();
   expect(screen.getByText(/Could not copy. The text is selected/)).toBeTruthy();

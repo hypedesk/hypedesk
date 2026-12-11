@@ -104,12 +104,9 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
     );
 
   return (
-    <section className="hd-themes" aria-labelledby="hd-themes-title">
+    <section className="hd-themes">
       <div className="hd-themes-head">
-        <div>
-          <h3 id="hd-themes-title">{t("themes.title")}</h3>
-          <p className="hd-muted">{t("themes.subtitle")}</p>
-        </div>
+        <p className="hd-muted">{t("themes.subtitle")}</p>
         <button
           type="button"
           className="hd-button"
