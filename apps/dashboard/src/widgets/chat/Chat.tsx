@@ -2,7 +2,14 @@
 import { PlatformIcon } from "@hypedesk/ui";
 import { type ChatMessage, useSourceStatus, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { ChatSettings } from "./index.ts";
 import { type ChatRow, selectMessages, useChatFeed, useChatStore } from "./store.ts";
@@ -29,6 +36,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   const { t, i18n } = useTranslation();
   const all = useChatStore(selectMessages);
   const select = useChatStore((s) => s.selectMessage);
+  const focusMessage = useChatStore((s) => s.focusMessage);
   const selectedId = useChatStore((s) => s.selectedMessage?.id);
   const { platforms, deletedMessages, highlightMentions, mentionNames } = settings;
 
@@ -68,6 +76,40 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   });
   const toLatest = () => list.scrollToIndex(messages.length - 1, { align: "end" });
 
+  // Roving tabindex (issue 341): the log is one Tab stop. It is the selected message while it is
+  // rendered, else the newest rendered one. Arrows move the selection; Enter opens the user card.
+  const items = list.getVirtualItems();
+  const rendered = items.some((row) => messages[row.index]?.id === selectedId);
+  const tabStop = rendered ? selectedId : messages[items.at(-1)?.index ?? -1]?.id;
+  // The row to focus once the virtualizer has rendered it.
+  const focusNext = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    const id = focusNext.current;
+    const row = id && scroller.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    focusNext.current = undefined;
+    row.focus();
+  });
+  const rowOf = (e: { target: EventTarget }) =>
+    messages[Number((e.target as HTMLElement).closest<HTMLElement>(".hd-chat-row")?.dataset.index)];
+  const onKeyDown = (e: KeyboardEvent) => {
+    const m = rowOf(e);
+    if (!m) return;
+    if (e.key === "Enter") return select(m);
+    const at = messages.indexOf(m);
+    const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: messages.length - 1 }[e.key];
+    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const next = messages[Math.max(0, Math.min(messages.length - 1, to))] as ChatRow;
+    focusMessage(next);
+    focusNext.current = next.id;
+    list.scrollToIndex(messages.indexOf(next));
+  };
+  const onClick = (e: MouseEvent) => {
+    const m = rowOf(e);
+    if (m) select(m);
+  };
+
   const label = t("widgetNames.core.chat");
   return (
     <div className="hd-chat">
@@ -76,15 +118,15 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
         className="hd-chat-scroll"
         role="log"
         aria-label={label}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take focus so the keyboard can scroll it (WCAG 2.1.1).
-        tabIndex={0}
         onScroll={() => setBehind(!list.isAtEnd())}
+        onKeyDown={onKeyDown}
+        onClick={onClick}
       >
         {messages.length === 0 ? (
           <p className="hd-chat-empty">{t("chat.empty")}</p>
         ) : (
           <div className="hd-chat-inner" style={{ height: list.getTotalSize() }}>
-            {list.getVirtualItems().map((row) => {
+            {items.map((row) => {
               const m = messages[row.index] as ChatRow;
               const mention =
                 names.size > 0 &&
@@ -101,7 +143,10 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                   key={row.key}
                   ref={list.measureElement}
                   data-index={row.index}
+                  data-id={m.id}
                   data-platform={m.platform}
+                  tabIndex={m.id === tabStop ? 0 : -1}
+                  aria-current={m.id === selectedId || undefined}
                   className={classes.join(" ")}
                   style={{ transform: `translateY(${row.start}px)` }}
                   aria-posinset={row.index + 1}
@@ -124,14 +169,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
                       </div>
                     )}
                     {settings.showBadges && <UserBadges user={m.user} />}
-                    <button
-                      type="button"
-                      className="hd-chat-name"
-                      aria-pressed={m.id === selectedId}
-                      onClick={() => select(m)}
-                    >
-                      {m.user.displayName}
-                    </button>
+                    <span className="hd-chat-name">{m.user.displayName}</span>
                     {first && <span className="hd-chat-badge">{t("chat.firstMessage")}</span>}{" "}
                     {m.event && (
                       <span className="hd-chat-note">

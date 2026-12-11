@@ -85,6 +85,18 @@ test("the selected user and message take the newest user object of the same user
   expect(selectSelectedUser(state())?.displayName).toBe("New");
 });
 
+test("focusMessage moves the moderation target without opening the card (issue 341)", () => {
+  state().add(by(1, { displayName: "One" }));
+  state().add(by(2, { displayName: "Two" }));
+  state().selectMessage(state().messages[0] as never);
+  state().focusMessage(state().messages[1] as never);
+  expect(state().selectedMessage?.id).toBe("twitch:m2");
+  expect(selectSelectedUser(state())?.displayName).toBe("One");
+  // A new message by the card's user leaves another user's selected message alone.
+  state().add(by(8, { displayName: "One again" }));
+  expect(state().selectedMessage?.user.displayName).toBe("Two");
+});
+
 test("refreshes TikTok pictures (signed URLs expire), keeps others and never drops one", () => {
   state().add(by(1, { avatarUrl: "https://tt/old" }, "tiktok"));
   state().select(state().messages[0]?.user ?? null);
