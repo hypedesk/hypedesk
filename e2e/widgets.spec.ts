@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Overlay widgets end to end (#308, #309, #313): the real widget origin serves an installed widget,
+// the real runtime runs in the browser, and the core's alert queue reaches every instance.
+import { type APIRequestContext, expect, test } from "@playwright/test";
+import { uid } from "./fake.ts";
+
+const b64 = (s: string) => Buffer.from(s).toString("base64");
+
+/** A tiny widget that prints what the runtime dispatches and resumes the queue. */
+const widget = (id: string) => ({
+  "widget.json": JSON.stringify({
+    id,
+    name: "E2E widget",
+    author: "HypeDesk",
+    version: "1.0.0",
+    license: "MIT",
+  }),
+  "widget.html":
+    '<h1 id="title">{{title}}</h1><p id="load"></p><p id="alert"></p><p id="live"></p>',
+  "widget.css": "#title{color:{{color}}}",
+  "widget.js": `
+const $ = (id) => document.getElementById(id);
+window.addEventListener("onWidgetLoad", (e) => {
+  $("load").textContent = "loaded " + e.detail.instance.name + " " + e.detail.fieldData.title;
+});
+window.addEventListener("onEventReceived", (e) => {
+  const { listener, event } = e.detail;
+  if (listener === "hypedesk:alert") {
+    $("alert").textContent = "alert " + event.event.type + " " + (event.event.amount ?? "");
+    setTimeout(() => HypeDesk.resumeQueue(), 200);
+  }
+  if (listener === "hypedesk:settings") $("live").textContent = "live " + event.fieldData.title;
+});
+`,
+  "fields.json": JSON.stringify({
+    title: { type: "text", label: "Title", value: "Hello" },
+    color: { type: "colorpicker", label: "Color", value: "#ff0000" },
+    widgetDuration: { type: "number", label: "Duration", value: 10 },
+  }),
+});
+
+async function install(request: APIRequestContext, id: string) {
+  const files = Object.fromEntries(Object.entries(widget(id)).map(([k, v]) => [k, b64(v)]));
+  const res = await request.post("/api/widgets", { data: { files } });
+  expect(res.status()).toBe(201);
+  return (await res.json()) as { instances: { id: string; url: string }[] };
+}
+
+test("an installed widget runs the runtime on the widget origin and gets alerts and settings live", async ({
+  context,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const installed = await install(request, id);
+  const first = installed.instances[0];
+  if (!first) throw new Error("no first instance");
+  const res = await request.post(`/api/widgets/${id}/instances`, {
+    data: { name: "Vertical" },
+  });
+  expect(res.status()).toBe(201);
+  const second = (await res.json()) as { id: string; url: string };
+
+  const errors: string[] = [];
+  const pages = await Promise.all([context.newPage(), context.newPage()]);
+  for (const p of pages) p.on("pageerror", (e) => errors.push(e.message));
+  await pages[0]?.goto(first.url);
+  await pages[1]?.goto(second.url);
+  const [h, v] = pages as [(typeof pages)[0], (typeof pages)[0]];
+
+  await expect(h.locator("#load")).toHaveText("loaded E2E widget Hello");
+  await expect(v.locator("#load")).toHaveText("loaded Vertical Hello");
+  await expect(h.locator("#title")).toHaveCSS("color", "rgb(255, 0, 0)");
+
+  // Both instances show the same alert from the core queue.
+  const test = await request.post("/api/alerts/test", {
+    data: { type: "tiktokGift", platform: "tiktok", amount: 100 },
+  });
+  expect(test.status()).toBe(204);
+  await expect(h.locator("#alert")).toHaveText("alert tiktokGift 100");
+  await expect(v.locator("#alert")).toHaveText("alert tiktokGift 100");
+  // Both resumed: the queue moves on long before widgetDuration (10 s).
+  await expect
+    .poll(async () => (await (await request.get("/api/alerts")).json()).current ?? null, {
+      timeout: 5000,
+    })
+    .toBeNull();
+
+  // Instance settings reach only that instance, live.
+  const put = await request.put(`/api/widgets/instances/${second.id}`, {
+    data: { data: { title: "Changed" } },
+  });
+  expect(put.ok()).toBe(true);
+  await expect(v.locator("#live")).toHaveText("live Changed");
+  await expect(h.locator("#live")).toHaveText("");
+
+  expect(errors).toEqual([]);
+  await request.delete(`/api/widgets/${id}`);
+});
