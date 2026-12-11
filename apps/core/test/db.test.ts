@@ -52,6 +52,19 @@ describe("openDb", () => {
     expect(migrations.rows).toHaveLength(2);
     await second.destroy();
   });
+
+  // Kysely runs each migration statement as its own commit. In the default rollback-journal mode
+  // every commit creates, fsyncs and deletes a journal file, which a loaded Windows runner (and
+  // its antivirus) turned into a 9.8 s open (#331). WAL appends to one file and, with
+  // synchronous=NORMAL, only fsyncs at checkpoints.
+  test("a file database uses WAL with synchronous=NORMAL", async () => {
+    const db = await openDb(tempFile());
+    const mode = await sql<{ journal_mode: string }>`pragma journal_mode`.execute(db);
+    const sync = await sql<{ synchronous: number }>`pragma synchronous`.execute(db);
+    expect(mode.rows[0]?.journal_mode).toBe("wal");
+    expect(sync.rows[0]?.synchronous).toBe(1);
+    await db.destroy();
+  });
 });
 
 describe("settings", () => {
