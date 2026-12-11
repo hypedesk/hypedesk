@@ -1,0 +1,8 @@
+[
+  {
+    "listener": "delete-message",
+    "event": {
+      "msgId": "twitch:syn-deleted-msg"
+    }
+  }
+]

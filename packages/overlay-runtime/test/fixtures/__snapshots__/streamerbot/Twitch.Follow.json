@@ -1,0 +1,32 @@
+[
+  {
+    "listener": "follower-latest",
+    "event": {
+      "platform": "twitch",
+      "name": "Viewer1"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "twitch:follow-200001-1796149800000",
+      "platform": "twitch",
+      "sourceId": "twitch:streamerbot",
+      "type": "follow",
+      "user": {
+        "platform": "twitch",
+        "id": "200001",
+        "login": "viewer1",
+        "displayName": "Viewer1",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149800000
+    }
+  }
+]

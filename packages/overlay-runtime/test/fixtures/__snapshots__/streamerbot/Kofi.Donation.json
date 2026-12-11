@@ -1,0 +1,39 @@
+[
+  {
+    "listener": "tip-latest",
+    "event": {
+      "platform": "donations",
+      "name": "Donor4",
+      "amount": 3,
+      "message": "xxxx xxxx",
+      "currency": "USD"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "donations:kofi:kofi0001",
+      "platform": "donations",
+      "sourceId": "donations:streamerbot",
+      "type": "donation",
+      "service": "kofi",
+      "user": {
+        "platform": "donations",
+        "id": "kofi:donor4",
+        "login": "donor4",
+        "displayName": "Donor4",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149799000,
+      "amount": 3,
+      "currency": "USD",
+      "message": "xxxx xxxx"
+    }
+  }
+]

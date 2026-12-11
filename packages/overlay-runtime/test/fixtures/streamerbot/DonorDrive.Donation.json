@@ -1,0 +1,26 @@
+[
+  {
+    "id": "donations:donordrive:donor6-1796149800000",
+    "platform": "donations",
+    "sourceId": "donations:streamerbot",
+    "type": "donation",
+    "service": "donordrive",
+    "user": {
+      "platform": "donations",
+      "id": "donordrive:donor6",
+      "login": "donor6",
+      "displayName": "Donor6",
+      "avatarUrl": "https://example.invalid/avatar.png",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149800000,
+    "amount": 25,
+    "message": "xxxx"
+  }
+]

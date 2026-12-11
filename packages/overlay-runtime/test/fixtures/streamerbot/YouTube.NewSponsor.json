@@ -1,0 +1,24 @@
+[
+  {
+    "id": "youtube:ytsp0001",
+    "platform": "youtube",
+    "sourceId": "youtube:streamerbot",
+    "type": "membership",
+    "user": {
+      "platform": "youtube",
+      "id": "UC0000000000000000000002",
+      "login": "viewer2",
+      "displayName": "Viewer2",
+      "avatarUrl": "https://example.invalid/avatar.png",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": true
+      }
+    },
+    "timestamp": 1796149799000,
+    "amount": 1
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "donations:fourthwall:fw0001",
+    "platform": "donations",
+    "sourceId": "donations:streamerbot",
+    "type": "donation",
+    "service": "fourthwall",
+    "user": {
+      "platform": "donations",
+      "id": "fourthwall:donor7",
+      "login": "donor7",
+      "displayName": "Donor7",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149799000,
+    "amount": 15,
+    "currency": "USD",
+    "message": "xxxx"
+  }
+]
