@@ -24,21 +24,22 @@ const over = (color: string, backdrop: string) => {
   return `#${mix(1)}${mix(3)}${mix(5)}`;
 };
 
+const ALL_ACCENTS = ["accent", "danger", "warning", "success"];
+
 type Pair = [label: string, fg: string, bg: string, min: number];
 
-function pairs(theme: Theme, primary: number, others: number, withAccents: boolean): Pair[] {
+function pairs(theme: Theme, primary: number, others: number, accents: string[]): Pair[] {
   const v = toCssVariables(theme);
   const bgs = ["app", "panel", "panel-header", "hover"].map((k) => v[`--color-bg-${k}`] as string);
   const fgs: [string, number][] = [
     ["text-primary", primary],
     ["text-secondary", others],
   ];
-  if (withAccents)
-    for (const k of ["accent", "danger", "warning", "success"]) fgs.push([k, others]);
+  for (const k of accents) fgs.push([k, others]);
   const list: Pair[] = fgs.flatMap(([k, min]) =>
     bgs.map((bg): Pair => [`${k} on ${bg}`, v[`--color-${k}`] as string, bg, min]),
   );
-  if (withAccents) {
+  if (accents.includes("accent")) {
     const accent = v["--color-accent"] as string;
     list.push(["on-accent on accent", v["--color-on-accent"] as string, accent, others]);
   }
@@ -51,9 +52,10 @@ function pairs(theme: Theme, primary: number, others: number, withAccents: boole
 }
 
 const cases: [string, Theme, Pair[]][] = [
-  ["Neutral (AA text)", neutral, pairs(neutral, 4.5, 4.5, false)],
-  ["Neutral Light", neutralLight, pairs(neutralLight, 7, 4.5, true)],
-  ["High Contrast", highContrast, pairs(highContrast, 7, 4.5, true)],
+  // Neutral's accent is text too (links, badges, pressed buttons: #339); its status colors are not yet.
+  ["Neutral (AA text)", neutral, pairs(neutral, 4.5, 4.5, ["accent"])],
+  ["Neutral Light", neutralLight, pairs(neutralLight, 7, 4.5, ALL_ACCENTS)],
+  ["High Contrast", highContrast, pairs(highContrast, 7, 4.5, ALL_ACCENTS)],
 ];
 
 test.each(cases)("%s meets its contrast targets", (_, theme, list) => {

@@ -35,7 +35,7 @@ test("lists the themes with the active one pressed and shows its JSON", async ()
   const card = screen.getByRole("button", { name: /Neutral/ });
   expect(card.getAttribute("aria-pressed")).toBe("true");
   expect(card.textContent).toContain("active · official");
-  expect(screen.getByText(/"accent": "#3B82F6"/)).toBeTruthy();
+  expect(screen.getByText(/"accent": "#60A5FA"/)).toBeTruthy();
 });
 
 test("a pasted theme is previewed live, only as CSS variables, until applied", async () => {
@@ -65,7 +65,7 @@ test("discarding a preview restores the active theme", async () => {
   const fake = await setup();
   pasteInto(night);
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-  expect(fake.lastCss()).toContain("--color-accent: #3B82F6;");
+  expect(fake.lastCss()).toContain("--color-accent: #60A5FA;");
   expect(screen.queryByText(/Preview:/)).toBeNull();
 });
 
@@ -153,7 +153,7 @@ test("clicking another installed theme activates it", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Neutral/ }));
   await settle();
   expect(fake.themes.get().active).toBe("builtin:neutral");
-  expect(fake.lastCss()).toContain("--color-accent: #3B82F6;");
+  expect(fake.lastCss()).toContain("--color-accent: #60A5FA;");
 });
 
 test("exports the active theme as a .json download", async () => {
@@ -242,6 +242,6 @@ test("From URL with an invalid theme stays open and does not say Done", async ()
 
 test("the theme JSON is a scroll region reachable from the keyboard (#336)", async () => {
   await setup();
-  const pre = screen.getByText(/"accent": "#3B82F6"/).closest("pre") as HTMLElement;
+  const pre = screen.getByText(/"accent": "#60A5FA"/).closest("pre") as HTMLElement;
   expect(pre.tabIndex).toBe(0);
 });

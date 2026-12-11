@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+
+import { highContrast, neutral, neutralLight } from "@hypedesk/theme-kit";
 import { describe, expect, it } from "vitest";
-import { checkFiles, findColors, isWidgetFile } from "../check-colors.ts";
+import { checkFiles, checkThemeContrast, findColors, isWidgetFile } from "../check-colors.ts";
 
 describe("isWidgetFile", () => {
   it.each([
@@ -114,6 +116,21 @@ describe("checkFiles", () => {
     };
     expect(checkFiles(Object.keys(files), read(files))).toEqual([
       'apps/overlays/src/logo.css:1: "hardcoded-color-ok" needs a reason: "hardcoded-color-ok: <why>"',
+    ]);
+  });
+});
+
+describe("checkThemeContrast", () => {
+  it("passes the official themes", () => {
+    expect(checkThemeContrast([neutral, neutralLight, highContrast])).toEqual([]);
+  });
+
+  it("flags text tokens under 4.5:1 on any background", () => {
+    const dim = { ...neutral, tokens: { ...neutral.tokens, accent: "#3B82F6" } };
+    expect(checkThemeContrast([dim])).toEqual([
+      "Neutral: accent #3B82F6 on bg-panel #24262B is 4.12:1 (needs 4.5)",
+      "Neutral: accent #3B82F6 on bg-panel-header #2C2F35 is 3.65:1 (needs 4.5)",
+      "Neutral: accent #3B82F6 on bg-hover #31343B is 3.39:1 (needs 4.5)",
     ]);
   });
 });
