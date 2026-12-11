@@ -52,4 +52,14 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0002_goals": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("goals")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("data", "text", (c) => c.notNull())
+        .addColumn("created_at", "integer", (c) => c.notNull())
+        .execute();
+    },
+  },
 };

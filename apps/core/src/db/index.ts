@@ -24,6 +24,8 @@ export interface Database {
     ended_at: number | null;
     summary: Generated<string>;
   };
+  /** Goals (#310); `data` holds a Goal validated against Goal.schema.json. */
+  goals: { id: string; data: string; created_at: number };
 }
 
 export type Db = Kysely<Database>;

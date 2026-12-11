@@ -25,6 +25,7 @@ describe("openDb", () => {
       select name from sqlite_master where type = 'table' and name not like 'kysely_%'
       and name not like 'sqlite_%' order by name`.execute(db);
     expect(rows.map((r) => r.name)).toEqual([
+      "goals",
       "installed_themes",
       "layouts",
       "sessions",
@@ -48,7 +49,7 @@ describe("openDb", () => {
       { name: "Gaming" },
     ]);
     const migrations = await sql`select name from kysely_migration`.execute(second);
-    expect(migrations.rows).toHaveLength(1);
+    expect(migrations.rows).toHaveLength(2);
     await second.destroy();
   });
 });
