@@ -556,7 +556,8 @@
       "retryingCause": "Conexión perdida: {{cause}} Reintentando en {{seconds}} s (intento {{attempt}})."
     },
     "error": {
-      "raw": "{{text}}"
+      "raw": "{{text}}",
+      "unknown": "Algo salió mal (código: {{code}})."
     },
     "streamerbot": {
       "noAuth": "Activá la autenticación de WebSocket en Streamer.bot (Servers/Clients → WebSocket Server) para enviar mensajes.",

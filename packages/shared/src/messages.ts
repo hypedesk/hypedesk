@@ -17,6 +17,8 @@ export const MESSAGE_CODES = [
   "connection.retryingCause", // {cause, seconds, attempt}
   // An error that has no code (e.g. thrown by a library)
   "error.raw", // {text}
+  // A code the dashboard has no text for (#337): shown with the code so it can be reported
+  "error.unknown", // {code}
   // Streamer.bot
   "streamerbot.noAuth",
   "streamerbot.noBridge", // {action}
@@ -93,6 +95,7 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "connection.retryingCause":
     "Connection lost: {{cause}} Retrying in {{seconds}} s (attempt {{attempt}}).",
   "error.raw": "{{text}}",
+  "error.unknown": "Something went wrong (code: {{code}}).",
   "streamerbot.noAuth":
     "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
   "streamerbot.noBridge":

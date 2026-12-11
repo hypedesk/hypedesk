@@ -73,8 +73,13 @@ export function BridgePack({
       </ol>
       <div className="hd-onb-inline">
         <p role="status" aria-live="polite">
-          <span className={`hd-dot hd-dot-${check?.installed ? "connected" : "off"}`} />{" "}
-          {check ? messageText(t, check.status) : t("bridgePack.checking")}
+          {/* A failed first check shows only the alert below, not "Checking…" (#337). */}
+          {(check || !failed) && (
+            <>
+              <span className={`hd-dot hd-dot-${check?.installed ? "connected" : "off"}`} />{" "}
+              {check ? messageText(t, check.status) : t("bridgePack.checking")}
+            </>
+          )}
         </p>
         {/* The status line above is the result. */}
         <ActionButton onAction={recheck} disabled={checking} doneLabel={null} errorLabel={null}>

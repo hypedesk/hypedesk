@@ -64,6 +64,7 @@ test("a core that does not answer shows an error, not a status", async () => {
   );
   await settle();
   expect(screen.getByRole("alert").textContent).toContain("Could not check");
+  expect(screen.queryByText(/Checking/)).toBeNull();
 });
 
 test("a failed copy points to the download instead", async () => {
