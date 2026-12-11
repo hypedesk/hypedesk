@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: MIT */
+/* The alert fills the browser source: size and place it in OBS. Transparent background.
+   --text-color, --highlight-color and --media-fit come from the fields (widget.js), so they
+   change live with the settings. */
+html,
+body,
+#alert {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+.alert {
+  position: absolute;
+  inset: 0;
+}
+.alert > .media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--media-fit, contain);
+}
+.alert > .text {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  translate: 0 -50%;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  font-family: var(--font-overlay, Inter, system-ui, sans-serif);
+  font-weight: 700;
+  color: var(--text-color, #fff);
+}
+.alert.shadow > .text {
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.8),
+    0 0 2px rgba(0, 0, 0, 0.9);
+}
+.line + .line {
+  font-size: 0.6em;
+  font-weight: 600;
+  margin-top: 0.2em;
+}
+.token-user,
+.token-amount,
+.token-giftName,
+.token-gift,
+.token-recipient,
+.token-reward {
+  color: var(--highlight-color, #ffd23f);
+}
+.alert[data-in="fade"] {
+  animation: fade 400ms ease-out both;
+}
+.alert[data-in="slide"] {
+  animation: slide 400ms ease-out both;
+}
+.alert[data-in="zoom"] {
+  animation: zoom 400ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.alert[data-in="bounce"] {
+  animation: bounce 700ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.alert.out[data-out="fade"] {
+  animation: fade 400ms ease-in reverse both;
+}
+.alert.out[data-out="slide"] {
+  animation: slide-out 400ms ease-in both;
+}
+.alert.out[data-out="zoom"] {
+  animation: zoom 400ms ease-in reverse both;
+}
+.alert.out[data-out="none"] {
+  visibility: hidden;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(15%);
+  }
+}
+@keyframes slide-out {
+  to {
+    opacity: 0;
+    transform: translateY(15%);
+  }
+}
+@keyframes zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-20%);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alert,
+  .alert.out {
+    animation: none;
+  }
+}

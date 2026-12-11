@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: MIT */
+/* Transparent page: OBS composites the browser source over the scene. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+#chat {
+  box-sizing: border-box;
+  height: 100vh;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow: hidden;
+  font-family: var(--font-overlay, Inter, system-ui, sans-serif);
+  font-size: var(--text-overlay, 20px);
+  line-height: 1.35;
+  color: var(--color-overlay-text, #fff);
+}
+#chat > li {
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+  transition: opacity 0.5s;
+  background: var(--color-overlay-message-bg, rgba(0, 0, 0, 0.55));
+  border-radius: var(--radius-overlay, 8px);
+  border-left: 3px solid var(--color-accent, #6b8afd);
+}
+#chat > li.fade {
+  opacity: 0;
+}
+#chat > li[data-platform="twitch"] {
+  border-left-color: var(--color-platform-twitch, var(--color-accent, #6b8afd));
+}
+#chat > li[data-platform="kick"] {
+  border-left-color: var(--color-platform-kick, var(--color-accent, #6b8afd));
+}
+#chat > li[data-platform="tiktok"] {
+  border-left-color: var(--color-platform-tiktok, var(--color-accent, #6b8afd));
+}
+#chat > li[data-platform="youtube"] {
+  border-left-color: var(--color-platform-youtube, var(--color-accent, #6b8afd));
+}
+.name {
+  font-weight: 600;
+  margin-right: 0.4em;
+}
+.emote {
+  height: 1.4em;
+  vertical-align: middle;
+}
+.badge {
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: middle;
+}

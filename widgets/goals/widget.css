@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: MIT */
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+#goals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px;
+  box-sizing: border-box;
+  font-family: var(--font-overlay, Inter, system-ui, sans-serif);
+  font-size: var(--text-overlay, 20px);
+  color: var(--color-overlay-text, #fff);
+}
+#goals[data-layout="horizontal"] {
+  flex-direction: row;
+}
+.goal {
+  padding: 6px 10px;
+  background: var(--color-overlay-message-bg, rgba(0, 0, 0, 0.55));
+  border-radius: var(--radius-overlay, 8px);
+}
+#goals[data-layout="horizontal"] .goal {
+  flex: 1;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.track {
+  display: block;
+  height: 0.6em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--bar, var(--color-accent, #6b8afd));
+  transition: width 0.5s;
+}
+.goal[data-complete] .title::after {
+  content: " \2713";
+}

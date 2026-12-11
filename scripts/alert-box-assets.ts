@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: MIT
-// Draws the example pack's files from code, so every byte is original (#281).
-// Usage: bun packs/example/generate.ts
+// SPDX-License-Identifier: AGPL-3.0-only
+// Draws the official Alert Box's default media from code, so every byte is original and MIT
+// (#281, moved by #312). Usage: bun scripts/alert-box-assets.ts
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
-const dir = import.meta.dirname;
+const dir = join(import.meta.dirname, "../widgets/alert-box/assets");
 
 /** A 5-point star with a soft edge, 128×128 RGBA. */
 function starPng(size = 128): Buffer {

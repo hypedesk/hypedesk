@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// OBS Browser Source pages (#50, alerts #59), served on the core's origin so they can reach /api/ws.
-import { ALERTS_CSP, alertsPage, CHAT_CSP, chatPage } from "@hypedesk/overlays";
-import type { AssetPack } from "@hypedesk/shared";
-import { neutral, type Theme } from "@hypedesk/theme-kit";
-import { Hono } from "hono";
+// The old OBS Browser Source URLs (#50, #59). The chat and alert overlays became the official Chat
+// and Alert Box overlay widgets (#312): these URLs send OBS to the first instance of that widget,
+// or show how to move, so existing scenes don't go blank without a word.
+import { MOVED_CSP, movedPage } from "@hypedesk/overlays";
+import { type Context, Hono } from "hono";
 
-/**
- * `theme` gives the active theme (#262); without a database the overlays use Neutral. `pack` gives
- * the active asset pack (#281) for the alert overlay.
- */
+const WIDGET = { chat: "chat", alerts: "alert-box" } as const;
+
+/** `instanceUrl` gives the URL of the first instance of a widget, if there is one. */
 export const overlayRoutes = (
-  theme: () => Promise<Theme> = async () => neutral,
-  pack: () => { id: string; pack: AssetPack } | undefined = () => undefined,
-) =>
-  new Hono()
-    .get("/chat", async (c) => {
-      c.header("Content-Security-Policy", CHAT_CSP);
-      return c.html(chatPage(new URL(c.req.url).search, await theme()));
-    })
-    .get("/alerts", async (c) => {
-      c.header("Content-Security-Policy", ALERTS_CSP);
-      return c.html(alertsPage(new URL(c.req.url).search, await theme(), pack()));
-    });
+  instanceUrl: (widgetId: string) => string | undefined = () => undefined,
+) => {
+  const route = (overlay: keyof typeof WIDGET) => (c: Context) => {
+    const url = new URL(c.req.url);
+    const target = instanceUrl(WIDGET[overlay]);
+    const lang = url.searchParams.get("lang");
+    if (target)
+      return c.redirect(lang ? `${target}?lang=${encodeURIComponent(lang)}` : target, 302);
+    c.header("Content-Security-Policy", MOVED_CSP);
+    return c.html(movedPage(overlay, url.search));
+  };
+  return new Hono().get("/chat", route("chat")).get("/alerts", route("alerts"));
+};

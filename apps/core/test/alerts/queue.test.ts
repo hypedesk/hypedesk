@@ -235,13 +235,14 @@ test("a new config applies to the next events", () => {
   expect(q.config().types.twitch).toEqual([]);
 });
 
-test("a test alert plays next, keeps its canvas and stays out of the history (#281)", () => {
+test("a test alert plays next, and stays out of the history (#281)", () => {
   const { bus, q, ids } = setup({ durationMs: 5000 });
   bus.emit(ev({ type: "follow" }));
   bus.emit(ev({ type: "raid", amount: 3 }));
-  q.test(ev({ type: "cheer", amount: 100 }), "v");
+  q.test(ev({ type: "cheer", amount: 100 }));
   expect(ids()).toEqual(["e3", "e2"]);
-  expect(q.state().queue[0]).toMatchObject({ test: true, canvas: "v" });
+  expect(q.state().queue[0]).toMatchObject({ test: true });
+  expect(q.state().queue[0]).not.toHaveProperty("canvas");
   vi.advanceTimersByTime(5000);
   expect(q.state().current?.alert.event.id).toBe("e3");
   vi.advanceTimersByTime(5000);

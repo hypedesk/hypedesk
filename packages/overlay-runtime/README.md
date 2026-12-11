@@ -21,17 +21,17 @@ An object of fields by name. A name is usable as a `{{name}}` placeholder
 `widgetDuration` (seconds the widget holds the alert queue). Schema:
 [`schemas/fields.schema.json`](../../schemas/fields.schema.json).
 
-| type                                        | value                                                      | extra                    |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
-| `text`, `button`                            | string (a button sends it as `widget-button`)              |                          |
-| `checkbox`                                  | boolean                                                    |                          |
-| `colorpicker`                               | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                          |
-| `number`                                    | number                                                     | `min?`, `max?`, `step?`  |
-| `slider`                                    | number                                                     | `min`, `max`, `step?`    |
-| `dropdown`                                  | one key of `options`                                       | `options`: value → label |
-| `image-input`, `video-input`, `sound-input` | media reference, or a list with `multiple: true`           | `multiple?`              |
-| `googleFont`                                | font family name                                           |                          |
-| `hidden`                                    | any JSON                                                   | `label` optional         |
+| type                                                      | value                                                      | extra                    |
+| --------------------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
+| `text`, `button`                                          | string (a button sends it as `widget-button`)              |                          |
+| `checkbox`                                                | boolean                                                    |                          |
+| `colorpicker`                                             | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                          |
+| `number`                                                  | number                                                     | `min?`, `max?`, `step?`  |
+| `slider`                                                  | number                                                     | `min`, `max`, `step?`    |
+| `dropdown`                                                | one key of `options`                                       | `options`: value → label |
+| `image-input`, `video-input`, `sound-input`, `font-input` | media reference, or a list with `multiple: true`           | `multiple?`              |
+| `googleFont`                                              | font family name                                           |                          |
+| `hidden`                                                  | any JSON                                                   | `label` optional         |
 
 Every field also has `label` and an optional `group` (section of the form). A **media reference** is
 `""` (none), a path inside the widget folder (`assets/follow.webm`), `library:<path>` in the user's
@@ -91,7 +91,7 @@ It opens the instance's read-only socket (`/w/<instanceId>/ws`) and reconnects w
 doubling to 10 s) when the core restarts, except on close code `4404` (instance deleted). Window
 events:
 
-- `onWidgetLoad` once, after the replay: `{ fieldData, channel, session, recents, currency, instance }`.
+- `onWidgetLoad` once, after the replay: `{ fieldData, channel, session, recents, messages, currency, instance }`.
   There is no `canvas`: each instance has its own URL and the user sizes it in OBS (#312, #313).
 - `onEventReceived`: `{ listener, event }` (table above). Replayed frames never dispatch listeners.
 - `onSessionUpdate`: `{ session }`, after each live event, viewer count, goals or stream info change,
@@ -100,7 +100,7 @@ events:
 `session` is built in the page from the replay and live frames: `totals` (follows, subs, bits, likes,
 diamonds, gifts, donations, kicks, raids, shares; all platforms summed), `top` (top supporter by
 bits, diamonds, donations, kicks and gifted subs), `viewers` per platform, `goals` and `streamInfo`.
-`recents` are the last 25 events, newest first.
+`recents` are the last 25 events, newest first. `messages` are the last 50 chat messages still on screen (deletions applied), oldest first, so a chat widget can fill itself after a reload.
 
 The `HypeDesk` global:
 

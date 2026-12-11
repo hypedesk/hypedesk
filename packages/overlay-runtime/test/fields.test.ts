@@ -18,6 +18,7 @@ const fields: Fields = fieldsSchema.parse({
   clip: { type: "video-input", label: "Clip", value: "" },
   sounds: { type: "sound-input", label: "Sounds", value: ["assets/a.mp3"], multiple: true },
   font: { type: "googleFont", label: "Font", value: "Roboto" },
+  fontFile: { type: "font-input", label: "Font file", value: "library:pack/Title.otf" },
   test: { type: "button", label: "Test", value: "test" },
   state: { type: "hidden", value: { count: 1 } },
   widgetDuration: { type: "number", label: "Duration", value: 8, min: 1 },
@@ -25,7 +26,7 @@ const fields: Fields = fieldsSchema.parse({
 
 describe("fields.json", () => {
   it("accepts every field type", () => {
-    expect(Object.keys(fields)).toHaveLength(13);
+    expect(Object.keys(fields)).toHaveLength(14);
   });
 
   it.each([
@@ -121,5 +122,16 @@ describe("resolveFieldData", () => {
     expect(fieldData).not.toHaveProperty("removed");
     expect(fieldData.test).toBe("test");
     expect(errors).toEqual([]);
+  });
+});
+
+describe("font-input", () => {
+  const f = fieldsSchema.parse({ font: { type: "font-input", label: "Font", value: "" } }).font;
+  it.each(["assets/a.ttf", "library:p/b.otf", "assets/c.woff", "assets/d.woff2", ""])(
+    "accepts %s",
+    (v) => expect(f && resolveFieldData({ font: f }, { font: v }).errors).toEqual([]),
+  );
+  it("refuses other files", () => {
+    expect(f && resolveFieldData({ font: f }, { font: "assets/x.png" }).errors).toHaveLength(1);
   });
 });

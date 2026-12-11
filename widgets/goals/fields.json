@@ -1,0 +1,17 @@
+{
+  "goalIds": {
+    "type": "text",
+    "label": "Goal ids, comma-separated (empty = all active goals)",
+    "value": "",
+    "group": "Goals"
+  },
+  "layout": {
+    "type": "dropdown",
+    "label": "Layout",
+    "value": "vertical",
+    "options": { "vertical": "Vertical", "horizontal": "Horizontal" },
+    "group": "Look"
+  },
+  "barColor": { "type": "colorpicker", "label": "Bar color", "value": "#6b8afd", "group": "Look" },
+  "showNumbers": { "type": "checkbox", "label": "Show numbers", "value": true, "group": "Look" }
+}

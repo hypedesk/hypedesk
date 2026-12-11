@@ -1,0 +1,8 @@
+{
+  "id": "goals",
+  "name": "Goals",
+  "author": "HypeDesk contributors",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Progress bars for your goals."
+}

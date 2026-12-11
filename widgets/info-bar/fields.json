@@ -1,0 +1,40 @@
+{
+  "name": {
+    "type": "text",
+    "label": "Channel name (empty = your account name)",
+    "value": "",
+    "group": "Bar"
+  },
+  "showLive": { "type": "checkbox", "label": "Show the LIVE pill", "value": true, "group": "Bar" },
+  "goalId": {
+    "type": "text",
+    "label": "Goal id (empty = first active goal)",
+    "value": "",
+    "group": "Bar"
+  },
+  "showTwitch": { "type": "checkbox", "label": "Show Twitch", "value": true, "group": "Platforms" },
+  "showKick": { "type": "checkbox", "label": "Show Kick", "value": true, "group": "Platforms" },
+  "showTiktok": { "type": "checkbox", "label": "Show TikTok", "value": true, "group": "Platforms" },
+  "showYoutube": {
+    "type": "checkbox",
+    "label": "Show YouTube",
+    "value": true,
+    "group": "Platforms"
+  },
+  "rotateSeconds": {
+    "type": "number",
+    "label": "Rotate icons every (seconds)",
+    "value": 5,
+    "min": 1,
+    "max": 60,
+    "group": "Platforms"
+  },
+  "fontSize": {
+    "type": "number",
+    "label": "Font size in px (0 = theme)",
+    "value": 0,
+    "min": 0,
+    "max": 120,
+    "group": "Look"
+  }
+}

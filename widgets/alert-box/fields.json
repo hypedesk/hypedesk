@@ -1,0 +1,2902 @@
+{
+  "widgetDuration": {
+    "type": "number",
+    "label": "Longest time an alert may hold the queue (seconds)",
+    "value": 30,
+    "min": 1,
+    "max": 300,
+    "group": "General"
+  },
+  "font": {
+    "type": "text",
+    "label": "Font family (empty: theme font)",
+    "value": "",
+    "group": "General"
+  },
+  "fontFile": {
+    "type": "font-input",
+    "label": "Font file (ttf, otf, woff)",
+    "value": "",
+    "group": "General"
+  },
+  "fontSize": {
+    "type": "number",
+    "label": "Font size (px)",
+    "value": 48,
+    "min": 8,
+    "max": 300,
+    "group": "General"
+  },
+  "textColor": {
+    "type": "colorpicker",
+    "label": "Text color",
+    "value": "#ffffff",
+    "group": "General"
+  },
+  "highlightColor": {
+    "type": "colorpicker",
+    "label": "Placeholder color ({user}, {amount}…)",
+    "value": "#ffd23f",
+    "group": "General"
+  },
+  "textShadow": {
+    "type": "checkbox",
+    "label": "Text shadow",
+    "value": true,
+    "group": "General"
+  },
+  "mediaFit": {
+    "type": "dropdown",
+    "label": "Media fit",
+    "value": "contain",
+    "options": {
+      "contain": "Fit inside",
+      "cover": "Fill (crop)"
+    },
+    "group": "General"
+  },
+  "alert1_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 1"
+  },
+  "alert1_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "follow",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 1"
+  },
+  "alert1_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 1"
+  },
+  "alert1_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 1"
+  },
+  "alert1_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 1"
+  },
+  "alert1_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 1"
+  },
+  "alert1_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 1"
+  },
+  "alert1_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 1"
+  },
+  "alert1_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 1"
+  },
+  "alert1_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 1"
+  },
+  "alert1_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 1"
+  },
+  "alert1_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 1"
+  },
+  "alert1_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 1"
+  },
+  "alert1_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 1"
+  },
+  "alert1_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 1"
+  },
+  "alert1_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 1"
+  },
+  "alert1_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 1"
+  },
+  "alert1_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 1"
+  },
+  "alert2_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 2"
+  },
+  "alert2_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "sub",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 2"
+  },
+  "alert2_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 2"
+  },
+  "alert2_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 2"
+  },
+  "alert2_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 2"
+  },
+  "alert2_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 2"
+  },
+  "alert2_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 2"
+  },
+  "alert2_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 2"
+  },
+  "alert2_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 2"
+  },
+  "alert2_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 2"
+  },
+  "alert2_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 2"
+  },
+  "alert2_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 2"
+  },
+  "alert2_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 2"
+  },
+  "alert2_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 2"
+  },
+  "alert2_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 2"
+  },
+  "alert2_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 2"
+  },
+  "alert2_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 2"
+  },
+  "alert2_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 2"
+  },
+  "alert3_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 3"
+  },
+  "alert3_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "resub",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 3"
+  },
+  "alert3_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 3"
+  },
+  "alert3_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 3"
+  },
+  "alert3_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 3"
+  },
+  "alert3_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 3"
+  },
+  "alert3_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 3"
+  },
+  "alert3_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 3"
+  },
+  "alert3_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 3"
+  },
+  "alert3_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 3"
+  },
+  "alert3_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 3"
+  },
+  "alert3_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 3"
+  },
+  "alert3_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 3"
+  },
+  "alert3_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 3"
+  },
+  "alert3_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 3"
+  },
+  "alert3_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 3"
+  },
+  "alert3_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 3"
+  },
+  "alert3_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 3"
+  },
+  "alert4_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 4"
+  },
+  "alert4_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "giftSub",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 4"
+  },
+  "alert4_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 4"
+  },
+  "alert4_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 4"
+  },
+  "alert4_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 4"
+  },
+  "alert4_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 4"
+  },
+  "alert4_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 4"
+  },
+  "alert4_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 4"
+  },
+  "alert4_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 4"
+  },
+  "alert4_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 4"
+  },
+  "alert4_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 4"
+  },
+  "alert4_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 4"
+  },
+  "alert4_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 4"
+  },
+  "alert4_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 4"
+  },
+  "alert4_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 4"
+  },
+  "alert4_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 4"
+  },
+  "alert4_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 4"
+  },
+  "alert4_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 4"
+  },
+  "alert5_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 5"
+  },
+  "alert5_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "cheer",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 5"
+  },
+  "alert5_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 5"
+  },
+  "alert5_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 5"
+  },
+  "alert5_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 5"
+  },
+  "alert5_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 5"
+  },
+  "alert5_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 5"
+  },
+  "alert5_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 5"
+  },
+  "alert5_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 5"
+  },
+  "alert5_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 5"
+  },
+  "alert5_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 5"
+  },
+  "alert5_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 5"
+  },
+  "alert5_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 5"
+  },
+  "alert5_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 5"
+  },
+  "alert5_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 5"
+  },
+  "alert5_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 5"
+  },
+  "alert5_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 5"
+  },
+  "alert5_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 5"
+  },
+  "alert6_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 6"
+  },
+  "alert6_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "raid",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 6"
+  },
+  "alert6_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 6"
+  },
+  "alert6_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 6"
+  },
+  "alert6_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 6"
+  },
+  "alert6_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 6"
+  },
+  "alert6_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 6"
+  },
+  "alert6_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 6"
+  },
+  "alert6_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 6"
+  },
+  "alert6_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 6"
+  },
+  "alert6_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 6"
+  },
+  "alert6_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 6"
+  },
+  "alert6_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 6"
+  },
+  "alert6_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 6"
+  },
+  "alert6_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 6"
+  },
+  "alert6_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 6"
+  },
+  "alert6_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 6"
+  },
+  "alert6_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 6"
+  },
+  "alert7_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 7"
+  },
+  "alert7_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "tiktokGift",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 7"
+  },
+  "alert7_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "tiktok",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 7"
+  },
+  "alert7_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 7"
+  },
+  "alert7_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 99,
+    "min": 0,
+    "group": "Alert 7"
+  },
+  "alert7_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 7"
+  },
+  "alert7_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 7"
+  },
+  "alert7_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 7"
+  },
+  "alert7_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 7"
+  },
+  "alert7_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 7"
+  },
+  "alert7_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 7"
+  },
+  "alert7_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 7"
+  },
+  "alert7_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 7"
+  },
+  "alert7_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 7"
+  },
+  "alert7_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 7"
+  },
+  "alert7_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 7"
+  },
+  "alert7_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 7"
+  },
+  "alert7_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 7"
+  },
+  "alert8_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 8"
+  },
+  "alert8_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "tiktokGift",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 8"
+  },
+  "alert8_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "tiktok",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 8"
+  },
+  "alert8_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 100,
+    "min": 0,
+    "group": "Alert 8"
+  },
+  "alert8_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 999,
+    "min": 0,
+    "group": "Alert 8"
+  },
+  "alert8_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 8"
+  },
+  "alert8_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 8"
+  },
+  "alert8_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 8"
+  },
+  "alert8_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 8"
+  },
+  "alert8_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 8"
+  },
+  "alert8_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 8"
+  },
+  "alert8_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 8"
+  },
+  "alert8_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 8"
+  },
+  "alert8_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 8"
+  },
+  "alert8_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 8"
+  },
+  "alert8_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 8"
+  },
+  "alert8_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 8"
+  },
+  "alert8_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 8"
+  },
+  "alert9_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 9"
+  },
+  "alert9_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "tiktokGift",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 9"
+  },
+  "alert9_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "tiktok",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 9"
+  },
+  "alert9_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 1000,
+    "min": 0,
+    "group": "Alert 9"
+  },
+  "alert9_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 9"
+  },
+  "alert9_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 9"
+  },
+  "alert9_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 9"
+  },
+  "alert9_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 9"
+  },
+  "alert9_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 9"
+  },
+  "alert9_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 9"
+  },
+  "alert9_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 9"
+  },
+  "alert9_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 9"
+  },
+  "alert9_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 9"
+  },
+  "alert9_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 9"
+  },
+  "alert9_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 9"
+  },
+  "alert9_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 9"
+  },
+  "alert9_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 9"
+  },
+  "alert9_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 9"
+  },
+  "alert10_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 10"
+  },
+  "alert10_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "like",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 10"
+  },
+  "alert10_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 10"
+  },
+  "alert10_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 10"
+  },
+  "alert10_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 10"
+  },
+  "alert10_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 10"
+  },
+  "alert10_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 10"
+  },
+  "alert10_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 10"
+  },
+  "alert10_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 10"
+  },
+  "alert10_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 10"
+  },
+  "alert10_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 10"
+  },
+  "alert10_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 10"
+  },
+  "alert10_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 10"
+  },
+  "alert10_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 10"
+  },
+  "alert10_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 10"
+  },
+  "alert10_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 10"
+  },
+  "alert10_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 10"
+  },
+  "alert10_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 10"
+  },
+  "alert11_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 11"
+  },
+  "alert11_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "share",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 11"
+  },
+  "alert11_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 11"
+  },
+  "alert11_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 11"
+  },
+  "alert11_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 11"
+  },
+  "alert11_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 11"
+  },
+  "alert11_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 11"
+  },
+  "alert11_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 11"
+  },
+  "alert11_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 11"
+  },
+  "alert11_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 11"
+  },
+  "alert11_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 11"
+  },
+  "alert11_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 11"
+  },
+  "alert11_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 11"
+  },
+  "alert11_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 11"
+  },
+  "alert11_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 11"
+  },
+  "alert11_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 11"
+  },
+  "alert11_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 11"
+  },
+  "alert11_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 11"
+  },
+  "alert12_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 12"
+  },
+  "alert12_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "donation",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 12"
+  },
+  "alert12_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 12"
+  },
+  "alert12_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 12"
+  },
+  "alert12_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 12"
+  },
+  "alert12_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 12"
+  },
+  "alert12_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 12"
+  },
+  "alert12_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 12"
+  },
+  "alert12_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 12"
+  },
+  "alert12_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 12"
+  },
+  "alert12_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 12"
+  },
+  "alert12_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 12"
+  },
+  "alert12_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 12"
+  },
+  "alert12_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 12"
+  },
+  "alert12_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 12"
+  },
+  "alert12_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 12"
+  },
+  "alert12_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 12"
+  },
+  "alert12_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 12"
+  },
+  "alert13_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 13"
+  },
+  "alert13_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "superChat",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 13"
+  },
+  "alert13_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 13"
+  },
+  "alert13_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 13"
+  },
+  "alert13_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 13"
+  },
+  "alert13_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 13"
+  },
+  "alert13_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 13"
+  },
+  "alert13_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 13"
+  },
+  "alert13_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 13"
+  },
+  "alert13_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 13"
+  },
+  "alert13_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 13"
+  },
+  "alert13_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 13"
+  },
+  "alert13_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 13"
+  },
+  "alert13_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 13"
+  },
+  "alert13_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 13"
+  },
+  "alert13_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 13"
+  },
+  "alert13_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 13"
+  },
+  "alert13_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 13"
+  },
+  "alert14_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 14"
+  },
+  "alert14_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "membership",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 14"
+  },
+  "alert14_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 14"
+  },
+  "alert14_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 14"
+  },
+  "alert14_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 14"
+  },
+  "alert14_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 14"
+  },
+  "alert14_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 14"
+  },
+  "alert14_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 14"
+  },
+  "alert14_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 14"
+  },
+  "alert14_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 14"
+  },
+  "alert14_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 14"
+  },
+  "alert14_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 14"
+  },
+  "alert14_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 14"
+  },
+  "alert14_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 14"
+  },
+  "alert14_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 14"
+  },
+  "alert14_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 14"
+  },
+  "alert14_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 14"
+  },
+  "alert14_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 14"
+  },
+  "alert15_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 15"
+  },
+  "alert15_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "giftMembership",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 15"
+  },
+  "alert15_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 15"
+  },
+  "alert15_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 15"
+  },
+  "alert15_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 15"
+  },
+  "alert15_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 15"
+  },
+  "alert15_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 15"
+  },
+  "alert15_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 15"
+  },
+  "alert15_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 15"
+  },
+  "alert15_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 15"
+  },
+  "alert15_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 15"
+  },
+  "alert15_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 15"
+  },
+  "alert15_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 15"
+  },
+  "alert15_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 15"
+  },
+  "alert15_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 15"
+  },
+  "alert15_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 15"
+  },
+  "alert15_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 15"
+  },
+  "alert15_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 15"
+  },
+  "alert16_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 16"
+  },
+  "alert16_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "kicksGift",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 16"
+  },
+  "alert16_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 16"
+  },
+  "alert16_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 16"
+  },
+  "alert16_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 16"
+  },
+  "alert16_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 16"
+  },
+  "alert16_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 16"
+  },
+  "alert16_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 16"
+  },
+  "alert16_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 16"
+  },
+  "alert16_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 16"
+  },
+  "alert16_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 16"
+  },
+  "alert16_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 16"
+  },
+  "alert16_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 16"
+  },
+  "alert16_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 16"
+  },
+  "alert16_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 16"
+  },
+  "alert16_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 16"
+  },
+  "alert16_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 16"
+  },
+  "alert16_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 16"
+  },
+  "alert17_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": true,
+    "group": "Alert 17"
+  },
+  "alert17_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "redemption",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 17"
+  },
+  "alert17_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 17"
+  },
+  "alert17_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 17"
+  },
+  "alert17_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 17"
+  },
+  "alert17_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 17"
+  },
+  "alert17_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 17"
+  },
+  "alert17_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 17"
+  },
+  "alert17_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 17"
+  },
+  "alert17_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 17"
+  },
+  "alert17_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 17"
+  },
+  "alert17_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 17"
+  },
+  "alert17_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 17"
+  },
+  "alert17_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 17"
+  },
+  "alert17_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 17"
+  },
+  "alert17_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 17"
+  },
+  "alert17_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 17"
+  },
+  "alert17_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 17"
+  },
+  "alert18_enabled": {
+    "type": "checkbox",
+    "label": "Enabled",
+    "value": false,
+    "group": "Alert 18"
+  },
+  "alert18_type": {
+    "type": "dropdown",
+    "label": "Event",
+    "value": "follow",
+    "options": {
+      "follow": "Follow",
+      "sub": "Sub",
+      "resub": "Resub",
+      "giftSub": "Gift sub",
+      "cheer": "Cheer (bits)",
+      "raid": "Raid",
+      "tiktokGift": "TikTok gift",
+      "like": "Likes",
+      "share": "Share",
+      "superChat": "Super Chat",
+      "membership": "Membership",
+      "giftMembership": "Gift membership",
+      "kicksGift": "Kicks",
+      "donation": "Donation",
+      "redemption": "Channel points"
+    },
+    "group": "Alert 18"
+  },
+  "alert18_platform": {
+    "type": "dropdown",
+    "label": "Platform",
+    "value": "",
+    "options": {
+      "": "Any platform",
+      "twitch": "Twitch",
+      "kick": "Kick",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "donations": "Donations"
+    },
+    "group": "Alert 18"
+  },
+  "alert18_minAmount": {
+    "type": "number",
+    "label": "Minimum amount (bits, diamonds, viewers, months…)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 18"
+  },
+  "alert18_maxAmount": {
+    "type": "number",
+    "label": "Maximum amount (0: no maximum)",
+    "value": 0,
+    "min": 0,
+    "group": "Alert 18"
+  },
+  "alert18_video": {
+    "type": "video-input",
+    "label": "Video (WebM with alpha)",
+    "value": "",
+    "group": "Alert 18"
+  },
+  "alert18_image": {
+    "type": "image-input",
+    "label": "Image (used when there is no video)",
+    "value": "assets/star.png",
+    "group": "Alert 18"
+  },
+  "alert18_sound": {
+    "type": "sound-input",
+    "label": "Sound",
+    "value": "assets/chime.wav",
+    "group": "Alert 18"
+  },
+  "alert18_volume": {
+    "type": "slider",
+    "label": "Volume (video and sound)",
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 18"
+  },
+  "alert18_line1": {
+    "type": "text",
+    "label": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "value": "",
+    "group": "Alert 18"
+  },
+  "alert18_line2": {
+    "type": "text",
+    "label": "Text line 2",
+    "value": "{message}",
+    "group": "Alert 18"
+  },
+  "alert18_font": {
+    "type": "text",
+    "label": "Font family (empty: general)",
+    "value": "",
+    "group": "Alert 18"
+  },
+  "alert18_fontFile": {
+    "type": "font-input",
+    "label": "Font file (empty: general)",
+    "value": "",
+    "group": "Alert 18"
+  },
+  "alert18_fontSize": {
+    "type": "number",
+    "label": "Font size (px, 0: general)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 18"
+  },
+  "alert18_textY": {
+    "type": "slider",
+    "label": "Text position (% from the top)",
+    "value": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "group": "Alert 18"
+  },
+  "alert18_duration": {
+    "type": "number",
+    "label": "Duration (seconds, 0: until the video ends, else 6)",
+    "value": 0,
+    "min": 0,
+    "max": 300,
+    "group": "Alert 18"
+  },
+  "alert18_in": {
+    "type": "dropdown",
+    "label": "Animation in",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide up",
+      "zoom": "Zoom",
+      "bounce": "Bounce",
+      "none": "None"
+    },
+    "group": "Alert 18"
+  },
+  "alert18_out": {
+    "type": "dropdown",
+    "label": "Animation out",
+    "value": "fade",
+    "options": {
+      "fade": "Fade",
+      "slide": "Slide down",
+      "zoom": "Zoom",
+      "none": "None"
+    },
+    "group": "Alert 18"
+  }
+}
