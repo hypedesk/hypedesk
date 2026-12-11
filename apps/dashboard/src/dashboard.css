@@ -33,11 +33,27 @@
   --dv-separator-border: transparent;
   --dv-paneview-header-border-color: var(--color-border-default);
   --dv-active-sash-color: var(--color-accent);
-  --dv-drag-over-background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  /* dockview paints the overlay border from the shorthand; -color only feeds the tab line (#372). */
+  --dv-drag-over-border: 2px solid var(--color-accent);
   --dv-drag-over-border-color: var(--color-accent);
   --dv-tabs-and-actions-container-font-size: 12px;
   --dv-tabs-and-actions-container-height: 32px;
 }
+
+/* --- Drop overlay (#372) ------------------------------------------------------------------ */
+/* Same selectors as dockview's, scoped under .hd-dockview so they win on specificity. */
+.hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection,
+.hd-dockview .dv-drop-target-container .dv-drop-target-anchor {
+  border-radius: var(--radius-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection,
+  .hd-dockview .dv-drop-target-container .dv-drop-target-anchor {
+    transition: none;
+  }
+}
+/* --- end drop overlay (#372) -------------------------------------------------------------- */
 
 .hd-tab {
   font-weight: 600;
