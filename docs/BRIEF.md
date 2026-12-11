@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 22 — December 9, 2026 (#281: asset packs, local media for the alert overlay next to themes; v21, December 8, 2026, #244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 23 — December 11, 2026 (overlay widgets: one open standard for every OBS overlay, alerts included, following the custom widget model users know from StreamElements and Streamlabs, with our own API and runtime; replaces the `pack.json` alert templates of v22; long-term goal of no hard dependency on third-party tools; v22, December 9, 2026, #281: asset packs, local media for the alert overlay next to themes; v21, December 8, 2026, #244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -35,6 +35,7 @@ UX reference: **StreamElements Ground Control**, but with every platform treated
 6. **Sober, OBS-like identity.** A neutral, professional tool that never competes with the stream's content. Users bring the personality through themes.
 7. **Honest capabilities.** If a platform or source can't perform an action (e.g. banning on TikTok), the UI shows it disabled with a tooltip explaining why; it never fails silently.
 8. **Connection status always visible.** Every source shows connected / reconnecting / error.
+9. **No hard dependency on third parties, in the long run.** Phase 1 leans on Streamer.bot and TikFinity (§4), but every bridge is a source we can replace with a direct one. We follow the conventions users already know (e.g. the custom widget model of StreamElements and Streamlabs) without using anyone else's API, servers or code: the APIs are ours and run in the core, so HypeDesk can later run in the cloud too.
 
 ---
 
@@ -45,7 +46,7 @@ apps/
   core/          Headless TypeScript service on Bun. Data sources, event bus, local API, MCP server.
   desktop/       Tauri v2 desktop app: native window + tray. A client of the core (#245).
   dashboard/     React SPA. Modular control panel (desktop app / OBS dock / browser / mobile).
-  overlays/      Lightweight pages for OBS Browser Sources (chat, alerts, goals).
+  overlays/      Lightweight pages for OBS Browser Sources (chat, alerts, goals), built as overlay widgets (§6).
 packages/
   shared/        Unified event model, zod schemas → JSON Schema (events, layout, theme, widgets).
   widget-sdk/    API for building widgets (registration, settings, access to events and actions).
@@ -305,12 +306,12 @@ A widget can be added **multiple times** with different settings (e.g. a TikTok-
 | Send message (target platform selector) | 1 |
 | Connection status | 1 |
 | Top gifters / session leaderboard | 1 |
-| Alert queue (pause, skip, replay; media from asset packs, §6) | 2 |
+| Alert queue (pause, skip, replay, test; shown by overlay widgets, §6) | 2 |
 | Stream info (title/category on every platform at once) | 2 |
 | Polls / predictions | 2 |
 | OBS scenes and stats, clip marker | 2 |
 | Active viewers | 2 |
-| Goals (follows, subs, gifts) | 2 |
+| Goals (follows, subs, bits, likes, diamonds, gifts, donations, kicks, raids, manual; counted by the core, §6) | 2 |
 | Quick notes, clock | 2 |
 | Go live on TikTok (stream key → OBS/Aitum or clipboard) | 1 |
 
@@ -415,17 +416,53 @@ Platform colors are **accents only** (thin bar on the left of a message + icon):
 }
 ```
 
-### Asset packs (#281)
+### Overlay widgets (v23)
 
-Themes style the UI with tokens. **Asset packs** bring media: the files of a stream pack the user already owns (WebM with alpha, images, sounds, fonts), used to build the alert overlay without a hosted alert service.
+Everything HypeDesk puts on stream through an OBS Browser Source is an **overlay widget**: alerts, the multichat, goals, info bars and any interactive HTML. There is **one format**, the same for the official widgets and for the ones users write, so a widget can be shared, copied and migrated without a second system. (Dashboard widgets, §5, are a different thing: React panels registered through the `widget-sdk`.)
 
-- **Local only.** A pack is a folder in the user data dir (`%APPDATA%\HypeDesk\assets\<pack>\` on Windows). Packs are never committed; the repo ships one small example pack made of original MIT assets, used by the tests.
-- The core serves packs **read-only** under `/assets/<pack>/...` on its own origin, with path traversal blocked and an allowlist of file types (video, image, audio, font).
-- A **`pack.json`** manifest, validated by `pack.schema.json` in `schemas/` (MIT, exported for the MCP server and AI clients): name, author, license note, fonts, and **alert templates**.
-- A template targets an alert type, optionally a platform and an **amount tier** (e.g. TikTok gifts by diamonds). It sets background media, sound and volume, text lines with placeholders (`{user}`, `{amount}`, `{giftName}`, `{message}`), font, position, duration and animations, with optional `horizontal` (16:9) and `vertical` (9:16) layouts picked by the overlay's `canvas=h|v`.
-- **Safe by default:** user strings render as text, never HTML; media URLs must point at the core's `/assets/` origin.
-- No template for an alert → the text-only alert styled by the theme's `overlay.*` tokens.
-- Settings lists installed packs, selects the active one and has a "Test alert" per template and canvas.
+The format follows the **custom widget model** streamers already know from StreamElements and Streamlabs, so authors and existing widgets move over easily. **We follow the convention, not their products:** no call to their APIs or servers, no code of theirs. The API is ours and the core exposes it, so it works the same locally and in a future cloud.
+
+**A widget is a folder** (or a `.zip` of one):
+
+```
+my-widget/
+  widget.json   manifest: id, name, author, version, license note, canvases, permissions
+  widget.html   markup; {{field}} placeholders allowed
+  widget.css
+  widget.js
+  fields.json   the settings the user can edit (see below)
+  data.json     optional: the values chosen by the user; missing → each field's default
+  assets/       optional: the widget's own media (WebM with alpha, images, sounds, fonts)
+```
+
+- **`widget.json`**, validated by `widget.schema.json` in `schemas/` (MIT): `id`, `name`, `author`, `version`, `license` (a note, e.g. what a bought pack allows), `canvases` (`horizontal` 16:9 and/or `vertical` 9:16, each with a size and an optional extra query), `permissions` (`network`: may load from the internet).
+- **`fields.json`**, validated by `fields.schema.json` (MIT): an object of fields, each `{ type, label, value, group?, … }`. Types: `text`, `checkbox`, `colorpicker`, `number` and `slider` (`min`, `max`, `step`), `dropdown` (`options`), `image-input`, `video-input` and `sound-input` (a file of the widget or of the user's media library; `multiple` allowed), `googleFont`, `button` (sends `widget-button`) and `hidden`. Reserved names start with `widget`, e.g. `widgetDuration`. The dashboard builds the settings form from it, and the MCP server can read and change it.
+- **Placeholders:** `{{field}}` in HTML, CSS and JS is replaced with the field's value when the page is served.
+
+**Runtime API** (`@hypedesk/overlay-runtime`, MIT, served by the core and loaded by every widget page). It dispatches window events with the conventional shape:
+
+- `onWidgetLoad`: `detail` has `fieldData`, `channel` (the connected accounts per platform), `session` (session data: totals, top gifter, goals), `recents` (the last events), `currency` and `canvas`.
+- `onEventReceived`: `detail.listener` and `detail.event`. The conventional listeners, for what they cover: `follower-latest`, `subscriber-latest`, `cheer-latest`, `tip-latest`, `raid-latest`, `kicks-latest`, `message`, `delete-message`, `delete-messages`, `event:skip`, `widget-button`, `kvstore:update`. Plus our own multiplatform listeners, prefixed `hypedesk:`: `hypedesk:event` (the full `StreamEvent`, e.g. TikTok gifts and likes), `hypedesk:message` (the full `ChatMessage`), `hypedesk:alert` (the alert queue's current alert), `hypedesk:goals`, `hypedesk:streamInfo` (current game or category and title per platform) and `hypedesk:settings` (fields changed live).
+- `onSessionUpdate`: session data changed.
+- The **`HypeDesk`** object: `HypeDesk.store.get/set` (a per-user key-value store in the core; emits `kvstore:update`), `HypeDesk.resumeQueue()`, `HypeDesk.sanitize()`, `HypeDesk.getOverlayStatus()`.
+- Frames sent on connect (`replay: true`) become session data and recents, never new alerts.
+
+**One alert queue: the core's** (#59). Alerts reach widgets through it, so pause, skip, replay and "Test" from the dashboard work for every alert widget, and every OBS instance shows the same alert. A widget holds the queue for up to `widgetDuration` seconds and releases it early with `HypeDesk.resumeQueue()`. The official **Alert Box** widget replaces the v22 `pack.json` templates: its variations (event type, optional platform, amount tier, media, sound, text lines with `{user}`/`{amount}`/`{giftName}`/`{message}`, font, position per canvas, duration, animations) are fields like any other.
+
+**Goals and stream info live in the core.** A goal is `{ id, title, metric, platforms, target, current, active }`, with `metric` one of follows, subs, bits, likes, diamonds, gifts, donations, kicks, raids or manual. The core counts it from the bus, stores it in SQLite, exposes it over REST and MCP, and sends `hypedesk:goals`. Stream info is the category and title set on each platform (Twitch, Kick, the TikTok Go Live preset): a manual override wins, then the category of the **main platform** the user picks (#311).
+
+**Served from an isolated origin.** Anyone can write widget code, so it never runs on the core's origin, where it could call the API (send chat, ban, change settings, shut down):
+
+- A second listener (`127.0.0.1:4849`, configurable) serves only the widget files, the runtime and a **read-only** WebSocket that pushes frames and accepts nothing. The core API rejects that origin like any foreign one.
+- A strict CSP per widget. Without the `network` permission, everything comes from the widget origin, plus `https:` images for avatars, emotes and gift images. With it, scripts, styles and fonts may also come from `https:` (CDNs, Google Fonts). The dashboard shows the permission when the widget is installed.
+- Import validates the manifest and the fields, the size and an allowlist of file types (HTML, CSS, JS, JSON, media, fonts), and blocks paths that leave the folder (zip-slip).
+- **Local only.** Installed widgets live in the user data dir (`%APPDATA%\HypeDesk\widgets\<id>\` on Windows). Widgets made with bought assets are never committed; the repo ships the official widgets and an example made of original MIT assets.
+- **One URL per widget and canvas**, copied from Settings → OBS: `http://127.0.0.1:4849/w/<id>/?canvas=h|v&lang=…`.
+
+**Authoring rules** (followed by the official widgets, documented in `docs/widgets.md`): user text goes through `textContent`, never `innerHTML`; the background is transparent; alpha comes from WebM VP9, because OBS's CEF cannot blend against the game; the page survives a core restart (the runtime reconnects).
+
+**Later:** an importer for widgets made for other services (a StreamElements or Streamlabs widget → our format, with their API calls rewritten to ours), the way those services import from each other (#314).
+
 
 ---
 
@@ -439,6 +476,8 @@ The core exposes a local **MCP server** (streamable HTTP on `127.0.0.1`, token-p
 | `get_current_theme` / `apply_theme` / `save_theme` | Read, preview/apply and save themes |
 | `get_layout` / `apply_layout` / `save_layout` | Read and modify layouts |
 | `update_widget_settings` | Change a widget's settings |
+| `list_overlay_widgets` / `get_overlay_widget_fields` / `set_overlay_widget_fields` / `test_alert` | Overlay widgets (§6): list them, read and change their fields, fire a test alert |
+| `list_goals` / `save_goal` / `set_stream_info` | Goals and the manual stream info override (§6) |
 | `get_connection_status` | Source status |
 | `get_recent_chat` / `get_session_summary_data` | Session data (read-only) for summaries |
 
@@ -451,7 +490,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - Public GitHub repo from the start.
 - **Licensing (decided):**
   - **Core apps** (`apps/core`, `apps/dashboard`, `apps/overlays`, `packages/shared`, `packages/ui`): **AGPL-3.0-only**. Anyone can use, modify and contribute; anyone who distributes a modified version *or offers it as a network service* must publish their source under the AGPL. This prevents closed commercial forks and covers the future cloud relay.
-  - **Ecosystem packages** (`packages/widget-sdk`, `packages/theme-kit`, `schemas/`, `themes/`): **MIT**, so community widgets and themes can use any license without friction.
+  - **Ecosystem packages** (`packages/widget-sdk`, `packages/overlay-runtime`, `packages/theme-kit`, `schemas/`, `themes/`): **MIT**, so community widgets and themes can use any license without friction.
   - Each package declares its license in `package.json` and has its own `LICENSE` file; the root `LICENSE` is AGPL-3.0 and the README explains the split.
   - Every source file starts with an SPDX header (`// SPDX-License-Identifier: AGPL-3.0-only` or `MIT`).
 - **Contributions:** **DCO** (Developer Certificate of Origin) — every commit carries `Signed-off-by:`; enforce with a DCO check in CI. Note: DCO does not allow relicensing contributed code later. If dual licensing (selling commercial licenses) is ever wanted, switch to a CLA **before accepting the first external contribution**.
@@ -496,7 +535,8 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Installable build for testers: per-user Inno Setup installer, pre-release workflow publishing GitHub pre-releases, and an in-app updater with signed payloads (§3, §8). → #225, #226, #227
 
 ### Phase 2 — v1
-- [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers); alert media from local asset packs (§6, #281).
+- [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
+- [ ] Overlay widgets (§6): one open standard for every OBS overlay, isolated origin, runtime API, official Alert Box, Chat, Goals and info bar widgets; goals and stream info in the core. → #307–#313
 - [ ] Full MCP server (section 7) + `docs/mcp.md`.
 - [ ] Direct sources: Twitch (EventSub + Helix), Kick (Pusher chat + official API for actions), direct TikTok connector.
 - [ ] Mobile view over LAN with token/QR.
