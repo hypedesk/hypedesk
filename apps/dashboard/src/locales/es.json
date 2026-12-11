@@ -951,5 +951,21 @@
       },
       "loadFailed": "No se pudieron cargar los packs de recursos. ¿Está corriendo el core?"
     }
+  },
+  "streamInfo": {
+    "title": "Info del stream",
+    "subtitle": "El juego y el título que muestran los widgets del overlay (por ejemplo, la barra de info). Sigue la categoría puesta en tus plataformas.",
+    "now": "Mostrando ahora: {{game}} · {{title}}",
+    "none": "ninguno",
+    "main": "Plataforma principal",
+    "mainHint": "Su categoría es el juego. Si no tiene, se usa la más reciente de otra plataforma.",
+    "saveMain": "Guardar plataforma principal",
+    "game": "Juego",
+    "streamTitle": "Título",
+    "overrideHint": "Puesto a mano: gana sobre todas las plataformas hasta que lo borres. Dejá un campo vacío para seguir a las plataformas.",
+    "saveOverride": "Guardar ajuste manual",
+    "clearOverride": "Borrar ajuste manual",
+    "error": "No se pudo guardar. ¿Está corriendo el core?",
+    "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?"
   }
 }
