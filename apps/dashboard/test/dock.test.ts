@@ -236,6 +236,12 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
     try {
       await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
       await page.eval(EDITING);
+      // Windows runners report reduced motion by default; pin it so both cases are tested.
+      const motion = (value: string) =>
+        page.send("Emulation.setEmulatedMedia", {
+          features: [{ name: "prefers-reduced-motion", value }],
+        });
+      await motion("no-preference");
       type Probe = {
         overlay: Record<string, string | number | boolean> | null;
         accent: string;
@@ -264,9 +270,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
 
       // Reduced motion: the overlay jumps instead of sliding.
       expect(split.overlay?.transition).not.toBe("0s");
-      await page.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
-      });
+      await motion("reduce");
       const still = await page.eval<Probe>(
         dropOverlay("Send message", ".dv-groupview .dv-content-container", 0.03),
       );
