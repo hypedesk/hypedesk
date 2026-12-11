@@ -256,7 +256,11 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
             </>
           )}
         </figcaption>
-        <pre className="hd-mono">{JSON.stringify(shown, null, 2)}</pre>
+        {/* Its own scroll box, so a keyboard user must be able to focus it (axe scrollable-region-focusable). */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region, see above */}
+        <pre className="hd-mono" tabIndex={0}>
+          {JSON.stringify(shown, null, 2)}
+        </pre>
       </figure>
     </section>
   );

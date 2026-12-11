@@ -48,8 +48,11 @@ body,
 }
 
 /* "Add widget" catalog and settings form (#39). */
+/* A fixed width that never grows with its content (#336): long URLs wrap, JSON scrolls in its box. */
 .hd-side-panel {
-  width: 300px;
+  width: 360px;
+  min-width: 0;
+  box-sizing: border-box;
   flex-shrink: 0;
   overflow-y: auto;
   display: flex;
@@ -68,6 +71,10 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.hd-side-panel code {
+  overflow-wrap: anywhere;
 }
 
 .hd-side-panel h2 {
@@ -512,7 +519,7 @@ button.hd-source:hover {
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 100;
-  width: min(300px, 100%);
+  width: min(360px, 100%);
   box-sizing: border-box;
 }
 /* Narrower than its content (#159): the top bar wraps instead of clipping. */
