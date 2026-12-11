@@ -12,6 +12,7 @@ import {
   type Message,
   Platform,
   pickTemplate,
+  StreamInfo,
   type Unsubscribe,
 } from "@hypedesk/shared";
 import { Hono } from "hono";
@@ -27,6 +28,7 @@ import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
+import { createStreamInfo, type StreamInfoStore } from "../stream-info/index.ts";
 import { activeTheme, themeRoutes } from "../themes/index.ts";
 import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
@@ -35,6 +37,7 @@ import { layoutRoutes } from "./layouts.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
 import { assetRoutes, createPacks, packRoutes } from "./packs.ts";
+import { streamInfoRoutes } from "./stream-info.ts";
 
 export interface ApiOptions {
   bus: Bus;
@@ -70,12 +73,15 @@ export interface ApiServer {
   address: string;
   /** Tracks status for `GET /api/sources`, the WebSocket and manual reconnect. Bus wiring is separate. */
   addSource(source: DataSource): Unsubscribe;
+  /** Stream info (#311), for what no source carries (the TikTok Go Live title and category). */
+  streamInfo: StreamInfoStore;
   close(): Promise<void>;
 }
 
 const HOST = "127.0.0.1";
 const ALERTS_KEY = "alerts.config";
 const PACK_KEY = "alerts.pack";
+const STREAM_INFO_KEY = "streamInfo";
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
 
 const hostname = (host: string) => {
@@ -196,9 +202,25 @@ export async function startApi({
       return active && pickTemplate(active.pack.alerts, a.event)?.durationMs;
     },
   });
+  // Stream info (#311): saved on every change, so the last known values survive a restart.
+  const savedInfo = StreamInfo.safeParse(db && (await settings(db).get(STREAM_INFO_KEY)));
+  let saving = Promise.resolve();
+  const streamInfo = createStreamInfo({
+    bus,
+    initial: savedInfo.success ? savedInfo.data : undefined,
+    onChange: (s) => {
+      broadcast("streamInfo", s);
+      if (db)
+        saving = saving
+          .then(() => settings(db).set(STREAM_INFO_KEY, s))
+          // Background save: the live state is already broadcast; it only matters after a restart.
+          .catch((e) => console.error("Saving stream info failed:", e));
+    },
+  });
   const offs = [
     session.close,
     alerts.close,
+    streamInfo.close,
     bus.onMessage((m) => broadcast("message", m)),
     bus.onEvent((e) => broadcast("event", e)),
     bus.onStats((s) => broadcast("stats", s)),
@@ -237,6 +259,7 @@ export async function startApi({
             ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
           for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
           ws.send(JSON.stringify({ type: "alerts", data: alerts.state() }));
+          ws.send(JSON.stringify({ type: "streamInfo", data: streamInfo.state(), replay: true }));
         },
         onClose: () => {
           if (send) clients.delete(send);
@@ -407,6 +430,7 @@ export async function startApi({
       if (db) await settings(db).set(ALERTS_KEY, c);
     }),
   );
+  app.route("/api/stream-info", streamInfoRoutes(streamInfo));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
@@ -443,11 +467,12 @@ export async function startApi({
         if (sources.get(source.id)?.source === source) sources.delete(source.id);
       };
     },
+    streamInfo,
     close: () =>
       new Promise<void>((resolve) => {
         for (const off of offs) off();
         clients.clear();
-        server.close(() => resolve());
+        server.close(() => void saving.then(resolve));
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
       }),
   };
