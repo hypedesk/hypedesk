@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 const SOURCE = /\.(ts|tsx|js|mjs|css|ya?ml|rs)$/;
 // Generated output and the visual-only mockups are not ours to header.
 const SKIP = /(^|\/)(dist|generated|node_modules)\/|\.d\.ts$|^docs\//;
-const MIT = /^(packages\/(widget-sdk|theme-kit|overlay-runtime)|schemas|themes|packs)\//;
+const MIT = /^(packages\/(widget-sdk|theme-kit|overlay-runtime)|schemas|themes|packs|widgets)\//;
 const HEADER = /SPDX-License-Identifier:\s*([\w.+-]+)/;
 const HEADER_LINES = 2; // a shebang may come first
 

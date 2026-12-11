@@ -28,6 +28,8 @@ import type { SourceStartup } from "../sources/startup.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { activeTheme, themeRoutes } from "../themes/index.ts";
+import { createWidgets } from "../widgets/index.ts";
+import { startWidgetServer, type WidgetServer } from "../widgets/server.ts";
 import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
@@ -35,6 +37,7 @@ import { layoutRoutes } from "./layouts.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
 import { assetRoutes, createPacks, packRoutes } from "./packs.ts";
+import { widgetRoutes } from "./widgets.ts";
 
 export interface ApiOptions {
   bus: Bus;
@@ -59,6 +62,11 @@ export interface ApiOptions {
   golive?: Hono;
   /** Asset packs folder (#281): served read-only at /assets, listed at /api/packs. */
   packsDir?: string;
+  /**
+   * Overlay widgets (#308): installed into this folder and served from their own origin on
+   * `widgetPort` (default 4849; 0 picks a free one). Not served without it.
+   */
+  widgets?: { dir: string; port: number; officialDir?: string; mediaDir?: string };
   /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
   update?: Hono;
   /** Stops the whole core (#244), called once `POST /api/shutdown` has answered. Not served without it. */
@@ -70,6 +78,8 @@ export interface ApiServer {
   address: string;
   /** Tracks status for `GET /api/sources`, the WebSocket and manual reconnect. Bus wiring is separate. */
   addSource(source: DataSource): Unsubscribe;
+  /** The widget origin's port (#308), when widgets are served. */
+  widgetPort?: number;
   close(): Promise<void>;
 }
 
@@ -143,6 +153,7 @@ export async function startApi({
   onRecording,
   golive,
   packsDir,
+  widgets: widgetOptions,
   update,
   shutdown,
 }: ApiOptions): Promise<ApiServer> {
@@ -188,10 +199,17 @@ export async function startApi({
           },
           () => broadcast("changed", { what: "pack" }),
         );
+  // Overlay widgets (#308): open widgets that hold alerts decide how long one stays on screen.
+  let widgetServer: WidgetServer | undefined;
   const alerts = createAlertQueue(bus, {
     config: stored.success ? stored.data : DEFAULT_ALERT_CONFIG,
-    onChange: (state) => broadcast("alerts", state),
+    onChange: (state) => {
+      broadcast("alerts", state);
+      widgetServer?.alerts(state);
+    },
     duration: (a) => {
+      const held = widgetServer?.holdMs();
+      if (held !== undefined) return held;
       const active = packs?.active();
       return active && pickTemplate(active.pack.alerts, a.event)?.durationMs;
     },
@@ -401,11 +419,62 @@ export async function startApi({
       "/api/themes",
       themeRoutes(db, { onChange: () => broadcast("changed", { what: "theme" }) }),
     );
+  const widgets =
+    widgetOptions &&
+    createWidgets({
+      dir: widgetOptions.dir,
+      officialDir: widgetOptions.officialDir,
+      onChange: (change) => widgetServer?.changed(change),
+    });
+  if (widgets && widgetOptions) {
+    const STORE_KEY = "widgets.store";
+    widgetServer = await startWidgetServer({
+      widgets,
+      bus,
+      port: widgetOptions.port,
+      mediaDir: widgetOptions.mediaDir,
+      replay: () => session.frames(),
+      extras: () => ({
+        // The accounts the connected sources read as, per platform.
+        channel: Object.fromEntries(
+          [...sources.values()].flatMap((e) =>
+            e.status === "connected" && e.source.account
+              ? [[e.source.platform, e.source.account]]
+              : [],
+          ),
+        ),
+        currency: { code: "USD", symbol: "$" },
+      }),
+      release: (play) => alerts.release(play),
+      store: db && {
+        load: () => settings(db).get(STORE_KEY),
+        save: (all) => settings(db).set(STORE_KEY, all),
+      },
+    });
+    app.route(
+      "/api/widgets",
+      widgetRoutes(widgets, {
+        origin: `http://${HOST}:${widgetServer.port}`,
+        button: widgetServer.button,
+      }),
+    );
+  }
   app.route(
     "/api/alerts",
-    alertRoutes(alerts, async (c) => {
-      if (db) await settings(db).set(ALERTS_KEY, c);
-    }),
+    alertRoutes(
+      {
+        ...alerts,
+        // Widgets hear about a skip (`event:skip`).
+        skip: () => {
+          const play = alerts.state().current?.play;
+          alerts.skip();
+          if (play !== undefined) widgetServer?.skip(play);
+        },
+      },
+      async (c) => {
+        if (db) await settings(db).set(ALERTS_KEY, c);
+      },
+    ),
   );
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
@@ -432,6 +501,7 @@ export async function startApi({
   return {
     port: address.port,
     address: address.address,
+    ...(widgetServer ? { widgetPort: widgetServer.port } : {}),
     addSource(source) {
       sources.set(source.id, { source, status: "disconnected" });
       const off = source.onStatus((status, detail) => {
@@ -443,12 +513,14 @@ export async function startApi({
         if (sources.get(source.id)?.source === source) sources.delete(source.id);
       };
     },
-    close: () =>
-      new Promise<void>((resolve) => {
+    close: async () => {
+      await widgetServer?.close();
+      await new Promise<void>((resolve) => {
         for (const off of offs) off();
         clients.clear();
         server.close(() => resolve());
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
-      }),
+      });
+    },
   };
 }

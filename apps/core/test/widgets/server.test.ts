@@ -1,0 +1,479 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as overlayRuntime from "@hypedesk/overlay-runtime";
+import type { ChatMessage } from "@hypedesk/shared";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { type ApiServer, startApi } from "../../src/api/index.ts";
+import { type Bus, createBus } from "../../src/bus/index.ts";
+import { type Db, openDb } from "../../src/db/index.ts";
+import { SecretStore } from "../../src/secrets/index.ts";
+import { widgetFiles } from "./fixtures.ts";
+import { makeZip } from "./zip.ts";
+
+let root: string;
+let api: ApiServer;
+let db: Db;
+let bus: Bus & { emitMessage(m: ChatMessage): void };
+// The real bus, with a way to push a chat message as if a source had read it.
+const testBus = () => {
+  const base = createBus();
+  const listeners = new Set<(m: ChatMessage) => void>();
+  return {
+    ...base,
+    onMessage: (cb: (m: ChatMessage) => void) => {
+      listeners.add(cb);
+      return () => void listeners.delete(cb);
+    },
+    emitMessage: (m: ChatMessage) => {
+      for (const cb of listeners) cb(m);
+    },
+  };
+};
+const none = { get: async () => null, set: async () => {}, delete: async () => false };
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "hd-widget-server-"));
+  mkdirSync(join(root, "media", "clips"), { recursive: true });
+  writeFileSync(join(root, "media", "clips", "a b.webm"), "webm");
+  writeFileSync(join(root, "media", "notes.txt"), "secret notes");
+  db = await openDb();
+  bus = testBus();
+  api = await startApi({
+    bus,
+    secrets: new SecretStore(none),
+    port: 0,
+    db,
+    widgets: {
+      dir: join(root, "widgets"),
+      officialDir: join(root, "official"),
+      mediaDir: join(root, "media"),
+      port: 0,
+    },
+  });
+});
+afterEach(async () => {
+  await api.close();
+  await db.destroy();
+  rmSync(root, { recursive: true, force: true });
+});
+
+const core = (path: string) => `http://127.0.0.1:${api.port}${path}`;
+const widgetOrigin = () => `http://127.0.0.1:${api.widgetPort}`;
+const w = (path: string) => `${widgetOrigin()}${path}`;
+const send = (url: string, body: unknown, method = "POST", headers: Record<string, string> = {}) =>
+  fetch(url, {
+    method,
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+const toZip = (files: Map<string, Buffer>) =>
+  makeZip(Object.fromEntries([...files].map(([p, d]) => [`my-widget/${p}`, d])));
+
+interface Installed {
+  id: string;
+  instances: { id: string; name: string; url: string }[];
+}
+async function install(files = widgetFiles()): Promise<Installed> {
+  const res = await send(core("/api/widgets"), { zip: toZip(files).toString("base64") });
+  expect(res.status).toBe(201);
+  return (await res.json()) as Installed;
+}
+
+type Frame = { type: string; data?: unknown; replay?: boolean };
+function connect(instanceId: string, origin = widgetOrigin()) {
+  const ws = new WebSocket(w(`/w/${instanceId}/ws`).replace("http", "ws"), {
+    headers: { origin },
+  } as never);
+  const frames: Frame[] = [];
+  const waiters: (() => void)[] = [];
+  ws.onmessage = (e) => {
+    frames.push(JSON.parse(String(e.data)));
+    for (const f of waiters.splice(0)) f();
+  };
+  const next = async (type: string): Promise<Frame> => {
+    for (;;) {
+      const i = frames.findIndex((f) => f.type === type);
+      if (i >= 0) return frames.splice(i, 1)[0] as Frame;
+      await new Promise<void>((r) => waiters.push(r));
+    }
+  };
+  const closed = new Promise<number>((r) => {
+    ws.onclose = (e) => r(e.code);
+  });
+  const opened = new Promise<string>((r) => {
+    ws.onopen = () => r("open");
+    ws.onerror = () => r("error");
+  });
+  return { ws, frames, next, closed, opened };
+}
+
+const message = (text: string): ChatMessage =>
+  ({
+    id: `m-${text}`,
+    platform: "twitch",
+    sourceId: "twitch:test",
+    user: {
+      platform: "twitch",
+      id: "u1",
+      login: "viewer",
+      displayName: "Viewer",
+      badges: [],
+      roles: { broadcaster: false, mod: false, vip: false, subscriber: false },
+    },
+    text,
+    fragments: [{ type: "text", text }],
+    timestamp: Date.now(),
+    raw: { private: true },
+  }) as ChatMessage;
+
+describe("origin isolation", () => {
+  test("listens on its own port", () => {
+    expect(api.widgetPort).toBeGreaterThan(0);
+    expect(api.widgetPort).not.toBe(api.port);
+  });
+
+  test("the core API rejects calls and WebSockets from the widget origin", async () => {
+    const headers = { origin: widgetOrigin() };
+    expect((await fetch(core("/api/config"), { headers })).status).toBe(403);
+    expect((await send(core("/api/widgets"), { path: root }, "POST", headers)).status).toBe(403);
+    expect(
+      (await send(core("/api/actions/twitch/send"), { text: "x" }, "POST", headers)).status,
+    ).toBe(403);
+    const ws = new WebSocket(core("/api/ws").replace("http", "ws"), { headers } as never);
+    expect(
+      await new Promise((r) => {
+        ws.onopen = () => r("open");
+        ws.onerror = () => r("error");
+      }),
+    ).toBe("error");
+  });
+
+  test("the widget origin serves no core API", async () => {
+    for (const path of ["/api/config", "/api/widgets", "/api/ws", "/", "/overlay/alerts"])
+      expect((await fetch(w(path))).status).toBe(404);
+    expect((await send(w("/api/actions/twitch/send"), { text: "x" })).status).toBe(404);
+  });
+
+  test("refuses foreign Host names (DNS rebinding)", async () => {
+    const { request } = await import("node:http");
+    const status = await new Promise<number>((resolve) => {
+      request(
+        {
+          host: "127.0.0.1",
+          port: api.widgetPort,
+          path: "/runtime.js",
+          headers: { host: "evil.example" },
+        },
+        (res) => resolve(res.statusCode ?? 0),
+      ).end();
+    });
+    expect(status).toBe(403);
+  });
+});
+
+describe("serving", () => {
+  test("serves the instance page with placeholders filled and the widget CSP", async () => {
+    const { instances } = await install(
+      widgetFiles("hello", { "data.json": JSON.stringify({ title: "<b>Hi & bye</b>" }) }),
+    );
+    const [instance] = instances;
+    expect(instance?.url).toBe(`${widgetOrigin()}/w/${instance?.id}/`);
+    const res = await fetch(instance?.url ?? "");
+    expect(res.status).toBe(200);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("script-src 'self';");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    const html = await res.text();
+    expect(html).toContain('<div id="x">&lt;b&gt;Hi &amp; bye&lt;/b&gt;</div>');
+    expect(html).toContain('<script src="/runtime.js"></script>');
+    expect(html).toContain(`"id":"${instance?.id}"`);
+    const css = await fetch(w(`/w/${instance?.id}/widget.css`));
+    expect(css.headers.get("content-type")).toContain("text/css");
+    expect(await css.text()).toBe("#x{color:#ffffff}");
+    expect(await (await fetch(w(`/w/${instance?.id}/widget.js`))).text()).toBe(
+      'window.TITLE = "\\u003cb\\u003eHi \\u0026 bye\\u003c/b\\u003e";',
+    );
+    const asset = await fetch(w(`/w/${instance?.id}/assets/a.png`));
+    expect(asset.headers.get("content-type")).toBe("image/png");
+    expect(await asset.text()).toBe("png");
+    expect((await fetch(w(`/w/${instance?.id}`), { redirect: "manual" })).status).toBe(301);
+  });
+
+  test("network permission allows https: scripts, styles and fonts", async () => {
+    const manifest = JSON.parse(widgetFiles().get("widget.json")?.toString() ?? "{}");
+    const { instances } = await install(
+      widgetFiles("net", {
+        "widget.json": JSON.stringify({ ...manifest, id: "net", permissions: { network: true } }),
+      }),
+    );
+    const csp = (await fetch(instances[0]?.url ?? "")).headers.get("content-security-policy");
+    expect(csp).toContain("script-src 'self' https:");
+  });
+
+  test("blocks traversal, unknown instances and file types outside the allowlist", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id;
+    for (const path of [
+      `/w/${id}/..%2F..%2Finstances.json`,
+      `/w/${id}/%2e%2e/%2e%2e/instances.json`,
+      `/w/${id}/assets/..%5C..%5Cfields.json`,
+      `/w/${id}/missing.png`,
+      "/w/nope/",
+      "/w/nope/widget.js",
+      "/library/..%2Fwidgets%2Finstances.json",
+      "/library/notes.txt",
+    ])
+      expect((await fetch(w(path))).status, path).toBe(404);
+    expect(await (await fetch(w("/library/clips/a%20b.webm"))).text()).toBe("webm");
+  });
+
+  test("/runtime.js serves the runtime bundle (#309)", async () => {
+    const script = (overlayRuntime as { RUNTIME_SCRIPT?: string }).RUNTIME_SCRIPT;
+    const res = await fetch(w("/runtime.js"));
+    expect(res.status).toBe(script === undefined ? 503 : 200);
+    if (script !== undefined) expect(await res.text()).toBe(script);
+  });
+});
+
+describe("install", () => {
+  test("refuses zip-slip, bad types and invalid manifests with the reason", async () => {
+    const slip = makeZip({ "widget.json": "{}", "../../evil.js": "x" });
+    let res = await send(core("/api/widgets"), { zip: slip.toString("base64") });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_path", path: "../../evil.js" });
+    res = await send(core("/api/widgets"), {
+      files: { "widget.json": Buffer.from("{}").toString("base64"), "x.exe": "AA==" },
+    });
+    expect(await res.json()).toEqual({ error: "file_type", path: "x.exe" });
+    res = await send(core("/api/widgets"), {
+      zip: toZip(widgetFiles("Bad")).toString("base64"),
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toBe("invalid_widget");
+  });
+
+  test("installs from a folder or a .zip on disk; a second install needs replace", async () => {
+    const folder = join(root, "src-widget");
+    for (const [p, d] of widgetFiles()) {
+      mkdirSync(join(folder, p, ".."), { recursive: true });
+      writeFileSync(join(folder, p), d);
+    }
+    expect((await send(core("/api/widgets"), { path: folder })).status).toBe(201);
+    writeFileSync(join(root, "w.zip"), toZip(widgetFiles()));
+    expect((await send(core("/api/widgets"), { path: join(root, "w.zip") })).status).toBe(409);
+    expect(
+      (await send(core("/api/widgets"), { path: join(root, "w.zip"), replace: true })).status,
+    ).toBe(201);
+    expect((await send(core("/api/widgets"), { path: join(root, "missing") })).status).toBe(400);
+    const list = (await (await fetch(core("/api/widgets"))).json()) as Installed[];
+    expect(list.map((x) => x.id)).toEqual(["hello"]);
+  });
+});
+
+describe("read-only socket", () => {
+  test("replays the session, then load; pushes live frames without raw; ignores input", async () => {
+    bus.emitMessage(message("before"));
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const c = connect(id);
+    const replayed = await c.next("message");
+    expect(replayed.replay).toBe(true);
+    const load = (await c.next("load")) as { data: Record<string, unknown> };
+    expect(load.data).toMatchObject({
+      instance: { id, name: "Hello", widgetId: "hello" },
+      widget: { id: "hello", version: "1.0.0" },
+      fieldData: { title: "Hi", color: "#ffffff", widgetDuration: 0 },
+      channel: {},
+      currency: { code: "USD", symbol: "$" },
+    });
+    c.ws.send(JSON.stringify({ type: "send", text: "hacked" }));
+    bus.emitMessage(message("live"));
+    const live = (await c.next("message")) as { data: ChatMessage; replay?: boolean };
+    expect(live.replay).toBeUndefined();
+    expect(live.data.text).toBe("live");
+    expect("raw" in live.data).toBe(false);
+    c.ws.close();
+  });
+
+  test("refuses a foreign Origin; closes 4404 for unknown and removed instances", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    expect(await connect(id, "https://evil.example").opened).toBe("error");
+    expect(await connect("nope").closed).toBe(4404);
+    const c = connect(id);
+    await c.next("load");
+    expect(
+      (
+        await fetch(core(`/api/widgets/instances/${id}`), {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+        })
+      ).status,
+    ).toBe(204);
+    expect(await c.closed).toBe(4404);
+  });
+
+  test("pushes settings, buttons and reloads to the right instances", async () => {
+    const manifest = JSON.parse(widgetFiles().get("fields.json")?.toString() ?? "{}");
+    const { instances } = await install(
+      widgetFiles("hello", {
+        "fields.json": JSON.stringify({
+          ...manifest,
+          ping: { type: "button", label: "Ping", value: "pinged" },
+        }),
+      }),
+    );
+    const first = instances[0]?.id ?? "";
+    const added = await send(core("/api/widgets/hello/instances"), {
+      name: "Vertical",
+      data: { title: "V" },
+    });
+    expect(added.status).toBe(201);
+    const second = ((await added.json()) as { id: string }).id;
+    const a = connect(first);
+    const b = connect(second);
+    expect(((await b.next("load")).data as { fieldData: { title: string } }).fieldData.title).toBe(
+      "V",
+    );
+    await a.next("load");
+    expect(
+      (await send(core(`/api/widgets/instances/${second}`), { data: { title: "V2" } }, "PUT"))
+        .status,
+    ).toBe(200);
+    expect(await b.next("settings")).toMatchObject({ data: { fieldData: { title: "V2" } } });
+    expect(
+      (await send(core(`/api/widgets/instances/${first}/button`), { field: "ping" })).status,
+    ).toBe(204);
+    expect(await a.next("button")).toEqual({
+      type: "button",
+      data: { field: "ping", value: "pinged" },
+    });
+    expect(
+      (await send(core(`/api/widgets/instances/${first}/button`), { field: "title" })).status,
+    ).toBe(400);
+    expect((await send(core("/api/widgets/hello/data"), { title: "D" }, "PUT")).status).toBe(204);
+    expect(await a.next("settings")).toMatchObject({ data: { fieldData: { title: "D" } } });
+    expect((await send(core("/api/widgets/hello/data"), { color: "x;}" }, "PUT")).status).toBe(400);
+    expect(await (await fetch(core("/api/widgets/hello/data"))).json()).toEqual({ title: "D" });
+    await send(core("/api/widgets"), {
+      zip: toZip(widgetFiles()).toString("base64"),
+      replace: true,
+    });
+    await a.next("reload");
+    await b.next("reload");
+    expect(b.frames.some((f) => f.type === "button")).toBe(false);
+    a.ws.close();
+    b.ws.close();
+  });
+});
+
+describe("alert hold", () => {
+  const testAlert = () => send(core("/api/alerts/test"), { type: "follow", platform: "twitch" });
+  const current = async () =>
+    (
+      (await (await fetch(core("/api/alerts"))).json()) as {
+        current?: { endsAt: number; play: number };
+      }
+    ).current;
+  const holding = (seconds: number) =>
+    widgetFiles("hold", {
+      "widget.json": JSON.stringify({
+        id: "hold",
+        name: "Hold",
+        author: "x",
+        version: "1.0.0",
+        license: "MIT",
+      }),
+      "data.json": JSON.stringify({ widgetDuration: seconds }),
+    });
+
+  test("every open instance gets the alert; the queue resumes after the slowest one", async () => {
+    const { instances } = await install(holding(30));
+    const one = instances[0]?.id ?? "";
+    const added = await send(core("/api/widgets/hold/instances"), { name: "Two" });
+    const two = ((await added.json()) as { id: string }).id;
+    const a = connect(one);
+    const b = connect(two);
+    await a.next("load");
+    await b.next("load");
+    await testAlert();
+    const frame = (await a.next("alert")) as { data: { play: number; alert: { test?: boolean } } };
+    expect((await b.next("alert")).data).toEqual(frame.data);
+    expect(frame.data.alert.test).toBe(true);
+    const now = await current();
+    expect(now?.play).toBe(frame.data.play);
+    expect((now?.endsAt ?? 0) - Date.now()).toBeGreaterThan(25_000);
+    expect((await send(w(`/w/${one}/resume`), { play: frame.data.play })).status).toBe(204);
+    expect((await send(w(`/w/${one}/resume`), { play: 999 })).status).toBe(204);
+    expect(await current()).toBeDefined();
+    await send(w(`/w/${two}/resume`), { play: frame.data.play });
+    expect(await current()).toBeUndefined();
+    a.ws.close();
+    b.ws.close();
+  });
+
+  test("a holding instance that closes no longer holds; skip reaches the widgets", async () => {
+    const { instances } = await install(holding(30));
+    const id = instances[0]?.id ?? "";
+    const a = connect(id);
+    await a.next("load");
+    await testAlert();
+    await a.next("alert");
+    a.ws.close();
+    await a.closed;
+    await expect.poll(current).toBeUndefined();
+    const b = connect(id);
+    await b.next("load");
+    await testAlert();
+    const { data } = (await b.next("alert")) as { data: { play: number } };
+    await fetch(core("/api/alerts/skip"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    });
+    expect(await b.next("skip")).toEqual({ type: "skip", data: { play: data.play } });
+    b.ws.close();
+  });
+
+  test("without holding widgets the queue keeps its own duration", async () => {
+    await install();
+    await testAlert();
+    const now = await current();
+    expect((now?.endsAt ?? 0) - Date.now()).toBeLessThan(7000);
+  });
+
+  test("writes need this origin and JSON", async () => {
+    const { instances } = await install(holding(30));
+    const id = instances[0]?.id ?? "";
+    expect(
+      (await send(w(`/w/${id}/resume`), { play: 1 }, "POST", { origin: "https://evil.example" }))
+        .status,
+    ).toBe(403);
+    const form = await fetch(w(`/w/${id}/resume`), { method: "POST", body: "play=1" });
+    expect(form.status).toBe(415);
+  });
+});
+
+describe("store", () => {
+  test("get and set values per user, pushed to every widget as kvstore", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const c = connect(id);
+    await c.next("load");
+    expect((await fetch(w(`/w/${id}/store/score`))).status).toBe(404);
+    expect((await send(w(`/w/${id}/store/score`), { n: 3 }, "PUT")).status).toBe(204);
+    expect(await c.next("kvstore")).toEqual({
+      type: "kvstore",
+      data: { key: "score", value: { n: 3 } },
+    });
+    expect(await (await fetch(w(`/w/${id}/store/score`))).json()).toEqual({ n: 3 });
+    expect((await send(w(`/w/${id}/store/bad key!`), 1, "PUT")).status).toBe(400);
+    expect((await send(w(`/w/${id}/store/big`), "x".repeat(70_000), "PUT")).status).toBe(413);
+    expect(
+      (await send(w(`/w/${id}/store/score`), 1, "PUT", { origin: "https://evil.example" })).status,
+    ).toBe(403);
+    expect((await send(w("/w/nope/store/score"), 1, "PUT")).status).toBe(404);
+    c.ws.close();
+  });
+});
