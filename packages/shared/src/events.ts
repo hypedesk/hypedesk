@@ -274,3 +274,35 @@ export const StreamInfo = z.object({
     .meta({ description: "Last known category and title per platform." }),
 });
 export type StreamInfo = z.infer<typeof StreamInfo>;
+
+// Goals (#310, BRIEF §6): counted by the core from deduplicated bus events, stored in SQLite, sent as
+// the `goals` frame on /api/ws and as `hypedesk:goals` to overlay widgets.
+export const GoalMetric = z.enum([
+  "follows",
+  "subs",
+  "bits",
+  "likes",
+  "diamonds",
+  "gifts",
+  "donations",
+  "kicks",
+  "raids",
+  "manual",
+]);
+export type GoalMetric = z.infer<typeof GoalMetric>;
+
+export const Goal = z.object({
+  id: z.string(),
+  title: z.string().trim().min(1).max(100),
+  metric: GoalMetric.meta({
+    description:
+      "What counts. follows, raids: one per event. subs: subs, resubs and memberships count 1, gifted ones their count. gifts: gifted subs and memberships by count, one per TikTok gift. bits, likes, diamonds, kicks: the event amount. donations: donation and Super Chat amounts, currencies not converted. manual: only REST adjusts.",
+  }),
+  platforms: z
+    .array(Platform)
+    .meta({ description: "Platforms whose events count; empty = every platform." }),
+  target: z.number().positive(),
+  current: z.number().nonnegative(),
+  active: z.boolean().meta({ description: "Inactive goals keep their value and stop counting." }),
+});
+export type Goal = z.infer<typeof Goal>;

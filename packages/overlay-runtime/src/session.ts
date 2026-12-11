@@ -3,13 +3,13 @@
 // connect and the live frames after it (BRIEF §6: replay becomes session data, never new alerts).
 import type {
   ChatMessage,
+  Goal,
   MessageDeletion,
   Platform,
   StreamEvent,
   StreamInfo,
   ViewerStats,
 } from "./generated/events.ts";
-import type { Goal } from "./protocol.ts";
 
 export type Metric =
   | "follows"
