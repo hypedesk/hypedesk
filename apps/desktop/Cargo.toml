@@ -4,7 +4,7 @@
 [package]
 name = "hypedesk"
 # Keep equal to apps/core/package.json: the app offers to restart a core whose version differs.
-version = "0.1.0-alpha.10"
+version = "0.1.0-alpha.11"
 edition = "2024"
 license = "AGPL-3.0-only"
 publish = false
