@@ -36,6 +36,15 @@ window.addEventListener("onEventReceived", (e) => {
     title: { type: "text", label: "Title", value: "Hello" },
     color: { type: "colorpicker", label: "Color", value: "#ff0000" },
     widgetDuration: { type: "number", label: "Duration", value: 10 },
+    // One Alert Box variation (#312's names), so the dashboard offers its "Test".
+    alert1_type: {
+      type: "dropdown",
+      label: "Type",
+      value: "tiktokGift",
+      options: { follow: "Follow", tiktokGift: "Gift" },
+      group: "Alert 1",
+    },
+    alert1_minAmount: { type: "number", label: "Min", value: 100, group: "Alert 1" },
   }),
 });
 
@@ -94,5 +103,33 @@ test("an installed widget runs the runtime on the widget origin and gets alerts 
   await expect(h.locator("#live")).toHaveText("");
 
   expect(errors).toEqual([]);
+  await request.delete(`/api/widgets/${id}`);
+});
+
+test("Settings → OBS: an instance URL, test an alert tier and change settings live", async ({
+  page,
+  context,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const { instances } = await install(request, id);
+  const instance = instances[0];
+  if (!instance) throw new Error("no first instance");
+  const overlay = await context.newPage();
+  await overlay.goto(instance.url);
+  await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  await expect(card.getByText(instance.url)).toBeVisible();
+
+  await card.getByRole("button", { name: "Test TikTok gift (TikTok) · 100+" }).click();
+  await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
+
+  await card.getByRole("button", { name: "Settings of E2E widget" }).click();
+  await card.getByLabel("Title").fill("From the dashboard");
+  await card.getByRole("button", { name: "Save settings" }).click();
+  await expect(overlay.locator("#live")).toHaveText("live From the dashboard");
   await request.delete(`/api/widgets/${id}`);
 });

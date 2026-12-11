@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The settings form of an overlay widget instance, generated from its `fields.json` (BRIEF §6, #313):
+// groups, every field type, and a media picker for the `*-input` fields (the widget's own files and
+// the user's media library). Also the alert variations "Test" reads (agreed with #312).
+import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
+import { checkValue } from "@hypedesk/overlay-runtime";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ActionButton } from "./action.tsx";
+
+/** A media file the picker offers: `type` is the field type it fits (`video-input`…). */
+export interface MediaOption {
+  value: string;
+  type: string;
+}
+
+/** One fake alert "Test" sends through the core queue: a variation of the Alert Box. */
+export interface AlertTest {
+  type: string;
+  platform: string;
+  amount?: number;
+  /** The variation's group label, e.g. "Alert 3". */
+  label: string;
+  maxAmount?: number;
+}
+
+const PLATFORM_OF: Record<string, string> = {
+  tiktokGift: "tiktok",
+  like: "tiktok",
+  share: "tiktok",
+  superChat: "youtube",
+  membership: "youtube",
+  giftMembership: "youtube",
+  kicksGift: "kick",
+};
+
+/**
+ * The enabled alert variations of a widget (#312's names: `alertN_enabled`, `alertN_type`,
+ * `alertN_platform`, `alertN_minAmount`, `alertN_maxAmount`; 0 = no limit), one test per variation
+ * with its lowest amount, duplicates dropped.
+ */
+export function alertTests(fields: Fields, values: FieldData): AlertTest[] {
+  const tests: AlertTest[] = [];
+  const seen = new Set<string>();
+  for (const [name, f] of Object.entries(fields)) {
+    const prefix = /^(.+)_type$/.exec(name)?.[1];
+    if (!prefix || f.type !== "dropdown" || values[`${prefix}_enabled`] === false) continue;
+    const type = String(values[name]);
+    const min = Number(values[`${prefix}_minAmount`]) || 0;
+    const max = Number(values[`${prefix}_maxAmount`]) || 0;
+    const platform = String(values[`${prefix}_platform`] ?? "") || PLATFORM_OF[type] || "twitch";
+    const key = `${type}|${platform}|${min}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tests.push({
+      type,
+      platform,
+      label: f.group ?? prefix,
+      ...(min > 0 ? { amount: min } : {}),
+      ...(max > 0 ? { maxAmount: max } : {}),
+    });
+  }
+  return tests;
+}
+
+/** Only what differs from `base` (data.json over the defaults): the instance keeps following it. */
+export function changedValues(base: FieldData, values: FieldData): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base[k])),
+  );
+}
+
+const isMedia = (f: { type: string }) => f.type.endsWith("-input");
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function Input({
+  id,
+  field,
+  value,
+  media,
+  onChange,
+  onButton,
+}: {
+  id: string;
+  field: Field;
+  value: unknown;
+  media: MediaOption[];
+  onChange(v: unknown): void;
+  onButton(): Promise<unknown>;
+}) {
+  const { t } = useTranslation();
+  const f = field as Field & { min?: number; max?: number; step?: number; multiple?: boolean };
+  switch (f.type) {
+    case "checkbox":
+      return (
+        <input
+          id={id}
+          type="checkbox"
+          checked={value === true}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+      );
+    case "number":
+    case "slider":
+      return (
+        <span className="hd-field-row">
+          <input
+            id={id}
+            className={f.type === "number" ? "hd-input" : undefined}
+            type={f.type === "number" ? "number" : "range"}
+            min={f.min}
+            max={f.max}
+            step={f.step ?? "any"}
+            value={Number(value)}
+            onChange={(e) => onChange(e.target.valueAsNumber)}
+          />
+          {f.type === "slider" && <output htmlFor={id}>{String(value)}</output>}
+        </span>
+      );
+    case "dropdown":
+      return (
+        <select
+          id={id}
+          className="hd-input"
+          value={String(value)}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {Object.entries(f.options).map(([v, label]) => (
+            <option key={v} value={v}>
+              {label}
+            </option>
+          ))}
+        </select>
+      );
+    case "colorpicker":
+      return (
+        <span className="hd-field-row">
+          <input
+            id={id}
+            className="hd-input"
+            type="text"
+            value={String(value)}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <input
+            type="color"
+            aria-label={t("overlayWidgets.form.pickColor")}
+            value={HEX.test(String(value)) ? String(value) : "#000000"}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </span>
+      );
+    case "button":
+      return (
+        <ActionButton id={id} onAction={onButton}>
+          {f.label}
+        </ActionButton>
+      );
+    default: {
+      if (isMedia(f)) {
+        const list = `${id}-media`;
+        const text = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+        return (
+          <>
+            <input
+              id={id}
+              className="hd-input"
+              type="text"
+              list={list}
+              placeholder={t("overlayWidgets.form.mediaPlaceholder")}
+              value={text}
+              onChange={(e) =>
+                onChange(
+                  f.multiple
+                    ? e.target.value
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    : e.target.value.trim(),
+                )
+              }
+            />
+            <datalist id={list}>
+              {media
+                .filter((m) => m.type === f.type)
+                .map((m) => (
+                  <option key={m.value} value={m.value} />
+                ))}
+            </datalist>
+          </>
+        );
+      }
+      // text, googleFont, and any type this dashboard does not know yet that holds a string.
+      return typeof value === "string" ? (
+        <input
+          id={id}
+          className="hd-input"
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : null;
+    }
+  }
+}
+
+export interface WidgetFieldsFormProps {
+  fields: Fields;
+  /** The instance's effective values (defaults ← data.json ← instance settings). */
+  values: FieldData;
+  media: MediaOption[];
+  /** Saves; rejects with the core's `issues` to show next to the form. */
+  onSave(values: FieldData): Promise<void>;
+  onButton(field: string): Promise<unknown>;
+  onClose(): void;
+}
+
+export function WidgetFieldsForm({
+  fields,
+  values: initial,
+  media,
+  onSave,
+  onButton,
+  onClose,
+}: WidgetFieldsFormProps) {
+  const { t } = useTranslation();
+  const uid = useId();
+  const [values, setValues] = useState(initial);
+  const [issues, setIssues] = useState<string[]>([]);
+  const groups = new Map<string, [string, Field][]>();
+  for (const entry of Object.entries(fields)) {
+    if (entry[1].type === "hidden") continue;
+    const g = entry[1].group ?? "";
+    groups.set(g, [...(groups.get(g) ?? []), entry]);
+  }
+  const errors = Object.entries(fields).flatMap(([name, f]) => {
+    const e = checkValue(f, values[name]);
+    return e ? [`${f.label ?? name}: ${e}`] : [];
+  });
+  const shown = errors.length ? errors : issues;
+
+  const save = async () => {
+    if (errors.length) throw new Error("invalid");
+    try {
+      await onSave(values);
+      setIssues([]);
+    } catch (e) {
+      const list = (e as { issues?: { field?: string; message: string }[] }).issues;
+      setIssues(
+        list?.map(
+          (i) => `${(i.field && fields[i.field]?.label) || i.field || ""}: ${i.message}`,
+        ) ?? [t("action.failed")],
+      );
+      throw e;
+    }
+  };
+
+  const rows = (entries: [string, Field][]) =>
+    entries.map(([name, f]) => {
+      const id = `${uid}-${name}`;
+      return (
+        <div key={name} className="hd-form-field">
+          {f.type !== "button" && <label htmlFor={id}>{f.label}</label>}
+          <Input
+            id={id}
+            field={f}
+            value={values[name]}
+            media={media}
+            onChange={(v) => setValues((old) => ({ ...old, [name]: v }))}
+            onButton={() => onButton(name)}
+          />
+        </div>
+      );
+    });
+
+  return (
+    <form className="hd-widget-fields" onSubmit={(e) => e.preventDefault()}>
+      {[...groups].map(([group, entries]) =>
+        group ? (
+          <details key={group}>
+            <summary>{group}</summary>
+            {rows(entries)}
+          </details>
+        ) : (
+          <div key="">{rows(entries)}</div>
+        ),
+      )}
+      {shown.length > 0 && (
+        <div role="alert">
+          <p>{t("overlayWidgets.form.invalid")}</p>
+          <ul>
+            {shown.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <ActionButton type="submit" onAction={save} errorLabel={null}>
+        {t("overlayWidgets.form.save")}
+      </ActionButton>{" "}
+      <button type="button" className="hd-button" onClick={onClose}>
+        {t("overlayWidgets.form.close")}
+      </button>
+    </form>
+  );
+}

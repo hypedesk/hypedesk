@@ -14,16 +14,8 @@ type TestResult = "connected" | "wrong_password" | "unreachable";
 /** OBS runs on the core's PC, so its URLs use loopback even when Settings is opened from a phone. */
 const obsHost = (base: string) => `http://127.0.0.1:${new URL(base).port}`;
 
-const browserUrls = (base: string, lang: string) => {
-  const host = obsHost(base);
-  const q = lang === "en" ? "" : `?lang=${lang}`;
-  return [
-    ["overlay", `${host}/overlay/chat${q}`],
-    ["alerts", `${host}/overlay/alerts${q}`],
-    ["alertsVertical", `${host}/overlay/alerts${q || "?"}${q ? "&" : ""}canvas=v`],
-    ["dock", `${host}/?view=dock`],
-  ] as const;
-};
+// The chat and alert overlays are overlay widget instances now (#313): their URLs are listed below.
+const browserUrls = (base: string) => [["dock", `${obsHost(base)}/?view=dock`]] as const;
 
 /** One widget instance as a transparent Browser Source, on the main and the vertical canvas (#262). */
 export function WidgetObsUrls({
@@ -60,7 +52,7 @@ export function ObsSettings({
   base?: string;
   fetch?: typeof fetch;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [isSet, setIsSet] = useState(false);
   const [password, setPassword] = useState("");
   const [url, setUrl] = useState("");
@@ -196,7 +188,7 @@ export function ObsSettings({
       <h4>{t("obsSettings.browser.title")}</h4>
       <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
       <ul>
-        {browserUrls(base, i18n.language).map(([key, url]) => (
+        {browserUrls(base).map(([key, url]) => (
           <li key={key}>
             {t(`obsSettings.browser.${key}`)}: <code id={`hd-obs-url-${key}`}>{url}</code>{" "}
             <CopyButton text={url} target={`hd-obs-url-${key}`}>
