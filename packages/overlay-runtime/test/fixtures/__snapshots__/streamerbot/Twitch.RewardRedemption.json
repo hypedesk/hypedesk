@@ -1,0 +1,30 @@
+[
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "twitch:bb1962fc-e777-45a7-997a-77645080cdbb",
+      "platform": "twitch",
+      "sourceId": "twitch:streamerbot",
+      "type": "redemption",
+      "user": {
+        "platform": "twitch",
+        "id": "100104",
+        "login": "user104",
+        "displayName": "User104",
+        "badges": [],
+        "roles": {
+          "broadcaster": true,
+          "mod": true,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796148525914,
+      "amount": 100,
+      "reward": {
+        "id": "c0bb8ae6-a27f-40e4-84f6-d88ab7dfa205",
+        "title": "Aguita"
+      }
+    }
+  }
+]

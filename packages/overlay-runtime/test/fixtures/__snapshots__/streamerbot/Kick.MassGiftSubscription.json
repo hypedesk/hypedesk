@@ -1,0 +1,36 @@
+[
+  {
+    "listener": "subscriber-latest",
+    "event": {
+      "platform": "kick",
+      "name": "KViewer6",
+      "amount": 3,
+      "gifted": true,
+      "bulkGifted": true
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "kick:giftSub-300006-1796149800000",
+      "platform": "kick",
+      "sourceId": "kick:streamerbot",
+      "type": "giftSub",
+      "user": {
+        "platform": "kick",
+        "id": "300006",
+        "login": "kviewer6",
+        "displayName": "KViewer6",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149800000,
+      "amount": 3
+    }
+  }
+]

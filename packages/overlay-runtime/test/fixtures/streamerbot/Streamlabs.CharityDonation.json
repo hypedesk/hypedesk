@@ -1,0 +1,26 @@
+[
+  {
+    "id": "donations:streamlabs:slchr0001",
+    "platform": "donations",
+    "sourceId": "donations:streamerbot",
+    "type": "donation",
+    "service": "streamlabs",
+    "user": {
+      "platform": "donations",
+      "id": "streamlabs:donor3",
+      "login": "donor3",
+      "displayName": "Donor3",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149799000,
+    "amount": 2.5,
+    "currency": "EUR",
+    "message": "xxxx"
+  }
+]

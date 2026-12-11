@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { widgetJsonSchemas } from "@hypedesk/overlay-runtime";
 import { jsonSchemaFiles, packJsonSchema } from "@hypedesk/shared";
 import { themeJsonSchema } from "@hypedesk/theme-kit";
 import { layoutJsonSchema } from "@hypedesk/widget-sdk/layout";
@@ -16,7 +17,10 @@ import { layoutJsonSchema } from "@hypedesk/widget-sdk/layout";
 type Schema = Record<string, unknown>;
 
 const schemasDir = join(import.meta.dirname, "../schemas");
-const typesFile = join(import.meta.dirname, "../packages/widget-sdk/src/generated/events.ts");
+// The MIT packages that need the event types get their own copy (neither may import shared).
+const typesFiles = ["widget-sdk", "overlay-runtime"].map((pkg) =>
+  join(import.meta.dirname, `../packages/${pkg}/src/generated/events.ts`),
+);
 
 const KNOWN = new Set([
   "$schema",
@@ -85,7 +89,7 @@ export function toTs(schema: Schema): string {
 
 function format(code: string): string {
   const biome = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
-  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${typesFile}`], {
+  return execFileSync(process.execPath, [biome, "format", `--stdin-file-path=${typesFiles[0]}`], {
     input: code,
     encoding: "utf8",
   });
@@ -112,13 +116,14 @@ export function generateEventTypes(eventSchemas: Record<string, string>): string
   return format(`${out.join("\n")}\n`);
 }
 
-/** Every file in `schemas/`: the event model (PascalCase, one per type), theme, layout, asset pack. */
+/** Every file in `schemas/`: the event model (PascalCase, one per type), theme, layout, asset pack, overlay widget. */
 export function schemaFiles(): Record<string, string> {
   return {
     ...jsonSchemaFiles(),
     "theme.schema.json": themeJsonSchema(),
     "layout.schema.json": layoutJsonSchema(),
     "pack.schema.json": packJsonSchema(),
+    ...widgetJsonSchemas(),
   };
 }
 
@@ -130,5 +135,6 @@ if (import.meta.main) {
   }
   for (const [name, content] of Object.entries(files))
     writeFileSync(join(schemasDir, name), content);
-  writeFileSync(typesFile, generateEventTypes(jsonSchemaFiles()));
+  const types = generateEventTypes(jsonSchemaFiles());
+  for (const file of typesFiles) writeFileSync(file, types);
 }

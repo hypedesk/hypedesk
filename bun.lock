@@ -10,6 +10,7 @@
         "@hono/node-ws": "1.3.2",
         "@hypedesk/core": "workspace:*",
         "@hypedesk/dashboard": "workspace:*",
+        "@hypedesk/overlay-runtime": "workspace:*",
         "@hypedesk/shared": "workspace:*",
         "@hypedesk/theme-kit": "workspace:*",
         "@hypedesk/widget-sdk": "workspace:*",
@@ -22,7 +23,7 @@
     },
     "apps/core": {
       "name": "@hypedesk/core",
-      "version": "0.1.0-alpha.9",
+      "version": "0.1.0-alpha.10",
       "dependencies": {
         "@hono/node-server": "2.1.11",
         "@hono/node-ws": "1.3.2",
@@ -71,6 +72,13 @@
         "@hypedesk/shared": "workspace:*",
         "@hypedesk/theme-kit": "workspace:*",
         "i18next": "27.2.10",
+      },
+    },
+    "packages/overlay-runtime": {
+      "name": "@hypedesk/overlay-runtime",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "4.6.7",
       },
     },
     "packages/shared": {
@@ -163,6 +171,8 @@
     "@hypedesk/core": ["@hypedesk/core@workspace:apps/core"],
 
     "@hypedesk/dashboard": ["@hypedesk/dashboard@workspace:apps/dashboard"],
+
+    "@hypedesk/overlay-runtime": ["@hypedesk/overlay-runtime@workspace:packages/overlay-runtime"],
 
     "@hypedesk/overlays": ["@hypedesk/overlays@workspace:apps/overlays"],
 

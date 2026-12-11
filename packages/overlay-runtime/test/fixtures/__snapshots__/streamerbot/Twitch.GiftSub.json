@@ -1,0 +1,51 @@
+[
+  {
+    "listener": "subscriber-latest",
+    "event": {
+      "platform": "twitch",
+      "name": "Viewer5",
+      "amount": 1,
+      "gifted": true,
+      "bulkGifted": false,
+      "sender": "Viewer4"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "twitch:syn-giftsub",
+      "platform": "twitch",
+      "sourceId": "twitch:streamerbot",
+      "type": "giftSub",
+      "user": {
+        "platform": "twitch",
+        "id": "200004",
+        "login": "viewer4",
+        "displayName": "Viewer4",
+        "color": "#1E90FF",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149800000,
+      "amount": 1,
+      "recipient": {
+        "platform": "twitch",
+        "id": "200005",
+        "login": "viewer5",
+        "displayName": "Viewer5",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      }
+    }
+  }
+]

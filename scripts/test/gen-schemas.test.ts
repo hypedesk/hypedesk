@@ -5,7 +5,13 @@ import { generateEventTypes, schemaFiles, toTs } from "../gen-schemas.ts";
 test("schemas/ gets the event model, the theme and the layout schemas", () => {
   const names = Object.keys(schemaFiles());
   expect(names).toEqual(
-    expect.arrayContaining(["ChatMessage.schema.json", "theme.schema.json", "layout.schema.json"]),
+    expect.arrayContaining([
+      "ChatMessage.schema.json",
+      "theme.schema.json",
+      "layout.schema.json",
+      "widget.schema.json",
+      "fields.schema.json",
+    ]),
   );
   expect(JSON.parse(schemaFiles()["layout.schema.json"] ?? "{}").required).toEqual([
     "name",

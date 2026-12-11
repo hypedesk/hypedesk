@@ -1,0 +1,25 @@
+[
+  {
+    "id": "donations:pallygg:pally0001",
+    "platform": "donations",
+    "sourceId": "donations:streamerbot",
+    "type": "donation",
+    "service": "pallygg",
+    "user": {
+      "platform": "donations",
+      "id": "pallygg:donor8",
+      "login": "donor8",
+      "displayName": "Donor8",
+      "badges": [],
+      "roles": {
+        "broadcaster": false,
+        "mod": false,
+        "vip": false,
+        "subscriber": false
+      }
+    },
+    "timestamp": 1796149799000,
+    "amount": 1.25,
+    "message": "xxxx"
+  }
+]

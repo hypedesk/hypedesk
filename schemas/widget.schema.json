@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "Folder-safe slug: lowercase letters, digits and dashes."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",
+      "description": "Semantic version, e.g. 1.2.0."
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A note on what the widget and its assets allow, e.g. MIT or the terms of a bought pack."
+    },
+    "description": {
+      "type": "string"
+    },
+    "permissions": {
+      "default": {
+        "network": false
+      },
+      "type": "object",
+      "properties": {
+        "network": {
+          "default": false,
+          "description": "May load scripts, styles and fonts from https: (CDNs, Google Fonts).",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "author",
+    "version",
+    "license"
+  ],
+  "additionalProperties": false
+}

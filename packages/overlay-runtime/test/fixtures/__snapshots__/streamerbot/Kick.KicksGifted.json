@@ -1,0 +1,38 @@
+[
+  {
+    "listener": "kicks-latest",
+    "event": {
+      "platform": "kick",
+      "name": "KViewer10",
+      "amount": 100,
+      "message": "xxxx xxxx",
+      "giftName": "Full Send"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "kick:kicksGift-300010-1796149800000",
+      "platform": "kick",
+      "sourceId": "kick:streamerbot",
+      "type": "kicksGift",
+      "user": {
+        "platform": "kick",
+        "id": "300010",
+        "login": "kviewer10",
+        "displayName": "KViewer10",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149800000,
+      "amount": 100,
+      "message": "xxxx xxxx",
+      "giftName": "Full Send"
+    }
+  }
+]

@@ -1,0 +1,89 @@
+[
+  {
+    "id": "twitch:76aec3ca-1e61-40d0-a401-251f51f5a8e3",
+    "platform": "twitch",
+    "sourceId": "twitch:streamerbot",
+    "user": {
+      "platform": "twitch",
+      "id": "100001",
+      "login": "user1",
+      "displayName": "User1",
+      "color": "#8A2BE2",
+      "badges": [
+        {
+          "id": "broadcaster/1",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85cc1/3",
+          "label": "broadcaster"
+        },
+        {
+          "id": "subscriber/0",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/5d9f2208-5dd8-11e7-8513-2ff4adfae661/3",
+          "label": "subscriber"
+        },
+        {
+          "id": "golden-iguana/1",
+          "imageUrl": "https://static-cdn.jtvnw.net/badges/v1/62c3816a-87d6-4ca0-bce0-fca6bcfa719f/3",
+          "label": "golden-iguana"
+        }
+      ],
+      "roles": {
+        "broadcaster": true,
+        "mod": true,
+        "vip": false,
+        "subscriber": true
+      }
+    },
+    "text": "user1KAWAI user1KAWAI user1KAWAI user1KAWAI user1KAWAI",
+    "fragments": [
+      {
+        "type": "emote",
+        "name": "user1KAWAI",
+        "imageUrl": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_00000000000000000000000000000000/default/dark/3.0",
+        "provider": "native"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "emote",
+        "name": "user1KAWAI",
+        "imageUrl": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_00000000000000000000000000000000/default/dark/3.0",
+        "provider": "native"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "emote",
+        "name": "user1KAWAI",
+        "imageUrl": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_00000000000000000000000000000000/default/dark/3.0",
+        "provider": "native"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "emote",
+        "name": "user1KAWAI",
+        "imageUrl": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_00000000000000000000000000000000/default/dark/3.0",
+        "provider": "native"
+      },
+      {
+        "type": "text",
+        "text": " "
+      },
+      {
+        "type": "emote",
+        "name": "user1KAWAI",
+        "imageUrl": "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_00000000000000000000000000000000/default/dark/3.0",
+        "provider": "native"
+      }
+    ],
+    "timestamp": 1796148550888,
+    "isFirstMessage": false,
+    "isHighlighted": false
+  }
+]

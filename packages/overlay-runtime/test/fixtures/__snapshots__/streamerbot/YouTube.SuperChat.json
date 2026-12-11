@@ -1,0 +1,39 @@
+[
+  {
+    "listener": "tip-latest",
+    "event": {
+      "platform": "youtube",
+      "name": "Viewer2",
+      "amount": 5,
+      "message": "xxxx xxxx",
+      "currency": "USD"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "youtube:ytsc0001",
+      "platform": "youtube",
+      "sourceId": "youtube:streamerbot",
+      "type": "superChat",
+      "user": {
+        "platform": "youtube",
+        "id": "UC0000000000000000000002",
+        "login": "viewer2",
+        "displayName": "Viewer2",
+        "avatarUrl": "https://example.invalid/avatar.png",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": true
+        }
+      },
+      "timestamp": 1796149799000,
+      "amount": 5,
+      "currency": "USD",
+      "message": "xxxx xxxx"
+    }
+  }
+]

@@ -1,0 +1,421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "propertyNames": {
+    "type": "string",
+    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+  },
+  "additionalProperties": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "text"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "checkbox"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "colorpicker"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "slider"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value",
+          "min",
+          "max"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "dropdown"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "options": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Value → label."
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "image-input"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "\"\" for none; a path inside the widget folder (assets/x), \"library:<path>\" in the user's media library, or an https: URL (png, jpg, jpeg, gif, webp, svg). A list when multiple."
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "video-input"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "\"\" for none; a path inside the widget folder (assets/x), \"library:<path>\" in the user's media library, or an https: URL (webm, mp4). A list when multiple."
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "sound-input"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "\"\" for none; a path inside the widget folder (assets/x), \"library:<path>\" in the user's media library, or an https: URL (mp3, ogg, wav). A list when multiple."
+          },
+          "multiple": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "googleFont"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "button"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "Sent as `widget-button` when clicked."
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "hidden"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "description": "The settings of an overlay widget, by field name (BRIEF §6).",
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    }
+  }
+}

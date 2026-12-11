@@ -1,0 +1,29 @@
+[
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "tiktok:900000000000000103",
+      "platform": "tiktok",
+      "sourceId": "tiktok:tikfinity",
+      "timestamp": 1796383701000,
+      "type": "tiktokGift",
+      "user": {
+        "platform": "tiktok",
+        "id": "900000000000000062",
+        "login": "viewer_55",
+        "displayName": "Viewer 64",
+        "avatarUrl": "https://example.invalid/avatar.webp",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "amount": 1,
+      "giftName": "GG",
+      "giftImageUrl": "https://example.invalid/gg.webp"
+    }
+  }
+]
