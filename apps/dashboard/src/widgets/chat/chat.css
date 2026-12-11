@@ -125,7 +125,7 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  /* Platform colors are accents only (BRIEF §6): the bar and icon carry them, names stay readable (#338). */
+  /* Platform colors are accents only (BRIEF §6): the bar and icon carry them, names stay readable (issue 338). */
   color: var(--color-text-primary);
   cursor: pointer;
 }
