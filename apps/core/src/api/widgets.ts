@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // REST for overlay widgets (BRIEF §6, #308) on the core's origin: list, install from a folder or a
 // .zip, remove, data.json, and instances (#313), each with its own settings and URL.
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { MEDIA_TYPES } from "@hypedesk/overlay-runtime";
+import { readFileSync, statSync } from "node:fs";
 import { Hono } from "hono";
 import { z } from "zod";
 import { checkFiles, readFolder, readZip, WidgetFileError } from "../widgets/files.ts";
@@ -13,6 +12,7 @@ import {
   type WidgetInstance,
   type Widgets,
 } from "../widgets/index.ts";
+import { listMedia } from "./media.ts";
 
 const Data = z.record(z.string(), z.unknown());
 // `dryRun` (#313): validate and preview (name, author, license, permissions) without installing.
@@ -42,20 +42,6 @@ const STATUS = {
   unknown_widget: 404,
   unknown_instance: 404,
 } as const;
-
-const MEDIA = Object.entries(MEDIA_TYPES).flatMap(([type, exts]) =>
-  exts.map((ext) => [ext, type] as const),
-);
-/** The widget's own media files, for the media picker of the settings form (#313). */
-function assets(dir: string) {
-  return (readdirSync(dir, { recursive: true, encoding: "utf8" }) as string[])
-    .map((p) => p.replaceAll("\\", "/"))
-    .flatMap((path) => {
-      const type = MEDIA.find(([ext]) => path.toLowerCase().endsWith(`.${ext}`))?.[1];
-      return type ? [{ path, type }] : [];
-    })
-    .sort((a, b) => a.path.localeCompare(b.path));
-}
 
 /** Reads a folder or a .zip on this computer (the core is local). */
 function fromPath(path: string) {
@@ -87,7 +73,8 @@ export function widgetRoutes(
     official: w.official,
     fields: w.fields,
     data: w.data,
-    assets: assets(w.dir),
+    // The widget's own media, for the settings form's picker (#313).
+    assets: listMedia(w.dir).map(({ path, type }) => ({ path, type })),
     instances: widgets.instances(w.manifest.id).map(instance),
   });
   const parse = async <S extends z.ZodType>(req: Request, schema: S) =>
