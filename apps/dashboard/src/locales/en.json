@@ -780,6 +780,12 @@
         "title": "Moderate from the user card",
         "body": "Click a name in the chat to see that user here, then time them out, ban them or delete their messages."
       }
+    },
+    "leave": {
+      "title": "Leave setup?",
+      "text": "You can run it again from Settings › Initial setup.",
+      "confirm": "Leave",
+      "cancel": "Keep going"
     }
   },
   "update": {

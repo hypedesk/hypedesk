@@ -155,7 +155,11 @@ function Unavailable({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="hd-golive-unavailable-text"
-        onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault(); // handled: no other surface closes with it (issue 342)
+          onCancel();
+        }}
       >
         <p id="hd-golive-unavailable-text" className="hd-modal-body">
           {t("messages.golive.targetUnavailable", { target })}

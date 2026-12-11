@@ -3,6 +3,7 @@
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDismiss } from "./dismiss.ts";
 import "./i18n.ts";
 
 export interface AddWidgetPanelProps {
@@ -24,6 +25,7 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const headingId = useId();
+  useDismiss(onClose);
 
   const categories = [...new Set(widgets.map((w) => w.category))];
   const q = fold(query.trim());
