@@ -81,6 +81,53 @@ const CATALOG = until(
   "the Add widget panel",
 );
 
+/**
+ * Drags the `from` tab over `target` (a selector) at `fx` of its width with synthetic HTML5 drag
+ * events, then returns the computed style of dockview's drop overlay next to the theme's values
+ * (#372). Resolving the tokens in the page keeps the test free of literal colors.
+ */
+const dropOverlay = (from: string, target: string, fx: number) => `(async () => {
+  const token = (prop, value) => {
+    const el = document.createElement("div");
+    el.style.setProperty(prop, value);
+    document.querySelector(".hd-dockview").append(el);
+    const v = getComputedStyle(el).getPropertyValue(prop);
+    el.remove();
+    return v;
+  };
+  const src = document.querySelector('.dv-tab[aria-label="${from}"]');
+  const r = document.querySelector(${JSON.stringify(target)}).getBoundingClientRect();
+  const x = r.x + r.width * ${fx}, y = r.y + r.height / 2;
+  const at = document.elementFromPoint(x, y);
+  const dataTransfer = new DataTransfer();
+  const fire = (el, type) =>
+    el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer }));
+  fire(src, "dragstart");
+  fire(at, "dragenter");
+  fire(at, "dragover");
+  fire(at, "dragover");
+  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const sel = document.querySelector(".dv-drop-target-selection");
+  const c = sel && getComputedStyle(sel);
+  const out = sel && {
+    line: sel.classList.contains("dv-drop-target-selection-line"),
+    width: sel.getBoundingClientRect().width,
+    borderWidth: c.borderTopWidth,
+    borderStyle: c.borderTopStyle,
+    borderColor: c.borderTopColor,
+    background: c.backgroundColor,
+    radius: c.borderTopLeftRadius,
+    transition: c.transitionDuration,
+  };
+  fire(src, "dragend");
+  return {
+    overlay: out,
+    accent: token("color", "var(--color-accent)"),
+    tint: token("background-color", "color-mix(in srgb, var(--color-accent) 22%, transparent)"),
+    radius: token("border-top-left-radius", "var(--radius-panel)"),
+  };
+})()`;
+
 describe.skipIf(!chromePath)("dock at 400 × 600", () => {
   let server: ViteDevServer;
   let base = "";
@@ -181,4 +228,51 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       }
     }, 60_000);
   }
+
+  // #372: dockview reads the --dv-drag-over-border shorthand, so the -color variable alone painted
+  // no border; the split overlay was a faint 15 % tint and a tab drop looked the same as a split.
+  test("drop overlay: accent border, tint and panel radius; a line between tabs", async () => {
+    const page = await open("lang=en");
+    try {
+      await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
+      await page.eval(EDITING);
+      type Probe = {
+        overlay: Record<string, string | number | boolean> | null;
+        accent: string;
+        tint: string;
+        radius: string;
+      };
+      const split = await page.eval<Probe>(
+        dropOverlay("Send message", ".dv-groupview .dv-content-container", 0.03),
+      );
+      expect(split.overlay).not.toBeNull();
+      expect(split.overlay).toMatchObject({
+        line: false,
+        borderWidth: "2px",
+        borderStyle: "solid",
+        borderColor: split.accent,
+        background: split.tint,
+        radius: split.radius,
+      });
+      await shot(page, "dock-drop-split");
+
+      const tab = await page.eval<Probe>(
+        dropOverlay("Unified chat", '.dv-tab[aria-label="Top gifters"]', 0.2),
+      );
+      expect(tab.overlay).toMatchObject({ line: true, borderColor: tab.accent });
+      expect(tab.overlay?.width).toBeLessThanOrEqual(4);
+
+      // Reduced motion: the overlay jumps instead of sliding.
+      expect(split.overlay?.transition).not.toBe("0s");
+      await page.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      });
+      const still = await page.eval<Probe>(
+        dropOverlay("Send message", ".dv-groupview .dv-content-container", 0.03),
+      );
+      expect(still.overlay?.transition).toBe("0s");
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
 });

@@ -166,7 +166,14 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
 }
 
 // Our CSS variables replace dockview's built-in themes; the gap separates panels as in the mockups.
-const theme = { name: "hypedesk", className: "hd-dockview", colorScheme: "dark", gap: 6 } as const;
+// dndTabIndicator "line": dropping on a tab shows an insertion line, not a half-tab fill (#372).
+const theme = {
+  name: "hypedesk",
+  className: "hd-dockview",
+  colorScheme: "dark",
+  gap: 6,
+  dndTabIndicator: "line",
+} as const;
 const components = { widget: WidgetPanel };
 const tabComponents = { widget: WidgetTab };
 
