@@ -147,6 +147,12 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       accent: string;
     };
     try {
+      // The Windows runner reports reduced motion (animations off), so pin both cases.
+      const motion = (value: string) =>
+        page.send("Emulation.setEmulatedMedia", {
+          features: [{ name: "prefers-reduced-motion", value }],
+        });
+      await motion("no-preference");
       const locked = await page.eval<Sash>(SASH);
       expect(locked.delay).toBe("0.08s");
       expect(locked.grip.content).toBe("none");
@@ -168,9 +174,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       expect(hover.sash).toBe(hover.accent);
       expect(hover.grip.color).toBe(hover.accent);
 
-      await page.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
-      });
+      await motion("reduce");
       const still = await page.eval<Sash>(SASH);
       expect([still.delay, still.duration, still.grip.transition]).toEqual(["0s", "0s", "0s"]);
     } finally {
