@@ -102,7 +102,6 @@ export async function main({
     dashboardDir,
     startup: sources,
     capturesDir,
-    packsDir: join(dirname(dbPath), "assets"),
     // An in-memory database (tests) has no data folder to install widgets into.
     widgets:
       dbPath === ":memory:"

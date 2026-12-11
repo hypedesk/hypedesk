@@ -936,20 +936,6 @@
       "merge": "Gift bomb merge window (seconds)",
       "save": "Save alert settings",
       "loadFailed": "Could not load the alert settings. Is the core running?"
-    },
-    "packs": {
-      "title": "Asset pack",
-      "hint": "Media for the alert overlay. Put each pack in its own folder with a pack.json in {{dir}}. Alerts without a template stay text.",
-      "invalid": "{{id}}: {{error}}",
-      "active": "Active pack",
-      "none": "None (text alerts)",
-      "use": "Use pack",
-      "test": "Test {{template}} on {{canvas}}",
-      "canvas": {
-        "h": "16:9",
-        "v": "9:16"
-      },
-      "loadFailed": "Could not load the asset packs. Is the core running?"
     }
   },
   "streamInfo": {

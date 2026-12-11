@@ -213,9 +213,6 @@ export const Alert = z.object({
   }),
   replay: z.boolean().optional().meta({ description: "Queued again from the history." }),
   test: z.boolean().optional().meta({ description: "A test alert from Settings (#281)." }),
-  canvas: z.enum(["h", "v"]).optional().meta({
-    description: "Only the overlays of this canvas show it (`?canvas=h|v`); unset: all of them.",
-  }),
 });
 export type Alert = z.infer<typeof Alert>;
 

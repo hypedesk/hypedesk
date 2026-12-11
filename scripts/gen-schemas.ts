@@ -11,7 +11,7 @@ import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { widgetJsonSchemas } from "@hypedesk/overlay-runtime";
-import { jsonSchemaFiles, packJsonSchema } from "@hypedesk/shared";
+import { jsonSchemaFiles } from "@hypedesk/shared";
 import { themeJsonSchema } from "@hypedesk/theme-kit";
 import { layoutJsonSchema } from "@hypedesk/widget-sdk/layout";
 
@@ -145,13 +145,12 @@ export function generateEventTypes(eventSchemas: Record<string, string>): string
   return format(`${out.join("\n")}\n`);
 }
 
-/** Every file in `schemas/`: the event model (PascalCase, one per type), theme, layout, asset pack, overlay widget. */
+/** Every file in `schemas/`: the event model (PascalCase, one per type), theme, layout, overlay widget. */
 export function schemaFiles(): Record<string, string> {
   return {
     ...jsonSchemaFiles(),
     "theme.schema.json": themeJsonSchema(),
     "layout.schema.json": layoutJsonSchema(),
-    "pack.schema.json": packJsonSchema(),
     ...widgetJsonSchemas(),
   };
 }

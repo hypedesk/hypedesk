@@ -936,20 +936,6 @@
       "merge": "Ventana para agrupar regalos masivos (segundos)",
       "save": "Guardar ajustes de alertas",
       "loadFailed": "No se pudieron cargar los ajustes de alertas. ¿Está corriendo el core?"
-    },
-    "packs": {
-      "title": "Pack de recursos",
-      "hint": "Medios para el overlay de alertas. Pon cada pack en su propia carpeta con un pack.json en {{dir}}. Las alertas sin plantilla siguen como texto.",
-      "invalid": "{{id}}: {{error}}",
-      "active": "Pack activo",
-      "none": "Ninguno (alertas de texto)",
-      "use": "Usar pack",
-      "test": "Probar {{template}} en {{canvas}}",
-      "canvas": {
-        "h": "16:9",
-        "v": "9:16"
-      },
-      "loadFailed": "No se pudieron cargar los packs de recursos. ¿Está corriendo el core?"
     }
   },
   "streamInfo": {

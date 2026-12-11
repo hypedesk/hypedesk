@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alert queue (#59): the core's queue (now playing, up next, played) with pause, skip, clear and
-// replay, plus the queue's settings, which live in the core so every widget and overlay share them,
-// and the asset pack that gives the overlay its media (issue 281).
+// replay, plus the queue's settings, which live in the core so every widget and overlay share them.
+// Media, sounds and texts per alert are the Alert Box overlay widget's fields (#312).
 import { PlatformIcon, Skeleton } from "@hypedesk/ui";
 import {
   type Alert,
@@ -139,130 +139,6 @@ function AlertSettings() {
   );
 }
 
-/** What Settings needs of a pack.json; the core validates the rest. */
-type Template = {
-  type: (typeof streamEventTypeValues)[number];
-  platform?: (typeof platformValues)[number];
-  minAmount?: number;
-  maxAmount?: number;
-};
-type Packs = {
-  dir: string;
-  active: string | null;
-  packs: { id: string; pack?: { name: string; alerts: Template[] }; error?: string }[];
-};
-
-/** The platform a test alert of a type comes from, when the template does not say. */
-const TEST_PLATFORM: Partial<Record<Template["type"], Template["platform"]>> = {
-  tiktokGift: "tiktok",
-  share: "tiktok",
-  like: "tiktok",
-  kicksGift: "kick",
-  superChat: "youtube",
-  membership: "youtube",
-  giftMembership: "youtube",
-  donation: "donations",
-};
-
-function PackSettings() {
-  const { t } = useTranslation();
-  /** undefined: loading; null: the core did not answer. */
-  const [packs, setPacks] = useState<Packs | null>();
-  const [choice, setChoice] = useState("");
-  useEffect(() => {
-    core<Packs>("/api/packs", "GET").then(
-      (p) => {
-        setPacks(p);
-        setChoice(p.active ?? "");
-      },
-      () => setPacks(null),
-    );
-  }, []);
-  if (packs === undefined) return <Skeleton label={t("action.loading")} lines={2} />;
-  if (packs === null)
-    return (
-      <p role="alert" className="hd-muted">
-        {t("alert-queue.packs.loadFailed")}
-      </p>
-    );
-  const active = packs.packs.find((p) => p.id === packs.active)?.pack;
-  const label = (tpl: Template) =>
-    [
-      t(`activity-feed.settings.types.options.${tpl.type}`),
-      tpl.platform && t(`platforms.${tpl.platform}`),
-      tpl.minAmount !== undefined && tpl.maxAmount !== undefined
-        ? `${tpl.minAmount}–${tpl.maxAmount}`
-        : tpl.minAmount !== undefined
-          ? `${tpl.minAmount}+`
-          : tpl.maxAmount !== undefined && `≤${tpl.maxAmount}`,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  const test = (tpl: Template, canvas: "h" | "v") =>
-    core("/api/alerts/test", "POST", {
-      type: tpl.type,
-      platform: tpl.platform ?? TEST_PLATFORM[tpl.type] ?? "twitch",
-      amount: tpl.minAmount ?? 1,
-      canvas,
-    });
-  return (
-    <section className="hd-alerts-settings" aria-label={t("alert-queue.packs.title")}>
-      <h3>{t("alert-queue.packs.title")}</h3>
-      <p className="hd-muted">{t("alert-queue.packs.hint", { dir: packs.dir })}</p>
-      {packs.packs
-        .filter((p) => p.error)
-        .map((p) => (
-          <p key={p.id} className="hd-muted">
-            {t("alert-queue.packs.invalid", { id: p.id, error: p.error })}
-          </p>
-        ))}
-      <label className="hd-form-field">
-        {t("alert-queue.packs.active")}
-        <select className="hd-input" value={choice} onChange={(e) => setChoice(e.target.value)}>
-          <option value="">{t("alert-queue.packs.none")}</option>
-          {packs.packs
-            .filter((p) => p.pack)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.pack?.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <ActionButton
-        onAction={async () => {
-          await core("/api/packs/active", "PUT", { id: choice || null });
-          setPacks({ ...packs, active: choice || null });
-        }}
-      >
-        {t("alert-queue.packs.use")}
-      </ActionButton>
-      {active && (
-        <ul className="hd-alerts-list">
-          {active.alerts.map((tpl, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: templates have no id; the list is static
-            <li key={i}>
-              <span>{label(tpl)}</span>
-              {(["h", "v"] as const).map((canvas) => (
-                <ActionButton
-                  key={canvas}
-                  aria-label={t("alert-queue.packs.test", {
-                    template: label(tpl),
-                    canvas: t(`alert-queue.packs.canvas.${canvas}`),
-                  })}
-                  onAction={() => test(tpl, canvas)}
-                >
-                  {t(`alert-queue.packs.canvas.${canvas}`)}
-                </ActionButton>
-              ))}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function AlertQueue() {
   const { t } = useTranslation();
   const store = useContext(AlertsContext);
@@ -321,12 +197,7 @@ function AlertQueue() {
       </section>
       <details onToggle={(e) => setSettingsOpen(e.currentTarget.open)}>
         <summary>{t("alert-queue.settings.title")}</summary>
-        {settingsOpen && (
-          <>
-            <AlertSettings />
-            <PackSettings />
-          </>
-        )}
+        {settingsOpen && <AlertSettings />}
       </details>
     </div>
   );
