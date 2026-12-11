@@ -10,6 +10,7 @@ import {
 } from "@hypedesk/widget-sdk/layout";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDismiss } from "./dismiss.ts";
 import { widgetName } from "./i18n.ts";
 import { ContextTabs, definedContexts, LayoutPreview } from "./Layouts.tsx";
 
@@ -43,6 +44,7 @@ export function ImportLayout(props: {
   const [text, setText] = useState("");
   const [context, setContext] = useState<ContextName>("desktop");
   const [activate, setActivate] = useState(true);
+  useDismiss(props.onCancel);
   const result = text.trim() ? validateLayout(text) : undefined;
   const layout = result?.ok ? result.layout : undefined;
   const warnings = layout && check(layout, props.registry);
@@ -50,13 +52,7 @@ export function ImportLayout(props: {
 
   return (
     <div className="hd-modal-backdrop">
-      <div
-        className="hd-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="hd-import-title"
-        onKeyDown={(e) => e.key === "Escape" && props.onCancel()}
-      >
+      <div className="hd-modal" role="dialog" aria-modal="true" aria-labelledby="hd-import-title">
         <header className="hd-modal-header">
           <h2 id="hd-import-title">{t("importLayout")}</h2>
           <button

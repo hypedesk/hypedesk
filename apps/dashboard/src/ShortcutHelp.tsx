@@ -2,6 +2,7 @@
 // The keyboard shortcuts overlay (#68), opened with ? or Ctrl+/.
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useDismiss } from "./dismiss.ts";
 import type { Shortcut } from "./shortcuts.ts";
 
 export function ShortcutHelp({
@@ -13,6 +14,8 @@ export function ShortcutHelp({
 }) {
   const { t } = useTranslation();
   const close = useRef<HTMLButtonElement>(null);
+  // Over another surface (a widget's settings), Escape closes this one first.
+  useDismiss(onClose);
   useEffect(() => close.current?.focus(), []);
   return (
     <div className="hd-modal-backdrop">

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { Dashboard } from "./Dashboard.tsx";
+import { trapFocus, useDismiss } from "./dismiss.ts";
 import { widgetName } from "./i18n.ts";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import type { Layout, LayoutNode } from "./layout.ts";
@@ -111,6 +112,9 @@ export function Onboarding({
   const [selected, setSelected] = useState(() => widgetsOf(STARTING_POINTS[0]?.layout ?? null));
   const [arranged, setArranged] = useState<Layout | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  // Escape asks before leaving (#342): a stray key should not throw away the setup.
+  const [leaving, setLeaving] = useState(false);
+  useDismiss(() => setLeaving(true));
 
   const preset = STARTING_POINTS.find((p) => p.id === start)?.layout ?? null;
   const name = t(`onboarding.start.${start}.name`);
@@ -439,6 +443,8 @@ export function Onboarding({
         role="dialog"
         aria-modal="true"
         aria-label={t("onboarding.title")}
+        inert={leaving}
+        onKeyDown={trapFocus}
       >
         <nav className="hd-onb-steps" aria-label={t("onboarding.title")}>
           <p className="hd-onb-eyebrow">{t("onboarding.title")}</p>
@@ -519,6 +525,41 @@ export function Onboarding({
             </ul>
           </aside>
         )}
+      </div>
+      {leaving && <LeavePrompt onLeave={skip} onStay={() => setLeaving(false)} />}
+    </div>
+  );
+}
+
+function LeavePrompt({ onLeave, onStay }: { onLeave: () => Promise<void>; onStay: () => void }) {
+  const { t } = useTranslation();
+  const stay = useRef<HTMLButtonElement>(null);
+  useDismiss(onStay);
+  useEffect(() => stay.current?.focus(), []);
+  return (
+    <div className="hd-modal-backdrop">
+      <div
+        className="hd-modal hd-onb-leave"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="hd-onb-leave-title"
+        aria-describedby="hd-onb-leave-text"
+        onKeyDown={trapFocus}
+      >
+        <div className="hd-modal-header">
+          <h2 id="hd-onb-leave-title">{t("onboarding.leave.title")}</h2>
+        </div>
+        <p id="hd-onb-leave-text" className="hd-modal-body">
+          {t("onboarding.leave.text")}
+        </p>
+        <div className="hd-modal-footer">
+          <ActionButton className="hd-button" errorLabel={null} onAction={onLeave}>
+            {t("onboarding.leave.confirm")}
+          </ActionButton>
+          <button ref={stay} type="button" className="hd-button hd-button-primary" onClick={onStay}>
+            {t("onboarding.leave.cancel")}
+          </button>
+        </div>
       </div>
     </div>
   );
