@@ -88,6 +88,17 @@ test("edit mode unlocks drag and sashes and shows settings and remove", async ()
   expect(props.onOpenSettings).toHaveBeenCalledWith("chat-1");
 });
 
+test("tab actions live in the group header, outside the role=tab element (#340)", async () => {
+  const { view } = setup(true);
+  await flush();
+  const tabs = view.container.querySelectorAll("[role=tab]");
+  expect(tabs.length).toBe(2);
+  for (const tab of tabs) expect(tab.querySelector("button")).toBeNull();
+  const settings = screen.getByRole("button", { name: "Chat settings" });
+  expect(settings.closest(".dv-right-actions-container")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Remove Chat" }).closest("[role=tab]")).toBeNull();
+});
+
 test("remove takes the instance out of the layout", async () => {
   const { props } = setup(true);
   await flush();
