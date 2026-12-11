@@ -76,14 +76,20 @@ export interface PageInit {
   instance: { id: string; name: string; widgetId: string };
 }
 
-/** The served page: the widget's CSS, the runtime, then its HTML and JS (agreed with #309). */
-export function widgetPage(html: string, init: PageInit, lang = "en"): string {
+/**
+ * The served page: the theme's CSS variables, the widget's CSS, the runtime, then its HTML and JS
+ * (agreed with #309).
+ */
+export function widgetPage(html: string, init: PageInit, lang = "en", theme = ""): string {
   const json = JSON.stringify(init).replace(/</g, "\\u003c");
+  // `<` can never close the <style> early.
+  const themeCss = theme.replace(/</g, "\\3c ");
   return `<!doctype html>
 <html lang="${ESCAPE.html(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style id="hypedesk-theme">${themeCss}</style>
 <link rel="stylesheet" href="widget.css">
 <script id="hypedesk-init" type="application/json">${json}</script>
 <script src="/runtime.js"></script>

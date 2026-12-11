@@ -1,35 +1,8 @@
 {
-  "chat": { "title": "Chat de HypeDesk" },
-  "alerts": {
-    "title": "Alertas de HypeDesk",
-    "anonymous": "Anónimo",
-    "aGift": "un regalo",
-    "aReward": "una recompensa",
-    "events": {
-      "follow": "¡{{user}} te sigue!",
-      "sub": "¡{{user}} se suscribió!",
-      "resub_one": "¡{{user}} renovó su suscripción: {{amount}} mes!",
-      "resub_other": "¡{{user}} renovó su suscripción: {{amount}} meses!",
-      "giftSub_one": "¡{{user}} regaló una suscripción!",
-      "giftSub_other": "¡{{user}} regaló {{amount}} suscripciones!",
-      "giftSubTo": "¡{{user}} le regaló una suscripción a {{recipient}}!",
-      "cheer_one": "¡{{user}} envió {{amount}} bit!",
-      "cheer_other": "¡{{user}} envió {{amount}} bits!",
-      "raid_one": "¡{{user}} llega en raid con {{amount}} espectador!",
-      "raid_other": "¡{{user}} llega en raid con {{amount}} espectadores!",
-      "tiktokGift_one": "¡{{user}} envió {{gift}} ({{amount}} diamante)!",
-      "tiktokGift_other": "¡{{user}} envió {{gift}} ({{amount}} diamantes)!",
-      "like_one": "¡{{amount}} me gusta!",
-      "like_other": "¡{{amount}} me gusta!",
-      "share": "¡{{user}} compartió el directo!",
-      "superChat": "¡{{user}} envió un Super Chat de {{amount}}!",
-      "membership": "¡{{user}} se hizo miembro!",
-      "giftMembership_one": "¡{{user}} regaló una membresía!",
-      "giftMembership_other": "¡{{user}} regaló {{amount}} membresías!",
-      "kicksGift_one": "¡{{user}} envió {{amount}} Kick!",
-      "kicksGift_other": "¡{{user}} envió {{amount}} Kicks!",
-      "donation": "¡{{user}} donó {{amount}}!",
-      "redemption": "¡{{user}} canjeó {{reward}}!"
-    }
+  "moved": {
+    "title": "Este overlay se movió",
+    "body": "Los overlays de HypeDesk ahora son overlay widgets. En HypeDesk, abrí Overlays, agregá el widget {{widget}} y pegá su URL en esta fuente de navegador.",
+    "chat": "Chat",
+    "alerts": "Alert Box"
   }
 }
