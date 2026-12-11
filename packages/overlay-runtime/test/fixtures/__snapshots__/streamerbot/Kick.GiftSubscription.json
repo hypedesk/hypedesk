@@ -1,0 +1,50 @@
+[
+  {
+    "listener": "subscriber-latest",
+    "event": {
+      "platform": "kick",
+      "name": "KViewer5",
+      "amount": 1,
+      "gifted": true,
+      "bulkGifted": false,
+      "sender": "KViewer4"
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "kick:giftSub-300004-1796149800000",
+      "platform": "kick",
+      "sourceId": "kick:streamerbot",
+      "type": "giftSub",
+      "user": {
+        "platform": "kick",
+        "id": "300004",
+        "login": "kviewer4",
+        "displayName": "KViewer4",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      },
+      "timestamp": 1796149800000,
+      "amount": 1,
+      "recipient": {
+        "platform": "kick",
+        "id": "300005",
+        "login": "kviewer5",
+        "displayName": "KViewer5",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      }
+    }
+  }
+]

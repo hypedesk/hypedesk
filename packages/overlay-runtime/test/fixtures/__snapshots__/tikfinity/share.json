@@ -1,0 +1,26 @@
+[
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "tiktok:900000000000000066",
+      "platform": "tiktok",
+      "sourceId": "tiktok:tikfinity",
+      "timestamp": 1796383770255,
+      "type": "share",
+      "user": {
+        "platform": "tiktok",
+        "id": "900000000000000062",
+        "login": "viewer_55",
+        "displayName": "Viewer 64",
+        "avatarUrl": "https://example.invalid/avatar.webp",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": false
+        }
+      }
+    }
+  }
+]

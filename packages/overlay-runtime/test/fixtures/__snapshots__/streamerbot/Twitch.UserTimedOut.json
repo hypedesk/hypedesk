@@ -1,0 +1,8 @@
+[
+  {
+    "listener": "delete-messages",
+    "event": {
+      "userId": "200021"
+    }
+  }
+]

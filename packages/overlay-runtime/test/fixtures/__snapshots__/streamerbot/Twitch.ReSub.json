@@ -1,0 +1,39 @@
+[
+  {
+    "listener": "subscriber-latest",
+    "event": {
+      "platform": "twitch",
+      "name": "Viewer3",
+      "amount": 6,
+      "message": "6 months!",
+      "gifted": false,
+      "bulkGifted": false
+    }
+  },
+  {
+    "listener": "hypedesk:event",
+    "event": {
+      "id": "twitch:syn-resub",
+      "platform": "twitch",
+      "sourceId": "twitch:streamerbot",
+      "type": "resub",
+      "user": {
+        "platform": "twitch",
+        "id": "200003",
+        "login": "viewer3",
+        "displayName": "Viewer3",
+        "color": "#1E90FF",
+        "badges": [],
+        "roles": {
+          "broadcaster": false,
+          "mod": false,
+          "vip": false,
+          "subscriber": true
+        }
+      },
+      "timestamp": 1796149800000,
+      "amount": 6,
+      "message": "6 months!"
+    }
+  }
+]
