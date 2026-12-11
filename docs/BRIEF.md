@@ -449,7 +449,7 @@ my-widget/
 
 **One alert queue: the core's** (#59). Alerts reach widgets through it, so pause, skip, replay and "Test" from the dashboard work for every alert widget, and every OBS instance shows the same alert. A widget holds the queue for up to `widgetDuration` seconds and releases it early with `HypeDesk.resumeQueue()`. The official **Alert Box** widget replaces the v22 `pack.json` templates: its variations (event type, optional platform, amount tier, media, sound, text lines with `{user}`/`{amount}`/`{giftName}`/`{message}`, font, position per canvas, duration, animations) are fields like any other.
 
-**Goals and stream info live in the core.** A goal is `{ id, title, metric, platforms, target, current, active }`, with `metric` one of follows, subs, bits, likes, diamonds, gifts, donations, kicks, raids or manual. The core counts it from the bus, stores it in SQLite, exposes it over REST and MCP, and sends `hypedesk:goals`. Stream info comes from the sources (e.g. the Twitch category), with a manual override.
+**Goals and stream info live in the core.** A goal is `{ id, title, metric, platforms, target, current, active }`, with `metric` one of follows, subs, bits, likes, diamonds, gifts, donations, kicks, raids or manual. The core counts it from the bus, stores it in SQLite, exposes it over REST and MCP, and sends `hypedesk:goals`. Stream info is the category and title set on each platform (Twitch, Kick, the TikTok Go Live preset): a manual override wins, then the category of the **main platform** the user picks (#311).
 
 **Served from an isolated origin.** Anyone can write widget code, so it never runs on the core's origin, where it could call the API (send chat, ban, change settings, shut down):
 
