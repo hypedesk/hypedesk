@@ -3,7 +3,7 @@
 // socket on the widget origin, dispatches the conventional window events and exposes `HypeDesk`.
 // Browser globals come in through `RuntimeEnv`, so it runs in tests against a fake socket.
 import type { FieldData } from "./fields.ts";
-import type { StreamEvent } from "./generated/events.ts";
+import type { ChatMessage, StreamEvent } from "./generated/events.ts";
 import { type ListenerEvent, toListeners } from "./listeners.ts";
 import {
   type Channel,
@@ -23,6 +23,8 @@ export interface WidgetLoadDetail {
   session: SessionData;
   /** The last events of the session, newest first. */
   recents: StreamEvent[];
+  /** The last chat messages of the session (deleted ones left out), oldest first. */
+  messages: ChatMessage[];
   currency: Currency;
   /** This copy of the widget (there are no canvases: each instance has its own URL, #313). */
   instance: InstanceInfo;
@@ -111,6 +113,7 @@ export function createRuntime(env: RuntimeEnv): HypeDeskApi {
             channel: d.channel,
             session: session.data(),
             recents: session.recents(),
+            messages: session.messages(),
             currency: d.currency,
             instance: d.instance,
           } satisfies WidgetLoadDetail);
@@ -145,6 +148,9 @@ export function createRuntime(env: RuntimeEnv): HypeDeskApi {
         return live && listen(toListeners(f));
       case "message":
       case "delete":
+        if (f.type === "message") session.message(f.data);
+        else session.delete(f.data);
+        return live && listen(toListeners(f));
       case "button":
       case "kvstore":
         return live && listen(toListeners(f));

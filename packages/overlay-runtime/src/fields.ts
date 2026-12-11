@@ -7,6 +7,8 @@ export const MEDIA_TYPES = {
   "image-input": ["png", "jpg", "jpeg", "gif", "webp", "svg"],
   "video-input": ["webm", "mp4"],
   "sound-input": ["mp3", "ogg", "wav"],
+  /** A font file for `@font-face` / `FontFace` (e.g. the fonts of a bought pack). */
+  "font-input": ["ttf", "otf", "woff", "woff2"],
 } as const;
 
 const COLOR =
@@ -57,6 +59,7 @@ export const field = z.discriminatedUnion("type", [
   media("image-input"),
   media("video-input"),
   media("sound-input"),
+  media("font-input"),
   z.strictObject({ type: z.literal("googleFont"), label, group, value: z.string() }),
   z.strictObject({
     type: z.literal("button"),
@@ -106,7 +109,8 @@ export function checkValue(f: Field, value: unknown): string | undefined {
         : `expected one of ${Object.keys(f.options).join(", ")}`;
     case "image-input":
     case "video-input":
-    case "sound-input": {
+    case "sound-input":
+    case "font-input": {
       const refs = f.multiple && Array.isArray(value) ? value : [value];
       return refs.every((r) => isMedia(f.type, r))
         ? undefined

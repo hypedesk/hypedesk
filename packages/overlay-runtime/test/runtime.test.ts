@@ -176,6 +176,24 @@ describe("onWidgetLoad", () => {
     });
   });
 
+  it("hands the replayed chat to onWidgetLoad, oldest first, without deleted messages", () => {
+    const { seen } = setup();
+    const msg = (id: string, userId = "u1") =>
+      ({ id, platform: "twitch", text: id, user: { id: userId }, fragments: [] }) as never;
+    last().send(
+      { type: "message", data: msg("m1"), replay: true },
+      { type: "message", data: msg("m2"), replay: true },
+      { type: "message", data: msg("m3", "u2"), replay: true },
+      { type: "message", data: msg("m4"), replay: true },
+      { type: "delete", data: { scope: "message", platform: "twitch", messageId: "m1" }, replay: true },
+      { type: "delete", data: { scope: "user", platform: "twitch", userId: "u2" }, replay: true },
+      { type: "message", data: msg("m2"), replay: true },
+      { type: "load", data: load },
+    );
+    const detail = seen[0]?.detail as { messages: { id: string }[] };
+    expect(detail.messages.map((m) => m.id)).toEqual(["m2", "m4"]);
+  });
+
   it("on reconnect rebuilds the session and sends settings and session updates instead", () => {
     const { seen } = setup();
     last().send(
