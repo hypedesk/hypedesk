@@ -6,6 +6,7 @@
   "license": "AGPL-3.0-only",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@hypedesk/shared": "workspace:*",
     "i18next": "27.2.10"
   }
 }

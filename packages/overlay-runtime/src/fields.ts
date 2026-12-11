@@ -14,7 +14,7 @@ export const MEDIA_TYPES = {
 const COLOR =
   /^(?:#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(?:,\s*[\d.]+%?\s*)?\))$/;
 // Values end up inside CSS and HTML: refuse anything that could break out.
-const FONT = /^[^"'\;{}<>]+$/;
+const FONT = /^[^"';{}<>]+$/;
 // Usable as a `{{name}}` placeholder and as a JS property.
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Names starting with `widget` are reserved; these are the known ones. */

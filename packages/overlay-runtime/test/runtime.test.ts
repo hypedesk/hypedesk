@@ -185,8 +185,16 @@ describe("onWidgetLoad", () => {
       { type: "message", data: msg("m2"), replay: true },
       { type: "message", data: msg("m3", "u2"), replay: true },
       { type: "message", data: msg("m4"), replay: true },
-      { type: "delete", data: { scope: "message", platform: "twitch", messageId: "m1" }, replay: true },
-      { type: "delete", data: { scope: "user", platform: "twitch", userId: "u2" }, replay: true },
+      {
+        type: "delete",
+        data: { scope: "message", platform: "twitch", messageId: "m1" } as never,
+        replay: true,
+      },
+      {
+        type: "delete",
+        data: { scope: "user", platform: "twitch", userId: "u2" } as never,
+        replay: true,
+      },
       { type: "message", data: msg("m2"), replay: true },
       { type: "load", data: load },
     );

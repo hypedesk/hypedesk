@@ -21,17 +21,17 @@ An object of fields by name. A name is usable as a `{{name}}` placeholder
 `widgetDuration` (seconds the widget holds the alert queue). Schema:
 [`schemas/fields.schema.json`](../../schemas/fields.schema.json).
 
-| type                                        | value                                                      | extra                    |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
-| `text`, `button`                            | string (a button sends it as `widget-button`)              |                          |
-| `checkbox`                                  | boolean                                                    |                          |
-| `colorpicker`                               | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                          |
-| `number`                                    | number                                                     | `min?`, `max?`, `step?`  |
-| `slider`                                    | number                                                     | `min`, `max`, `step?`    |
-| `dropdown`                                  | one key of `options`                                       | `options`: value → label |
-| `image-input`, `video-input`, `sound-input`, `font-input` | media reference, or a list with `multiple: true` | `multiple?`              |
-| `googleFont`                                | font family name                                           |                          |
-| `hidden`                                    | any JSON                                                   | `label` optional         |
+| type                                                      | value                                                      | extra                    |
+| --------------------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
+| `text`, `button`                                          | string (a button sends it as `widget-button`)              |                          |
+| `checkbox`                                                | boolean                                                    |                          |
+| `colorpicker`                                             | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                          |
+| `number`                                                  | number                                                     | `min?`, `max?`, `step?`  |
+| `slider`                                                  | number                                                     | `min`, `max`, `step?`    |
+| `dropdown`                                                | one key of `options`                                       | `options`: value → label |
+| `image-input`, `video-input`, `sound-input`, `font-input` | media reference, or a list with `multiple: true`           | `multiple?`              |
+| `googleFont`                                              | font family name                                           |                          |
+| `hidden`                                                  | any JSON                                                   | `label` optional         |
 
 Every field also has `label` and an optional `group` (section of the form). A **media reference** is
 `""` (none), a path inside the widget folder (`assets/follow.webm`), `library:<path>` in the user's

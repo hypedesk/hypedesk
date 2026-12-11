@@ -1,0 +1,8 @@
+{
+  "id": "chat",
+  "name": "Chat",
+  "author": "HypeDesk contributors",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Multichat: Twitch, Kick, TikTok and YouTube messages with emotes and badges."
+}

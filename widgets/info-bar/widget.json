@@ -1,0 +1,8 @@
+{
+  "id": "info-bar",
+  "name": "Info bar",
+  "author": "HypeDesk contributors",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Channel name, rotating platform icon, LIVE pill, current game and active goal."
+}
