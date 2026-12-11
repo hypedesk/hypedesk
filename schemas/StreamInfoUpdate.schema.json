@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": [
+        "twitch",
+        "kick",
+        "tiktok",
+        "youtube",
+        "donations"
+      ]
+    },
+    "category": {
+      "description": "Category or game set on the platform.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+    }
+  },
+  "required": [
+    "platform",
+    "updatedAt"
+  ],
+  "additionalProperties": false
+}

@@ -6,6 +6,7 @@ import type {
   MessageDeletion,
   Platform,
   StreamEvent,
+  StreamInfoUpdate,
   UnifiedUser,
   ViewerStats,
 } from "@hypedesk/shared";
@@ -33,6 +34,7 @@ function fakeSource(platform: Platform, kind: DataSource["kind"]) {
     event: new Set<Cb<StreamEvent>>(),
     stats: new Set<Cb<ViewerStats>>(),
     del: new Set<Cb<MessageDeletion>>(),
+    info: new Set<Cb<StreamInfoUpdate>>(),
   };
   const on =
     <T>(set: Set<Cb<T>>) =>
@@ -54,6 +56,7 @@ function fakeSource(platform: Platform, kind: DataSource["kind"]) {
     onEvent: on(subs.event),
     onStats: on(subs.stats),
     onDelete: on(subs.del),
+    onStreamInfo: on(subs.info),
   };
   return {
     source,
@@ -69,6 +72,9 @@ function fakeSource(platform: Platform, kind: DataSource["kind"]) {
     },
     del: (d: MessageDeletion) => {
       for (const cb of subs.del) cb(d);
+    },
+    info: (i: StreamInfoUpdate) => {
+      for (const cb of subs.info) cb(i);
     },
   };
 }
@@ -360,5 +366,25 @@ describe("deletions", () => {
     direct.del({ ...d, sourceId: "twitch:direct" });
     expect(got.deletions).toHaveLength(1);
     expect(got.deletions[0]?.[1]).toEqual([]);
+  });
+});
+
+describe("stream info (#311)", () => {
+  test("forwards stream info from the read source only, and stops on removal", () => {
+    const bus = createBus();
+    const sb = fakeSource("twitch", "streamerbot");
+    const direct = fakeSource("twitch", "direct");
+    const got: StreamInfoUpdate[] = [];
+    bus.onStreamInfo((i) => got.push(i));
+    const off = bus.addSource(sb.source);
+    bus.addSource(direct.source);
+    bus.setReadSource("twitch", "twitch:streamerbot");
+    const info = { platform: "twitch" as const, category: "Celeste", updatedAt: 1 };
+    sb.info(info);
+    direct.info({ ...info, category: "Other" });
+    expect(got).toEqual([info]);
+    off();
+    sb.info(info);
+    expect(got).toHaveLength(1);
   });
 });
