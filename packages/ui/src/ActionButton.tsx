@@ -2,13 +2,16 @@
 // Feedback for every async action (#269): while `onAction` runs the button is disabled (no double
 // submit), shows a spinner and is `aria-busy`; when it ends a live region announces the success label
 // for a moment, or the error until the next click. Labels come from the caller, already translated.
+// With `confirm`, it asks first; cancelling leaves it idle, so nothing reads "Done ✓" (#334).
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from "react";
 
 export interface ActionButtonProps extends Omit<ComponentPropsWithRef<"button">, "onClick"> {
   /** The work. Failure: it throws, rejects or resolves `false`. */
   onAction: () => unknown;
-  /** Shown briefly on success, e.g. "Done ✓". */
+  /** Shown briefly on success, e.g. "Done ✓". `null`: nothing to announce (e.g. a wizard step). */
   doneLabel: ReactNode;
+  /** A translated question asked before running; cancelling leaves the button idle. */
+  confirm?: string;
   /** The error shown on failure (`undefined` when `onAction` resolved `false`). `null`: the caller shows it. */
   errorLabel: ReactNode | ((error: unknown) => ReactNode);
   /** How long the success label stays, in ms. */
@@ -22,6 +25,7 @@ export function ActionButton({
   doneLabel,
   errorLabel,
   doneMs = 2000,
+  confirm: question,
   disabled,
   className = "",
   type = "button",
@@ -46,6 +50,10 @@ export function ActionButton({
 
   const run = async () => {
     if (running.current) return;
+    if (question !== undefined && !globalThis.confirm(question)) {
+      setState({ kind: "idle" });
+      return;
+    }
     running.current = true;
     setState({ kind: "pending" });
     let next: State;
