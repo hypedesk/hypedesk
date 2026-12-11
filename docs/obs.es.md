@@ -24,7 +24,7 @@ Los nombres de los menús de OBS quedan en inglés; si usás OBS en español, bu
 
 Todo lo que HypeDesk pone en el stream es un **overlay widget**, servido desde su propio origen, `http://127.0.0.1:4849`. HypeDesk trae cuatro oficiales: **Chat**, **Alert Box**, **Info bar** y **Goals**. Cada uno se puede agregar varias veces como **instancias**: cada instancia tiene su nombre, sus ajustes y su URL, por ejemplo "Alertas – horizontal" y "Alertas – vertical".
 
-1. En HypeDesk, **Ajustes** → **Widgets de overlay** (debajo de OBS). Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Ajustes de <nombre>** → **Guardar ajustes** la cambia.
+1. En HypeDesk, **Configuración** → **Overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Ajustes de <nombre>** → **Guardar ajustes** la cambia.
 2. **Copiar URL de <nombre>**. Es como `http://127.0.0.1:4849/w/<instancia>/`. Agregá `?lang=es` para los textos en español.
 3. En tu escena, **+** → **Browser** → pegá la URL. El tamaño y la posición se eligen en OBS: el widget ocupa toda la fuente. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
 

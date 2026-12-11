@@ -68,7 +68,7 @@ Events (chat, gifts, likes, follows, shares, viewers) only arrive while you are 
    - **Not found:** the app isn't running or its server is off. Fix it with the steps above and click **Scan again**.
 5. Pick a starting layout, the widgets, their arrangement and a theme, then **Open my dashboard**.
 
-You can change all of this later in **Settings** (gear icon) → Sources, or run the wizard again from Settings.
+You can change all of this later in **Settings** (gear icon) → Connections → Sources, or run the wizard again from Settings → General → Initial setup.
 
 ## 4. OBS dock and overlay
 
@@ -92,6 +92,6 @@ More on sizes, Custom CSS and current limits: **[Using HypeDesk in OBS](obs.md)*
 | ------- | --- |
 | Streamer.bot "Not found" | Streamer.bot isn't open, or the WebSocket server isn't started. Check Servers/Clients → WebSocket Server, port `8080`. |
 | "Password required" after saving it | The password doesn't match Streamer.bot's. Copy it again from Servers/Clients → WebSocket Server → Authentication. |
-| Chat arrives but I can't reply, delete or ban | The HypeDesk Bridge action isn't imported (or is from an older HypeDesk). Import it again from Settings → Sources. |
+| Chat arrives but I can't reply, delete or ban | The HypeDesk Bridge action isn't imported (or is from an older HypeDesk). Import it again from Settings → Connections → Streamer.bot action pack. |
 | No YouTube chat | YouTube chat only exists during a live or scheduled broadcast on the connected account. |
 | TikFinity found but no events | You aren't LIVE yet, or TikFinity is logged in with a different account than the one streaming. |

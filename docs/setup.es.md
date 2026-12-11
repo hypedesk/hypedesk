@@ -68,7 +68,7 @@ Los eventos (chat, regalos, likes, follows, compartidos, espectadores) solo lleg
    - **No encontrado:** la app no está abierta o su servidor está apagado. Arreglalo con los pasos de arriba y hacé clic en **Buscar de nuevo**.
 5. Elegí un layout inicial, los widgets, su distribución y un tema, y después **Abrir mi panel**.
 
-Todo esto se puede cambiar después en **Ajustes** (ícono de engranaje) → Fuentes, o repitiendo el asistente desde Ajustes.
+Todo esto se puede cambiar después en **Configuración** (ícono de engranaje) → Conexiones → Fuentes, o repitiendo el asistente desde Configuración → General → Configuración inicial.
 
 ## 4. Dock y overlay de OBS
 
@@ -92,6 +92,6 @@ Tamaños, Custom CSS y límites actuales: **[Usar HypeDesk en OBS](obs.es.md)**.
 | -------- | -------- |
 | Streamer.bot "No encontrado" | Streamer.bot no está abierto o el servidor WebSocket no arrancó. Revisá Servers/Clients → WebSocket Server, puerto `8080`. |
 | Sigue pidiendo contraseña después de guardarla | No coincide con la de Streamer.bot. Copiala de nuevo de Servers/Clients → WebSocket Server → Authentication. |
-| Llega el chat pero no puedo responder, borrar ni banear | Falta importar la acción HypeDesk Bridge (o es de una versión vieja de HypeDesk). Importala de nuevo desde Ajustes → Fuentes. |
+| Llega el chat pero no puedo responder, borrar ni banear | Falta importar la acción HypeDesk Bridge (o es de una versión vieja de HypeDesk). Importala de nuevo desde Configuración → Conexiones → Paquete de acciones de Streamer.bot. |
 | No hay chat de YouTube | El chat de YouTube solo existe durante una transmisión en vivo o programada de la cuenta conectada. |
 | TikFinity encontrado pero sin eventos | Todavía no estás en LIVE, o TikFinity tiene iniciada sesión con otra cuenta distinta a la que transmite. |
