@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// @vitest-environment happy-dom
+import type { Fields } from "@hypedesk/overlay-runtime";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { i18n } from "../src/i18n.ts";
+import { folderPayload, OverlayWidgets } from "../src/OverlayWidgets.tsx";
+import { alertTests, changedValues } from "../src/WidgetFieldsForm.tsx";
+import { settle } from "./helpers.ts";
+
+const fields: Fields = {
+  title: { type: "text", label: "Title", value: "Hi" },
+  shadow: { type: "checkbox", label: "Shadow", value: false, group: "Style" },
+  color: { type: "colorpicker", label: "Color", value: "#ffffff", group: "Style" },
+  size: { type: "slider", label: "Size", value: 40, min: 10, max: 100, group: "Style" },
+  ping: { type: "button", label: "Ping", value: "ping" },
+  secret: { type: "hidden", value: 1 },
+  alert1_enabled: { type: "checkbox", label: "On", value: true, group: "Alert 1" },
+  alert1_type: {
+    type: "dropdown",
+    label: "Type",
+    value: "follow",
+    options: { follow: "Follow", tiktokGift: "Gift" },
+    group: "Alert 1",
+  },
+  alert1_platform: {
+    type: "dropdown",
+    label: "Platform",
+    value: "",
+    options: { "": "All", twitch: "Twitch" },
+    group: "Alert 1",
+  },
+  alert1_minAmount: { type: "number", label: "Min", value: 0, group: "Alert 1" },
+  alert1_maxAmount: { type: "number", label: "Max", value: 0, group: "Alert 1" },
+  alert1_video: { type: "video-input", label: "Video", value: "", group: "Alert 1" },
+};
+
+function fakeApi(over: { installError?: object; network?: boolean } = {}) {
+  // biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
+  const calls: { method: string; path: string; body?: any }[] = [];
+  const widget = {
+    id: "alert-box",
+    name: "Alert Box",
+    author: "HypeDesk",
+    version: "1.0.0",
+    license: "MIT",
+    permissions: { network: false },
+    official: true,
+    fields,
+    data: {},
+    assets: [{ path: "assets/follow.webm", type: "video-input" }],
+    instances: [
+      {
+        id: "i1",
+        widgetId: "alert-box",
+        name: "Alerts – horizontal",
+        data: {},
+        url: "http://127.0.0.1:4849/w/i1/",
+      },
+      {
+        id: "i2",
+        widgetId: "alert-box",
+        name: "Alerts – vertical",
+        data: { alert1_type: "tiktokGift", alert1_minAmount: 100, alert1_maxAmount: 999 },
+        url: "http://127.0.0.1:4849/w/i2/",
+      },
+    ],
+  };
+  const fetch = async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    const method = init?.method ?? "GET";
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path, body });
+    if (path === "/api/widgets" && method === "GET") return Response.json([widget]);
+    if (path === "/api/media")
+      return Response.json([{ path: "pack/Follow.webm", type: "video-input", size: 1 }]);
+    if (path === "/api/widgets" && method === "POST") {
+      if (over.installError) return Response.json(over.installError, { status: 400 });
+      return body.dryRun
+        ? Response.json({
+            id: "my-widget",
+            name: "My Widget",
+            author: "Someone",
+            version: "2.0.0",
+            license: "Personal use only",
+            permissions: { network: over.network ?? true },
+            exists: false,
+          })
+        : Response.json({}, { status: 201 });
+    }
+    return new Response(null, { status: 204 });
+  };
+  return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
+}
+
+const mount = (api: ReturnType<typeof fakeApi>) =>
+  render(<OverlayWidgets base="http://127.0.0.1:4848" fetch={api.fetch} />);
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await i18n.changeLanguage("en");
+});
+
+test("shows a skeleton, then every instance with its own copyable URL", async () => {
+  const api = fakeApi();
+  mount(api);
+  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
+  await settle();
+  expect(screen.getByText("http://127.0.0.1:4849/w/i1/")).toBeTruthy();
+  expect(screen.getByText("http://127.0.0.1:4849/w/i2/")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy URL of Alerts – vertical" })).toBeTruthy();
+  // Official widgets cannot be uninstalled.
+  expect(screen.queryByRole("button", { name: "Uninstall widget" })).toBeNull();
+});
+
+test("adds, renames and removes instances", async () => {
+  vi.stubGlobal("confirm", () => true);
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  const card = screen.getByRole("article", { name: "Alert Box" });
+  const names = within(card).getAllByLabelText("Instance name") as HTMLInputElement[];
+  fireEvent.change(names[0] as HTMLInputElement, { target: { value: "Main" } });
+  fireEvent.click(within(card).getAllByRole("button", { name: "Rename" })[0] as HTMLElement);
+  fireEvent.change(names[2] as HTMLInputElement, { target: { value: "Alerts – phone" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add instance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove Alerts – vertical" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/widgets/instances/i1",
+    body: { name: "Main" },
+  });
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets/alert-box/instances",
+    body: { name: "Alerts – phone" },
+  });
+  expect(api.calls).toContainEqual({
+    method: "DELETE",
+    path: "/api/widgets/instances/i2",
+    body: undefined,
+  });
+});
+
+test("the form is generated from fields.json and saves only what differs, per instance", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – vertical" }));
+  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
+  expect(screen.getByText("Style").tagName).toBe("SUMMARY");
+  expect(screen.getByLabelText("Size").getAttribute("type")).toBe("range");
+  expect(screen.queryByLabelText("secret")).toBeNull();
+  // The media picker offers the widget's own files and the library, by field type.
+  const video = screen.getByLabelText("Video") as HTMLInputElement;
+  const options = [
+    ...document.querySelectorAll(`#${CSS.escape(video.getAttribute("list") ?? "")} option`),
+  ].map((o) => o.getAttribute("value"));
+  expect(options).toEqual(["assets/follow.webm", "library:pack/Follow.webm"]);
+
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Vertical" } });
+  fireEvent.click(screen.getByLabelText("Shadow"));
+  fireEvent.change(video, { target: { value: "library:pack/Follow.webm" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/widgets/instances/i2",
+    body: {
+      data: {
+        title: "Vertical",
+        shadow: true,
+        alert1_type: "tiktokGift",
+        alert1_minAmount: 100,
+        alert1_maxAmount: 999,
+        alert1_video: "library:pack/Follow.webm",
+      },
+    },
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets/instances/i2/button",
+    body: { field: "ping" },
+  });
+});
+
+test("an invalid value is shown and not saved", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – horizontal" }));
+  fireEvent.change(screen.getByLabelText("Color"), { target: { value: "red;}" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await settle();
+  expect(screen.getByRole("alert").textContent).toContain("Color: expected a color");
+  expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+});
+
+test("Test fires a fake alert per variation and amount tier through the core queue", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Test Follow (Twitch)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Test TikTok gift (TikTok) · 100–999" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/alerts/test",
+    body: { type: "follow", platform: "twitch", label: "Alert 1" },
+  });
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/alerts/test",
+    body: expect.objectContaining({ type: "tiktokGift", platform: "tiktok", amount: 100 }),
+  });
+});
+
+test("installing a .zip previews name, author, license and the network permission first", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  const zip = new File([new Uint8Array([80, 75, 3, 4])], "w.zip");
+  fireEvent.change(screen.getByTestId("install-zip"), { target: { files: [zip] } });
+  await settle();
+  const preview = screen.getByRole("region", { name: "Widget to install" });
+  expect(preview.textContent).toContain("My Widget");
+  expect(preview.textContent).toContain("By Someone");
+  expect(preview.textContent).toContain("License: Personal use only");
+  expect(preview.textContent).toContain("may load scripts");
+  expect(api.calls.filter((c) => c.method === "POST" && c.path === "/api/widgets")).toEqual([
+    { method: "POST", path: "/api/widgets", body: { zip: "UEsDBA==", dryRun: true } },
+  ]);
+  fireEvent.click(within(preview).getByRole("button", { name: "Install" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets",
+    body: { zip: "UEsDBA==", replace: false },
+  });
+  expect(screen.queryByRole("region", { name: "Widget to install" })).toBeNull();
+});
+
+test("an invalid widget shows the core's issues and is not installed", async () => {
+  const api = fakeApi({
+    installError: {
+      error: "invalid_widget",
+      issues: [{ file: "fields.json", message: "not valid JSON" }],
+    },
+  });
+  mount(api);
+  await settle();
+  fireEvent.change(screen.getByTestId("install-zip"), {
+    target: { files: [new File(["x"], "w.zip")] },
+  });
+  await settle();
+  expect(screen.getByRole("alert").textContent).toContain("fields.json: not valid JSON");
+  expect(screen.queryByRole("region", { name: "Widget to install" })).toBeNull();
+});
+
+test("a picked folder sends its files relative to it, without hidden files", async () => {
+  const file = (path: string, text: string) => {
+    const f = new File([text], path.split("/").pop() ?? path);
+    Object.defineProperty(f, "webkitRelativePath", { value: path });
+    return f;
+  };
+  expect(
+    await folderPayload([
+      file("pack/widget.json", "{}"),
+      file("pack/assets/a.png", "a"),
+      file("pack/.DS_Store", "x"),
+    ]),
+  ).toEqual({ files: { "widget.json": "e30=", "assets/a.png": "YQ==" } });
+});
+
+test("alertTests: enabled variations, lowest amount, platform per type, duplicates dropped", () => {
+  const values = {
+    alert1_enabled: true,
+    alert1_type: "tiktokGift",
+    alert1_platform: "",
+    alert1_minAmount: 0,
+    alert1_maxAmount: 99,
+  };
+  expect(alertTests(fields, values)).toEqual([
+    { type: "tiktokGift", platform: "tiktok", label: "Alert 1", maxAmount: 99 },
+  ]);
+  expect(alertTests(fields, { ...values, alert1_enabled: false })).toEqual([]);
+  expect(changedValues({ a: 1, b: [1] }, { a: 1, b: [2] })).toEqual({ b: [2] });
+});
+
+test("speaks Spanish", async () => {
+  await i18n.changeLanguage("es");
+  mount(fakeApi());
+  await settle();
+  expect(screen.getByRole("button", { name: "Agregar instancia" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Probar Follow (Twitch)" })).toBeTruthy();
+});

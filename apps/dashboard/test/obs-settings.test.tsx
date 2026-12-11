@@ -113,28 +113,12 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
   // Opened from a phone on the LAN: OBS runs on the core's PC, so the URLs use loopback.
   render(<ObsSettings base="http://192.168.1.20:4848" fetch={fakeApi().fetch} />);
   await settle();
-  expect(screen.getByText("http://127.0.0.1:4848/overlay/chat")).toBeTruthy();
-  expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
-  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts")).toBeTruthy();
-  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts?canvas=v")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Copy chat overlay URL" }));
-  await settle();
-  expect(screen.getByText("Copied ✓")).toBeTruthy();
+  // The chat and alert overlays are overlay widget instances now (#313), listed by OverlayWidgets.
+  expect(screen.queryByText(/overlay\/(chat|alerts)/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
   await settle();
-  expect(copied).toEqual([
-    "http://127.0.0.1:4848/overlay/chat",
-    "http://127.0.0.1:4848/?view=dock",
-  ]);
-});
-
-test("adds ?lang to the chat overlay URL when the UI is not in English", async () => {
-  await i18n.changeLanguage("es");
-  mount(fakeApi());
-  await settle();
-  expect(screen.getByText("http://127.0.0.1:4848/overlay/chat?lang=es")).toBeTruthy();
-  expect(screen.getByText("http://127.0.0.1:4848/overlay/alerts?lang=es&canvas=v")).toBeTruthy();
-  expect(screen.getByText("http://127.0.0.1:4848/?view=dock")).toBeTruthy();
+  expect(screen.getByText("Copied ✓")).toBeTruthy();
+  expect(copied).toEqual(["http://127.0.0.1:4848/?view=dock"]);
 });
 
 test("without a clipboard (non-secure origin) it selects the URL and says so", async () => {

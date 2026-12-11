@@ -15,6 +15,7 @@ import { errorText } from "./messages.ts";
 import { type Moderation, moderationBlock } from "./moderation.ts";
 import { ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
+import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
@@ -257,6 +258,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       </section>
       <SourceSettings />
       <ObsSettings />
+      <OverlayWidgets />
       <StreamInfoSettings />
       <RecordSessionSettings />
       <ThemeSettings themes={themes} />

@@ -270,6 +270,44 @@ describe("install", () => {
     const list = (await (await fetch(core("/api/widgets"))).json()) as Installed[];
     expect(list.map((x) => x.id)).toEqual(["hello"]);
   });
+
+  test("dryRun validates and previews an install without installing (#313)", async () => {
+    const zip = toZip(widgetFiles()).toString("base64");
+    let res = await send(core("/api/widgets"), { zip, dryRun: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: "hello",
+      name: "Hello",
+      author: "HypeDesk",
+      license: "MIT",
+      permissions: { network: false },
+      exists: false,
+    });
+    expect(await (await fetch(core("/api/widgets"))).json()).toEqual([]);
+    await install();
+    res = await send(core("/api/widgets"), { zip, dryRun: true });
+    expect((await res.json()).exists).toBe(true);
+    res = await send(core("/api/widgets"), {
+      zip: toZip(widgetFiles("hello", { "fields.json": "{" })).toString("base64"),
+      dryRun: true,
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).issues[0].file).toBe("fields.json");
+  });
+
+  test("lists each widget's own media files for the settings form's picker (#313)", async () => {
+    await install(
+      widgetFiles("hello", { "assets/clips/b.webm": "webm", "assets/ding.mp3": "mp3" }),
+    );
+    const [listed] = (await (await fetch(core("/api/widgets"))).json()) as {
+      assets: { path: string; type: string }[];
+    }[];
+    expect(listed?.assets).toEqual([
+      { path: "assets/a.png", type: "image-input" },
+      { path: "assets/clips/b.webm", type: "video-input" },
+      { path: "assets/ding.mp3", type: "sound-input" },
+    ]);
+  });
 });
 
 describe("read-only socket", () => {

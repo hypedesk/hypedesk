@@ -478,14 +478,8 @@
     "browser": {
       "title": "Browser sources",
       "hint": "Paste these into OBS while the HypeDesk core is running. See the OBS guide in the docs for sizes and tips.",
-      "overlay": "Chat overlay (Browser Source)",
-      "alerts": "Alert overlay (Browser Source)",
-      "alertsVertical": "Alert overlay, vertical 9:16 canvas (Aitum Vertical / TikTok)",
       "dock": "Dock (Custom Browser Dock)",
       "copy": {
-        "overlay": "Copy chat overlay URL",
-        "alerts": "Copy alert overlay URL",
-        "alertsVertical": "Copy vertical alert overlay URL",
         "dock": "Copy dock URL"
       }
     },
@@ -953,5 +947,54 @@
     "clearOverride": "Clear override",
     "error": "Could not save. Is the core running?",
     "loadError": "Could not load stream info. Is the core running?"
+  },
+  "overlayWidgets": {
+    "title": "Overlay widgets",
+    "hint": "Each widget can be added several times. Every instance has its own name, settings and URL: paste the URL into OBS as a Browser Source (sized to the widget) while the HypeDesk core is running.",
+    "loadFailed": "Could not load the overlay widgets.",
+    "empty": "No overlay widgets installed yet.",
+    "official": "Official",
+    "author": "By {{author}}",
+    "license": "License: {{license}}",
+    "network": "Loads from the internet",
+    "noInstances": "Not added yet: add an instance to get its URL.",
+    "instanceName": "Instance name",
+    "addInstance": "Add instance",
+    "rename": "Rename",
+    "copyUrl": "Copy URL of {{name}}",
+    "settings": "Settings of {{name}}",
+    "removeInstance": "Remove {{name}}",
+    "removeInstanceConfirm": "Remove the instance “{{name}}”? Its URL stops working in OBS.",
+    "remove": "Uninstall widget",
+    "removeConfirm": "Uninstall “{{name}}” and all its instances?",
+    "install": {
+      "folder": "Install from a folder",
+      "zip": "Install from a .zip",
+      "previewTitle": "Widget to install",
+      "network": "⚠ This widget may load scripts, styles, fonts and media from the internet.",
+      "noNetwork": "It only uses its own files (no internet access).",
+      "replace": "Already installed: installing replaces it and keeps its instances.",
+      "confirm": "Install",
+      "cancel": "Cancel",
+      "invalid": "This widget cannot be installed:"
+    },
+    "errors": {
+      "official": "An official widget with this id exists; it cannot be replaced.",
+      "too_large": "The widget is too large (max. 200 MB, 2000 files).",
+      "invalid_zip": "Not a valid .zip file.",
+      "invalid_path": "The widget has a file outside its folder.",
+      "file_type": "The widget has a file type that is not allowed."
+    },
+    "form": {
+      "save": "Save settings",
+      "close": "Close",
+      "invalid": "Fix these settings:",
+      "pickColor": "Pick a color",
+      "mediaPlaceholder": "assets/file.webm, library:file.webm or https://…"
+    },
+    "test": {
+      "title": "Test alerts",
+      "button": "Test {{type}} ({{platform}})"
+    }
   }
 }
