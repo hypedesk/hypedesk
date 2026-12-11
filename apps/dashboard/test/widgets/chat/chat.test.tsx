@@ -55,7 +55,7 @@ test("shows each message with its platform, name and text, and an empty state be
   const [twitch, kick] = rows();
   expect(twitch?.dataset.platform).toBe("twitch");
   expect(within(twitch as HTMLElement).getByRole("img", { name: "Twitch" }).tagName).toBe("svg");
-  expect(within(twitch as HTMLElement).getByRole("button", { name: "User1" })).toBeTruthy();
+  expect(within(twitch as HTMLElement).getByText("User1")).toBeTruthy();
   expect(twitch?.textContent).toContain("hello 1");
   expect(within(twitch as HTMLElement).getByText("21:02")).toBeTruthy();
   expect(within(kick as HTMLElement).getByRole("img", { name: "Kick" })).toBeTruthy();
@@ -78,7 +78,7 @@ test("shows user badges before the name, as images or text, unless hidden", () =
   const mod = within(row).getByRole("img", { name: "Moderator" });
   expect(mod.getAttribute("src")).toBe("https://cdn.example/mod.png");
   const founder = within(row).getByText("Founder");
-  const name = within(row).getByRole("button", { name: "User1" });
+  const name = within(row).getByText("User1");
   expect(founder.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   rerender({ showBadges: false });
   expect(within(row).queryByRole("img", { name: "Moderator" })).toBeNull();
@@ -189,7 +189,7 @@ ${readFileSync(`${import.meta.dirname}/../../../src/widgets/chat/chat.css`, "utf
     const { frame } = setup();
     frame("message", message(1));
     const row = rows()[0] as HTMLElement;
-    const name = within(row).getByRole("button", { name: "User1" });
+    const name = within(row).getByText("User1");
     expect(getComputedStyle(name).color).toBe("rgb(1, 2, 3)");
     expect(getComputedStyle(row).borderLeftColor).toBe("rgb(145, 70, 255)");
     const icon = within(row).getByRole("img", { name: "Twitch" });
@@ -199,11 +199,48 @@ ${readFileSync(`${import.meta.dirname}/../../../src/widgets/chat/chat.css`, "utf
   }
 });
 
-test("clicking a name selects that user for the user card", () => {
+test("clicking a message selects it and its user for the user card", () => {
   const { frame } = setup();
   frame("message", message(4));
-  fireEvent.click(screen.getByRole("button", { name: "User4" }));
+  fireEvent.click(screen.getByText("User4"));
   expect(useChatStore.getState().selectedUser?.id).toBe("u4");
+  expect(useChatStore.getState().selectedMessage?.id).toBe("twitch:m4");
+  expect(rows()[0]?.getAttribute("aria-current")).toBe("true");
+});
+
+// Roving tabindex (issue 341): the log is one Tab stop, whatever the number of messages.
+test("the chat log is a single Tab stop: the newest message, or the selected one", () => {
+  const { frame, log } = setup();
+  for (let n = 1; n <= 5; n++) frame("message", message(n));
+  const stops = () => log().querySelectorAll('[tabindex="0"], button, a[href]');
+  expect(stops()).toHaveLength(1);
+  expect(stops()[0]?.textContent).toContain("hello 5");
+  act(() => useChatStore.getState().focusMessage(useChatStore.getState().messages[1] as never));
+  expect(stops()).toHaveLength(1);
+  expect(stops()[0]?.textContent).toContain("hello 2");
+});
+
+test("Up/Down/Home/End move the selected message; Enter opens the user card", () => {
+  const { frame } = setup();
+  for (let n = 1; n <= 5; n++) frame("message", message(n));
+  const state = () => useChatStore.getState();
+  const last = rows().at(-1) as HTMLElement;
+  last.focus();
+  fireEvent.keyDown(last, { key: "ArrowUp" });
+  expect(state().selectedMessage?.id).toBe("twitch:m4");
+  expect(document.activeElement?.textContent).toContain("hello 4");
+  expect(state().selectedUser).toBeNull(); // moving does not open the card
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+  expect(state().selectedMessage?.id).toBe("twitch:m1");
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowUp" }); // stays at the top
+  expect(state().selectedMessage?.id).toBe("twitch:m1");
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+  expect(document.activeElement?.textContent).toContain("hello 2");
+  expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Enter" });
+  expect(state().selectedUser?.id).toBe("u2");
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "End" });
+  expect(state().selectedMessage?.id).toBe("twitch:m5");
 });
 
 test("10,000 messages render only the visible rows, and the list keeps up with more", () => {
