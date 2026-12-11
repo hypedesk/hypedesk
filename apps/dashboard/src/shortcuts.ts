@@ -37,6 +37,8 @@ export function createShortcuts(list: readonly Shortcut[]) {
     list,
     /** A `keydown` listener. */
     handle(e: KeyboardEvent) {
+      // Already handled, e.g. Escape closing an overlay (#342): one key, one action.
+      if (e.defaultPrevented) return;
       const combo = comboOf(e);
       if (combo !== "Escape" && typing(e.target)) return;
       const shortcut = list.find((s) => s.keys.includes(combo));

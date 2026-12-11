@@ -780,6 +780,12 @@
         "title": "Moderá desde la ficha de usuario",
         "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés darle timeout, banearla o borrar sus mensajes."
       }
+    },
+    "leave": {
+      "title": "¿Salir de la configuración inicial?",
+      "text": "Podés repetirla desde Configuración › Configuración inicial.",
+      "confirm": "Salir",
+      "cancel": "Seguir"
     }
   },
   "update": {

@@ -6,6 +6,7 @@ import { CONTEXTS, type ContextName, type Layout } from "@hypedesk/widget-sdk/la
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
+import { useDismiss } from "./dismiss.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
 import { widgetName } from "./i18n.ts";
 import { contextLayout, type LayoutNode } from "./layout.ts";
@@ -172,6 +173,8 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
   const [importing, setImporting] = useState(false);
   const [context, setContext] = useState<ContextName>("desktop");
   const current = state.layouts[selected] ? selected : state.active;
+  // The menu item that opened the manager is gone with the dashboard: back to the switcher.
+  useDismiss(props.onClose, () => document.querySelector(".hd-layout-switch select"));
   const shown = state.layouts[current];
 
   const copy = (layout: Layout, name: string) => {
@@ -248,7 +251,9 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                       onBlur={(e) => rename(id, e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") rename(id, e.currentTarget.value);
-                        if (e.key === "Escape") setRenaming(null);
+                        if (e.key !== "Escape") return;
+                        e.preventDefault(); // cancels the rename, not the manager
+                        setRenaming(null);
                       }}
                     />
                   ) : (
@@ -279,7 +284,11 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                     className="hd-menu"
                     role="menu"
                     tabIndex={-1}
-                    onKeyDown={(e) => e.key === "Escape" && setMenu(null)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape") return;
+                      e.preventDefault(); // closes the menu, not the manager
+                      setMenu(null);
+                    }}
                     onBlur={(e) =>
                       !e.currentTarget.contains(e.relatedTarget as Node | null) && setMenu(null)
                     }
