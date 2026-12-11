@@ -84,56 +84,31 @@ function WidgetPanel({ api }: IDockviewPanelProps) {
   return <WidgetInstance {...useShared()} id={api.id} />;
 }
 
-/** Tab without a close button; settings and remove appear only in edit mode. */
-function WidgetTab({ api }: IDockviewPanelHeaderProps) {
-  const { editMode, onOpenSettings, layout, registry } = useShared();
+/** A panel's display name, in the UI language. */
+function usePanelTitle(id: string) {
+  const { layout, registry } = useShared();
   // Subscribes to language changes, so titles follow the UI language.
-  const { t } = useTranslation();
-  const widgetId = layout.widgets[api.id]?.widget ?? "";
-  const title = widgetName(widgetId, registry.get(widgetId)?.name);
+  useTranslation();
+  const widgetId = layout.widgets[id]?.widget ?? "";
+  return widgetName(widgetId, registry.get(widgetId)?.name);
+}
+
+/** Tab with the title only: buttons inside role=tab are nested-interactive (#340). */
+function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   return (
     <div className="hd-tab">
-      <span className="hd-tab-title">{title}</span>
-      {editMode && (
-        <>
-          {onOpenSettings && (
-            <button
-              type="button"
-              className="hd-tab-action"
-              aria-label={t("widgetSettings", { title })}
-              title={t("widgetSettings", { title })}
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenSettings(api.id);
-              }}
-            >
-              ⚙
-            </button>
-          )}
-          <button
-            type="button"
-            className="hd-tab-action"
-            aria-label={t("removeWidget", { title })}
-            title={t("removeWidget", { title })}
-            onClick={(e) => {
-              e.stopPropagation();
-              api.close();
-            }}
-          >
-            ×
-          </button>
-        </>
-      )}
+      <span className="hd-tab-title">{usePanelTitle(api.id)}</span>
     </div>
   );
 }
 
-/** Group actions in edit mode: float the group, or pop it out to its own window. */
+/** Group actions in edit mode: the active panel's settings and remove, then float or pop out the group. */
 function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActionsProps) {
   const shared = useShared();
   const { t } = useTranslation();
   const active = activePanel && instanceProps(shared, activePanel.id);
   const Header = active && !active.error ? active.def.header : undefined;
+  const title = usePanelTitle(activePanel?.id ?? "");
   const header = Header && active?.props && (
     <div className="hd-widget-header">
       <Header {...active.props} />
@@ -144,6 +119,28 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
   return (
     <div className="hd-group-actions">
       {header}
+      {activePanel && shared.onOpenSettings && (
+        <button
+          type="button"
+          className="hd-tab-action"
+          aria-label={t("widgetSettings", { title })}
+          title={t("widgetSettings", { title })}
+          onClick={() => shared.onOpenSettings?.(activePanel.id)}
+        >
+          ⚙
+        </button>
+      )}
+      {activePanel && (
+        <button
+          type="button"
+          className="hd-tab-action"
+          aria-label={t("removeWidget", { title })}
+          title={t("removeWidget", { title })}
+          onClick={() => activePanel.api.close()}
+        >
+          ×
+        </button>
+      )}
       {!floating && (
         <button
           type="button"

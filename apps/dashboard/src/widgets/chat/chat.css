@@ -125,7 +125,8 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--hd-chat-accent);
+  /* Platform colors are accents only (BRIEF §6): the bar and icon carry them, names stay readable (issue 338). */
+  color: var(--color-text-primary);
   cursor: pointer;
 }
 .hd-chat-name:hover {
