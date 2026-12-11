@@ -244,7 +244,23 @@ export function Dashboard(props: DashboardProps) {
   return (
     <PropsContext.Provider value={props}>
       {/* The lock class sits outside dockview: floating windows mount next to its grid. */}
-      <div className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}>
+      <div
+        className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}
+        // dockview's tablist closes the tab on Delete/Backspace and ignores `locked` (#369).
+        // Removing a widget goes only through the app's remove action (the × group action).
+        // The key is re-sent from this element so window shortcuts (Delete = delete message)
+        // still see it without passing through the tablist.
+        onKeyDownCapture={(e) => {
+          if (
+            (e.key === "Delete" || e.key === "Backspace") &&
+            e.target instanceof Element &&
+            e.target.closest(".dv-tab")
+          ) {
+            e.stopPropagation();
+            e.currentTarget.dispatchEvent(new KeyboardEvent("keydown", e.nativeEvent));
+          }
+        }}
+      >
         <DockviewReact
           className="hd-dockview"
           theme={theme}
