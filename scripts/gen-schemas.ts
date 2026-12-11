@@ -61,6 +61,7 @@ const KNOWN = new Set([
   "items",
   "description",
   "minimum",
+  "exclusiveMinimum",
   "maximum",
   "minLength",
   "maxLength",

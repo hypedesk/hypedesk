@@ -6,6 +6,7 @@ import type { FieldData } from "./fields.ts";
 import type {
   Alert,
   ChatMessage,
+  Goal,
   MessageDeletion,
   Platform,
   StreamEvent,
@@ -31,26 +32,6 @@ export type Channel = Partial<
 export interface Currency {
   code: string;
   symbol: string;
-}
-/** A goal counted by the core (BRIEF §6, #310). */
-export interface Goal {
-  id: string;
-  title: string;
-  metric:
-    | "follows"
-    | "subs"
-    | "bits"
-    | "likes"
-    | "diamonds"
-    | "gifts"
-    | "donations"
-    | "kicks"
-    | "raids"
-    | "manual";
-  platforms: Platform[];
-  target: number;
-  current: number;
-  active: boolean;
 }
 
 /** Last frame of a (re)connection: everything before it was replay. */

@@ -523,6 +523,41 @@ export const connectionStatusValues = [
   "error",
 ] as const;
 export type ConnectionStatus = (typeof connectionStatusValues)[number];
+export type Goal = {
+  id: string;
+  title: string;
+  /** What counts. follows, raids: one per event. subs: subs, resubs and memberships count 1, gifted ones their count. gifts: gifted subs and memberships by count, one per TikTok gift. bits, likes, diamonds, kicks: the event amount. donations: donation and Super Chat amounts, currencies not converted. manual: only REST adjusts. */
+  metric:
+    | "follows"
+    | "subs"
+    | "bits"
+    | "likes"
+    | "diamonds"
+    | "gifts"
+    | "donations"
+    | "kicks"
+    | "raids"
+    | "manual";
+  /** Platforms whose events count; empty = every platform. */
+  platforms: ("twitch" | "kick" | "tiktok" | "youtube" | "donations")[];
+  target: number;
+  current: number;
+  /** Inactive goals keep their value and stop counting. */
+  active: boolean;
+};
+export const goalMetricValues = [
+  "follows",
+  "subs",
+  "bits",
+  "likes",
+  "diamonds",
+  "gifts",
+  "donations",
+  "kicks",
+  "raids",
+  "manual",
+] as const;
+export type GoalMetric = (typeof goalMetricValues)[number];
 export const mainPlatformValues = ["twitch", "kick", "tiktok"] as const;
 export type MainPlatform = (typeof mainPlatformValues)[number];
 export type Message = {

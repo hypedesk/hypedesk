@@ -529,6 +529,19 @@ describe("stream info (#311)", () => {
   });
 });
 
+describe("goals (#310)", () => {
+  test("load carries the goals and every change is pushed as a `goals` frame", async () => {
+    const goal = await api.goals.create({ title: "Subs", metric: "subs", target: 10 });
+    const { instances } = await install();
+    const c = connect(instances[0]?.id ?? "");
+    const load = (await c.next("load")) as { data: { goals: unknown } };
+    expect(load.data.goals).toEqual([goal]);
+    await api.goals.adjust(goal.id, 3);
+    expect((await c.next("goals")).data).toEqual([{ ...goal, current: 3 }]);
+    c.ws.close();
+  });
+});
+
 describe("theme, media library and old overlay URLs (#312)", () => {
   test("pages carry the active theme as CSS variables and reload when it changes", async () => {
     const { instances } = await install();

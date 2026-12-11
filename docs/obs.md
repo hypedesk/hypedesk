@@ -82,4 +82,4 @@ Examples:
 Being honest about what is not there yet:
 
 - `canvas=v` only adds safe-zone margins to single dashboard widgets.
-- Goals show up once the core counts them (#310).
+- Goals are counted by the core (#310), but the dashboard has no goals panel yet (#64): create them over REST, `POST http://127.0.0.1:4848/api/goals` with `{ "title", "metric", "target" }`.

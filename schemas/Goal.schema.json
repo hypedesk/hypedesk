@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "metric": {
+      "type": "string",
+      "enum": [
+        "follows",
+        "subs",
+        "bits",
+        "likes",
+        "diamonds",
+        "gifts",
+        "donations",
+        "kicks",
+        "raids",
+        "manual"
+      ],
+      "description": "What counts. follows, raids: one per event. subs: subs, resubs and memberships count 1, gifted ones their count. gifts: gifted subs and memberships by count, one per TikTok gift. bits, likes, diamonds, kicks: the event amount. donations: donation and Super Chat amounts, currencies not converted. manual: only REST adjusts."
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "twitch",
+          "kick",
+          "tiktok",
+          "youtube",
+          "donations"
+        ]
+      },
+      "description": "Platforms whose events count; empty = every platform."
+    },
+    "target": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "current": {
+      "type": "number",
+      "minimum": 0
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Inactive goals keep their value and stop counting."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "metric",
+    "platforms",
+    "target",
+    "current",
+    "active"
+  ],
+  "additionalProperties": false
+}

@@ -7,12 +7,12 @@ import type { FieldData } from "./fields.ts";
 import type {
   Alert,
   ChatMessage,
+  Goal,
   MessageDeletion,
   Platform,
   StreamEvent,
   StreamInfo,
 } from "./generated/events.ts";
-import type { Goal } from "./protocol.ts";
 
 /** A core frame the runtime turns into listeners. */
 export type Frame =
