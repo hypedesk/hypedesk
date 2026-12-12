@@ -1,22 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alert queue (#59): the core's queue (now playing, up next, played) with pause, skip, clear and
-// replay, plus the queue's settings, which live in the core so every widget and overlay share them.
+// replay. Its settings are a Settings page (Overlays → Alerts, issue 346); the widget links there.
 // Media, sounds and texts per alert are the Alert Box overlay widget's fields (issue 312).
 import { PlatformIcon, Skeleton } from "@hypedesk/ui";
-import {
-  type Alert,
-  type AlertConfig,
-  type AlertState,
-  defineWidget,
-  platformValues,
-  type Store,
-  streamEventTypeValues,
-} from "@hypedesk/widget-sdk";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { type Alert, type AlertState, defineWidget, type Store } from "@hypedesk/widget-sdk";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
 import { coreError } from "../../messages.ts";
+import { OpenSettingsContext } from "../../SettingsView.tsx";
 import { eventText } from "../activity-feed/index.tsx";
 import "./alert-queue.css";
 
@@ -24,18 +17,12 @@ const none: Store<AlertState | undefined> = { get: () => undefined, subscribe: (
 /** The core's queue state; the dashboard provides `CoreHost.alerts`. */
 export const AlertsContext = createContext(none);
 
-async function api<T = void>(path: string, method = "POST", body?: unknown): Promise<T> {
-  return core<T>(`/api/alerts${path}`, method, body);
-}
-
-async function core<T = void>(path: string, method = "POST", body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    ...(method === "GET" ? {} : { headers: { "content-type": "application/json" } }),
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+async function api(path: string) {
+  const res = await fetch(`/api/alerts${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
   });
   if (!res.ok) throw await coreError(res);
-  return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 function AlertLine({ alert: { event: e } }: { alert: Alert }) {
@@ -57,93 +44,11 @@ function AlertLine({ alert: { event: e } }: { alert: Alert }) {
   );
 }
 
-function AlertSettings() {
-  const { t } = useTranslation();
-  /** undefined: loading; null: the core did not answer. */
-  const [config, setConfig] = useState<AlertConfig | null>();
-  useEffect(() => {
-    api<AlertConfig>("/config", "GET").then(setConfig, () => setConfig(null));
-  }, []);
-  if (config === undefined) return <Skeleton label={t("action.loading")} lines={4} />;
-  if (config === null)
-    return (
-      <p role="alert" className="hd-muted">
-        {t("alert-queue.settings.loadFailed")}
-      </p>
-    );
-  const toggle = (p: (typeof platformValues)[number], type: string, on: boolean) =>
-    setConfig({
-      ...config,
-      types: {
-        ...config.types,
-        [p]: streamEventTypeValues.filter((x) => (x === type ? on : config.types[p].includes(x))),
-      },
-    });
-  const number = (key: keyof Omit<AlertConfig, "types">, label: string, scale = 1) => (
-    <label className="hd-form-field">
-      {label}
-      <input
-        className="hd-input"
-        type="number"
-        min={0}
-        value={config[key] / scale}
-        onChange={(e) =>
-          setConfig({ ...config, [key]: Math.round(Number(e.target.value) * scale) })
-        }
-      />
-    </label>
-  );
-  return (
-    <div className="hd-alerts-settings">
-      <p className="hd-muted">{t("alert-queue.settings.hint")}</p>
-      <table className="hd-alerts-types">
-        <thead>
-          <tr>
-            <th scope="col">{t("alert-queue.settings.type")}</th>
-            {platformValues.map((p) => (
-              <th key={p} scope="col">
-                <PlatformIcon platform={p} label={t(`platforms.${p}`)} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {streamEventTypeValues.map((type) => {
-            const name = t(`activity-feed.settings.types.options.${type}`);
-            return (
-              <tr key={type}>
-                <th scope="row">{name}</th>
-                {platformValues.map((p) => (
-                  <td key={p}>
-                    <input
-                      type="checkbox"
-                      aria-label={`${t(`platforms.${p}`)}: ${name}`}
-                      checked={config.types[p].includes(type)}
-                      onChange={(e) => toggle(p, type, e.target.checked)}
-                    />
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {number("minDiamonds", t("alert-queue.settings.minDiamonds"))}
-      {number("likeMilestone", t("alert-queue.settings.likeMilestone"))}
-      {number("durationMs", t("alert-queue.settings.duration"), 1000)}
-      {number("mergeMs", t("alert-queue.settings.merge"), 1000)}
-      <ActionButton onAction={() => api("/config", "PUT", config)}>
-        {t("alert-queue.settings.save")}
-      </ActionButton>
-    </div>
-  );
-}
-
 function AlertQueue() {
   const { t } = useTranslation();
   const store = useContext(AlertsContext);
   const state = useSyncExternalStore(store.subscribe, store.get);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openSettings = useContext(OpenSettingsContext);
   if (!state) return <Skeleton label={t("action.loading")} />;
   const upcoming = t("alert-queue.upcoming", { count: state.queue.length });
   return (
@@ -195,10 +100,16 @@ function AlertQueue() {
           ))}
         </ul>
       </section>
-      <details onToggle={(e) => setSettingsOpen(e.currentTarget.open)}>
-        <summary>{t("alert-queue.settings.title")}</summary>
-        {settingsOpen && <AlertSettings />}
-      </details>
+      {openSettings && (
+        <button
+          type="button"
+          className="hd-alerts-settings-link"
+          onClick={() => openSettings("alerts")}
+        >
+          {t("alert-queue.settings.title")}
+          <span aria-hidden="true"> →</span>
+        </button>
+      )}
     </div>
   );
 }

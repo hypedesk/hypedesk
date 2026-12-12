@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings → Overlays → Alerts (issue 346): the alert queue settings page. */
+.hd-alerts-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hd-alerts-types {
+  border-collapse: collapse;
+}
+.hd-alerts-types th,
+.hd-alerts-types td {
+  /* WCAG 2.5.8: checkbox centers at least 24px apart. */
+  padding: 6px 10px;
+  text-align: center;
+  font-weight: normal;
+}
+.hd-alerts-types tbody th {
+  text-align: left;
+}

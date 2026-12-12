@@ -61,25 +61,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.hd-alerts summary {
-  cursor: pointer;
+/* The queue's settings are a Settings page (issue 346): a link there. */
+.hd-alerts-settings-link {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-block-size: 24px; /* WCAG 2.5.8 target size */
   color: var(--color-text-secondary);
-}
-.hd-alerts-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-}
-.hd-alerts-types {
-  border-collapse: collapse;
-}
-.hd-alerts-types th,
-.hd-alerts-types td {
-  padding: 2px 4px;
-  text-align: center;
-  font-weight: normal;
-}
-.hd-alerts-types tbody th {
-  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
 }

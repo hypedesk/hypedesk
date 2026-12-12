@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
-import type { AlertConfig, AlertState, StreamEvent } from "@hypedesk/widget-sdk";
+import type { AlertState, StreamEvent } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLanguage } from "../src/i18n.ts";
+import { OpenSettingsContext } from "../src/SettingsView.tsx";
 import { AlertsContext, alertQueue } from "../src/widgets/alert-queue/index.tsx";
 import { fakeCore } from "./fake-core.ts";
 import { settle } from "./helpers.ts";
@@ -40,13 +41,6 @@ const STATE: AlertState = {
   queue: [alert("a2", { type: "follow" }), alert("a3", { type: "giftSub", amount: 20 })],
   history: [alert("a0", { type: "raid", amount: 12 })],
 };
-const CONFIG: AlertConfig = {
-  types: { twitch: ["follow", "cheer"], kick: [], tiktok: ["follow"], youtube: [], donations: [] },
-  minDiamonds: 0,
-  likeMilestone: 1000,
-  durationMs: 6000,
-  mergeMs: 3000,
-};
 
 let requests: { method: string; path: string; body?: unknown }[];
 beforeEach(() => {
@@ -58,7 +52,6 @@ beforeEach(() => {
       const method = init?.method ?? "GET";
       requests.push({ method, path, body: init?.body && JSON.parse(String(init.body)) });
       if (path === "/api/alerts/replay/nope") return new Response("{}", { status: 404 });
-      if (path === "/api/alerts/config" && method === "GET") return Response.json(CONFIG);
       return new Response(null, { status: 204 });
     }),
   );
@@ -163,33 +156,28 @@ test("like milestones read as milestones", async () => {
   );
 });
 
-test("alert settings: per-platform types and numbers, saved to the core", async () => {
+test("the settings live in Settings: a link opens Overlays → Alerts (#346)", async () => {
+  const open = vi.fn();
+  const core = fakeCore();
+  const Queue = alertQueue.component;
+  render(
+    <OpenSettingsContext value={open}>
+      <AlertsContext value={core.host.alerts}>
+        <Queue instanceId="alerts-1" settings={{}} setSettings={() => {}} />
+      </AlertsContext>
+    </OpenSettingsContext>,
+  );
+  await core.open();
+  core.frame("alerts", STATE);
+  expect(document.querySelector("details")).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Alert settings" }));
+  expect(open).toHaveBeenCalledWith("alerts");
+});
+
+test("no Settings to open (a standalone widget page): no link", async () => {
   await mount(STATE);
-  fireEvent.click(screen.getByText("Alert settings"));
-  await settle();
-  const twitchFollow = screen.getByRole("checkbox", { name: "Twitch: Follow" }) as HTMLInputElement;
-  const tiktokFollow = screen.getByRole("checkbox", { name: "TikTok: Follow" }) as HTMLInputElement;
-  expect(twitchFollow.checked).toBe(true);
-  fireEvent.click(twitchFollow);
-  expect(tiktokFollow.checked).toBe(true);
-  fireEvent.change(screen.getByLabelText("Minimum TikTok diamonds"), { target: { value: "10" } });
-  fireEvent.change(screen.getByLabelText("Like milestone"), { target: { value: "500" } });
-  fireEvent.change(screen.getByLabelText("Seconds on screen"), { target: { value: "8" } });
-  fireEvent.change(screen.getByLabelText("Gift bomb merge window (seconds)"), {
-    target: { value: "2" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Save alert settings" }));
-  await settle();
-  const put = requests.find((r) => r.method === "PUT");
-  expect(put?.path).toBe("/api/alerts/config");
-  expect(put?.body).toEqual({
-    ...CONFIG,
-    types: { ...CONFIG.types, twitch: ["cheer"] },
-    minDiamonds: 10,
-    likeMilestone: 500,
-    durationMs: 8000,
-    mergeMs: 2000,
-  });
+  expect(screen.queryByRole("button", { name: "Alert settings" })).toBeNull();
 });
 
 test("Spanish", async () => {

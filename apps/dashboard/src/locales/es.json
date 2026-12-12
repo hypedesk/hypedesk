@@ -48,7 +48,8 @@
     },
     "pages": {
       "obs": "Conexión con OBS",
-      "theme": "Tema"
+      "theme": "Tema",
+      "alerts": "Alertas"
     },
     "shortcutsHint": "Todos los atajos de teclado de HypeDesk. Apretá ? en cualquier lugar para verlos.",
     "showShortcuts": "Ver atajos de teclado"

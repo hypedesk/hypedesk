@@ -2,7 +2,7 @@
 // Settings (#343): a full section over the dashboard, like a desktop app's settings screen. A
 // grouped menu with one entry per option; one page at a time, remembered. In the dock and on a
 // phone the menu and the page take turns (drill-down).
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./settings.css";
 
@@ -15,6 +15,9 @@ export interface SettingsGroup {
   label: string;
   pages: SettingsPage[];
 }
+
+/** Opens Settings on one page, e.g. a widget's "Alert settings" link (#346). Absent outside the app. */
+export const OpenSettingsContext = createContext<((page: string) => void) | undefined>(undefined);
 
 const PAGE_KEY = "hypedesk.settingsPage";
 
@@ -37,20 +40,28 @@ function savePage(id: string) {
 export function SettingsView({
   groups,
   compact,
+  initialPage,
   onClose,
 }: {
   groups: SettingsGroup[];
+  /** Open on this page (and remember it) instead of the last one; in compact, skip the menu. */
+  initialPage?: string;
   /** Dock and phone: menu → page drill-down instead of side by side. */
   compact: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const pages = groups.flatMap((g) => g.pages);
+  const linked = pages.some((p) => p.id === initialPage) ? initialPage : undefined;
   const [current, setCurrent] = useState(() => {
+    if (linked) {
+      savePage(linked);
+      return linked;
+    }
     const saved = readPage();
     return pages.some((p) => p.id === saved) ? (saved as string) : (pages[0]?.id ?? "");
   });
-  const [showPage, setShowPage] = useState(!compact);
+  const [showPage, setShowPage] = useState(!compact || linked !== undefined);
   const page = pages.find((p) => p.id === current);
   const heading = useRef<HTMLHeadingElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: every page change (and opening) moves focus to the page heading.
