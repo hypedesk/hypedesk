@@ -125,9 +125,11 @@ test("Settings → OBS: an instance URL, test an alert tier and change settings 
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await expect(card.getByText(instance.url)).toBeVisible();
 
-  await card.getByRole("button", { name: "Test TikTok gift (TikTok) · 100+" }).click();
+  await card.getByLabel("Alert to test").selectOption({ label: "TikTok gift (TikTok) · 100+" });
+  await card.getByRole("button", { name: "Test", exact: true }).click();
   await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
 
+  await card.getByRole("button", { name: "Actions for E2E widget" }).click();
   await card.getByRole("button", { name: "Settings of E2E widget" }).click();
   await card.getByLabel("Title").fill("From the dashboard");
   await card.getByRole("button", { name: "Save settings" }).click();

@@ -697,3 +697,95 @@ button.hd-source:hover {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* #344 overlay instance rows */
+.hd-widget-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--spacing) * 2);
+  margin-bottom: calc(var(--spacing) * 2);
+}
+
+.hd-widget-head h2 {
+  margin: 0;
+}
+
+.hd-widget-head .hd-badge {
+  margin-inline-start: 0;
+}
+
+.hd-instance-list {
+  margin: 0 0 calc(var(--spacing) * 2);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-instance-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+.hd-instance-name {
+  flex: 0 1 auto;
+  max-width: 14rem;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(var(--spacing) * 1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: text;
+}
+
+.hd-instance-name:hover,
+.hd-instance-name:focus-visible {
+  border-color: var(--color-border-default);
+}
+
+.hd-instance-rename {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  flex: 0 1 26rem;
+}
+
+.hd-instance-rename .hd-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.hd-card code.hd-instance-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  color: var(--color-text-secondary);
+}
+
+.hd-copy-icon {
+  vertical-align: -2px;
+  margin-inline-end: calc(var(--spacing) * 1);
+}
+
+.hd-instance-actions {
+  position: relative;
+}
+
+.hd-instance-actions .hd-menu {
+  top: 100%;
+  right: 0;
+}
+
+.hd-alert-test label {
+  font-weight: 600;
+}

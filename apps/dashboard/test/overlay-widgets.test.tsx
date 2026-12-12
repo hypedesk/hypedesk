@@ -101,41 +101,64 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-test("shows a skeleton, then every instance with its own copyable URL", async () => {
+test("shows a skeleton, then one compact row per instance with a copyable URL", async () => {
   const api = fakeApi();
   mount(api);
   expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
   await settle();
   expect(screen.getByText("http://127.0.0.1:4849/w/i1/")).toBeTruthy();
   expect(screen.getByText("http://127.0.0.1:4849/w/i2/")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Copy URL of Alerts – vertical" })).toBeTruthy();
+  // The instance name is in the accessible name only, not repeated in the visible label.
+  const copy = screen.getByRole("button", { name: "Copy URL of Alerts – vertical" });
+  expect(copy.textContent).toBe("Copy URL");
+  expect(screen.getByRole("button", { name: "Actions for Alerts – vertical" }).textContent).toBe(
+    "⋯",
+  );
+  // Badge and license sit in the title line.
+  const card = screen.getByRole("article", { name: "Alert Box" });
+  const head = within(card).getByRole("heading", { level: 2 }).parentElement as HTMLElement;
+  expect(head.textContent).toContain("Official");
+  expect(head.textContent).toContain("License: MIT");
   // Official widgets cannot be uninstalled.
   expect(screen.queryByRole("button", { name: "Uninstall widget" })).toBeNull();
 });
 
-test("adds, renames and removes instances", async () => {
-  vi.stubGlobal("confirm", () => true);
+test("the actions menu renames, opens settings and removes (after confirming)", async () => {
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal("confirm", confirm);
   const api = fakeApi();
   mount(api);
   await settle();
-  const card = screen.getByRole("article", { name: "Alert Box" });
-  const names = within(card).getAllByLabelText("Instance name") as HTMLInputElement[];
-  fireEvent.change(names[0] as HTMLInputElement, { target: { value: "Main" } });
-  fireEvent.click(within(card).getAllByRole("button", { name: "Rename" })[0] as HTMLElement);
-  fireEvent.change(names[2] as HTMLInputElement, { target: { value: "Alerts – phone" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add instance" }));
-  fireEvent.click(screen.getByRole("button", { name: "Remove Alerts – vertical" }));
+  const actions = screen.getByRole("button", { name: "Actions for Alerts – horizontal" });
+  fireEvent.click(actions);
+  expect(actions.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Rename Alerts – horizontal" }));
+  // Rename closes the menu and edits the name in place.
+  expect(actions.getAttribute("aria-expanded")).toBe("false");
+  const input = screen.getByLabelText("Instance name") as HTMLInputElement;
+  expect(input.value).toBe("Alerts – horizontal");
+  expect(document.activeElement).toBe(input);
+  fireEvent.change(input, { target: { value: "Main" } });
+  fireEvent.keyDown(input, { key: "Enter" });
   await settle();
   expect(api.calls).toContainEqual({
     method: "PUT",
     path: "/api/widgets/instances/i1",
     body: { name: "Main" },
   });
-  expect(api.calls).toContainEqual({
-    method: "POST",
-    path: "/api/widgets/alert-box/instances",
-    body: { name: "Alerts – phone" },
-  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
+  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – vertical" }));
+  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
+
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
+  const remove = screen.getByRole("button", { name: "Remove Alerts – vertical" });
+  expect(remove.className).toContain("hd-danger");
+  fireEvent.click(remove);
+  await settle();
+  expect(confirm).toHaveBeenCalledWith(
+    "Remove the instance “Alerts – vertical”? Its URL stops working in OBS.",
+  );
   expect(api.calls).toContainEqual({
     method: "DELETE",
     path: "/api/widgets/instances/i2",
@@ -143,10 +166,92 @@ test("adds, renames and removes instances", async () => {
   });
 });
 
+test("cancelling the remove confirmation keeps the instance", async () => {
+  vi.stubGlobal("confirm", () => false);
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove Alerts – vertical" }));
+  await settle();
+  expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
+});
+
+test("clicking the name edits it; Escape cancels without saving", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Alerts – vertical" }));
+  const input = screen.getByLabelText("Instance name") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "Nope" } });
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(screen.queryByLabelText("Instance name")).toBeNull();
+  expect(screen.getByRole("button", { name: "Alerts – vertical" })).toBeTruthy();
+  expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+});
+
+test("a failed rename keeps the editor open and shows the error", async () => {
+  const api = fakeApi();
+  const failing = (async (url: string, init?: RequestInit) =>
+    init?.method === "PUT"
+      ? Response.json({ error: "x" }, { status: 500 })
+      : api.fetch(url, init)) as typeof fetch;
+  render(<OverlayWidgets base="http://127.0.0.1:4848" fetch={failing} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Alerts – vertical" }));
+  fireEvent.change(screen.getByLabelText("Instance name"), { target: { value: "New" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await settle();
+  expect(screen.getByLabelText("Instance name")).toBeTruthy();
+  expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
+});
+
+test("the menu works from the keyboard: focus moves in, arrows move, Escape returns", async () => {
+  mount(fakeApi());
+  await settle();
+  const actions = screen.getByRole("button", { name: "Actions for Alerts – horizontal" });
+  actions.focus();
+  fireEvent.click(actions);
+  const settings = screen.getByRole("button", { name: "Settings of Alerts – horizontal" });
+  expect(document.activeElement).toBe(settings);
+  fireEvent.keyDown(settings, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Rename Alerts – horizontal" }),
+  );
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(settings); // wraps around
+  fireEvent.keyDown(settings, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Remove Alerts – horizontal" }),
+  );
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+  expect(actions.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button", { name: "Settings of Alerts – horizontal" })).toBeNull();
+  expect(document.activeElement).toBe(actions);
+});
+
+test("adds an instance", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.change(screen.getByLabelText("New instance name"), {
+    target: { value: "Alerts – phone" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add instance" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets/alert-box/instances",
+    body: { name: "Alerts – phone" },
+  });
+});
+
 test("the form is generated from fields.json and saves only what differs, per instance", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
   fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – vertical" }));
   expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
   expect(screen.getByText("Style").tagName).toBe("SUMMARY");
@@ -192,6 +297,7 @@ test("an invalid value is shown and not saved", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – horizontal" }));
   fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – horizontal" }));
   fireEvent.change(screen.getByLabelText("Color"), { target: { value: "red;}" } });
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
@@ -200,23 +306,32 @@ test("an invalid value is shown and not saved", async () => {
   expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
 });
 
-test("Test fires a fake alert per variation and amount tier through the core queue", async () => {
+test("Test alerts is one picker (type + platform + tier) and a single Test button", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
-  fireEvent.click(screen.getByRole("button", { name: "Test Follow (Twitch)" }));
-  fireEvent.click(screen.getByRole("button", { name: "Test TikTok gift (TikTok) · 100–999" }));
+  const pick = screen.getByLabelText("Alert to test") as HTMLSelectElement;
+  expect([...pick.options].map((o) => o.textContent)).toEqual([
+    "Follow (Twitch)",
+    "TikTok gift (TikTok) · 100–999",
+  ]);
+  const test = screen.getByRole("button", { name: "Test" });
+  fireEvent.click(test);
   await settle();
   expect(api.calls).toContainEqual({
     method: "POST",
     path: "/api/alerts/test",
     body: { type: "follow", platform: "twitch", label: "Alert 1" },
   });
+  fireEvent.change(pick, { target: { value: pick.options[1]?.value } });
+  fireEvent.click(test);
+  await settle();
   expect(api.calls).toContainEqual({
     method: "POST",
     path: "/api/alerts/test",
     body: expect.objectContaining({ type: "tiktokGift", platform: "tiktok", amount: 100 }),
   });
+  expect(screen.queryByRole("button", { name: /^Test Follow/ })).toBeNull();
 });
 
 test("installing a .zip previews name, author, license and the network permission first", async () => {
@@ -296,5 +411,9 @@ test("speaks Spanish", async () => {
   mount(fakeApi());
   await settle();
   expect(screen.getByRole("button", { name: "Agregar instancia" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Probar Follow (Twitch)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Probar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Acciones de Alerts – vertical" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copiar URL de Alerts – vertical" }).textContent).toBe(
+    "Copiar URL",
+  );
 });

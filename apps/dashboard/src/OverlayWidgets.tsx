@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → OBS → Overlay widgets (BRIEF §6, #313): the installed widgets, each with its instances
 // (own name, settings and URL), the settings form from `fields.json`, install from a folder or a
-// .zip with a preview first, remove, and "Test" per alert variation through the core queue.
+// .zip with a preview first, remove, and "Test" of any alert variation through the core queue. Each
+// instance is one compact row (OverlayInstanceRow.tsx, #344).
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton, CopyButton } from "./action.tsx";
+import { AlertTestPicker } from "./AlertTestPicker.tsx";
+import { ActionButton } from "./action.tsx";
+import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import {
   alertTests,
   changedValues,
@@ -161,11 +164,6 @@ export function OverlayWidgets({
   const testAlert = (test: { type: string; platform: string; amount?: number }) =>
     call("POST", "alerts/test", test);
 
-  const typeLabel = (type: string) =>
-    t(`activity-feed.settings.types.options.${type}`, { defaultValue: type });
-  const platformLabel = (p: string) =>
-    t(`activity-feed.settings.platforms.options.${p}`, { defaultValue: p });
-
   return (
     <section>
       <p className="hd-muted">{t("overlayWidgets.hint")}</p>
@@ -255,16 +253,18 @@ export function OverlayWidgets({
         const newName = names[w.id] ?? `${w.name} ${w.instances.length + 1}`;
         return (
           <article key={w.id} className="hd-card" aria-label={w.name}>
-            <h2>
-              {w.name} <span className="hd-muted">v{w.version}</span>
+            <header className="hd-widget-head">
+              <h2>
+                {w.name} <span className="hd-muted">v{w.version}</span>
+              </h2>
               {w.official && <span className="hd-badge">{t("overlayWidgets.official")}</span>}
-            </h2>
-            <p className="hd-muted">
-              {t("overlayWidgets.author", { author: w.author })} ·{" "}
-              {t("overlayWidgets.license", { license: w.license })}
-              {w.permissions.network && ` · ${t("overlayWidgets.network")}`}
-            </p>
-            <ul>
+              <span className="hd-muted">
+                {t("overlayWidgets.author", { author: w.author })} ·{" "}
+                {t("overlayWidgets.license", { license: w.license })}
+                {w.permissions.network && ` · ${t("overlayWidgets.network")}`}
+              </span>
+            </header>
+            <ul className="hd-instance-list">
               {w.instances.map((i) => (
                 <li key={i.id}>
                   <InstanceRow
@@ -303,7 +303,7 @@ export function OverlayWidgets({
             <div className="hd-field-row">
               <input
                 className="hd-input"
-                aria-label={t("overlayWidgets.instanceName")}
+                aria-label={t("overlayWidgets.newInstanceName")}
                 value={newName}
                 maxLength={100}
                 onChange={(e) => setNames({ ...names, [w.id]: e.target.value })}
@@ -319,23 +319,7 @@ export function OverlayWidgets({
               </ActionButton>
             </div>
             {allTests.size > 0 && (
-              <>
-                <h3>{t("overlayWidgets.test.title")}</h3>
-                <ul className="hd-field-row">
-                  {[...allTests.values()].map((test) => (
-                    <li key={`${test.type}|${test.platform}|${test.amount ?? 0}`}>
-                      <ActionButton onAction={() => testAlert(test)}>
-                        {t("overlayWidgets.test.button", {
-                          type: typeLabel(test.type),
-                          platform: platformLabel(test.platform),
-                        })}
-                        {test.amount !== undefined &&
-                          ` · ${test.maxAmount ? `${test.amount}–${test.maxAmount}` : `${test.amount}+`}`}
-                      </ActionButton>
-                    </li>
-                  ))}
-                </ul>
-              </>
+              <AlertTestPicker id={w.id} tests={[...allTests.values()]} onTest={testAlert} />
             )}
             {!w.official && (
               <ActionButton
@@ -349,55 +333,5 @@ export function OverlayWidgets({
         );
       })}
     </section>
-  );
-}
-
-function InstanceRow({
-  instance: i,
-  onRename,
-  onRemove,
-  onEdit,
-  editing,
-}: {
-  instance: Instance;
-  onRename(name: string): Promise<unknown>;
-  onRemove(): Promise<unknown>;
-  onEdit(): void;
-  editing: boolean;
-}) {
-  const { t } = useTranslation();
-  const [name, setName] = useState(i.name);
-  const urlId = `hd-widget-url-${i.id}`;
-  return (
-    <div>
-      <div className="hd-field-row">
-        <input
-          className="hd-input"
-          aria-label={t("overlayWidgets.instanceName")}
-          value={name}
-          maxLength={100}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <ActionButton
-          disabled={!name.trim() || name.trim() === i.name}
-          onAction={() => onRename(name.trim())}
-        >
-          {t("overlayWidgets.rename")}
-        </ActionButton>
-      </div>
-      <code id={urlId}>{i.url}</code>{" "}
-      <CopyButton text={i.url} target={urlId}>
-        {t("overlayWidgets.copyUrl", { name: i.name })}
-      </CopyButton>{" "}
-      <button type="button" className="hd-button" aria-expanded={editing} onClick={onEdit}>
-        {t("overlayWidgets.settings", { name: i.name })}
-      </button>{" "}
-      <ActionButton
-        confirm={t("overlayWidgets.removeInstanceConfirm", { name: i.name })}
-        onAction={onRemove}
-      >
-        {t("overlayWidgets.removeInstance", { name: i.name })}
-      </ActionButton>
-    </div>
   );
 }
