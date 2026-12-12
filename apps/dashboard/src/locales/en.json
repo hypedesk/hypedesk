@@ -141,7 +141,7 @@
     "dock": "OBS dock",
     "mobile": "Mobile"
   },
-  "contextFallback": "Not defined: uses the desktop arrangement",
+  "contextFallback": "Not defined: shows the desktop panels in one column",
   "importLayout": "Import layout",
   "close": "Close",
   "importFile": "File",

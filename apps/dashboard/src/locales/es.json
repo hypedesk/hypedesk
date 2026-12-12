@@ -141,7 +141,7 @@
     "dock": "Dock de OBS",
     "mobile": "Móvil"
   },
-  "contextFallback": "Sin definir: usa la disposición de escritorio",
+  "contextFallback": "Sin definir: muestra los paneles de escritorio en una columna",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",
