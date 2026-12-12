@@ -626,6 +626,27 @@ button.hd-source:hover {
   border-radius: var(--radius-panel);
 }
 
+/* Undo toast after removing a widget (#374): "Removed Clock · Undo". */
+.hd-undo-toast {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  animation: hd-toast-in 150ms ease-out;
+}
+
+@keyframes hd-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-undo-toast {
+    animation: none;
+  }
+}
+
 /* Action feedback (#269): ActionButton's spinner and live status, and loading skeletons. */
 .hd-action:disabled {
   cursor: progress;
