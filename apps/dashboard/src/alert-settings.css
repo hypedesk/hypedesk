@@ -10,7 +10,8 @@
 }
 .hd-alerts-types th,
 .hd-alerts-types td {
-  padding: 2px 4px;
+  /* WCAG 2.5.8: checkbox centers at least 24px apart. */
+  padding: 6px 10px;
   text-align: center;
   font-weight: normal;
 }

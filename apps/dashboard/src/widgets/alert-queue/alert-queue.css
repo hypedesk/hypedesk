@@ -66,6 +66,7 @@
   background: none;
   border: 0;
   padding: 0;
+  min-block-size: 24px; /* WCAG 2.5.8 target size */
   color: var(--color-text-secondary);
   text-decoration: underline;
   cursor: pointer;
