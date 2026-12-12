@@ -9,6 +9,13 @@
   },
   "widgetSettings": "{{title}} settings",
   "removeWidget": "Remove {{title}}",
+  "dropZone": {
+    "left": "Split left",
+    "right": "Split right",
+    "top": "Split up",
+    "bottom": "Split down",
+    "center": "Add as tab"
+  },
   "unknownWidget": "Widget \"{{id}}\" is not installed",
   "invalidSettings": "{{name}}: invalid settings",
   "addWidget": "Add widget",
@@ -896,7 +903,9 @@
       "ban": "Ban the selected user (press twice)",
       "help": "Show keyboard shortcuts",
       "close": "Close the overlay or settings, or leave a field",
-      "movePanel": "Move the active widget (edit mode)"
+      "movePanel": "Move the active widget (edit mode)",
+      "undo": "Undo the last layout change",
+      "redo": "Redo the layout change"
     },
     "noMessage": "Select a message in the chat first.",
     "noMessageBox": "Add the Send message widget to use this shortcut.",
@@ -1106,5 +1115,9 @@
       "down": "{{title}} can't move further down."
     },
     "blocked": "The browser blocked the new window for {{title}}."
+  },
+  "layoutHistory": {
+    "undo": "Undo",
+    "removed": "Removed {{name}}"
   }
 }

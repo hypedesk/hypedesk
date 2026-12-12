@@ -55,6 +55,42 @@
 }
 /* --- end drop overlay (#372) -------------------------------------------------------------- */
 
+/* --- Drop zone labels (#376) -------------------------------------------------------------- */
+/* Dashboard.tsx sets --hd-drop-label from onWillShowOverlay ("Split right", "Add as tab").
+   Decorative: the empty alt text after "/" keeps it out of the accessibility tree; keyboard users
+   move panels without dragging. Unset (a tab drop) makes `content` invalid, so no label. */
+.hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection::after,
+.hd-dockview .dv-drop-target-container .dv-drop-target-anchor::after {
+  content: var(--hd-drop-label) / "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font: 600 12px var(--font-ui);
+  animation: hd-drop-label-in 120ms ease-out;
+}
+@keyframes hd-drop-label-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview .dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection::after,
+  .hd-dockview .dv-drop-target-container .dv-drop-target-anchor::after {
+    animation: none;
+  }
+}
+/* --- end drop zone labels (#376) ---------------------------------------------------------- */
+
 .hd-tab {
   font-weight: 600;
   display: flex;

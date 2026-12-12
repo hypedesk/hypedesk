@@ -9,6 +9,13 @@
   },
   "widgetSettings": "Ajustes de {{title}}",
   "removeWidget": "Quitar {{title}}",
+  "dropZone": {
+    "left": "Dividir a la izquierda",
+    "right": "Dividir a la derecha",
+    "top": "Dividir hacia arriba",
+    "bottom": "Dividir hacia abajo",
+    "center": "Agregar como pestaña"
+  },
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
   "invalidSettings": "{{name}}: ajustes no válidos",
   "addWidget": "Agregar widget",
@@ -896,7 +903,9 @@
       "ban": "Banear al usuario seleccionado (pulsar dos veces)",
       "help": "Mostrar los atajos de teclado",
       "close": "Cerrar la ventana o la configuración, o salir de un campo",
-      "movePanel": "Mover el widget activo (modo edición)"
+      "movePanel": "Mover el widget activo (modo edición)",
+      "undo": "Deshacer el último cambio del diseño",
+      "redo": "Rehacer el cambio del diseño"
     },
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
@@ -1106,5 +1115,9 @@
       "down": "{{title}} no puede moverse más abajo."
     },
     "blocked": "El navegador bloqueó la ventana nueva de {{title}}."
+  },
+  "layoutHistory": {
+    "undo": "Deshacer",
+    "removed": "Se quitó {{name}}"
   }
 }
