@@ -137,7 +137,11 @@
     "dock": "OBS dock",
     "mobile": "Mobile"
   },
-  "contextFallback": "Not defined: uses the desktop arrangement",
+  "contextFallback": {
+    "dock": "This layout has no OBS dock arrangement: the dock uses the desktop one",
+    "mobile": "This layout has no mobile arrangement: phones use the desktop one"
+  },
+  "catalogIncluded": "Included",
   "importLayout": "Import layout",
   "close": "Close",
   "importFile": "File",
@@ -651,7 +655,7 @@
   "onboarding": {
     "title": "Initial setup",
     "stepOf": "Step {{n}} of {{total}}",
-    "skip": "Skip the tour",
+    "skip": "Skip setup",
     "back": "Back",
     "next": "Next: {{step}}",
     "finish": "Open my dashboard",

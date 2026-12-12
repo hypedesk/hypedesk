@@ -107,9 +107,10 @@ export function ImportLayout(props: {
                         <h3>{layout.name}</h3>
                         <span className="hd-ok">✓ {t("validSchema")}</span>
                       </div>
-                      <span className="hd-mono hd-muted">
+                      <span className="hd-muted">
                         {CONTEXTS.map(
-                          (c) => `${c} ${definedContexts(layout).includes(c) ? t("yes") : t("no")}`,
+                          (c) =>
+                            `${t(`contexts.${c}`)}: ${definedContexts(layout).includes(c) ? t("yes") : t("no")}`,
                         ).join(" · ")}
                       </span>
                     </div>

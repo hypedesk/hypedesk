@@ -137,7 +137,11 @@
     "dock": "Dock de OBS",
     "mobile": "Móvil"
   },
-  "contextFallback": "Sin definir: usa la disposición de escritorio",
+  "contextFallback": {
+    "dock": "Este diseño no tiene disposición para el dock de OBS: el dock usa la de escritorio",
+    "mobile": "Este diseño no tiene disposición móvil: el teléfono usa la de escritorio"
+  },
+  "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",
@@ -651,7 +655,7 @@
   "onboarding": {
     "title": "Configuración inicial",
     "stepOf": "Paso {{n}} de {{total}}",
-    "skip": "Saltar el recorrido",
+    "skip": "Saltar configuración",
     "back": "Atrás",
     "next": "Siguiente: {{step}}",
     "finish": "Abrir mi panel",
