@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // One overlay-widget instance as a compact row (#344): its name (click to rename), its URL with a
 // copy button, and a "⋯" actions menu (Settings, Rename, Remove). The instance name is only in the
-// accessible names, so the visible labels stay short. The menu is a disclosure of plain buttons
-// (not role="menu"): Remove is an ActionButton whose live status must sit next to it.
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+// accessible names, so the visible labels stay short.
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionsMenu } from "./ActionsMenu.tsx";
 import { ActionButton, CopyButton } from "./action.tsx";
 
 export interface Instance {
@@ -29,38 +29,14 @@ export function InstanceRow({
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(i.name);
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const save = useRef<HTMLButtonElement>(null);
   const urlId = `hd-widget-url-${i.id}`;
   const menuId = `hd-widget-menu-${i.id}`;
-
-  useEffect(() => {
-    if (open) menu.current?.querySelector("button")?.focus();
-  }, [open]);
 
   const startRename = () => {
     setName(i.name);
     setRenaming(true);
   };
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  const onMenuKey = (e: KeyboardEvent) => {
-    const items = [...(menu.current?.querySelectorAll("button") ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key === "Escape") {
-      e.preventDefault(); // closes the menu, not the settings view
-      close();
-    } else if (move) {
-      e.preventDefault();
-      items[(at + move + items.length) % items.length]?.focus();
-    }
-  };
-
   return (
     <div className="hd-instance-row">
       {renaming ? (
@@ -116,27 +92,9 @@ export function InstanceRow({
         <CopyIcon />
         {t("overlayWidgets.copyUrlShort")}
       </CopyButton>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: closes the menu when focus leaves it. */}
-      <div
-        className="hd-instance-actions"
-        onBlur={(e) =>
-          open && !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)
-        }
-      >
-        <button
-          ref={trigger}
-          type="button"
-          className="hd-icon-button"
-          aria-label={t("overlayWidgets.actions", { name: i.name })}
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen(!open)}
-        >
-          ⋯
-        </button>
-        {open && (
-          // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between its buttons.
-          <div id={menuId} ref={menu} className="hd-menu" onKeyDown={onMenuKey}>
+      <ActionsMenu id={menuId} label={t("overlayWidgets.actions", { name: i.name })}>
+        {(close) => (
+          <>
             <button
               type="button"
               className="hd-menu-item"
@@ -154,7 +112,7 @@ export function InstanceRow({
               className="hd-menu-item"
               aria-label={t("overlayWidgets.renameInstance", { name: i.name })}
               onClick={() => {
-                setOpen(false);
+                close();
                 startRename();
               }}
             >
@@ -168,9 +126,9 @@ export function InstanceRow({
             >
               {t("overlayWidgets.removeShort")}
             </ActionButton>
-          </div>
+          </>
         )}
-      </div>
+      </ActionsMenu>
     </div>
   );
 }
