@@ -561,13 +561,25 @@ button.hd-source:hover {
   padding: 4px;
 }
 
-/* Side panels overlay the layout instead of shrinking it below the widgets' minimum sizes (#160). */
-.hd-app[data-context="dock"] .hd-side-panel {
+/* Side panels overlay the layout instead of shrinking it below the widgets' minimum sizes: in the
+   dock (#160) and on a phone (#378). They slide in from the edge, without motion when reduced. */
+.hd-app:not([data-context="desktop"]) .hd-side-panel {
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 100;
   width: min(360px, 100%);
   box-sizing: border-box;
+  animation: hd-slide-in 0.15s ease-out;
+}
+@keyframes hd-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-app:not([data-context="desktop"]) .hd-side-panel {
+    animation: none;
+  }
 }
 /* Narrower than its content (#159, #350 on a phone): the top bar wraps instead of clipping. */
 .hd-app:not([data-context="desktop"]) .hd-topbar {
