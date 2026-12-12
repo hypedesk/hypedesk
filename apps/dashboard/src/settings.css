@@ -173,8 +173,35 @@
   padding-top: 0;
 }
 
-/* Dock and phone: menu or page, full width (drill-down). */
+/* Dock and phone (#350): a full-screen sheet over the top and status bars, Close on top;
+   menu or page below it, full width (drill-down). */
+.hd-settings[data-compact] {
+  position: fixed;
+  z-index: 80;
+  flex-direction: column;
+}
+
+.hd-settings-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2);
+  min-height: 44px;
+  padding: 0 calc(var(--spacing) * 2);
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.hd-settings-sheet-bar .hd-settings-back {
+  align-self: center;
+}
+
+.hd-settings-sheet-title {
+  font-weight: 600;
+}
+
 .hd-settings[data-compact] .hd-settings-nav {
+  flex: 1;
   width: 100%;
   border-right: 0;
 }
@@ -184,6 +211,5 @@
 }
 
 .hd-settings[data-compact] .hd-settings-page h1 {
-  margin-top: calc(var(--spacing) * 2);
   font-size: 17px;
 }

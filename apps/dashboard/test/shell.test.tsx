@@ -66,6 +66,16 @@ test("status bar: source states, core address and theme", async () => {
   expect(within(status).getByText("TikTok (TikFinity) · connected")).toBeTruthy();
 });
 
+test("compact status bar: connected sources as short text with a tooltip (#350)", async () => {
+  history.replaceState(null, "", "/?view=dock");
+  const { core, status } = setup();
+  await core.open();
+  const summary = within(status).getByTitle("1 of 2 sources connected");
+  expect(summary.textContent).toBe("1/2");
+  core.frame("status", { sourceId: "tiktok:tikfinity", status: "connected" });
+  expect(within(status).getByTitle("2 of 2 sources connected").textContent).toBe("2/2");
+});
+
 test("status bar: says when the core is unreachable", () => {
   const { status } = setup();
   expect(within(status).getByText("Core offline · reconnecting")).toBeTruthy();

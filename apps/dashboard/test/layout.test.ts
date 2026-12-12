@@ -3,6 +3,7 @@ import { Orientation } from "dockview-react";
 import { describe, expect, test } from "vitest";
 import {
   addInstance,
+  contextLayout,
   fromDockview,
   type Layout,
   resolveContext,
@@ -117,10 +118,53 @@ describe("toDockview", () => {
     });
     expect(s.floatingGroups?.[0]?.data?.views).toEqual(["feed-1"]);
   });
+});
 
-  test("a missing context falls back to desktop", () => {
-    const s = toDockview(gaming(), "mobile", SIZE, lookup);
-    expect(s).toEqual(toDockview(gaming(), "desktop", SIZE, lookup));
+describe("contextLayout (#350)", () => {
+  test("a missing mobile context is one column of the desktop groups, in order", () => {
+    const layout = gaming();
+    layout.contexts.desktop = {
+      root: {
+        split: "row",
+        children: [
+          {
+            split: "column",
+            children: [{ tabs: ["metrics-1"] }, { tabs: ["chat-1", "feed-1"], active: "feed-1" }],
+          },
+        ],
+      },
+      floating: [{ tabs: ["x-1"], box: { x: 0, y: 0, width: 0.5, height: 0.5 } }],
+    };
+    expect(contextLayout(layout, "mobile")).toEqual({
+      root: {
+        split: "column",
+        children: [
+          { tabs: ["metrics-1"], size: 0.3333 },
+          { tabs: ["chat-1", "feed-1"], active: "feed-1", size: 0.3333 },
+          { tabs: ["x-1"], size: 0.3333 },
+        ],
+      },
+      floating: [],
+    });
+  });
+
+  test("a missing dock context is generated the same way", () => {
+    const layout = gaming();
+    delete layout.contexts.dock;
+    expect(contextLayout(layout, "dock").root).toEqual({
+      split: "column",
+      children: [
+        { tabs: ["metrics-1"], size: 0.3333 },
+        { tabs: ["chat-1"], size: 0.3333 },
+        { tabs: ["feed-1"], size: 0.3333 },
+      ],
+    });
+  });
+
+  test("a defined context and desktop are used as they are", () => {
+    const layout = gaming();
+    expect(contextLayout(layout, "dock")).toBe(layout.contexts.dock);
+    expect(contextLayout(layout, "desktop")).toBe(layout.contexts.desktop);
   });
 });
 
@@ -189,7 +233,7 @@ describe("fromDockview", () => {
   test("saving a fallback context creates it without touching the others", () => {
     const layout = gaming();
     const next = roundTrip(layout, "mobile");
-    expect(next.contexts.mobile).toEqual(layout.contexts.desktop);
+    expect(next.contexts.mobile).toEqual(contextLayout(layout, "mobile"));
     expect(next.contexts.desktop).toEqual(layout.contexts.desktop);
     expect(next.contexts.dock).toEqual(layout.contexts.dock);
   });

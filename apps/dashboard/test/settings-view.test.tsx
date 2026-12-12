@@ -98,6 +98,23 @@ test("dock: the menu is a list that drills down to a page with a back button", (
   expect(menu()).toBeTruthy();
 });
 
+test.each(["dock", "mobile"])(
+  "%s: a sheet with Close on top, on the menu and on a page (#350)",
+  (view) => {
+    history.replaceState(null, "", `/?view=${view}`);
+    let region = openSettings();
+    expect(within(region).queryByRole("button", { name: "Back to dashboard" })).toBeNull();
+    fireEvent.click(within(region).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Settings" }));
+    region = screen.getByRole("region", { name: "Settings" });
+    fireEvent.click(within(menu()).getByRole("button", { name: "Stream info" }));
+    fireEvent.click(within(region).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+  },
+);
+
 test("Overlays → Alerts holds the alert queue settings (#346)", () => {
   const view = openSettings();
   fireEvent.click(within(menu()).getByRole("button", { name: "Alerts" }));

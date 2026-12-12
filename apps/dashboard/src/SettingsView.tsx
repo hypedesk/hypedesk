@@ -77,12 +77,34 @@ export function SettingsView({
 
   return (
     <section className="hd-settings" aria-label={t("settings")} data-compact={compact || undefined}>
+      {/* Dock and phone (#350): a full-screen sheet, Close always on top. */}
+      {compact && (
+        <div className="hd-settings-sheet-bar">
+          {showPage ? (
+            <button
+              type="button"
+              className="hd-button hd-settings-back"
+              onClick={() => setShowPage(false)}
+            >
+              <span aria-hidden="true">← </span>
+              {t("settingsNav.allSettings")}
+            </button>
+          ) : (
+            <span className="hd-settings-sheet-title">{t("settings")}</span>
+          )}
+          <button type="button" className="hd-button" onClick={onClose}>
+            {t("close")}
+          </button>
+        </div>
+      )}
       {(!compact || !showPage) && (
         <nav className="hd-settings-nav" aria-label={t("settings")}>
-          <button type="button" className="hd-button hd-settings-back" onClick={onClose}>
-            <span aria-hidden="true">← </span>
-            {t("settingsNav.back")}
-          </button>
+          {!compact && (
+            <button type="button" className="hd-button hd-settings-back" onClick={onClose}>
+              <span aria-hidden="true">← </span>
+              {t("settingsNav.back")}
+            </button>
+          )}
           {groups.map((g, i) => (
             <div key={g.label} className="hd-settings-group">
               <p className="hd-settings-group-label" id={`hd-settings-group-${i}`}>
@@ -108,16 +130,6 @@ export function SettingsView({
       )}
       {showPage && page && (
         <div className="hd-settings-page">
-          {compact && (
-            <button
-              type="button"
-              className="hd-button hd-settings-back"
-              onClick={() => setShowPage(false)}
-            >
-              <span aria-hidden="true">← </span>
-              {t("settingsNav.allSettings")}
-            </button>
-          )}
           <h1 ref={heading} tabIndex={-1}>
             {page.label}
           </h1>

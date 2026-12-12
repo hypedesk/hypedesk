@@ -65,6 +65,10 @@
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core sin conexión · reconectando",
+  "sourcesSummary": {
+    "short": "{{connected}}/{{total}}",
+    "title": "{{connected}} de {{total}} fuentes conectadas"
+  },
   "themeName": "Tema: {{name}}",
   "unknownWidgetTitle": "Widget desconocido",
   "platforms": {
@@ -138,8 +142,8 @@
     "mobile": "Móvil"
   },
   "contextFallback": {
-    "dock": "Este diseño no tiene disposición para el dock de OBS: el dock usa la de escritorio",
-    "mobile": "Este diseño no tiene disposición móvil: el teléfono usa la de escritorio"
+    "dock": "Este diseño no tiene disposición para el dock de OBS: el dock muestra los paneles de escritorio en una columna",
+    "mobile": "Este diseño no tiene disposición móvil: el teléfono muestra los paneles de escritorio en una columna"
   },
   "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",

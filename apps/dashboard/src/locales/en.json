@@ -65,6 +65,10 @@
   "sourceDetails": "{{source}}: show connection details",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core offline · reconnecting",
+  "sourcesSummary": {
+    "short": "{{connected}}/{{total}}",
+    "title": "{{connected}} of {{total}} sources connected"
+  },
   "themeName": "Theme: {{name}}",
   "unknownWidgetTitle": "Unknown widget",
   "platforms": {
@@ -138,8 +142,8 @@
     "mobile": "Mobile"
   },
   "contextFallback": {
-    "dock": "This layout has no OBS dock arrangement: the dock uses the desktop one",
-    "mobile": "This layout has no mobile arrangement: phones use the desktop one"
+    "dock": "This layout has no OBS dock arrangement: the dock shows the desktop panels in one column",
+    "mobile": "This layout has no mobile arrangement: phones show the desktop panels in one column"
   },
   "catalogIncluded": "Included",
   "importLayout": "Import layout",

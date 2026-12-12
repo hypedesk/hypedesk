@@ -52,11 +52,28 @@ export function resolveContext(search: string, width: number): ContextName {
   return width < MOBILE_MAX_WIDTH ? "mobile" : "desktop";
 }
 
-/** The arrangement for a context; a missing one falls back to `desktop`. */
-export const contextLayout = (layout: Layout, ctx: ContextName): ContextLayout =>
-  layout.contexts[ctx] ?? layout.contexts.desktop;
-
 const isSplit = (n: LayoutNode): n is Split => "split" in n;
+
+/** Every tab group of a tree, in reading order. */
+const tabGroups = (n: LayoutNode): TabGroup[] =>
+  isSplit(n)
+    ? n.children.flatMap(tabGroups)
+    : [n.active ? { tabs: n.tabs, active: n.active } : { tabs: n.tabs }];
+
+/**
+ * The arrangement for a context. A missing dock or mobile context is one column of the desktop
+ * groups in order, floating ones last, like the Dock and Mobile presets (#350): desktop's
+ * columns do not fit a narrow window.
+ */
+export function contextLayout(layout: Layout, ctx: ContextName): ContextLayout {
+  const own = layout.contexts[ctx];
+  if (own) return own;
+  const { root, floating = [] } = layout.contexts.desktop;
+  const groups = [...tabGroups(root), ...floating.flatMap(tabGroups)];
+  // Explicit equal sizes, as fromDockview writes them, so an untouched fallback is not saved.
+  const children = groups.map((g) => ({ ...g, size: round(1 / groups.length) }));
+  return { root: { split: "column", children }, floating: [] };
+}
 const direction = (o: Orientation) => (o === Orientation.HORIZONTAL ? "row" : "column");
 const orthogonal = (o: Orientation) =>
   o === Orientation.HORIZONTAL ? Orientation.VERTICAL : Orientation.HORIZONTAL;

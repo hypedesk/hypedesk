@@ -130,7 +130,9 @@ test("import shows validation errors, warnings and a preview, then stores the la
   fireEvent.click(within(dialog).getByRole("tab", { name: "OBS dock" }));
   const mobile = within(dialog).getByRole("tab", { name: "Mobile" });
   expect(mobile.getAttribute("aria-disabled")).toBe("true");
-  expect(mobile.title).toBe("This layout has no mobile arrangement: phones use the desktop one");
+  expect(mobile.title).toBe(
+    "This layout has no mobile arrangement: phones show the desktop panels in one column",
+  );
 
   await act(async () => fireEvent.click(importButton));
   const imported = store.get().layouts[store.get().active];
