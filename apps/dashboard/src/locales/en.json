@@ -331,7 +331,7 @@
     }
   },
   "user-card": {
-    "empty": "Click a name in the chat to see that user.",
+    "empty": "Pick a message to see who wrote it: click it, or use ↑ ↓ and Enter.",
     "roles": {
       "broadcaster": "Broadcaster",
       "mod": "Moderator",

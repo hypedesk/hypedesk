@@ -19,23 +19,24 @@ export const gaming: Layout = {
       root: {
         split: "row",
         children: [
+          // The user card is a tab beside Top gifters (issue 352): picking a chatter brings it to the
+          // front, so it needs no fixed column of its own.
           {
-            size: 0.22,
+            size: 0.26,
             split: "column",
             children: [
-              { size: 0.65, tabs: ["feed-1"] },
-              { size: 0.35, tabs: ["gifters-1"] },
+              { size: 0.55, tabs: ["feed-1"] },
+              { size: 0.45, tabs: ["gifters-1", "user-1"], active: "gifters-1" },
             ],
           },
           {
-            size: 0.56,
+            size: 0.74,
             split: "column",
             children: [
               { size: 0.8, tabs: ["chat-1"] },
               { size: 0.2, tabs: ["send-1"] },
             ],
           },
-          { size: 0.22, tabs: ["user-1"] },
         ],
       },
     },

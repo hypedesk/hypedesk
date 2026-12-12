@@ -331,7 +331,7 @@
     }
   },
   "user-card": {
-    "empty": "Hacé clic en un nombre del chat para ver a ese usuario.",
+    "empty": "Elegí un mensaje para ver quién lo escribió: hacé clic, o usá ↑ ↓ y Enter.",
     "roles": {
       "broadcaster": "Streamer",
       "mod": "Moderador",
