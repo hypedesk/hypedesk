@@ -821,11 +821,11 @@ button.hd-source:hover {
   margin-inline-end: calc(var(--spacing) * 1);
 }
 
-.hd-instance-actions {
+.hd-actions-menu {
   position: relative;
 }
 
-.hd-instance-actions .hd-menu {
+.hd-actions-menu .hd-menu {
   top: 100%;
   right: 0;
 }
