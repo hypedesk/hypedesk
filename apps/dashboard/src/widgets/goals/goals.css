@@ -32,11 +32,45 @@
 .hd-goals-inactive {
   opacity: 0.6;
 }
+.hd-goals-header {
+  display: flex;
+  justify-content: flex-end;
+}
+.hd-goals-new {
+  font-size: 12px;
+}
 .hd-goals-head,
 .hd-goals-meta {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
+}
+.hd-goals-head strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-goals-head .hd-icon-button {
+  width: 24px;
+  height: 24px;
+}
+.hd-goals-meta > :first-child {
+  flex: 1;
+}
+.hd-goals-badge {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
+}
+/* Completed (issue 347): the count, badge and bar use the success color. */
+.hd-goals-done .hd-goals-count,
+.hd-goals-completed {
+  color: var(--color-success);
+}
+.hd-goals .hd-goals-done progress {
+  accent-color: var(--color-success);
 }
 .hd-goals-meta {
   color: var(--color-text-secondary);
