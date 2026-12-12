@@ -242,7 +242,7 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
 }
 
 /** Instance ids that appear in any context's tree or floating groups. */
-function placedInstances(contexts: Layout["contexts"]): Set<string> {
+export function placedInstances(contexts: Layout["contexts"]): Set<string> {
   const used = new Set<string>();
   const collect = (n: LayoutNode) => {
     if (isSplit(n)) n.children.forEach(collect);

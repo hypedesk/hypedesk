@@ -897,7 +897,9 @@
       "timeout": "Time out the selected user (10 min)",
       "ban": "Ban the selected user (press twice)",
       "help": "Show keyboard shortcuts",
-      "close": "Close the overlay or settings, or leave a field"
+      "close": "Close the overlay or settings, or leave a field",
+      "undo": "Undo the last layout change",
+      "redo": "Redo the layout change"
     },
     "noMessage": "Select a message in the chat first.",
     "noMessageBox": "Add the Send message widget to use this shortcut.",
@@ -1076,5 +1078,9 @@
       "raids": "Raids",
       "manual": "Manual"
     }
+  },
+  "layoutHistory": {
+    "undo": "Undo",
+    "removed": "Removed {{name}}"
   }
 }
