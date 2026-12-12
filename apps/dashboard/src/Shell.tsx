@@ -54,6 +54,9 @@ export interface TopBarProps {
   onToggleEdit(): void;
   /** Opens the Add widget overlay (dock edit mode, #160). */
   onAddWidget?(): void;
+  /** Undoes the last layout change; shown in edit mode only (#374). */
+  onUndo?(): void;
+  canUndo?: boolean;
   settingsOpen: boolean;
   onToggleSettings(): void;
   /** Viewer count per platform or one total (#218); default per platform. */
@@ -145,6 +148,21 @@ export function TopBar(props: TopBarProps) {
           >
             <Icon>
               <path d="M12 5v14M5 12h14" />
+            </Icon>
+          </button>
+        )}
+        {props.onUndo && (
+          <button
+            type="button"
+            className="hd-icon-button"
+            aria-label={t("layoutHistory.undo")}
+            title={`${t("layoutHistory.undo")} (Ctrl/⌘+Z)`}
+            disabled={!props.canUndo}
+            onClick={props.onUndo}
+          >
+            <Icon>
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
             </Icon>
           </button>
         )}

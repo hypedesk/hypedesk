@@ -211,12 +211,32 @@ export function Dashboard(props: DashboardProps) {
         },
       ),
     );
-    loading.current = false;
+    // dockview reports the change on a microtask queued during fromJSON: let it pass as part of the
+    // load, so a reload (undo, #374) is not saved back as a new edit.
+    queueMicrotask(() => {
+      loading.current = false;
+    });
   };
 
   // Runs after onReady (child effects first). Switching context swaps the whole arrangement (each context keeps its own).
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the context changes.
   useEffect(load, [props.context]);
+
+  // A layout changed from outside (undo/redo, #374) reloads the arrangement. Our own saves come
+  // back equal to what dockview shows, and a reload remounts every panel, so only a real
+  // difference reloads.
+  const shown = useRef(props.layout);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs per layout; load reads the latest props.
+  useEffect(() => {
+    const a = api.current;
+    const { layout, context } = props;
+    const before = JSON.stringify(contextLayout(shown.current, context));
+    shown.current = layout;
+    const next = JSON.stringify(contextLayout(layout, context));
+    if (!a || before === next) return;
+    if (JSON.stringify(fromDockview(a.toJSON(), layout, context).contexts[context]) !== next)
+      load();
+  }, [props.layout]);
 
   // Instances added from the catalog (#39) open as a tab in the active group; onChange then saves them.
   useEffect(() => {

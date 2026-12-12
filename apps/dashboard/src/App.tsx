@@ -8,10 +8,18 @@ import { BridgePack } from "./BridgePack.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard } from "./Dashboard.tsx";
+import { emptyHistory, record, redo, undo } from "./history.ts";
 import { widgetName } from "./i18n.ts";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
-import { addInstance, type Layout, resolveContext } from "./layout.ts";
+import {
+  addInstance,
+  contextLayout,
+  type Layout,
+  placedInstances,
+  resolveContext,
+  unplacedInstances,
+} from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { errorText } from "./messages.ts";
 import { type Moderation, moderationBlock } from "./moderation.ts";
@@ -51,6 +59,8 @@ import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 const SHORTCUT_TIMEOUT = 600;
 /** How long a shortcut's notice stays, in ms. */
 const NOTICE_MS = 5000;
+/** How long the "Removed X · Undo" toast stays, in ms (#374): long enough to reach its button. */
+const REMOVED_MS = 10000;
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 export const registry = createWidgetRegistry();
@@ -82,15 +92,49 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [store] = useState(() => layouts ?? createLayoutStore({ preset: gaming }));
   const state = useLayouts(store);
   const layout = state.layouts[state.active] ?? gaming;
-  const setLayout = (next: Layout) => store.save(state.active, next);
   const [managing, setManaging] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [context] = useState(() => resolveContext(location.search, innerWidth));
+  // Undo/redo (#374): snapshots of the layout during one edit session of one layout.
+  const [history, setHistory] = useState(emptyHistory<Layout>);
+  /** The widget the last change removed from this context, for the "Removed X · Undo" toast. */
+  const [removed, setRemoved] = useState<string>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new session per edit mode and layout.
+  useEffect(() => {
+    setHistory(emptyHistory());
+    setRemoved(undefined);
+  }, [editMode, state.active]);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(undefined), REMOVED_MS);
+    return () => clearTimeout(timer);
+  }, [removed]);
+  const setLayout = (next: Layout) => {
+    if (editMode) {
+      // An instance just added from the catalog is unplaced until dockview opens it: that second
+      // save completes the same step, so it records nothing.
+      if (unplacedInstances(layout).length === 0) setHistory((h) => record(h, layout));
+      // The instances this context shows (the key only names the slot placedInstances reads).
+      const shown = (l: Layout) => placedInstances({ desktop: contextLayout(l, context) });
+      const after = shown(next);
+      const gone = [...shown(layout)].find((id) => !after.has(id));
+      const widgetId = gone && layout.widgets[gone]?.widget;
+      setRemoved(widgetId ? widgetName(widgetId, widgets.get(widgetId)?.name) : undefined);
+    }
+    store.save(state.active, next);
+  };
+  const step = (move: typeof undo) => {
+    const r = move(history, layout);
+    if (!r) return;
+    setHistory(r.history);
+    setRemoved(undefined);
+    store.save(state.active, r.value);
+  };
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** The page a link asked for (#346); undefined opens the last one. */
   const [settingsPage, setSettingsPage] = useState<string>();
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
-  const [context] = useState(() => resolveContext(location.search, innerWidth));
   // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
   const dock = context === "dock";
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -202,6 +246,19 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       },
     },
     { id: "openSettings", keys: ["Ctrl+,"], run: toggleSettings },
+    // Edit mode only: elsewhere Ctrl+Z stays with the browser (#374).
+    {
+      id: "undo",
+      keys: ["Ctrl+Z", "Meta+Z"],
+      label: "Ctrl/⌘+Z",
+      run: () => (editMode ? step(undo) : false),
+    },
+    {
+      id: "redo",
+      keys: ["Ctrl+Shift+Z", "Shift+Meta+Z"],
+      label: "Ctrl/⌘+Shift+Z",
+      run: () => (editMode ? step(redo) : false),
+    },
     {
       id: "focusMessageBox",
       keys: ["/"],
@@ -419,6 +476,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               editMode={editMode}
               onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
               onToggleEdit={toggleEdit}
+              onUndo={editMode ? () => step(undo) : undefined}
+              canUndo={history.past.length > 0}
               settingsOpen={settingsOpen}
               viewerMode={viewerMode}
               onToggleSettings={toggleSettings}
@@ -457,9 +516,18 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               saveMessage={state.saveMessage}
               onOpenConnections={openConnections}
             />
-            <p role="status" className="hd-shortcut-notice">
-              {notice}
-            </p>
+            <div role="status" className="hd-shortcut-notice">
+              {removed ? (
+                <span className="hd-undo-toast">
+                  {t("layoutHistory.removed", { name: removed })}
+                  <button type="button" className="hd-button" onClick={() => step(undo)}>
+                    {t("layoutHistory.undo")}
+                  </button>
+                </span>
+              ) : (
+                notice
+              )}
+            </div>
             {helpOpen && (
               <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />
             )}
