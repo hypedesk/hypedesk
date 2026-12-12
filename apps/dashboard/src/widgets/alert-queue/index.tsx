@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alert queue (#59): the core's queue (now playing, up next, played) with pause, skip, clear and
-// replay. The queue's settings are a Settings page (Overlays → Alerts, issue 346); the widget links there.
+// replay. Its settings are a Settings page (Overlays → Alerts, issue 346); the widget links there.
 // Media, sounds and texts per alert are the Alert Box overlay widget's fields (issue 312).
 import { PlatformIcon, Skeleton } from "@hypedesk/ui";
 import { type Alert, type AlertState, defineWidget, type Store } from "@hypedesk/widget-sdk";
