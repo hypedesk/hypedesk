@@ -3,6 +3,7 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import { AlertSettings } from "./AlertSettings.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
@@ -20,7 +21,7 @@ import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
-import { type SettingsGroup, SettingsView } from "./SettingsView.tsx";
+import { OpenSettingsContext, type SettingsGroup, SettingsView } from "./SettingsView.tsx";
 import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
@@ -85,6 +86,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [managing, setManaging] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The page a link asked for (#346); undefined opens the last one. */
+  const [settingsPage, setSettingsPage] = useState<string>();
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
@@ -125,6 +128,13 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   };
   const toggleSettings = () => {
     setSettingsOpen(!settingsOpen);
+    setSettingsPage(undefined);
+    setEditMode(false);
+    setEditing(null);
+  };
+  const openSettingsPage = (page: string) => {
+    setSettingsOpen(true);
+    setSettingsPage(page);
     setEditMode(false);
     setEditing(null);
   };
@@ -301,6 +311,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           label: t("overlayWidgets.title"),
           render: () => <OverlayWidgets />,
         },
+        { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
       ],
     },
     {
@@ -412,22 +423,25 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             {context === "desktop" && <UpdateBanner />}
             <main className="hd-main" data-settings={settingsOpen || undefined}>
               {state.ready && (
-                <Dashboard
-                  key={state.active}
-                  layout={layout}
-                  context={context}
-                  registry={widgets}
-                  editMode={editMode}
-                  onLayoutChange={setLayout}
-                  onOpenSettings={setEditing}
-                  focus={focus}
-                />
+                <OpenSettingsContext value={openSettingsPage}>
+                  <Dashboard
+                    key={state.active}
+                    layout={layout}
+                    context={context}
+                    registry={widgets}
+                    editMode={editMode}
+                    onLayoutChange={setLayout}
+                    onOpenSettings={setEditing}
+                    focus={focus}
+                  />
+                </OpenSettingsContext>
               )}
               {editMode && (!dock || editing || catalogOpen) && sidePanel()}
               {settingsOpen && (
                 <SettingsView
                   groups={settingsGroups}
                   compact={context !== "desktop"}
+                  initialPage={settingsPage}
                   onClose={() => setSettingsOpen(false)}
                 />
               )}

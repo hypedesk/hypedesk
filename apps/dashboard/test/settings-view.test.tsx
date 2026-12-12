@@ -4,6 +4,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
+import type { Layout } from "../src/layout.ts";
+import { createLayoutStore } from "../src/layouts-store.ts";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
 
@@ -94,4 +96,52 @@ test("dock: the menu is a list that drills down to a page with a back button", (
   fireEvent.click(within(view).getByRole("button", { name: "All settings" }));
   expect(within(view).queryByRole("heading", { level: 1 })).toBeNull();
   expect(menu()).toBeTruthy();
+});
+
+test("Overlays → Alerts holds the alert queue settings (#346)", () => {
+  const view = openSettings();
+  fireEvent.click(within(menu()).getByRole("button", { name: "Alerts" }));
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
+  expect(within(view).getByRole("status", { name: "Loading…" })).toBeTruthy();
+});
+
+const alertsLayout: Layout = {
+  name: "Alerts",
+  widgets: { "alerts-1": { widget: "core.alert-queue", settings: {} } },
+  contexts: {
+    desktop: { root: { tabs: ["alerts-1"], active: "alerts-1" } },
+    dock: { root: { tabs: ["alerts-1"], active: "alerts-1" } },
+  },
+};
+async function openFromWidget() {
+  const core = fakeCore([]);
+  render(
+    <App
+      host={core.host}
+      coreAddress="127.0.0.1:4848"
+      themes={fakeThemes().themes}
+      layouts={createLayoutStore({ preset: alertsLayout })}
+    />,
+  );
+  await core.open();
+  core.frame("alerts", { paused: false, queue: [], history: [] });
+  fireEvent.click(screen.getByRole("button", { name: "Alert settings" }));
+  return screen.getByRole("region", { name: "Settings" });
+}
+
+test("the Alert queue widget's link opens Settings on Alerts (#346)", async () => {
+  localStorage.setItem("hypedesk.settingsPage", "language");
+  const view = await openFromWidget();
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
+  expect(within(menu()).getByRole("button", { name: "Alerts" }).getAttribute("aria-current")).toBe(
+    "page",
+  );
+  expect(localStorage.getItem("hypedesk.settingsPage")).toBe("alerts");
+});
+
+test("dock: the widget's link goes straight to the Alerts page (#346)", async () => {
+  history.replaceState(null, "", "/?view=dock");
+  const view = await openFromWidget();
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
+  expect(within(view).getByRole("button", { name: "All settings" })).toBeTruthy();
 });

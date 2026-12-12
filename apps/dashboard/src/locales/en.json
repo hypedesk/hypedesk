@@ -48,7 +48,8 @@
     },
     "pages": {
       "obs": "OBS connection",
-      "theme": "Theme"
+      "theme": "Theme",
+      "alerts": "Alerts"
     },
     "shortcutsHint": "Every keyboard shortcut HypeDesk has. Press ? anywhere to see them.",
     "showShortcuts": "Show keyboard shortcuts"
