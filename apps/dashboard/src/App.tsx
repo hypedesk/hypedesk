@@ -91,8 +91,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
-  // In the dock the catalog is an overlay opened on demand, so the layout keeps its width (#160).
-  const dock = context === "dock";
+  // In the dock and on a phone the catalog is an overlay opened on demand, so the layout keeps its
+  // size in edit mode (#160, #378).
+  const compact = context !== "desktop";
   const [catalogOpen, setCatalogOpen] = useState(false);
   // The status bar opens the Connection status panel, or focuses the one already there (#200).
   const [focus, setFocus] = useState<{ id: string }>();
@@ -388,7 +389,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           setLayout(addInstance(layout, widgetId).layout);
           setCatalogOpen(false);
         }}
-        onClose={dock ? () => setCatalogOpen(false) : undefined}
+        onClose={compact ? () => setCatalogOpen(false) : undefined}
       />
     );
   };
@@ -412,12 +413,12 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               layoutSwitcher={
                 <LayoutSwitcher
                   store={store}
-                  compact={context !== "desktop"}
+                  compact={compact}
                   onManage={() => setManaging(true)}
                 />
               }
               editMode={editMode}
-              onAddWidget={dock && editMode ? () => setCatalogOpen(true) : undefined}
+              onAddWidget={compact && editMode ? () => setCatalogOpen(true) : undefined}
               onToggleEdit={toggleEdit}
               settingsOpen={settingsOpen}
               viewerMode={viewerMode}
@@ -439,11 +440,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                   />
                 </OpenSettingsContext>
               )}
-              {editMode && (!dock || editing || catalogOpen) && sidePanel()}
+              {editMode && (!compact || editing || catalogOpen) && sidePanel()}
               {settingsOpen && (
                 <SettingsView
                   groups={settingsGroups}
-                  compact={context !== "desktop"}
+                  compact={compact}
                   initialPage={settingsPage}
                   onClose={() => setSettingsOpen(false)}
                 />
