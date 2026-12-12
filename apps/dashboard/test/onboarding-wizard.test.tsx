@@ -89,7 +89,7 @@ test("is a full-screen dialog that starts on Welcome and can be skipped", async 
   expect(screen.getByRole("dialog", { name: "Initial setup" })).toBeTruthy();
   expect(screen.getByText("Step 1 of 8")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Welcome to HypeDesk" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Skip the tour" }));
+  fireEvent.click(screen.getByRole("button", { name: "Skip setup" }));
   await settle();
   expect(api.calls).toContainEqual({
     method: "PUT",
