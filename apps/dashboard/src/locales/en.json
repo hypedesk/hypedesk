@@ -1021,9 +1021,18 @@
       "mediaPlaceholder": "assets/file.webm, library:file.webm or https://…"
     },
     "test": {
-      "title": "Test alerts",
-      "button": "Test {{type}} ({{platform}})"
-    }
+      "pick": "Alert to test",
+      "option": "{{type}} ({{platform}})",
+      "button": "Test"
+    },
+    "newInstanceName": "New instance name",
+    "copyUrlShort": "Copy URL",
+    "settingsShort": "Settings",
+    "removeShort": "Remove",
+    "renameInstance": "Rename {{name}}",
+    "renameHint": "Click to rename",
+    "actions": "Actions for {{name}}",
+    "save": "Save"
   },
   "goals": {
     "new": "New goal",

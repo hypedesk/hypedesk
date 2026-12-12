@@ -1021,9 +1021,18 @@
       "mediaPlaceholder": "assets/archivo.webm, library:archivo.webm o https://…"
     },
     "test": {
-      "title": "Probar alertas",
-      "button": "Probar {{type}} ({{platform}})"
-    }
+      "pick": "Alerta a probar",
+      "option": "{{type}} ({{platform}})",
+      "button": "Probar"
+    },
+    "newInstanceName": "Nombre de la nueva instancia",
+    "copyUrlShort": "Copiar URL",
+    "settingsShort": "Ajustes",
+    "removeShort": "Quitar",
+    "renameInstance": "Renombrar {{name}}",
+    "renameHint": "Clic para renombrar",
+    "actions": "Acciones de {{name}}",
+    "save": "Guardar"
   },
   "goals": {
     "new": "Nueva meta",

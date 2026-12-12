@@ -286,7 +286,7 @@ export function WidgetFieldsForm({
         ),
       )}
       {shown.length > 0 && (
-        <div role="alert">
+        <div role="alert" className="hd-error">
           <p>{t("overlayWidgets.form.invalid")}</p>
           <ul>
             {shown.map((s) => (
@@ -295,12 +295,14 @@ export function WidgetFieldsForm({
           </ul>
         </div>
       )}
-      <ActionButton type="submit" onAction={save} errorLabel={null}>
-        {t("overlayWidgets.form.save")}
-      </ActionButton>{" "}
-      <button type="button" className="hd-button" onClick={onClose}>
-        {t("overlayWidgets.form.close")}
-      </button>
+      <div className="hd-field-row">
+        <ActionButton type="submit" onAction={save} errorLabel={null}>
+          {t("overlayWidgets.form.save")}
+        </ActionButton>
+        <button type="button" className="hd-button" onClick={onClose}>
+          {t("overlayWidgets.form.close")}
+        </button>
+      </div>
     </form>
   );
 }
