@@ -793,7 +793,8 @@
     }
   },
   "update": {
-    "available": "Version {{version}} available",
+    "banner": "HypeDesk update",
+    "available": "Version <strong>{{version}}</strong> available",
     "notes": "What's new",
     "install": "Install",
     "later": "Later",

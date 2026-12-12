@@ -73,6 +73,23 @@ test("offers the new version; Later hides it", async () => {
   expect(screen.queryByRole("status")).toBeNull();
 });
 
+test("the banner is a styled region with the version, a What's new link and both actions (#351)", async () => {
+  const { core, fetch } = fakeCore(AVAILABLE);
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  const banner = screen.getByRole("region", { name: "HypeDesk update" });
+  expect(banner.className).toBe("hd-update");
+  const b = within(banner);
+  expect(b.getByText("0.1.0-alpha.2").tagName).toBe("STRONG");
+  const link = b.getByRole("link", { name: "What's new" });
+  expect(link.getAttribute("href")).toBe(NOTES);
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(b.getByRole("button", { name: "Install" })).toBeTruthy();
+  fireEvent.click(b.getByRole("button", { name: "Later" }));
+  expect(screen.queryByRole("region")).toBeNull();
+  expect(core.calls).not.toContain("POST /api/update/install");
+});
+
 test("Install opens a dialog with the notes and the steps; Not now closes it", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
   render(<UpdateBanner base={BASE} fetch={fetch} />);

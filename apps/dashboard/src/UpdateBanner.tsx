@@ -6,7 +6,7 @@
 // anywhere else (dev, macOS) this renders nothing.
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { CoreError, coreError, messageText } from "./messages.ts";
 
@@ -174,7 +174,7 @@ export function UpdateBanner({
   };
 
   const failedNotice = state?.failed && (
-    <div className="hd-update">
+    <div className="hd-update hd-update-error">
       <span role="alert">{messageText(t, state.failed.error)}</span>
       <ActionButton className="hd-button" onAction={dismiss}>
         {t("update.dismiss")}
@@ -223,9 +223,17 @@ export function UpdateBanner({
   return (
     <>
       {notice}
-      <div className="hd-update">
+      <section className="hd-update" aria-label={t("update.banner")}>
         <span role="status">
-          {installing ? t("update.updating", { detail }) : t("update.available", { version })}
+          {installing ? (
+            t("update.updating", { detail })
+          ) : (
+            <Trans
+              i18nKey="update.available"
+              values={{ version }}
+              components={{ strong: <strong /> }}
+            />
+          )}
         </span>
         {installing ? (
           <button type="button" className="hd-button" onClick={() => setOpen(true)}>
@@ -233,19 +241,24 @@ export function UpdateBanner({
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              className="hd-button hd-button-primary"
-              onClick={() => setOpen(true)}
-            >
-              {t("update.install")}
-            </button>
-            <button type="button" className="hd-button" onClick={() => setHidden(true)}>
-              {t("update.later")}
-            </button>
+            <a href={state.notesUrl} target="_blank" rel="noreferrer">
+              {t("update.notes")}
+            </a>
+            <span className="hd-update-actions">
+              <button
+                type="button"
+                className="hd-button hd-button-primary"
+                onClick={() => setOpen(true)}
+              >
+                {t("update.install")}
+              </button>
+              <button type="button" className="hd-button" onClick={() => setHidden(true)}>
+                {t("update.later")}
+              </button>
+            </span>
           </>
         )}
-      </div>
+      </section>
       {open && (
         <div className="hd-modal-backdrop">
           <div
