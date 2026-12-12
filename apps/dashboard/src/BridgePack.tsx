@@ -86,7 +86,11 @@ export function BridgePack({
           {t("bridgePack.checkAgain")}
         </ActionButton>
       </div>
-      {failed && <p role="alert">{t("bridgePack.errors.check")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("bridgePack.errors.check")}
+        </p>
+      )}
     </div>
   );
 }

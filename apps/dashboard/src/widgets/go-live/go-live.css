@@ -30,6 +30,7 @@
 }
 .hd-golive-search {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--spacing) * 1);
 }
 .hd-golive-search input {
@@ -115,4 +116,9 @@
 
 .hd-golive-unavailable .hd-modal-footer {
   justify-content: flex-end;
+}
+
+/* In these columns an ActionButton is followed by other content: keep its message right below it. */
+:is(.hd-golive, .hd-golive-orphan) > .hd-action-status {
+  order: 0;
 }

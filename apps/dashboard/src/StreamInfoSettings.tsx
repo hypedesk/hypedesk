@@ -130,27 +130,33 @@ export function StreamInfoSettings({
               />
             </label>
             <p className="hd-muted">{t("streamInfo.overrideHint")}</p>
-            <ActionButton
-              type="submit"
-              disabled={!Object.keys(override).length}
-              onAction={() => call("PUT", "override", override)}
-              errorLabel={t("streamInfo.error")}
-            >
-              {t("streamInfo.saveOverride")}
-            </ActionButton>{" "}
-            <ActionButton
-              disabled={!info.override}
-              onAction={() => call("DELETE", "override")}
-              errorLabel={t("streamInfo.error")}
-            >
-              {t("streamInfo.clearOverride")}
-            </ActionButton>
+            <div className="hd-field-row">
+              <ActionButton
+                type="submit"
+                disabled={!Object.keys(override).length}
+                onAction={() => call("PUT", "override", override)}
+                errorLabel={t("streamInfo.error")}
+              >
+                {t("streamInfo.saveOverride")}
+              </ActionButton>
+              <ActionButton
+                disabled={!info.override}
+                onAction={() => call("DELETE", "override")}
+                errorLabel={t("streamInfo.error")}
+              >
+                {t("streamInfo.clearOverride")}
+              </ActionButton>
+            </div>
           </form>
         </>
       ) : failed ? null : (
         <Skeleton label={t("action.loading")} />
       )}
-      {failed && <p role="alert">{t("streamInfo.loadError")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("streamInfo.loadError")}
+        </p>
+      )}
     </section>
   );
 }

@@ -133,25 +133,27 @@ export function ObsSettings({
                 onChange={(e) => setPassword(e.target.value)}
               />
             </label>
-            <p className="hd-muted">
-              <strong>{isSet ? t("obsSettings.set") : t("obsSettings.notSet")}</strong> ·{" "}
-              {t("obsSettings.passwordHint")}
+            <p>
+              <strong>{isSet ? t("obsSettings.set") : t("obsSettings.notSet")}</strong>
             </p>
-            <ActionButton
-              type="submit"
-              disabled={!password}
-              onAction={savePassword}
-              errorLabel={t("obsSettings.error")}
-            >
-              {t("obsSettings.savePassword")}
-            </ActionButton>{" "}
-            <ActionButton
-              disabled={!isSet}
-              onAction={() => call("DELETE", "secrets/obs.password")}
-              errorLabel={t("obsSettings.error")}
-            >
-              {t("obsSettings.clearPassword")}
-            </ActionButton>
+            <p className="hd-muted">{t("obsSettings.passwordHint")}</p>
+            <div className="hd-field-row">
+              <ActionButton
+                type="submit"
+                disabled={!password}
+                onAction={savePassword}
+                errorLabel={t("obsSettings.error")}
+              >
+                {t("obsSettings.savePassword")}
+              </ActionButton>
+              <ActionButton
+                disabled={!isSet}
+                onAction={() => call("DELETE", "secrets/obs.password")}
+                errorLabel={t("obsSettings.error")}
+              >
+                {t("obsSettings.clearPassword")}
+              </ActionButton>
+            </div>
           </form>
           <form onSubmit={noSubmit}>
             <label className="hd-form-field">
@@ -166,24 +168,30 @@ export function ObsSettings({
               />
             </label>
             <p className="hd-muted">{t("obsSettings.urlHint")}</p>
-            <ActionButton
-              type="submit"
-              onAction={() => call("PUT", "golive/obs", { url: url.trim() || null })}
-              errorLabel={t("obsSettings.error")}
-            >
-              {t("obsSettings.saveUrl")}
-            </ActionButton>{" "}
-            {/* The result below is the feedback; it never throws. */}
-            <ActionButton onAction={test} doneLabel={null}>
-              {t("obsSettings.test")}
-            </ActionButton>
+            <div className="hd-field-row">
+              <ActionButton
+                type="submit"
+                onAction={() => call("PUT", "golive/obs", { url: url.trim() || null })}
+                errorLabel={t("obsSettings.error")}
+              >
+                {t("obsSettings.saveUrl")}
+              </ActionButton>
+              {/* The result below is the feedback; it never throws. */}
+              <ActionButton onAction={test} doneLabel={null}>
+                {t("obsSettings.test")}
+              </ActionButton>
+            </div>
           </form>
         </>
       ) : (
         <Skeleton label={t("action.loading")} />
       )}
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
-      {failed && <p role="alert">{t("obsSettings.error")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("obsSettings.error")}
+        </p>
+      )}
     </section>
   );
 }
