@@ -7,8 +7,6 @@
     "platforms": "Por plataforma",
     "unified": "Total unificado"
   },
-  "float": "Hacer flotante",
-  "popOut": "Abrir en ventana",
   "widgetSettings": "Ajustes de {{title}}",
   "removeWidget": "Quitar {{title}}",
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
@@ -897,7 +895,8 @@
       "timeout": "Silenciar al usuario seleccionado (10 min)",
       "ban": "Banear al usuario seleccionado (pulsar dos veces)",
       "help": "Mostrar los atajos de teclado",
-      "close": "Cerrar la ventana o la configuración, o salir de un campo"
+      "close": "Cerrar la ventana o la configuración, o salir de un campo",
+      "movePanel": "Mover el widget activo (modo edición)"
     },
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
@@ -1076,5 +1075,36 @@
       "raids": "Raids",
       "manual": "Manual"
     }
+  },
+  "move": {
+    "button": "Mover {{title}}…",
+    "tabLeft": "Mover pestaña a la izquierda",
+    "tabRight": "Mover pestaña a la derecha",
+    "split": {
+      "left": "Dividir a la izquierda",
+      "right": "Dividir a la derecha",
+      "up": "Dividir arriba",
+      "down": "Dividir abajo"
+    },
+    "toGroup": "Mover al grupo",
+    "float": "Hacer flotante",
+    "window": "Ventana nueva",
+    "done": {
+      "left": "{{title}} se movió a la izquierda.",
+      "right": "{{title}} se movió a la derecha.",
+      "up": "{{title}} se movió arriba.",
+      "down": "{{title}} se movió abajo.",
+      "tab": "{{title}} pasó a la pestaña {{n}} de {{count}}.",
+      "group": "{{title}} se movió al grupo de {{titles}}.",
+      "float": "{{title}} ahora es flotante.",
+      "window": "{{title}} se abrió en una ventana nueva."
+    },
+    "none": {
+      "left": "{{title}} no puede moverse más a la izquierda.",
+      "right": "{{title}} no puede moverse más a la derecha.",
+      "up": "{{title}} no puede moverse más arriba.",
+      "down": "{{title}} no puede moverse más abajo."
+    },
+    "blocked": "El navegador bloqueó la ventana nueva de {{title}}."
   }
 }
