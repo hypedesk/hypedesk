@@ -113,6 +113,18 @@
   align-self: stretch;
 }
 
+/* Fields, help text and button rows in a settings form sit at one uniform gap (#345). */
+.hd-settings-body form:not(.hd-theme-url) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-settings-body form > .hd-field-row {
+  align-self: stretch;
+}
+
 /* The moved components' own sections lay out like the page body. */
 .hd-settings-body > section:not(.hd-themes) {
   display: flex;

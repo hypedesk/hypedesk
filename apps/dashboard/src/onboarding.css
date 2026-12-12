@@ -140,6 +140,7 @@
 
 .hd-onb-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--spacing) * 1);
   padding-top: calc(var(--spacing) * 2);
@@ -276,6 +277,7 @@
 
 .hd-onb-inline {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--spacing) * 1);
 }
 
