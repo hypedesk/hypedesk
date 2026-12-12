@@ -11,6 +11,13 @@
   "popOut": "Pop out",
   "widgetSettings": "{{title}} settings",
   "removeWidget": "Remove {{title}}",
+  "dropZone": {
+    "left": "Split left",
+    "right": "Split right",
+    "top": "Split up",
+    "bottom": "Split down",
+    "center": "Add as tab"
+  },
   "unknownWidget": "Widget \"{{id}}\" is not installed",
   "invalidSettings": "{{name}}: invalid settings",
   "addWidget": "Add widget",
