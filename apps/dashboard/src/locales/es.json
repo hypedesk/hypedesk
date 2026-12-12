@@ -137,7 +137,11 @@
     "dock": "Dock de OBS",
     "mobile": "Móvil"
   },
-  "contextFallback": "Sin definir: usa la disposición de escritorio",
+  "contextFallback": {
+    "dock": "Este diseño no tiene disposición para el dock de OBS: el dock usa la de escritorio",
+    "mobile": "Este diseño no tiene disposición móvil: el teléfono usa la de escritorio"
+  },
+  "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",
@@ -650,7 +654,7 @@
   "onboarding": {
     "title": "Configuración inicial",
     "stepOf": "Paso {{n}} de {{total}}",
-    "skip": "Saltar el recorrido",
+    "skip": "Saltar configuración",
     "back": "Atrás",
     "next": "Siguiente: {{step}}",
     "finish": "Abrir mi panel",
@@ -789,7 +793,8 @@
     }
   },
   "update": {
-    "available": "Versión {{version}} disponible",
+    "banner": "Actualización de HypeDesk",
+    "available": "Versión <strong>{{version}}</strong> disponible",
     "notes": "Novedades",
     "install": "Instalar",
     "later": "Más tarde",
@@ -1037,7 +1042,7 @@
     "new": "Nueva meta",
     "editTitle": "Editar {{title}}",
     "title": "Título",
-    "metric": "Cuenta",
+    "metric": "Qué cuenta",
     "platformsHint": "Plataformas (ninguna = todas)",
     "target": "Objetivo",
     "current": "Actual",
@@ -1045,11 +1050,13 @@
     "save": "Guardar meta",
     "cancel": "Cancelar",
     "edit": "Editar",
+    "actions": "Acciones de {{title}}",
     "pause": "Pausar",
     "resume": "Reanudar",
     "delete": "Eliminar",
     "deleteConfirm": "¿Eliminar la meta \"{{title}}\"? Se pierde su progreso.",
     "paused": "En pausa",
+    "completed": "Cumplida",
     "allPlatforms": "Todas las plataformas",
     "progress": "{{current, number}} / {{target, number}}",
     "empty": "Todavía no hay metas. Creá una para seguir follows, subs, bits, diamantes y más.",

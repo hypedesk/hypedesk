@@ -62,6 +62,11 @@ const mount = async (list?: Goal[]) => {
 };
 const item = (title: string) =>
   within(screen.getByRole("listitem", { name: title }) as HTMLElement);
+/** Opens the goal's "⋯" menu and returns the item to query its actions. */
+const actions = (title: string) => {
+  fireEvent.click(item(title).getByRole("button", { name: `Actions for ${title}` }));
+  return item(title);
+};
 
 test("shows a skeleton until the core sends the goals, then an empty state", async () => {
   const core = await mount();
@@ -85,13 +90,33 @@ test("lists goals with their progress and updates live", async () => {
   expect(screen.queryByRole("listitem", { name: "Diamond goal" })).toBeNull();
 });
 
+test("a completed goal is marked and styled as done", async () => {
+  await mount([{ ...FOLLOWS, current: 104 }, DIAMONDS]);
+  const done = screen.getByRole("listitem", { name: "Follower goal" });
+  expect(done.classList.contains("hd-goals-done")).toBe(true);
+  expect(within(done).getByText("Completed")).toBeTruthy();
+  const open = screen.getByRole("listitem", { name: "Diamond goal" });
+  expect(open.classList.contains("hd-goals-done")).toBe(false);
+  expect(within(open).queryByText("Completed")).toBeNull();
+});
+
+test("New goal is a small header button and hides while the form is open", async () => {
+  await mount([FOLLOWS]);
+  const add = screen.getByRole("button", { name: "New goal" });
+  expect(add.closest(".hd-goals-header")).toBeTruthy();
+  fireEvent.click(add);
+  expect(screen.queryByRole("button", { name: "New goal" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "New goal" })).toBeTruthy();
+});
+
 test("creates a goal", async () => {
   await mount([]);
   fireEvent.click(screen.getByRole("button", { name: "New goal" }));
   const add = screen.getByRole("button", { name: "Create goal" }) as HTMLButtonElement;
   expect(add.disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sub goal" } });
-  fireEvent.change(screen.getByLabelText("Counts"), { target: { value: "subs" } });
+  fireEvent.change(screen.getByLabelText("What counts"), { target: { value: "subs" } });
   fireEvent.click(screen.getByRole("checkbox", { name: "Twitch" }));
   fireEvent.change(screen.getByLabelText("Target"), { target: { value: "50" } });
   fireEvent.click(add);
@@ -103,9 +128,29 @@ test("creates a goal", async () => {
   });
 });
 
+test("the form lists streaming platforms only, not Donations", async () => {
+  await mount([]);
+  fireEvent.click(screen.getByRole("button", { name: "New goal" }));
+  const boxes = screen.getAllByRole("checkbox").map((b) => b.closest("label")?.textContent);
+  expect(boxes).toEqual(["Twitch", "Kick", "TikTok", "YouTube"]);
+});
+
+test("editing keeps a Donations filter saved before it was hidden", async () => {
+  await mount([{ ...FOLLOWS, metric: "donations", platforms: ["donations"] }]);
+  actions("Follower goal").getByRole("button", { name: "Edit" }).click();
+  await settle();
+  fireEvent.click(screen.getByRole("checkbox", { name: "YouTube" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+  await settle();
+  expect((requests.at(-1)?.body as { platforms?: string[] } | undefined)?.platforms).toEqual([
+    "youtube",
+    "donations",
+  ]);
+});
+
 test("edits a goal, including its current value", async () => {
   await mount([FOLLOWS]);
-  fireEvent.click(item("Follower goal").getByRole("button", { name: "Edit" }));
+  fireEvent.click(actions("Follower goal").getByRole("button", { name: "Edit" }));
   expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Follower goal");
   fireEvent.change(screen.getByLabelText("Target"), { target: { value: "200" } });
   fireEvent.change(screen.getByLabelText("Current"), { target: { value: "30" } });
@@ -118,11 +163,14 @@ test("edits a goal, including its current value", async () => {
   });
 });
 
-test("toggles and deletes a goal", async () => {
+test("toggles and deletes a goal from its actions menu", async () => {
   await mount([FOLLOWS, DIAMONDS]);
-  fireEvent.click(item("Follower goal").getByRole("button", { name: "Pause" }));
-  fireEvent.click(item("Diamond goal").getByRole("button", { name: "Resume" }));
-  fireEvent.click(item("Diamond goal").getByRole("button", { name: "Delete" }));
+  expect(item("Follower goal").queryByRole("button", { name: "Pause" })).toBeNull();
+  fireEvent.click(actions("Follower goal").getByRole("button", { name: "Pause" }));
+  fireEvent.click(actions("Diamond goal").getByRole("button", { name: "Resume" }));
+  const del = item("Diamond goal").getByRole("button", { name: "Delete" });
+  expect(del.classList.contains("hd-danger")).toBe(true);
+  fireEvent.click(del);
   await settle();
   expect(requests.map((r) => [r.method, r.path, r.body])).toEqual([
     ["PATCH", "/api/goals/g1", { active: false }],
@@ -131,9 +179,30 @@ test("toggles and deletes a goal", async () => {
   ]);
 });
 
+test("Delete asks first; cancelling sends nothing and says nothing", async () => {
+  const ask = vi.fn(() => false);
+  vi.stubGlobal("confirm", ask);
+  await mount([FOLLOWS]);
+  fireEvent.click(actions("Follower goal").getByRole("button", { name: "Delete" }));
+  await settle();
+  expect(ask).toHaveBeenCalledWith('Delete the goal "Follower goal"? Its progress is lost.');
+  expect(requests.filter((r) => r.method !== "GET")).toEqual([]);
+  expect(screen.queryByText(/Done/)).toBeNull();
+});
+
+test("Escape closes the actions menu and returns focus to its button", async () => {
+  await mount([FOLLOWS]);
+  const menu = actions("Follower goal");
+  fireEvent.keyDown(menu.getByRole("button", { name: "Pause" }), { key: "Escape" });
+  expect(menu.queryByRole("button", { name: "Pause" })).toBeNull();
+  expect(document.activeElement).toBe(
+    menu.getByRole("button", { name: "Actions for Follower goal" }),
+  );
+});
+
 test("a failed action says so", async () => {
   await mount([{ ...FOLLOWS, id: "nope" }]);
-  fireEvent.click(item("Follower goal").getByRole("button", { name: "Pause" }));
+  fireEvent.click(actions("Follower goal").getByRole("button", { name: "Pause" }));
   await settle();
   expect(screen.getByText(/Something went wrong/)).toBeTruthy();
 });
@@ -143,4 +212,14 @@ test("Spanish", async () => {
   await mount([FOLLOWS]);
   expect(item("Follower goal").getByText(/Seguidores · Todas las plataformas/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Nueva meta" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Acciones de Follower goal" }));
+  expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Nueva meta" }));
+  expect(screen.getByLabelText("Qué cuenta")).toBeTruthy();
+});
+
+test("Spanish: a completed goal says so", async () => {
+  await act(() => setLanguage("es"));
+  await mount([{ ...FOLLOWS, current: 100 }]);
+  expect(item("Follower goal").getByText("Cumplida")).toBeTruthy();
 });
