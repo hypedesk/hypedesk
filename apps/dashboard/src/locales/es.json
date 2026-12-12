@@ -897,7 +897,9 @@
       "timeout": "Silenciar al usuario seleccionado (10 min)",
       "ban": "Banear al usuario seleccionado (pulsar dos veces)",
       "help": "Mostrar los atajos de teclado",
-      "close": "Cerrar la ventana o la configuración, o salir de un campo"
+      "close": "Cerrar la ventana o la configuración, o salir de un campo",
+      "undo": "Deshacer el último cambio del diseño",
+      "redo": "Rehacer el cambio del diseño"
     },
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
@@ -1076,5 +1078,9 @@
       "raids": "Raids",
       "manual": "Manual"
     }
+  },
+  "layoutHistory": {
+    "undo": "Deshacer",
+    "removed": "Se quitó {{name}}"
   }
 }

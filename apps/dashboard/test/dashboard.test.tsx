@@ -309,3 +309,21 @@ test("tabs carry their full title as a tooltip, since narrow groups truncate the
   );
   expect(titles).toContain("Chat");
 });
+
+test("a layout changed from outside (undo, #374) reloads the arrangement without saving it", async () => {
+  const { view, props } = setup(true);
+  await flush();
+  act(() => screen.getByRole("button", { name: "Remove Chat" }).click());
+  await flush();
+  const removed = vi.mocked(props.onLayoutChange).mock.lastCall?.[0] as Layout;
+  view.rerender(<Dashboard {...props} layout={removed} />);
+  await flush();
+  expect(screen.queryByText("hello")).toBeNull();
+  vi.mocked(props.onLayoutChange).mockClear();
+  // Undo hands back the previous layout: the removed panel returns where it was.
+  view.rerender(<Dashboard {...props} layout={layout} />);
+  await flush();
+  expect(screen.getByText("hello")).toBeTruthy();
+  expect(view.container.querySelectorAll(".dv-groupview")).toHaveLength(2);
+  expect(props.onLayoutChange).not.toHaveBeenCalled();
+});
