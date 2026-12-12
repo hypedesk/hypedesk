@@ -67,7 +67,9 @@ test("the manager lists layouts and renames, duplicates, exports and deletes the
   const rows = within(list).getAllByRole("listitem");
   expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual(["Gaming", "Mod"]);
   expect(within(rows[0] as HTMLElement).getByText("Active")).toBeTruthy();
-  expect(within(rows[0] as HTMLElement).getByText("Desktop · OBS dock · 5 widgets")).toBeTruthy();
+  const summary = within(rows[0] as HTMLElement).getByText("Desktop · OBS dock · 5 widgets");
+  // Lines break only between items, never inside "5 widgets" or "OBS dock".
+  expect(summary.textContent).toBe("Desktop · OBS dock · 5 widgets");
 
   const menu = (name: string) => {
     fireEvent.click(within(list).getByRole("button", { name: `${name} actions` }));

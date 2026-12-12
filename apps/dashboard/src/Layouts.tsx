@@ -268,7 +268,10 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                     {[
                       ...definedContexts(layout).map((c) => t(`contexts.${c}`)),
                       t("widgetCount", { count: Object.keys(layout.widgets).length }),
-                    ].join(" · ")}
+                    ]
+                      // Non-breaking spaces: a narrow row wraps between items, not inside "5 widgets".
+                      .map((s) => s.replaceAll(" ", " "))
+                      .join(" · ")}
                   </span>
                 </div>
                 <button
