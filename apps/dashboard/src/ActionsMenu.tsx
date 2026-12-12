@@ -2,21 +2,43 @@
 // A "⋯" actions menu (#344, shared since issue 347): a disclosure of plain buttons (not role="menu"), so an
 // ActionButton inside keeps its live status next to it. Opening focuses the first item, arrow keys move,
 // Escape closes it and returns focus to the trigger, and it closes when focus leaves it.
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export function ActionsMenu({
   id,
   label,
+  icon = "⋯",
+  className,
+  triggerClassName = "hd-icon-button",
+  fixed = false,
   children,
 }: {
   /** The menu element's id, unique on the page. */
   id: string;
   /** The trigger's accessible name, e.g. "Actions for Main chat". */
   label: string;
+  /** The trigger's visible symbol. */
+  icon?: string;
+  /** Extra class on the wrapper. */
+  className?: string;
+  triggerClassName?: string;
+  /**
+   * Places the menu over the whole window, next to the trigger, opening up when there is more room
+   * above. For triggers inside a clipped box (dockview groups hide their overflow, #381).
+   */
+  fixed?: boolean;
   /** The menu items (`.hd-menu-item`); `close` closes the menu and focuses the trigger. */
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -44,7 +66,7 @@ export function ActionsMenu({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: closes the menu when focus leaves it.
     <div
-      className="hd-actions-menu"
+      className={className ? `hd-actions-menu ${className}` : "hd-actions-menu"}
       onBlur={(e) =>
         open && !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)
       }
@@ -52,20 +74,39 @@ export function ActionsMenu({
       <button
         ref={trigger}
         type="button"
-        className="hd-icon-button"
+        className={triggerClassName}
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!open && fixed && trigger.current) setPlace(placeNextTo(trigger.current));
+          setOpen(!open);
+        }}
       >
-        ⋯
+        {icon}
       </button>
       {open && (
         // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between its buttons.
-        <div id={id} ref={menu} className="hd-menu" onKeyDown={onMenuKey}>
+        <div id={id} ref={menu} className="hd-menu" style={place} onKeyDown={onMenuKey}>
           {children(close)}
         </div>
       )}
     </div>
   );
+}
+
+/** Fixed coordinates for a menu under (or over) `trigger`, right edges aligned, kept in the window. */
+function placeNextTo(trigger: HTMLElement): CSSProperties {
+  const r = trigger.getBoundingClientRect();
+  // The trigger's own window: a popped-out dockview group lives in another one.
+  const { clientWidth, clientHeight } = trigger.ownerDocument.documentElement;
+  const below = clientHeight - r.bottom;
+  return {
+    position: "fixed",
+    right: clientWidth - r.right,
+    overflowY: "auto",
+    ...(below >= r.top
+      ? { top: r.bottom, maxHeight: below }
+      : { top: "auto", bottom: clientHeight - r.top, maxHeight: r.top }),
+  };
 }
