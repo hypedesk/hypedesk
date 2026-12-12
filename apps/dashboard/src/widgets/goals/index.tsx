@@ -146,7 +146,7 @@ function GoalItem({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
   return (
     <li aria-label={g.title} className={className.trim() || undefined}>
       <div className="hd-goals-head">
-        <strong>{g.title}</strong>
+        <strong title={g.title}>{g.title}</strong>
         <span className="hd-goals-count">
           {t("goals.progress", { current: g.current, target: g.target })}
         </span>

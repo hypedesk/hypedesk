@@ -69,7 +69,7 @@
 .hd-goals-completed {
   color: var(--color-success);
 }
-.hd-goals-done progress {
+.hd-goals .hd-goals-done progress {
   accent-color: var(--color-success);
 }
 .hd-goals-meta {
