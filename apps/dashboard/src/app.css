@@ -571,9 +571,10 @@ button.hd-source:hover {
   box-sizing: border-box;
   animation: hd-slide-in 0.15s ease-out;
 }
+/* A clip, not a transform: the panel never sticks out of the window while it opens. */
 @keyframes hd-slide-in {
   from {
-    transform: translateX(100%);
+    clip-path: inset(0 0 0 100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
