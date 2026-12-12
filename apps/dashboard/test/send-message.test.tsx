@@ -44,7 +44,7 @@ function setup(sources: SourceState[]) {
   return { fake, send, pending, input, type, submit, box };
 }
 
-test("offers each chat platform; those that can't send are disabled with the reason", () => {
+test("offers each chat platform; those that can't send are disabled, the reason as a tooltip", () => {
   const { box } = setup([
     source("twitch", true),
     source("kick", false, { sendMessage: { code: "streamerbot.noAuth" } }),
@@ -57,9 +57,14 @@ test("offers each chat platform; those that can't send are disabled with the rea
   expect(box("Kick").checked).toBe(false);
   expect(box("Kick").getAttribute("aria-describedby")).toBeTruthy();
   const reason = document.getElementById(box("Kick").getAttribute("aria-describedby") as string);
-  expect(reason?.textContent).toBe(
-    "Kick: Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
-  );
+  const why =
+    "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.";
+  expect(reason?.textContent).toBe(why);
+  // A tooltip, not a permanent line (#348).
+  expect(reason?.hidden).toBe(true);
+  expect(box("Kick").title).toBe(why);
+  expect(box("Kick").closest("label")?.title).toBe(why);
+  expect(box("Twitch").title).toBe("");
   expect(screen.queryByRole("checkbox", { name: "Donations" })).toBeNull();
 });
 

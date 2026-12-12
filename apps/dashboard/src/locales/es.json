@@ -276,7 +276,6 @@
     "send": "Enviar",
     "noPlatforms": "No hay ninguna plataforma de chat conectada",
     "cannotSend": "Ninguna fuente conectada puede enviar mensajes",
-    "unavailable": "{{platform}}: {{reason}}",
     "queued": "{{platform}}: {{n}} en cola",
     "failed": "No se envió a {{platform}} (\"{{text}}\"): {{reason}}",
     "dismiss": "Descartar",
@@ -790,7 +789,8 @@
     }
   },
   "update": {
-    "available": "Versión {{version}} disponible",
+    "banner": "Actualización de HypeDesk",
+    "available": "Versión <strong>{{version}}</strong> disponible",
     "notes": "Novedades",
     "install": "Instalar",
     "later": "Más tarde",
