@@ -280,7 +280,6 @@
     "send": "Send",
     "noPlatforms": "No chat platform connected",
     "cannotSend": "No connected source can send messages",
-    "unavailable": "{{platform}}: {{reason}}",
     "queued": "{{platform}}: {{n}} queued",
     "failed": "Not sent to {{platform}} (\"{{text}}\"): {{reason}}",
     "dismiss": "Dismiss",

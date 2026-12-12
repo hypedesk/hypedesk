@@ -81,11 +81,6 @@
   --hd-send-accent: var(--color-platform-youtube);
 }
 
-.hd-send-reason {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 .hd-send-row {
   display: flex;
   gap: calc(var(--spacing) * 1.5);

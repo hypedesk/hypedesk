@@ -99,15 +99,23 @@ function SendMessage() {
           <fieldset className="hd-send-targets">
             <legend>{t("send-message.sendTo")}</legend>
             {platforms.map(({ platform, canSend, reason }) => (
-              <label key={platform} className={`hd-send-target hd-send-${platform}`}>
+              // The reason is a tooltip on the label (disabled inputs get no hover in some
+              // browsers) and the checkbox's description; a permanent line cost ~30 px (issue 348).
+              <label key={platform} className={`hd-send-target hd-send-${platform}`} title={reason}>
                 <input
                   type="checkbox"
                   checked={canSend && !unchecked.has(platform)}
                   disabled={!canSend}
+                  title={reason}
                   aria-describedby={reason ? `${uid}-${platform}` : undefined}
                   onChange={() => toggle(platform)}
                 />
                 {t(`platforms.${platform}`)}
+                {reason && (
+                  <span id={`${uid}-${platform}`} hidden>
+                    {reason}
+                  </span>
+                )}
               </label>
             ))}
           </fieldset>
@@ -134,14 +142,6 @@ function SendMessage() {
               {t("send-message.dismiss")}
             </button>
           </div>
-        )}
-        {platforms.map(
-          ({ platform, reason }) =>
-            reason && (
-              <p key={platform} id={`${uid}-${platform}`} className="hd-muted hd-send-reason">
-                {t("send-message.unavailable", { platform: t(`platforms.${platform}`), reason })}
-              </p>
-            ),
         )}
       </div>
       <div className="hd-send-row">
