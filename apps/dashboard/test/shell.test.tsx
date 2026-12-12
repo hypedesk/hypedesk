@@ -250,21 +250,32 @@ test("dock view: the layout switcher is an icon that still opens the layout menu
   expect(select.closest(".hd-layout-switch-icon")).toBeTruthy();
 });
 
-test("dock view: edit mode opens Add widget on demand, as an overlay with a close button", () => {
-  history.replaceState(null, "", "/?view=dock");
+// Every compact context (dock and phone) keeps the layout's size in edit mode (#160, #378).
+test.each(["dock", "mobile"])(
+  "%s view: edit mode opens Add widget on demand, as an overlay with a close button",
+  (view) => {
+    history.replaceState(null, "", `/?view=${view}`);
+    const { top } = setup();
+    expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
+    fireEvent.click(within(top).getByRole("button", { name: "Edit layout" }));
+    // The layout keeps the whole dock: no catalog column until asked for.
+    expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+    fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+    const catalog = screen.getByRole("complementary", { name: "Add widget" });
+    fireEvent.click(within(catalog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+    // Adding a widget closes it too, so the new panel is visible.
+    fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Connection status" }));
+    expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  },
+);
+
+test("desktop view: edit mode keeps the catalog as a side column, without an Add widget button", () => {
   const { top } = setup();
-  expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
   fireEvent.click(within(top).getByRole("button", { name: "Edit layout" }));
-  // The layout keeps the whole dock: no catalog column until asked for.
-  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
-  fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
-  const catalog = screen.getByRole("complementary", { name: "Add widget" });
-  fireEvent.click(within(catalog).getByRole("button", { name: "Close" }));
-  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
-  // Adding a widget closes it too, so the new panel is visible.
-  fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
-  fireEvent.click(screen.getByRole("button", { name: "Add Connection status" }));
-  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
+  expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
 });
 
 test("top bar viewers: per platform with icons (no data hidden) or one unified total, persisted", async () => {
