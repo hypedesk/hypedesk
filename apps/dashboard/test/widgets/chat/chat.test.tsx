@@ -335,3 +335,40 @@ test("Kick event rows follow the platform filter too", () => {
   expect(row?.dataset.platform).toBe("kick");
   expect(row?.textContent).toContain("⭐ resubscribed (4 months): kick resub");
 });
+
+// Issue 386: dockview moves a panel by re-inserting its element (a stack, a split, a tab shown
+// again), and the browser resets a re-inserted element's scroll to the top without a scroll
+// event. The list then rendered the old rows below an empty viewport.
+async function moveToAnotherGroup(log: HTMLElement) {
+  const panel = log.closest(".hd-chat")?.parentElement as HTMLElement;
+  const group = document.createElement("div");
+  document.body.append(group);
+  panel.remove();
+  log.scrollTop = 0; // what the browser does to a re-inserted element
+  group.append(panel);
+  // The chat puts the scroll back on the next frame, once the group has its size.
+  await act(() => new Promise(requestAnimationFrame));
+}
+
+test("after its panel moves to another group, the chat shows the latest messages again", async () => {
+  for (let n = 0; n < 200; n++) useChatStore.getState().add(message(n));
+  const { log } = setup();
+  expect(log().scrollTop).toBeGreaterThan(0);
+  // The new group is shorter: the bottom is further down than before the move.
+  Object.defineProperty(log(), "scrollHeight", { value: 5900, configurable: true });
+  await moveToAnotherGroup(log());
+  expect(log().scrollTop).toBe(5900);
+  expect(rows().at(-1)?.textContent).toContain("hello 199");
+});
+
+test("a chat scrolled up keeps its place when its panel moves", async () => {
+  for (let n = 0; n < 200; n++) useChatStore.getState().add(message(n));
+  const { log } = setup();
+  Object.defineProperty(log(), "scrollHeight", { value: 200 * 28 + 600, configurable: true });
+  act(() => {
+    log().scrollTop = 1000;
+    fireEvent.scroll(log());
+  });
+  await moveToAnotherGroup(log());
+  expect(log().scrollTop).toBe(1000);
+});
