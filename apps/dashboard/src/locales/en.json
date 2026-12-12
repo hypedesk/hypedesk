@@ -65,6 +65,10 @@
   "sourceDetails": "{{source}}: show connection details",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core offline · reconnecting",
+  "sourcesSummary": {
+    "short": "{{connected}}/{{total}}",
+    "title": "{{connected}} of {{total}} sources connected"
+  },
   "themeName": "Theme: {{name}}",
   "unknownWidgetTitle": "Unknown widget",
   "platforms": {

@@ -65,6 +65,10 @@
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "coreAddress": "Core {{address}}",
   "coreOffline": "Core sin conexión · reconectando",
+  "sourcesSummary": {
+    "short": "{{connected}}/{{total}}",
+    "title": "{{connected}} de {{total}} fuentes conectadas"
+  },
   "themeName": "Tema: {{name}}",
   "unknownWidgetTitle": "Widget desconocido",
   "platforms": {

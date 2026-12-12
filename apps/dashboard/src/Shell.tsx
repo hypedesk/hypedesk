@@ -179,6 +179,7 @@ export function StatusBar(props: StatusBarProps) {
   const sources = useSourceStatus();
   const online = useSyncExternalStore(props.coreConnected.subscribe, props.coreConnected.get);
   const compact = props.context !== "desktop";
+  const connected = sources.filter((s) => s.status === "connected").length;
 
   return (
     <footer className="hd-statusbar">
@@ -215,6 +216,14 @@ export function StatusBar(props: StatusBarProps) {
             className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}`}
           />
           {t(props.saveMessage.code, props.saveMessage.params ?? {})}
+        </span>
+      )}
+      {compact && online && sources.length > 0 && (
+        <span
+          className="hd-mono"
+          title={t("sourcesSummary.title", { connected, total: sources.length })}
+        >
+          {t("sourcesSummary.short", { connected, total: sources.length })}
         </span>
       )}
       <div className="hd-spacer" />

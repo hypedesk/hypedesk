@@ -300,6 +300,7 @@ a:focus-visible {
 }
 
 .hd-stat-value {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 500;
@@ -555,8 +556,8 @@ button.hd-source:hover {
   width: min(360px, 100%);
   box-sizing: border-box;
 }
-/* Narrower than its content (#159): the top bar wraps instead of clipping. */
-.hd-app[data-context="dock"] .hd-topbar {
+/* Narrower than its content (#159, #350 on a phone): the top bar wraps instead of clipping. */
+.hd-app:not([data-context="desktop"]) .hd-topbar {
   flex-wrap: wrap;
   row-gap: calc(var(--spacing) * 1);
   padding-block: calc(var(--spacing) * 1);
