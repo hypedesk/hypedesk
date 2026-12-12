@@ -451,10 +451,23 @@ a:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
-  background: var(--color-bg-panel);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+  /* Styled banner (#351): panel-header background and an accent edge. */
+  background: var(--color-bg-panel-header);
   border-bottom: 1px solid var(--color-border-default);
+  box-shadow: inset 3px 0 0 var(--color-accent);
   font-size: 12px;
+}
+
+.hd-update-error {
+  box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
+/* Install / Later sit at the end of the row. */
+.hd-update-actions {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+  margin-left: auto;
 }
 
 /* Update dialog (#257). */
