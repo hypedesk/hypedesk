@@ -3,10 +3,11 @@
 
 import { readFileSync } from "node:fs";
 import { defineWidget } from "@hypedesk/widget-sdk";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { Dashboard, type DashboardProps } from "../src/Dashboard.tsx";
+import { Dashboard, type DashboardHandle, type DashboardProps } from "../src/Dashboard.tsx";
 import type { Layout } from "../src/layout.ts";
 
 const chat = defineWidget({
@@ -111,10 +112,11 @@ test("remove takes the instance out of the layout", async () => {
   expect(Object.keys(saved?.widgets ?? {})).toEqual(["x-1"]);
 });
 
-test("edit mode can float a group, which is saved as fractions", async () => {
+test("edit mode can float a panel from its Move menu, which is saved as fractions", async () => {
   const { props } = setup(true);
   await flush();
-  act(() => screen.getAllByRole("button", { name: "Float" })[0]?.click());
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Float" }).click());
   await flush();
   const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
   expect(saved?.contexts.desktop.floating?.[0]?.tabs).toEqual(["chat-1"]);
@@ -123,8 +125,7 @@ test("edit mode can float a group, which is saved as fractions", async () => {
 
 test("group actions are hidden outside edit mode", () => {
   setup(false);
-  expect(screen.queryByRole("button", { name: "Float" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Pop out" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
 });
 
 test("an instance added to the layout opens as a tab in the active group and is saved", async () => {
@@ -308,4 +309,143 @@ test("tabs carry their full title as a tooltip, since narrow groups truncate the
     t.getAttribute("title"),
   );
   expect(titles).toContain("Chat");
+});
+
+// --- Keyboard "Move…" menu (#381) ---------------------------------------------------------------
+const tabbed: Layout = {
+  ...layout,
+  widgets: { ...layout.widgets, "chat-2": { widget: "community.chat", settings: {} } },
+  contexts: {
+    desktop: {
+      root: {
+        split: "row",
+        children: [
+          { size: 0.5, tabs: ["chat-1", "chat-2"] },
+          { size: 0.5, tabs: ["x-1"] },
+        ],
+      },
+    },
+  },
+};
+const lastSaved = (props: DashboardProps) => vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+const openMove = (name: string) => act(() => screen.getByRole("button", { name }).click());
+// dockview keeps its own live region inside the dashboard too.
+const status = () => document.querySelector(".hd-dashboard > [role=status]")?.textContent;
+
+test("the Move menu opens from the keyboard and lists splits, groups, float and new window", async () => {
+  setup(true, { layout: tabbed });
+  await flush();
+  const trigger = screen.getByRole("button", { name: "Move Chat…" });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  trigger.focus();
+  openMove("Move Chat…");
+  const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "") as HTMLElement;
+  // Fixed to the window: dockview groups clip their overflow, which would cut the menu off.
+  expect(menu.style.position).toBe("fixed");
+  const items = [...menu.querySelectorAll("button")].map((b) => b.textContent);
+  expect(items).toEqual([
+    "Move tab right",
+    "Split left",
+    "Split right",
+    "Split up",
+    "Split down",
+    "Unknown widget",
+    "Float",
+    "New window",
+  ]);
+  // The first item takes the focus and arrows move through the rest.
+  expect(document.activeElement?.textContent).toBe("Move tab right");
+  fireEvent.keyDown(menu, { key: "ArrowDown" });
+  expect(document.activeElement?.textContent).toBe("Split left");
+});
+
+test("Split right puts the panel in a new group beside its own, saved and announced", async () => {
+  const { props } = setup(true, { layout: tabbed });
+  await flush();
+  openMove("Move Chat…");
+  act(() => screen.getByRole("button", { name: "Split right" }).click());
+  await flush();
+  expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({
+    split: "row",
+    children: [{ tabs: ["chat-2"] }, { tabs: ["chat-1"] }, { tabs: ["x-1"] }],
+  });
+  expect(status()).toBe("Chat moved right.");
+});
+
+test("Move to group puts the panel in that group as a tab", async () => {
+  const { props } = setup(true);
+  await flush();
+  openMove("Move Chat…");
+  act(() => screen.getByRole("button", { name: "Unknown widget" }).click());
+  await flush();
+  expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({ tabs: ["x-1", "chat-1"] });
+  expect(status()).toBe("Chat moved to the group with Unknown widget.");
+});
+
+test("Move tab right reorders the tab within its group", async () => {
+  const { props } = setup(true, { layout: tabbed });
+  await flush();
+  openMove("Move Chat…");
+  act(() => screen.getByRole("button", { name: "Move tab right" }).click());
+  await flush();
+  expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({
+    children: [{ tabs: ["chat-2", "chat-1"] }, { tabs: ["x-1"] }],
+  });
+  expect(status()).toBe("Chat moved to tab 2 of 2.");
+});
+
+test("splitActive (Alt+Shift+arrows) splits the active panel, or says it cannot move", async () => {
+  const ref = createRef<DashboardHandle>();
+  const oneGroup: Layout = {
+    name: "Test",
+    widgets: {
+      "chat-1": { widget: "community.chat", settings: {} },
+      "chat-2": { widget: "community.chat", settings: {} },
+    },
+    contexts: { desktop: { root: { tabs: ["chat-1", "chat-2"] } } },
+  };
+  const { props, view } = setup(true, { layout: oneGroup, ref });
+  await flush();
+  // The panel to move is the active one of the group holding the focus.
+  view.container.querySelector<HTMLElement>(".dv-tab")?.focus();
+  act(() => ref.current?.splitActive("down"));
+  await flush();
+  expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({
+    split: "column",
+    children: [{ tabs: ["chat-2"] }, { tabs: ["chat-1"] }],
+  });
+  expect(status()).toBe("Chat moved down.");
+  // Alone in its group with no group below: nothing moves (happy-dom has no geometry).
+  const calls = vi.mocked(props.onLayoutChange).mock.calls.length;
+  act(() => ref.current?.splitActive("down"));
+  await flush();
+  expect(vi.mocked(props.onLayoutChange).mock.calls.length).toBe(calls);
+  expect(status()).toBe("Chat can't move further down.");
+});
+
+test("Alt+Shift+arrows on a focused tab reach the window instead of dockview's tab focus", async () => {
+  const { view } = setup(true, { layout: tabbed });
+  await flush();
+  const seen: string[] = [];
+  const listener = (e: KeyboardEvent) => !e.defaultPrevented && seen.push(e.key);
+  addEventListener("keydown", listener);
+  try {
+    const tab = view.container.querySelector<HTMLElement>(".dv-tab") as HTMLElement;
+    tab.focus();
+    act(() => {
+      tab.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          altKey: true,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(document.activeElement).toBe(tab);
+  } finally {
+    removeEventListener("keydown", listener);
+  }
+  expect(seen).toEqual(["ArrowRight"]);
 });

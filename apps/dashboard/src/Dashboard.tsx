@@ -4,14 +4,25 @@ import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { resolveSettings } from "@hypedesk/widget-sdk";
 import {
   type DockviewApi,
+  type DockviewGroupPanel,
   DockviewReact,
   type IDockviewHeaderActionsProps,
+  type IDockviewPanel,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
 } from "dockview-react";
-import { createContext, useContext, useEffect, useRef } from "react";
+import {
+  createContext,
+  type Ref,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
+import { ActionsMenu } from "./ActionsMenu.tsx";
 import "./dashboard.css";
 import { widgetName } from "./i18n.ts";
 import {
@@ -22,6 +33,7 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layout.ts";
+import { reorderTarget, SIDES, type Side, splitPanel, splitTarget } from "./panel-moves.ts";
 import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {
@@ -34,10 +46,27 @@ export interface DashboardProps {
   onOpenSettings?(instanceId: string): void;
   /** An instance to open (if this context lacks it) and make active; a new object each request (#200). */
   focus?: { id: string };
+  ref?: Ref<DashboardHandle>;
 }
 
+/** What App drives from outside: the Alt+Shift+arrow shortcut (#381). */
+export interface DashboardHandle {
+  /** Splits the active panel toward `side`, and announces the result. */
+  splitActive(side: Side): void;
+}
+
+/** A keyboard move from the Move menu or a shortcut (#381). */
+type Move =
+  | { kind: "split"; side: Side }
+  | { kind: "tab"; by: -1 | 1 }
+  | { kind: "group"; group: DockviewGroupPanel }
+  | { kind: "float" }
+  | { kind: "window" };
+
 // Panels and tabs render through dockview's portals; React context still reaches them.
-const PropsContext = createContext<DashboardProps | null>(null);
+const PropsContext = createContext<
+  (DashboardProps & { move(panel: IDockviewPanel, move: Move): void }) | null
+>(null);
 const useShared = () => {
   const props = useContext(PropsContext);
   if (!props) throw new Error("Dashboard context missing");
@@ -86,13 +115,21 @@ function WidgetPanel({ api }: IDockviewPanelProps) {
 }
 
 /** A panel's display name, in the UI language. */
-function usePanelTitle(id: string) {
-  const { layout, registry } = useShared();
-  // Subscribes to language changes, so titles follow the UI language.
-  useTranslation();
+function panelTitle({ layout, registry }: Pick<DashboardProps, "layout" | "registry">, id: string) {
   const widgetId = layout.widgets[id]?.widget ?? "";
   return widgetName(widgetId, registry.get(widgetId)?.name);
 }
+function usePanelTitle(id: string) {
+  // Subscribes to language changes, so titles follow the UI language.
+  useTranslation();
+  return panelTitle(useShared(), id);
+}
+
+/** A group's name in the Move menu: the titles of its tabs. */
+const groupTitle = (
+  props: Pick<DashboardProps, "layout" | "registry">,
+  group: DockviewGroupPanel,
+) => group.panels.map((p) => panelTitle(props, p.id)).join(", ");
 
 /** Tab with the title only: buttons inside role=tab are nested-interactive (#340). */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
@@ -100,7 +137,7 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   const title = usePanelTitle(api.id);
   return (
     // The tooltip shows the full name when a narrow group truncates the tab (#349).
-    <div className="hd-tab" title={title}>
+    <div className="hd-tab" title={title} data-panel={api.id}>
       {editMode && (
         <span className="hd-tab-grip" aria-hidden="true">
           ⋮⋮
@@ -111,7 +148,75 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   );
 }
 
-/** Group actions in edit mode: the active panel's settings and remove, then float or pop out the group. */
+/**
+ * The Move menu (#381): the keyboard alternative to dragging the active panel (WCAG 2.5.7). It lists
+ * only moves that can happen from here.
+ */
+function MoveMenu({
+  containerApi,
+  group,
+  panel,
+  title,
+}: {
+  containerApi: DockviewApi;
+  group: DockviewGroupPanel;
+  panel: IDockviewPanel;
+  title: string;
+}) {
+  const shared = useShared();
+  const { t } = useTranslation();
+  const others = containerApi.groups.filter((g) => g !== group);
+  const location = group.api.location.type;
+  return (
+    <ActionsMenu
+      id={`hd-move-${group.id}`}
+      label={t("move.button", { title })}
+      icon="✥"
+      className="hd-move-menu"
+      triggerClassName="hd-tab-action"
+      fixed
+    >
+      {(close) => {
+        const item = (key: string, label: string, move: Move) => (
+          <button
+            key={key}
+            type="button"
+            className="hd-menu-item"
+            onClick={() => {
+              close();
+              shared.move(panel, move);
+            }}
+          >
+            {label}
+          </button>
+        );
+        return (
+          <>
+            {reorderTarget(panel, -1) !== undefined &&
+              item("tab-left", t("move.tabLeft"), { kind: "tab", by: -1 })}
+            {reorderTarget(panel, 1) !== undefined &&
+              item("tab-right", t("move.tabRight"), { kind: "tab", by: 1 })}
+            {SIDES.filter((side) => splitTarget(containerApi, panel, side)).map((side) =>
+              item(`split-${side}`, t(`move.split.${side}`), { kind: "split", side }),
+            )}
+            {others.length > 0 && (
+              <fieldset className="hd-move-groups">
+                <legend>{t("move.toGroup")}</legend>
+                {others.map((g) =>
+                  item(`group-${g.id}`, groupTitle(shared, g), { kind: "group", group: g }),
+                )}
+              </fieldset>
+            )}
+            {location !== "floating" && item("float", t("move.float"), { kind: "float" })}
+            {location !== "popout" && item("window", t("move.window"), { kind: "window" })}
+          </>
+        );
+      }}
+    </ActionsMenu>
+  );
+}
+
+/** Group actions in edit mode: the active panel's settings, remove and Move menu. */
 function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActionsProps) {
   const shared = useShared();
   const { t } = useTranslation();
@@ -124,7 +229,6 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
     </div>
   );
   if (!shared.editMode) return header ?? null;
-  const floating = group.api.location.type === "floating";
   return (
     <div className="hd-group-actions">
       {header}
@@ -150,26 +254,9 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
           ×
         </button>
       )}
-      {!floating && (
-        <button
-          type="button"
-          className="hd-tab-action"
-          title={t("float")}
-          aria-label={t("float")}
-          onClick={() => containerApi.addFloatingGroup(group)}
-        >
-          ⧉
-        </button>
+      {activePanel && (
+        <MoveMenu containerApi={containerApi} group={group} panel={activePanel} title={title} />
       )}
-      <button
-        type="button"
-        className="hd-tab-action"
-        title={t("popOut")}
-        aria-label={t("popOut")}
-        onClick={() => containerApi.addPopoutGroup(group)}
-      >
-        ↗
-      </button>
     </div>
   );
 }
@@ -194,6 +281,62 @@ export function Dashboard(props: DashboardProps) {
   const loading = useRef(false);
   // Each focus request applies once, so later layout changes don't steal the focus back.
   const focused = useRef<DashboardProps["focus"]>(undefined);
+  const { t } = useTranslation();
+  // Results of keyboard moves, for screen readers (#381).
+  const [announcement, setAnnouncement] = useState("");
+
+  /** Applies a keyboard move through dockview's API, so onChange saves it like a drag. */
+  const move = (panel: IDockviewPanel, m: Move) => {
+    const a = api.current;
+    if (!a) return;
+    const title = panelTitle(shared.current.props, panel.id);
+    let done: string;
+    if (m.kind === "split") {
+      if (!splitPanel(a, panel, m.side)) {
+        setAnnouncement(t(`move.none.${m.side}`, { title }));
+        return;
+      }
+      done = t(`move.done.${m.side}`, { title });
+    } else if (m.kind === "tab") {
+      const index = reorderTarget(panel, m.by);
+      if (index === undefined) return;
+      panel.api.moveTo({ group: panel.group, index });
+      done = t("move.done.tab", { title, n: index + 1, count: panel.group.size });
+    } else if (m.kind === "group") {
+      done = t("move.done.group", { title, titles: groupTitle(shared.current.props, m.group) });
+      panel.api.moveTo({ group: m.group });
+    } else if (m.kind === "float") {
+      a.addFloatingGroup(panel);
+      done = t("move.done.float", { title });
+    } else {
+      // The browser may block the new window; say so instead of failing silently.
+      void a
+        .addPopoutGroup(panel)
+        .then((opened) =>
+          setAnnouncement(t(opened ? "move.done.window" : "move.blocked", { title })),
+        );
+      return;
+    }
+    setAnnouncement(done);
+    // The menu's trigger may have gone with the old group: keep the focus on the moved tab.
+    requestAnimationFrame(() =>
+      [...document.querySelectorAll<HTMLElement>(".hd-tab")]
+        .find((tab) => tab.dataset.panel === panel.id)
+        ?.closest<HTMLElement>(".dv-tab")
+        ?.focus(),
+    );
+  };
+  useImperativeHandle(props.ref, () => ({
+    splitActive(side) {
+      const a = api.current;
+      // The group holding the focus (a tab or a group action): a loaded layout has no active group
+      // until the user clicks one.
+      const focus = document.activeElement;
+      const group = a?.groups.find((g) => focus && g.element.contains(focus)) ?? a?.activeGroup;
+      const panel = group?.activePanel;
+      if (panel) move(panel, { kind: "split", side });
+    },
+  }));
 
   const load = () => {
     const a = api.current;
@@ -271,17 +414,20 @@ export function Dashboard(props: DashboardProps) {
   };
 
   return (
-    <PropsContext.Provider value={props}>
+    <PropsContext.Provider value={{ ...props, move }}>
       {/* The lock class sits outside dockview: floating windows mount next to its grid. */}
       <div
         className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}
         // dockview's tablist closes the tab on Delete/Backspace and ignores `locked` (#369).
         // Removing a widget goes only through the app's remove action (the × group action).
-        // The key is re-sent from this element so window shortcuts (Delete = delete message)
-        // still see it without passing through the tablist.
+        // It also takes every arrow, modifiers or not, so Alt+Shift+arrows (move the panel, #381)
+        // would only move the tab focus. These keys are re-sent from this element so window
+        // shortcuts (Delete = delete message) still see them without passing through the tablist.
         onKeyDownCapture={(e) => {
           if (
-            (e.key === "Delete" || e.key === "Backspace") &&
+            (e.key === "Delete" ||
+              e.key === "Backspace" ||
+              (e.altKey && e.shiftKey && e.key.startsWith("Arrow"))) &&
             e.target instanceof Element &&
             e.target.closest(".dv-tab")
           ) {
@@ -303,6 +449,9 @@ export function Dashboard(props: DashboardProps) {
             e.api.onDidLayoutChange(onChange);
           }}
         />
+        <p role="status" className="hd-visually-hidden">
+          {announcement}
+        </p>
       </div>
     </PropsContext.Provider>
   );

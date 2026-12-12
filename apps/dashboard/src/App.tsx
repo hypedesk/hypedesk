@@ -7,7 +7,7 @@ import { AlertSettings } from "./AlertSettings.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
-import { Dashboard } from "./Dashboard.tsx";
+import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
 import { widgetName } from "./i18n.ts";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
@@ -18,6 +18,7 @@ import { type Moderation, moderationBlock } from "./moderation.ts";
 import { ObsBrowserSources, ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { OverlayWidgets } from "./OverlayWidgets.tsx";
+import { sideOfKey } from "./panel-moves.ts";
 import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
@@ -85,6 +86,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const setLayout = (next: Layout) => store.save(state.active, next);
   const [managing, setManaging] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const dashboard = useRef<DashboardHandle>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** The page a link asked for (#346); undefined opens the last one. */
   const [settingsPage, setSettingsPage] = useState<string>();
@@ -191,6 +193,17 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       },
     },
     { id: "toggleEdit", keys: ["E"], run: toggleEdit },
+    {
+      // Splits the active panel toward the arrow, without dragging (#381, WCAG 2.5.7).
+      id: "movePanel",
+      keys: ["Left", "Right", "Up", "Down"].map((k) => `Alt+Shift+Arrow${k}`),
+      label: "Alt+Shift+←↑→↓",
+      run: (combo) => {
+        const side = sideOfKey(combo);
+        if (!editMode || !side || !dashboard.current) return false;
+        dashboard.current.splitActive(side);
+      },
+    },
     {
       id: "openCatalog",
       keys: ["A"],
@@ -428,6 +441,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               {state.ready && (
                 <OpenSettingsContext value={openSettingsPage}>
                   <Dashboard
+                    ref={dashboard}
                     key={state.active}
                     layout={layout}
                     context={context}

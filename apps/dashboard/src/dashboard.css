@@ -201,3 +201,36 @@ html[data-canvas="v"] .hd-widget-view {
   }
 }
 /* ---- end #373 ---- */
+
+/* ---- Move menu (#381) ----
+   The keyboard alternative to dragging a panel (WCAG 2.5.7): a menu in the group actions. */
+.hd-move-menu .hd-menu {
+  min-width: 200px;
+}
+.hd-move-groups {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--color-border-default);
+}
+.hd-move-groups legend {
+  /* A legend in a flex fieldset still renders above it; float keeps it inside the border. */
+  float: left;
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3) calc(var(--spacing) * 0.5);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hd-move-menu .hd-menu {
+    animation: hd-move-menu-in 120ms ease-out;
+  }
+}
+@keyframes hd-move-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* ---- end #381 ---- */
