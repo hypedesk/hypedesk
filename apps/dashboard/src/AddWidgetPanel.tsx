@@ -89,7 +89,9 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
                 <h3>{w.name}</h3>
                 <p className="hd-muted">{w.description}</p>
               </div>
-              <span className="hd-badge">{w.id.split(".")[0]}</span>
+              <span className="hd-badge">
+                {w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}
+              </span>
               <button
                 type="button"
                 className="hd-button hd-button-primary"

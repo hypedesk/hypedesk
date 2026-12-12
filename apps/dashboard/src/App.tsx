@@ -106,6 +106,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     }
     setFocus({ id });
   };
+  const userCardId = Object.keys(layout.widgets).find(
+    (k) => layout.widgets[k]?.widget === "core.user-card",
+  );
   const { t } = useTranslation();
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
   // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
@@ -473,7 +476,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                       setCatalogOpen(true);
                     },
                   },
-                  { id: "moderation" },
+                  {
+                    id: "moderation",
+                    // The user card can be a background tab (issue 352): bring it to the front.
+                    ...(userCardId && { enter: () => setFocus({ id: userCardId }) }),
+                  },
                 ]}
                 onClose={() => {
                   setTour(false);

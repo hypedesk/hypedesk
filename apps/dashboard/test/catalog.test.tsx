@@ -35,12 +35,16 @@ const setup = () => {
   return { onAdd, names };
 };
 
-test("lists every widget with its namespace and an Add button", () => {
+test("lists every widget with its source and an Add button", () => {
   const { names } = setup();
   expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
   expect(names()).toEqual(["Unified chat", "Viewer metrics", "Death counter"]);
   const item = screen.getAllByRole("listitem")[2] as HTMLElement;
   expect(within(item).getByText("community")).toBeTruthy();
+  // Built-in widgets say so instead of showing the raw "core" namespace (#349).
+  const builtIn = screen.getAllByRole("listitem")[0] as HTMLElement;
+  expect(within(builtIn).getByText("Included")).toBeTruthy();
+  expect(within(builtIn).queryByText("core")).toBeNull();
 });
 
 test("search matches name, description and id, ignoring case and accents", () => {

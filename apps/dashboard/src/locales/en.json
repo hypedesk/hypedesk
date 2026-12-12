@@ -141,7 +141,11 @@
     "dock": "OBS dock",
     "mobile": "Mobile"
   },
-  "contextFallback": "Not defined: shows the desktop panels in one column",
+  "contextFallback": {
+    "dock": "This layout has no OBS dock arrangement: the dock shows the desktop panels in one column",
+    "mobile": "This layout has no mobile arrangement: phones show the desktop panels in one column"
+  },
+  "catalogIncluded": "Included",
   "importLayout": "Import layout",
   "close": "Close",
   "importFile": "File",
@@ -331,7 +335,7 @@
     }
   },
   "user-card": {
-    "empty": "Click a name in the chat to see that user.",
+    "empty": "Pick a message to see who wrote it: click it, or use ↑ ↓ and Enter.",
     "roles": {
       "broadcaster": "Broadcaster",
       "mod": "Moderator",
@@ -654,7 +658,7 @@
   "onboarding": {
     "title": "Initial setup",
     "stepOf": "Step {{n}} of {{total}}",
-    "skip": "Skip the tour",
+    "skip": "Skip setup",
     "back": "Back",
     "next": "Next: {{step}}",
     "finish": "Open my dashboard",
@@ -1042,7 +1046,7 @@
     "new": "New goal",
     "editTitle": "Edit {{title}}",
     "title": "Title",
-    "metric": "Counts",
+    "metric": "What counts",
     "platformsHint": "Platforms (none = all)",
     "target": "Target",
     "current": "Current",
@@ -1050,11 +1054,13 @@
     "save": "Save goal",
     "cancel": "Cancel",
     "edit": "Edit",
+    "actions": "Actions for {{title}}",
     "pause": "Pause",
     "resume": "Resume",
     "delete": "Delete",
     "deleteConfirm": "Delete the goal \"{{title}}\"? Its progress is lost.",
     "paused": "Paused",
+    "completed": "Completed",
     "allPlatforms": "All platforms",
     "progress": "{{current, number}} / {{target, number}}",
     "empty": "No goals yet. Create one to track follows, subs, bits, diamonds and more.",

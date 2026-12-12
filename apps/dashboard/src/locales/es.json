@@ -141,7 +141,11 @@
     "dock": "Dock de OBS",
     "mobile": "Móvil"
   },
-  "contextFallback": "Sin definir: muestra los paneles de escritorio en una columna",
+  "contextFallback": {
+    "dock": "Este diseño no tiene disposición para el dock de OBS: el dock muestra los paneles de escritorio en una columna",
+    "mobile": "Este diseño no tiene disposición móvil: el teléfono muestra los paneles de escritorio en una columna"
+  },
+  "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",
@@ -331,7 +335,7 @@
     }
   },
   "user-card": {
-    "empty": "Hacé clic en un nombre del chat para ver a ese usuario.",
+    "empty": "Elegí un mensaje para ver quién lo escribió: hacé clic, o usá ↑ ↓ y Enter.",
     "roles": {
       "broadcaster": "Streamer",
       "mod": "Moderador",
@@ -654,7 +658,7 @@
   "onboarding": {
     "title": "Configuración inicial",
     "stepOf": "Paso {{n}} de {{total}}",
-    "skip": "Saltar el recorrido",
+    "skip": "Saltar configuración",
     "back": "Atrás",
     "next": "Siguiente: {{step}}",
     "finish": "Abrir mi panel",
@@ -1042,7 +1046,7 @@
     "new": "Nueva meta",
     "editTitle": "Editar {{title}}",
     "title": "Título",
-    "metric": "Cuenta",
+    "metric": "Qué cuenta",
     "platformsHint": "Plataformas (ninguna = todas)",
     "target": "Objetivo",
     "current": "Actual",
@@ -1050,11 +1054,13 @@
     "save": "Guardar meta",
     "cancel": "Cancelar",
     "edit": "Editar",
+    "actions": "Acciones de {{title}}",
     "pause": "Pausar",
     "resume": "Reanudar",
     "delete": "Eliminar",
     "deleteConfirm": "¿Eliminar la meta \"{{title}}\"? Se pierde su progreso.",
     "paused": "En pausa",
+    "completed": "Cumplida",
     "allPlatforms": "Todas las plataformas",
     "progress": "{{current, number}} / {{target, number}}",
     "empty": "Todavía no hay metas. Creá una para seguir follows, subs, bits, diamantes y más.",

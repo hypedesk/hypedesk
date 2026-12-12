@@ -141,7 +141,7 @@ export function ContextTabs(props: {
           className="hd-tab-button"
           aria-selected={props.value === c}
           aria-disabled={!defined.includes(c)}
-          title={defined.includes(c) ? undefined : t("contextFallback")}
+          title={defined.includes(c) ? undefined : t(`contextFallback.${c}`)}
           onClick={() => defined.includes(c) && props.onChange(c)}
         >
           {t(`contexts.${c}`)}
@@ -264,9 +264,14 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                       )}
                     </div>
                   )}
-                  <span className="hd-mono hd-muted">
-                    {definedContexts(layout).join(" ")} ·{" "}
-                    {t("widgetCount", { count: Object.keys(layout.widgets).length })}
+                  <span className="hd-muted">
+                    {[
+                      ...definedContexts(layout).map((c) => t(`contexts.${c}`)),
+                      t("widgetCount", { count: Object.keys(layout.widgets).length }),
+                    ]
+                      // Non-breaking spaces: a narrow row wraps between items, not inside "5 widgets".
+                      .map((s) => s.replaceAll(" ", " "))
+                      .join(" · ")}
                   </span>
                 </div>
                 <button

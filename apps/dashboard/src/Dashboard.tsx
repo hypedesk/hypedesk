@@ -22,6 +22,7 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layout.ts";
+import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {
   layout: Layout;
@@ -96,14 +97,16 @@ function usePanelTitle(id: string) {
 /** Tab with the title only: buttons inside role=tab are nested-interactive (#340). */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   const { editMode } = useShared();
+  const title = usePanelTitle(api.id);
   return (
-    <div className="hd-tab">
+    // The tooltip shows the full name when a narrow group truncates the tab (#349).
+    <div className="hd-tab" title={title}>
       {editMode && (
         <span className="hd-tab-grip" aria-hidden="true">
           ⋮⋮
         </span>
       )}
-      <span className="hd-tab-title">{usePanelTitle(api.id)}</span>
+      <span className="hd-tab-title">{title}</span>
     </div>
   );
 }
@@ -240,6 +243,19 @@ export function Dashboard(props: DashboardProps) {
     }
     if (focus) a.getPanel(focus.id)?.api.setActive();
   }, [props.layout, props.registry, props.focus]);
+
+  // Picking a chatter brings a hidden user card tab to the front (issue 352). Only a panel already in
+  // this context: unlike `focus`, a pick never adds one.
+  useEffect(
+    () =>
+      useChatStore.subscribe((s, prev) => {
+        if (s.picks === prev.picks) return;
+        const { widgets } = shared.current.props.layout;
+        const card = api.current?.panels.find((p) => widgets[p.id]?.widget === "core.user-card");
+        if (card && !card.api.isVisible) card.api.setActive();
+      }),
+    [],
+  );
 
   const onChange = () => {
     const a = api.current;

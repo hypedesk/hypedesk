@@ -43,6 +43,8 @@ export interface ChatState {
   selectedUser: ChatUser | null;
   /** The message the moderation shortcuts act on (#68): clicked, or moved to with the arrows (issue 341). */
   selectedMessage: ChatRow | null;
+  /** Counts the streamer's picks (not the updates from new messages), so the user card can come to the front on each (issue 352). */
+  picks: number;
   add(m: ChatRow): void;
   remove(d: MessageDeletion): void;
   select(user: ChatUser | null): void;
@@ -70,6 +72,7 @@ export const useChatStore = create<ChatState>()((set) => ({
   messages: [],
   selectedUser: null,
   selectedMessage: null,
+  picks: 0,
   add: (m) =>
     set((s) => {
       if (ids.has(m.id)) return s;
@@ -96,8 +99,10 @@ export const useChatStore = create<ChatState>()((set) => ({
       if (!s.messages.some((m) => hit(m) && !m.deleted)) return s;
       return { messages: s.messages.map((m) => (hit(m) ? { ...m, deleted: true } : m)) };
     }),
-  select: (selectedUser) => set({ selectedUser, selectedMessage: null }),
-  selectMessage: (m) => set({ selectedUser: m.user, selectedMessage: m }),
+  select: (selectedUser) =>
+    set((s) => ({ selectedUser, selectedMessage: null, picks: s.picks + (selectedUser ? 1 : 0) })),
+  selectMessage: (m) =>
+    set((s) => ({ selectedUser: m.user, selectedMessage: m, picks: s.picks + 1 })),
   focusMessage: (selectedMessage) => set({ selectedMessage }),
   clear: () => {
     ids.clear();

@@ -50,9 +50,13 @@ function chatAndSelect(fake: ReturnType<typeof fakeHost>, over = {}) {
   });
 }
 
-test("asks to pick a user until one is selected", () => {
+test("until a user is selected, a centered hint says how to pick one (issue 352)", () => {
   setup();
-  expect(screen.getByText("Click a name in the chat to see that user.")).toBeTruthy();
+  const hint = screen.getByText(
+    "Pick a message to see who wrote it: click it, or use ↑ ↓ and Enter.",
+  );
+  const empty = hint.closest(".hd-user-empty");
+  expect(empty?.querySelector("svg[aria-hidden='true']")).toBeTruthy();
 });
 
 test("shows the platform, roles, badges and recent messages, newest first", () => {

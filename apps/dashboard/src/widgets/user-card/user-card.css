@@ -8,6 +8,28 @@
   box-sizing: border-box;
   margin: 0;
 }
+/* Empty state (issue 352): centered icon and how to pick a user. */
+.hd-user-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.hd-user-empty svg {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.5;
+}
+.hd-user-empty p {
+  margin: 0;
+  max-width: 28ch;
+  font-size: 13px;
+}
 .hd-user-head {
   display: flex;
   gap: 10px;

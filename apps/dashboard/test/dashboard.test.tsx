@@ -300,3 +300,12 @@ test(
     expect(view.container.querySelector(".hd-tab-grip")).toBeNull();
   }),
 );
+
+test("tabs carry their full title as a tooltip, since narrow groups truncate them (#349)", async () => {
+  const { view } = setup(true);
+  await flush();
+  const titles = [...view.container.querySelectorAll(".hd-tab")].map((t) =>
+    t.getAttribute("title"),
+  );
+  expect(titles).toContain("Chat");
+});
