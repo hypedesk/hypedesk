@@ -22,6 +22,7 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layout.ts";
+import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {
   layout: Layout;
@@ -240,6 +241,19 @@ export function Dashboard(props: DashboardProps) {
     }
     if (focus) a.getPanel(focus.id)?.api.setActive();
   }, [props.layout, props.registry, props.focus]);
+
+  // Picking a chatter brings a hidden user card tab to the front (issue 352). Only a panel already in
+  // this context: unlike `focus`, a pick never adds one.
+  useEffect(
+    () =>
+      useChatStore.subscribe((s, prev) => {
+        if (s.picks === prev.picks) return;
+        const { widgets } = shared.current.props.layout;
+        const card = api.current?.panels.find((p) => widgets[p.id]?.widget === "core.user-card");
+        if (card && !card.api.isVisible) card.api.setActive();
+      }),
+    [],
+  );
 
   const onChange = () => {
     const a = api.current;

@@ -46,9 +46,13 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
   // The tour's moderation stop (#49) points here, with or without a user selected.
   if (!user)
     return (
-      <p className="hd-muted hd-user-empty" data-coachmark="moderation">
-        {t("user-card.empty")}
-      </p>
+      <div className="hd-user-empty" data-coachmark="moderation">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+        </svg>
+        <p className="hd-muted">{t("user-card.empty")}</p>
+      </div>
     );
   return <Card key={`${user.platform}:${user.id}`} user={user} limit={settings.recentMessages} />;
 }

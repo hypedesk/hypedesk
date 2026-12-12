@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
 import type { Layout } from "../src/layout.ts";
 import { createLayoutStore } from "../src/layouts-store.ts";
 import * as presets from "../src/presets.ts";
+import { useChatStore } from "../src/widgets/chat/store.ts";
 import { fakeCore } from "./fake-core.ts";
 import { fakeThemes } from "./fake-themes.ts";
+import { message } from "./widgets/chat/messages.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -101,16 +103,41 @@ test("status bar: says while layout changes fail to save, and when they are save
   error.mockRestore();
 });
 
-test("the Gaming preset: activity left, chat center, user card right, titled by name", () => {
+const tabTitle = (name: string) =>
+  [...document.querySelectorAll(".hd-tab-title")].find((t) => t.textContent === name);
+
+test("the Gaming preset: activity left with the user card as a tab, chat center, titled by name (issue 352)", () => {
   setup();
   const titles = [...document.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
   expect(titles).toEqual([
     "Activity feed",
     "Top gifters",
+    "User card",
     "Unified chat",
     "Send message",
-    "User card",
   ]);
+  // The user card shares the Top gifters group instead of a fixed column.
+  const group = (name: string) => tabTitle(name)?.closest(".dv-groupview");
+  expect(group("User card")).toBe(group("Top gifters"));
+  expect(isActive(tabTitle("Top gifters"))).toBe(true);
+});
+
+test("picking a chatter brings the user card tab to the front, once per pick (issue 352)", async () => {
+  useChatStore.getState().clear();
+  const { core } = setup();
+  await core.open();
+  expect(isActive(tabTitle("User card"))).toBe(false);
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  expect(isActive(tabTitle("User card"))).toBe(true);
+  // New messages from that user don't pull the card back after the streamer leaves it.
+  fireEvent.pointerDown(tabTitle("Top gifters")?.closest(".dv-tab") as Element);
+  expect(isActive(tabTitle("User card"))).toBe(false);
+  act(() => useChatStore.getState().add(message(3, { id: "again" })));
+  expect(isActive(tabTitle("User card"))).toBe(false);
+  // Picking again (even the same user) does.
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  expect(isActive(tabTitle("User card"))).toBe(true);
+  useChatStore.getState().clear();
 });
 
 test("no preset duplicates the top bar's viewers or the status bar's connections (#200)", () => {
