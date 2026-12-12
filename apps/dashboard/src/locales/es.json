@@ -11,6 +11,13 @@
   "popOut": "Abrir en ventana",
   "widgetSettings": "Ajustes de {{title}}",
   "removeWidget": "Quitar {{title}}",
+  "dropZone": {
+    "left": "Dividir a la izquierda",
+    "right": "Dividir a la derecha",
+    "top": "Dividir hacia arriba",
+    "bottom": "Dividir hacia abajo",
+    "center": "Agregar como pestaña"
+  },
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
   "invalidSettings": "{{name}}: ajustes no válidos",
   "addWidget": "Agregar widget",
