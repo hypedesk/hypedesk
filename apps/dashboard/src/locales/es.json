@@ -789,7 +789,8 @@
     }
   },
   "update": {
-    "available": "Versión {{version}} disponible",
+    "banner": "Actualización de HypeDesk",
+    "available": "Versión <strong>{{version}}</strong> disponible",
     "notes": "Novedades",
     "install": "Instalar",
     "later": "Más tarde",
