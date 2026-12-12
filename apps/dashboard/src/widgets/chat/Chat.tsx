@@ -3,6 +3,7 @@ import { PlatformIcon } from "@hypedesk/ui";
 import { type ChatMessage, useSourceStatus, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  createElement,
   type KeyboardEvent,
   type MouseEvent,
   useLayoutEffect,
@@ -30,6 +31,23 @@ export function UserBadges({ user }: { user: ChatMessage["user"] }) {
 
 // Within this distance of the bottom the list follows new messages.
 const STICK_PX = 32;
+
+// Dockview moves a panel (a stack, a split, a tab shown again) by re-inserting its element, and
+// the browser resets a re-inserted element's scroll to the top without a scroll event or, when
+// the size stays the same, a resize. The list kept its old range below an empty viewport (issue 386).
+// A custom element's `connectedCallback` is the one signal that every re-insertion sends. It runs
+// before dockview has sized the new group, so the write waits for the next frame (still before
+// paint): written at once, it was clamped to the half-built group's height.
+const REATTACH = "hd-chat-reattach";
+class Reattach extends HTMLElement {
+  onReattach?: () => void;
+  #mounted = false;
+  connectedCallback() {
+    if (this.#mounted) requestAnimationFrame(() => this.onReattach?.());
+    this.#mounted = true;
+  }
+}
+if (!customElements.get(REATTACH)) customElements.define(REATTACH, Reattach);
 
 export function Chat({ settings }: WidgetProps<ChatSettings>) {
   useChatFeed();
@@ -73,8 +91,19 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
     initialOffset: (v) => v.getTotalSize(),
     followOnAppend: true,
     scrollEndThreshold: STICK_PX,
+    // After the virtualizer has read the scroll: React's onScroll runs before it and saw the
+    // previous offset, so the button showed at the bottom.
+    onChange: (v) => setBehind(!v.isAtEnd()),
   });
   const toLatest = () => list.scrollToIndex(messages.length - 1, { align: "end" });
+  // Put the element back where the list still is, written directly: the list's own commands
+  // skip it, since by its count it is already there. At the bottom it stays at the bottom of
+  // the new group, whatever its height; scrolled up it keeps its place. `behind` is from before
+  // the move: the list measures the new group by now.
+  const reanchor = () => {
+    const el = scroller.current;
+    if (el) el.scrollTop = behind ? (list.scrollOffset ?? 0) : el.scrollHeight;
+  };
 
   // Roving tabindex (issue 341): the log is one Tab stop. It is the selected message while it is
   // rendered, else the newest rendered one. Arrows move the selection; Enter opens the user card.
@@ -113,12 +142,17 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   const label = t("widgetNames.core.chat");
   return (
     <div className="hd-chat">
+      {createElement(REATTACH, {
+        hidden: true,
+        ref: (el: Reattach | null) => {
+          if (el) el.onReattach = reanchor;
+        },
+      })}
       <div
         ref={scroller}
         className="hd-chat-scroll"
         role="log"
         aria-label={label}
-        onScroll={() => setBehind(!list.isAtEnd())}
         onKeyDown={onKeyDown}
         onClick={onClick}
       >
