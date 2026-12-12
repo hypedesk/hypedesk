@@ -137,6 +137,20 @@ export function TopBar(props: TopBarProps) {
           <PencilIcon />
           {!compact && editLabel}
         </button>
+        {props.onAddWidget && (
+          <button
+            type="button"
+            className="hd-icon-button"
+            data-coachmark="add-widget"
+            aria-label={t("addWidget")}
+            title={t("addWidget")}
+            onClick={props.onAddWidget}
+          >
+            <Icon>
+              <path d="M12 5v14M5 12h14" />
+            </Icon>
+          </button>
+        )}
         {props.onUndo && (
           <button
             type="button"
@@ -149,20 +163,6 @@ export function TopBar(props: TopBarProps) {
             <Icon>
               <path d="M9 14L4 9l5-5" />
               <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
-            </Icon>
-          </button>
-        )}
-        {props.onAddWidget && (
-          <button
-            type="button"
-            className="hd-icon-button"
-            data-coachmark="add-widget"
-            aria-label={t("addWidget")}
-            title={t("addWidget")}
-            onClick={props.onAddWidget}
-          >
-            <Icon>
-              <path d="M12 5v14M5 12h14" />
             </Icon>
           </button>
         )}
