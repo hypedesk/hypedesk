@@ -336,6 +336,7 @@
 .hd-modal-header,
 .hd-modal-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--spacing) * 2);
   padding: calc(var(--spacing) * 3);

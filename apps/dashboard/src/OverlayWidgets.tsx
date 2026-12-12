@@ -198,7 +198,7 @@ export function OverlayWidgets({
         </label>
       </div>
       {installIssues.length > 0 && (
-        <div role="alert">
+        <div role="alert" className="hd-error">
           <p>{t("overlayWidgets.install.invalid")}</p>
           <ul>
             {installIssues.map((s) => (
@@ -238,7 +238,11 @@ export function OverlayWidgets({
       )}
 
       {widgets === null && !failed && <Skeleton label={t("action.loading")} />}
-      {failed && <p role="alert">{t("overlayWidgets.loadFailed")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("overlayWidgets.loadFailed")}
+        </p>
+      )}
       {widgets?.length === 0 && <p className="hd-muted">{t("overlayWidgets.empty")}</p>}
       {widgets?.map((w) => {
         const media: MediaOption[] = [

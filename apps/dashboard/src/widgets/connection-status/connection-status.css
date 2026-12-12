@@ -14,6 +14,7 @@
 
 .hd-connection-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--spacing) * 2);
 }

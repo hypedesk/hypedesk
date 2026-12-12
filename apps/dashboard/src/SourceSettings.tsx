@@ -27,7 +27,8 @@ export function SourceSettings({
 
   const load = useCallback(async () => {
     const res = await http(`${base}/api/config`);
-    if (res.ok) setConfig(await res.json());
+    if (!res.ok) throw new Error(`config: ${res.status}`);
+    setConfig(await res.json());
   }, [base, http]);
   useEffect(() => void load().catch(() => setFailed(true)), [load]);
 
@@ -88,15 +89,19 @@ export function SourceSettings({
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <p className="hd-muted">
-          <strong>{isSet ? t("sourceSettings.set") : t("sourceSettings.notSet")}</strong> ·{" "}
-          {t("sourceSettings.passwordHint")}
+        <p>
+          <strong>{isSet ? t("sourceSettings.set") : t("sourceSettings.notSet")}</strong>
         </p>
+        <p className="hd-muted">{t("sourceSettings.passwordHint")}</p>
         <ActionButton type="submit" disabled={!password} onAction={savePassword} errorLabel={null}>
           {t("sourceSettings.save")}
         </ActionButton>
       </form>
-      {failed && <p role="alert">{t("sourceSettings.error")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("sourceSettings.error")}
+        </p>
+      )}
     </section>
   );
 }

@@ -62,6 +62,7 @@
 }
 .hd-user-action {
   display: inline-flex;
+  flex-wrap: wrap;
 }
 .hd-user button:disabled {
   cursor: not-allowed;

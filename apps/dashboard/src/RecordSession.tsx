@@ -87,7 +87,11 @@ export function RecordSessionSettings(props: Props) {
           <CopyPath dir={dir} target="hd-record-dir" />
         </p>
       )}
-      {failed && <p role="alert">{t("recordSession.error")}</p>}
+      {failed && (
+        <p role="alert" className="hd-error">
+          {t("recordSession.error")}
+        </p>
+      )}
     </section>
   );
 }
