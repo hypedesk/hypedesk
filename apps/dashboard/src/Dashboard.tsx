@@ -4,6 +4,7 @@ import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { resolveSettings } from "@hypedesk/widget-sdk";
 import {
   type DockviewApi,
+  type DockviewGroupDropLocation,
   DockviewReact,
   type IDockviewHeaderActionsProps,
   type IDockviewPanelHeaderProps,
@@ -13,7 +14,7 @@ import { createContext, useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
 import "./dashboard.css";
-import { widgetName } from "./i18n.ts";
+import { i18n, widgetName } from "./i18n.ts";
 import {
   type ContextName,
   contextLayout,
@@ -183,6 +184,17 @@ const theme = {
   gap: 6,
   dndTabIndicator: "line",
 } as const;
+/**
+ * The label a drop overlay shows (#376), as an i18n key: a split side, or "add as tab" in the middle.
+ * A drop on a tab has none: dndTabIndicator "line" draws a thin insertion line with no room for text.
+ */
+export function dropLabelKey(
+  kind: DockviewGroupDropLocation,
+  position: "top" | "bottom" | "left" | "right" | "center",
+): string | null {
+  return kind === "tab" ? null : `dropZone.${position}`;
+}
+
 const components = { widget: WidgetPanel };
 const tabComponents = { widget: WidgetTab };
 
@@ -191,6 +203,7 @@ export function Dashboard(props: DashboardProps) {
   const shared = useRef({ props });
   shared.current.props = props;
   const api = useRef<DockviewApi | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
   // Each focus request applies once, so later layout changes don't steal the focus back.
   const focused = useRef<DashboardProps["focus"]>(undefined);
@@ -274,6 +287,7 @@ export function Dashboard(props: DashboardProps) {
     <PropsContext.Provider value={props}>
       {/* The lock class sits outside dockview: floating windows mount next to its grid. */}
       <div
+        ref={root}
         className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}
         // dockview's tablist closes the tab on Delete/Backspace and ignores `locked` (#369).
         // Removing a widget goes only through the app's remove action (the × group action).
@@ -301,6 +315,14 @@ export function Dashboard(props: DashboardProps) {
           onReady={(e) => {
             api.current = e.api;
             e.api.onDidLayoutChange(onChange);
+            // dockview builds the overlay itself, so the label reaches its ::after through a
+            // custom property (dashboard.css). No label: the property is removed and ::after is none.
+            e.api.onWillShowOverlay((o) => {
+              const key = dropLabelKey(o.kind, o.position);
+              const style = root.current?.style;
+              if (!key) style?.removeProperty("--hd-drop-label");
+              else style?.setProperty("--hd-drop-label", JSON.stringify(i18n.t(key)));
+            });
           }}
         />
       </div>
