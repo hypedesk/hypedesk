@@ -16,6 +16,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   checkValue,
+  clampValue,
+  type Field,
   type FieldData,
   type Fields,
   fieldsSchema,
@@ -103,12 +105,15 @@ const json = (buf: Buffer | undefined, file: string, issues: Issue[]): unknown =
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Values for `fields`: unknown names and invalid values are issues. Buttons keep their own value. */
+/**
+ * Values for `fields`: unknown names and invalid values are issues; values `clampValue` brings into
+ * range are not. Buttons keep their own value.
+ */
 export function checkData(fields: Fields, data: Record<string, unknown>, file: string): Issue[] {
   const issues: Issue[] = [];
   for (const [name, value] of Object.entries(data)) {
     const f = fields[name];
-    const message = f ? checkValue(f, value) : "no such field";
+    const message = f ? checkValue(f, clampValue(f, value)) : "no such field";
     if (message) issues.push({ file, field: name, message });
   }
   return issues;
@@ -212,7 +217,10 @@ export function createWidgets({
   const checked = (w: InstalledWidget, data: Record<string, unknown>) => {
     const issues = checkData(w.fields, data, "settings");
     if (issues.length) throw new WidgetError("invalid_data", issues);
-    return data;
+    // Out-of-range values are stored clamped (a `rect` dragged past the edge).
+    return Object.fromEntries(
+      Object.entries(data).map(([k, v]) => [k, clampValue(w.fields[k] as Field, v)]),
+    );
   };
 
   const api: Widgets = {
@@ -256,9 +264,9 @@ export function createWidgets({
     setData(id, data) {
       const w = widget(id);
       if (w.official) throw new WidgetError("official");
-      checked(w, data);
-      writeFileSync(join(w.dir, "data.json"), `${JSON.stringify(data, null, 2)}\n`);
-      w.data = data;
+      const clean = checked(w, data);
+      writeFileSync(join(w.dir, "data.json"), `${JSON.stringify(clean, null, 2)}\n`);
+      w.data = clean;
       onChange({ type: "settings", instances: ids(id) });
     },
     instances: (widgetId) =>

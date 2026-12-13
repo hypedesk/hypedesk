@@ -1034,7 +1034,25 @@
       "close": "Cerrar",
       "invalid": "Corregí estos ajustes:",
       "pickColor": "Elegir un color",
-      "mediaPlaceholder": "assets/archivo.webm, library:archivo.webm o https://…"
+      "mediaPlaceholder": "assets/archivo.webm, library:archivo.webm o https://…",
+      "rect": {
+        "x": "X (%)",
+        "y": "Y (%)",
+        "width": "Ancho (%)",
+        "height": "Alto (%)",
+        "anchor": "Anclaje"
+      },
+      "anchors": {
+        "top-left": "Arriba a la izquierda",
+        "top-center": "Arriba al centro",
+        "top-right": "Arriba a la derecha",
+        "center-left": "Centro a la izquierda",
+        "center": "Centro",
+        "center-right": "Centro a la derecha",
+        "bottom-left": "Abajo a la izquierda",
+        "bottom-center": "Abajo al centro",
+        "bottom-right": "Abajo a la derecha"
+      }
     },
     "test": {
       "pick": "Alerta a probar",

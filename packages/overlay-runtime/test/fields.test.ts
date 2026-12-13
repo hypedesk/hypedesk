@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { type Fields, fieldsSchema, resolveFieldData } from "../src/index.ts";
+import {
+  checkValue,
+  clampValue,
+  type Field,
+  type Fields,
+  fieldsSchema,
+  RECT_ANCHORS,
+  resolveFieldData,
+} from "../src/index.ts";
 
 const fields: Fields = fieldsSchema.parse({
   title: { type: "text", label: "Title", value: "Hello", group: "Text" },
@@ -21,12 +29,13 @@ const fields: Fields = fieldsSchema.parse({
   fontFile: { type: "font-input", label: "Font file", value: "library:pack/Title.otf" },
   test: { type: "button", label: "Test", value: "test" },
   state: { type: "hidden", value: { count: 1 } },
+  box: { type: "rect", label: "Box", value: { x: 0, y: 70, width: 40, height: 30 } },
   widgetDuration: { type: "number", label: "Duration", value: 8, min: 1 },
 });
 
 describe("fields.json", () => {
   it("accepts every field type", () => {
-    expect(Object.keys(fields)).toHaveLength(14);
+    expect(Object.keys(fields)).toHaveLength(15);
   });
 
   it.each([
@@ -133,5 +142,80 @@ describe("font-input", () => {
   );
   it("refuses other files", () => {
     expect(f && resolveFieldData({ font: f }, { font: "assets/x.png" }).errors).toHaveLength(1);
+  });
+});
+
+describe("rect", () => {
+  const box = {
+    type: "rect",
+    label: "Box",
+    value: { x: 10, y: 20, width: 30, height: 40, anchor: "bottom-center" },
+  };
+  const parse = (f: object) => fieldsSchema.safeParse({ box: f });
+  const rect = fieldsSchema.parse({
+    box: { ...box, resize: "width", lockAspect: true, min: { width: 5, height: 10 } },
+  }).box as Field;
+
+  it("accepts a box in percent with its options", () => {
+    expect(rect).toMatchObject({ resize: "width", lockAspect: true, min: { width: 5 } });
+    expect(parse({ ...box, value: { x: 0, y: 0, width: 100, height: 100 } }).success).toBe(true);
+    expect(RECT_ANCHORS).toHaveLength(9);
+  });
+
+  it.each([
+    ["a missing part", { x: 0, y: 0, width: 10 }],
+    ["a part out of 0–100", { x: -1, y: 0, width: 10, height: 10 }],
+    ["a box past the right edge", { x: 95, y: 0, width: 10, height: 10 }],
+    ["an unknown anchor", { x: 0, y: 0, width: 10, height: 10, anchor: "middle" }],
+    ["a string part", { x: "0", y: 0, width: 10, height: 10 }],
+    ["an extra key", { x: 0, y: 0, width: 10, height: 10, z: 1 }],
+  ])("rejects a default with %s", (_, value) => {
+    expect(parse({ ...box, value }).success).toBe(false);
+  });
+
+  it("rejects a default smaller than min and an unknown resize", () => {
+    expect(parse({ ...box, min: { width: 50 } }).success).toBe(false);
+    expect(parse({ ...box, resize: "diagonal" }).success).toBe(false);
+  });
+
+  it("clamps a box into the viewport and to min, keeping the anchor", () => {
+    expect(clampValue(rect, { x: -5, y: 90, width: 2, height: 400, anchor: "center" })).toEqual({
+      x: 0,
+      y: 0,
+      width: 5,
+      height: 100,
+      anchor: "center",
+    });
+    expect(clampValue(rect, { x: 80, y: 50, width: 30, height: 20 })).toEqual({
+      x: 70,
+      y: 50,
+      width: 30,
+      height: 20,
+      anchor: "bottom-center",
+    });
+    expect(checkValue(rect, clampValue(rect, { x: 99.9, y: 0, width: 66.7, height: 10 }))).toBe(
+      undefined,
+    );
+  });
+
+  it("leaves values it cannot read and other field types alone", () => {
+    expect(clampValue(rect, "x")).toBe("x");
+    expect(clampValue(rect, { x: Number.NaN, y: 0, width: 1, height: 1 })).toEqual({
+      x: Number.NaN,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
+    const size = fields.size as Field;
+    expect(clampValue(size, 500)).toBe(500);
+  });
+
+  it("resolves a clamped box into fieldData as an object", () => {
+    const { fieldData, errors } = resolveFieldData(
+      { box: rect },
+      { box: { x: 90, y: 0, width: 20, height: 20 } },
+    );
+    expect(errors).toEqual([]);
+    expect(fieldData.box).toEqual({ x: 80, y: 0, width: 20, height: 20, anchor: "bottom-center" });
   });
 });

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The settings form of an overlay widget instance, generated from its `fields.json` (BRIEF §6, #313):
 // groups, every field type, and a media picker for the `*-input` fields (the widget's own files and
-// the user's media library). Also the alert variations "Test" reads (agreed with #312).
+// the user's media library), and numbers plus an anchor picker for a `rect` (the fallback for the
+// editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
-import { checkValue } from "@hypedesk/overlay-runtime";
+import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
@@ -71,6 +72,68 @@ export function changedValues(base: FieldData, values: FieldData): Record<string
 }
 
 const isMedia = (f: { type: string }) => f.type.endsWith("-input");
+const RECT_PARTS = ["x", "y", "width", "height"] as const;
+
+/** A `rect` as four numbers in percent and, when its default has one, an anchor. */
+function RectInput({
+  id,
+  field: f,
+  value,
+  onChange,
+}: {
+  id: string;
+  field: Extract<Field, { type: "rect" }>;
+  value: unknown;
+  onChange(v: unknown): void;
+}) {
+  const { t } = useTranslation();
+  const r = (typeof value === "object" && value !== null ? value : f.value) as RectValue;
+  const resize = f.resize ?? "both";
+  const fixed = {
+    width: resize === "height" || resize === "none",
+    height: resize === "width" || resize === "none",
+  };
+  const set = (part: (typeof RECT_PARTS)[number], n: number) => {
+    const next = { ...r, [part]: n };
+    // lockAspect: the other size follows, keeping the ratio.
+    if (f.lockAspect && part === "width" && r.width > 0) next.height = (n * r.height) / r.width;
+    if (f.lockAspect && part === "height" && r.height > 0) next.width = (n * r.width) / r.height;
+    onChange(next);
+  };
+  return (
+    <span className="hd-field-row">
+      {RECT_PARTS.map((part) => (
+        <input
+          key={part}
+          id={part === "x" ? id : `${id}-${part}`}
+          className="hd-input"
+          type="number"
+          aria-label={t(`overlayWidgets.form.rect.${part}`)}
+          min={0}
+          max={100}
+          step="any"
+          disabled={part === "width" || part === "height" ? fixed[part] : false}
+          value={Number(r[part])}
+          onChange={(e) => set(part, e.target.valueAsNumber)}
+        />
+      ))}
+      {f.value.anchor !== undefined && (
+        <select
+          className="hd-input"
+          aria-label={t("overlayWidgets.form.rect.anchor")}
+          value={r.anchor ?? f.value.anchor}
+          onChange={(e) => onChange({ ...r, anchor: e.target.value })}
+        >
+          {RECT_ANCHORS.map((a) => (
+            <option key={a} value={a}>
+              {t(`overlayWidgets.form.anchors.${a}`)}
+            </option>
+          ))}
+        </select>
+      )}
+    </span>
+  );
+}
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function Input({
@@ -150,6 +213,8 @@ function Input({
           />
         </span>
       );
+    case "rect":
+      return <RectInput id={id} field={f} value={value} onChange={onChange} />;
     case "button":
       return (
         <ActionButton id={id} onAction={onButton}>
@@ -233,8 +298,12 @@ export function WidgetFieldsForm({
     const g = entry[1].group ?? "";
     groups.set(g, [...(groups.get(g) ?? []), entry]);
   }
+  // What Save sends: a `rect` moved or sized past the edge comes back into the viewport.
+  const clamped = Object.fromEntries(
+    Object.entries(values).map(([k, v]) => [k, fields[k] ? clampValue(fields[k], v) : v]),
+  );
   const errors = Object.entries(fields).flatMap(([name, f]) => {
-    const e = checkValue(f, values[name]);
+    const e = checkValue(f, clamped[name]);
     return e ? [`${f.label ?? name}: ${e}`] : [];
   });
   const shown = errors.length ? errors : issues;
@@ -242,7 +311,8 @@ export function WidgetFieldsForm({
   const save = async () => {
     if (errors.length) throw new Error("invalid");
     try {
-      await onSave(values);
+      await onSave(clamped);
+      setValues(clamped);
       setIssues([]);
     } catch (e) {
       const list = (e as { issues?: { field?: string; message: string }[] }).issues;
@@ -258,9 +328,15 @@ export function WidgetFieldsForm({
   const rows = (entries: [string, Field][]) =>
     entries.map(([name, f]) => {
       const id = `${uid}-${name}`;
+      // A `rect` is several inputs: a fieldset names them together.
+      const Box = f.type === "rect" ? "fieldset" : "div";
       return (
-        <div key={name} className="hd-form-field">
-          {f.type !== "button" && <label htmlFor={id}>{f.label}</label>}
+        <Box key={name} className="hd-form-field">
+          {f.type === "rect" ? (
+            <legend>{f.label}</legend>
+          ) : (
+            f.type !== "button" && <label htmlFor={id}>{f.label}</label>
+          )}
           <Input
             id={id}
             field={f}
@@ -269,7 +345,7 @@ export function WidgetFieldsForm({
             onChange={(v) => setValues((old) => ({ ...old, [name]: v }))}
             onButton={() => onButton(name)}
           />
-        </div>
+        </Box>
       );
     });
 
