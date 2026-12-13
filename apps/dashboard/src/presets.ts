@@ -106,3 +106,32 @@ export const mobile: Layout = {
   },
   contexts: { desktop: { root: column([0.82, ["chat-1", "feed-1"]], [0.18, ["send-1"]]) } },
 };
+
+/**
+ * The presets a stored layout can come from, by the id prefix it is stored under (#383): the
+ * first-run layout is stored as `gaming`, and onboarding stores its layout as `<preset>-<new id>`.
+ * Copies and imports get a plain new id, which starts with a timestamp, so they name no preset.
+ */
+export const PRESETS = { gaming, moderator, dock: compactDock, mobile } as const;
+export type PresetId = keyof typeof PRESETS;
+
+/** The preset a layout was created from, if any. */
+export const presetOf = (layoutId: string): Layout | undefined => {
+  const prefix = layoutId.split("-")[0] ?? "";
+  return Object.hasOwn(PRESETS, prefix) ? PRESETS[prefix as PresetId] : undefined;
+};
+
+/**
+ * "Reset to preset" (#383): the preset's contexts and instances, keeping the name and the settings
+ * of every instance that is still the same widget. Instances the preset does not place go.
+ */
+export const resetToPreset = (layout: Layout, preset: Layout): Layout => ({
+  ...layout,
+  widgets: Object.fromEntries(
+    Object.entries(preset.widgets).map(([id, w]) => {
+      const kept = layout.widgets[id];
+      return [id, kept?.widget === w.widget ? kept : w];
+    }),
+  ),
+  contexts: preset.contexts,
+});

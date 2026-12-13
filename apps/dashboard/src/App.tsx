@@ -604,8 +604,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                 registry={widgets}
                 themes={themes}
                 onSkip={() => setOnboarding(false)}
-                onFinish={(next) => {
-                  if (next) store.add(next, true);
+                onFinish={(next, preset) => {
+                  if (next) store.add(next, true, preset);
                   setOnboarding(false);
                   setTour(true);
                 }}

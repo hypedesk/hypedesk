@@ -133,6 +133,9 @@
   "delete": "Delete",
   "deleteLayoutConfirm": "Delete \"{{name}}\"?",
   "lastLayout": "The last layout cannot be deleted",
+  "resetToPreset": "Reset to preset",
+  "resetLayoutConfirm": "Reset \"{{name}}\" to its preset? The arrangement goes back to the preset; widget settings stay.",
+  "reset": "Reset",
   "layoutsOffline": "Core offline: layout changes are not saved",
   "layoutSave": {
     "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",

@@ -133,6 +133,9 @@
   "delete": "Eliminar",
   "deleteLayoutConfirm": "¿Eliminar \"{{name}}\"?",
   "lastLayout": "No se puede eliminar el último diseño",
+  "resetToPreset": "Restablecer a la plantilla",
+  "resetLayoutConfirm": "¿Restablecer \"{{name}}\" a su plantilla? La disposición vuelve a la de la plantilla; la configuración de los widgets se mantiene.",
+  "reset": "Restablecer",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",

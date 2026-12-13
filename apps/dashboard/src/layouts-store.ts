@@ -20,8 +20,10 @@ export interface LayoutStore extends Store<LayoutsState> {
   load(): Promise<void>;
   activate(id: string): void;
   save(id: string, layout: Layout): void;
-  /** Stores a new layout and returns its id. */
-  add(layout: Layout, activate?: boolean): string;
+  /** Saves now, without the edit delay: resolves once the core stored it, rejects if it refused it. */
+  commit(id: string, layout: Layout): Promise<void>;
+  /** Stores a new layout and returns its id, `<prefix>-<new id>` with a prefix (see presetOf). */
+  add(layout: Layout, activate?: boolean, prefix?: string): string;
   /** The last layout cannot be removed; removing the active one activates the first remaining. */
   remove(id: string): void;
 }
@@ -95,28 +97,29 @@ export function createLayoutStore({
     clearTimeout(clearMessage);
     clearMessage = setTimeout(() => set({ saveMessage: undefined }), ms);
   };
-  const write = (path: string, method: string, body?: unknown) => {
-    if (!base || state.offline) return;
+  /** Resolves `false` when the core refused the write (never rejects: most callers do not wait). */
+  const write = (path: string, method: string, body?: unknown): Promise<boolean> => {
+    if (!base || state.offline) return Promise.resolve(true);
     const key = `${method} ${path}`;
     const token = {};
     latest.set(key, token);
-    queue = queue.then(async () => {
+    const done = queue.then(async () => {
       for (let attempt = 1, delay = retryDelay; ; attempt++, delay = Math.min(delay * 2, 30_000)) {
         // A newer write of the same layout is queued: this one is stale (the latest layout wins).
-        if (latest.get(key) !== token) return;
+        if (latest.get(key) !== token) return true;
         try {
           await call(path, method, body);
           if (latest.get(key) === token) latest.delete(key);
           if (state.saveMessage?.code === "layoutSave.failing")
             showFor({ code: "layoutSave.recovered" }, 4000);
-          return;
+          return true;
         } catch (error) {
           console.error(error);
           const status = (error as { status?: number }).status;
           if (status && status < 500 && status !== 408 && status !== 429) {
             if (latest.get(key) === token) latest.delete(key);
             showFor({ code: "layoutSave.rejected", params: { status } }, 10_000);
-            return;
+            return false;
           }
           clearTimeout(clearMessage);
           const seconds = Math.ceil(delay / 1000);
@@ -125,6 +128,8 @@ export function createLayoutStore({
         }
       }
     });
+    queue = done.then(() => {});
+    return done;
   };
   const put = (id: string, layout: Layout) => write(`/${encodeURIComponent(id)}`, "PUT", layout);
   const activate = (id: string) => {
@@ -177,8 +182,13 @@ export function createLayoutStore({
         setTimeout(() => put(id, layout), saveDelay),
       );
     },
-    add(layout, andActivate = false) {
-      const id = newId();
+    async commit(id, layout) {
+      set({ layouts: { ...state.layouts, [id]: layout } });
+      clearTimeout(timers.get(id));
+      if (!(await put(id, layout))) throw new Error(`PUT /api/layouts/${id}: refused`);
+    },
+    add(layout, andActivate = false, prefix) {
+      const id = prefix ? `${prefix}-${newId()}` : newId();
       set({ layouts: { ...state.layouts, [id]: layout } });
       put(id, layout);
       if (andActivate) activate(id);
