@@ -1125,6 +1125,7 @@
   },
   "layoutHistory": {
     "undo": "Deshacer",
+    "added": "Se agregó {{name}}",
     "removed": "Se quitó {{name}}"
   },
   "editBar": {

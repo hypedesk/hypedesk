@@ -271,6 +271,37 @@ html[data-canvas="v"] .hd-widget-view {
 }
 /* ---- end #381 ---- */
 
+/* ---- Add widget flash (#379) ----
+   Dashboard.tsx puts .hd-flash on the group that just got a widget from the catalog, for 600 ms:
+   an accent border that fades out, drawn above the panel content. */
+.hd-dockview .dv-groupview.hd-flash {
+  position: relative;
+}
+.hd-dockview .dv-groupview.hd-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-panel);
+  animation: hd-flash 600ms ease-out forwards;
+}
+@keyframes hd-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview .dv-groupview.hd-flash::after {
+    display: none;
+  }
+}
+/* ---- end #379 ---- */
+
 /* ---- Edit bar (#375) ----
    It covers the top bar (same box, absolutely placed) instead of taking a row from the grid, so
    entering edit mode never resizes the layout. */

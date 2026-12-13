@@ -149,6 +149,92 @@ test("an instance added to the layout opens as a tab in the active group and is 
   });
 });
 
+test("an added instance (#379) opens in the last used grid group, never a floating one, active, focused and flashed", async () => {
+  const three: Layout = {
+    ...layout,
+    widgets: { ...layout.widgets, "x-2": { widget: "community.missing", settings: {} } },
+    contexts: {
+      desktop: {
+        root: {
+          split: "row",
+          children: [
+            { size: 0.3, tabs: ["chat-1"] },
+            { size: 0.3, tabs: ["x-1"] },
+            { size: 0.4, tabs: ["x-2"] },
+          ],
+        },
+      },
+    },
+  };
+  const { view, props } = setup(true, { layout: three });
+  await flush();
+  // Chat joins the third group (now the last used grid group), then floats: the floating window
+  // is the active group when the catalog adds a widget.
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  // Both other groups hold an unknown widget; the second one listed is x-2's.
+  act(() => screen.getAllByRole("button", { name: "Unknown widget" })[1]?.click());
+  await flush();
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Float" }).click());
+  await flush();
+  const floated = vi.mocked(props.onLayoutChange).mock.lastCall?.[0] as Layout;
+  const added: Layout = {
+    ...floated,
+    widgets: { ...floated.widgets, "chat-2": { widget: "community.chat", settings: {} } },
+  };
+  view.rerender(<Dashboard {...props} layout={added} />);
+  await flush();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.contexts.desktop.floating?.[0]?.tabs).toEqual(["chat-1"]);
+  expect(saved?.contexts.desktop.root).toMatchObject({
+    children: [{ tabs: ["x-1"] }, { tabs: ["x-2", "chat-2"] }],
+  });
+  // Wait for the focus (next frame).
+  await act(() => new Promise((r) => requestAnimationFrame(r)));
+  const tab = document.activeElement as HTMLElement;
+  expect(tab.querySelector("[data-panel='chat-2']")).not.toBeNull();
+  expect(tab.getAttribute("aria-selected")).toBe("true");
+  const group = tab.closest(".dv-groupview") as HTMLElement;
+  expect(group.classList.contains("hd-flash")).toBe(true);
+  await act(() => new Promise((r) => setTimeout(r, 650)));
+  expect(group.classList.contains("hd-flash")).toBe(false);
+});
+
+test("with every panel floating, an added instance (#379) opens a new grid group", async () => {
+  const floating: Layout = {
+    ...layout,
+    contexts: {
+      desktop: {
+        root: { split: "row", children: [] },
+        floating: [{ box: { x: 0.1, y: 0.1, width: 0.3, height: 0.3 }, tabs: ["chat-1", "x-1"] }],
+      },
+    },
+  };
+  const { view, props } = setup(true, { layout: floating });
+  await flush();
+  const added: Layout = {
+    ...floating,
+    widgets: { ...floating.widgets, "chat-2": { widget: "community.chat", settings: {} } },
+  };
+  view.rerender(<Dashboard {...props} layout={added} />);
+  await flush();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.contexts.desktop.floating?.[0]?.tabs).toEqual(["chat-1", "x-1"]);
+  expect(saved?.contexts.desktop.root).toEqual({ tabs: ["chat-2"] });
+});
+
+test("the flash (#379) is disabled under prefers-reduced-motion", () => {
+  const css = readFileSync(`${import.meta.dirname}/../src/dashboard.css`, "utf8");
+  const block = css.slice(
+    css.indexOf("/* ---- Add widget flash (#379)"),
+    css.indexOf("/* ---- end #379"),
+  );
+  expect(block).toContain("var(--color-accent)");
+  expect(block).toMatch(
+    /prefers-reduced-motion: reduce\)\s*\{\s*\.hd-dockview \.dv-groupview\.hd-flash::after\s*\{\s*display: none/,
+  );
+});
+
 test("tab titles use the widget's name, never its id", () => {
   const { view } = setup(false);
   const titles = [...view.container.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
