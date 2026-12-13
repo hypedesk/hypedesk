@@ -31,7 +31,7 @@ import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { OpenSettingsContext, type SettingsGroup, SettingsView } from "./SettingsView.tsx";
-import { StatusBar, TopBar } from "./Shell.tsx";
+import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
@@ -101,10 +101,13 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [history, setHistory] = useState(emptyHistory<Layout>);
   /** The widget the last change removed from this context, for the "Removed X · Undo" toast. */
   const [removed, setRemoved] = useState<string>();
+  /** The layout when the edit session started, which Discard restores (#375). */
+  const [base, setBase] = useState<Layout>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new session per edit mode and layout.
   useEffect(() => {
     setHistory(emptyHistory());
     setRemoved(undefined);
+    setBase(editMode ? layout : undefined);
   }, [editMode, state.active]);
   useEffect(() => {
     if (!removed) return;
@@ -137,9 +140,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [settingsPage, setSettingsPage] = useState<string>();
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
-  // In the dock and on a phone the catalog is an overlay opened on demand, so the layout keeps its
-  // size in edit mode (#160, #378).
   const compact = context !== "desktop";
+  // The catalog opens on demand from the edit bar, so entering edit mode keeps the layout's size
+  // (#375). In the dock and on a phone it is an overlay (#160, #378).
   const [catalogOpen, setCatalogOpen] = useState(false);
   // The status bar opens the Connection status panel, or focuses the one already there (#200).
   const [focus, setFocus] = useState<{ id: string }>();
@@ -175,6 +178,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     setCatalogOpen(false);
     setEditing(null);
     setSettingsOpen(false);
+  };
+  const discard = () => {
+    if (base) store.save(state.active, base);
+    toggleEdit();
   };
   const toggleSettings = () => {
     setSettingsOpen(!settingsOpen);
@@ -295,6 +302,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         else if (settingsOpen) setSettingsOpen(false);
         else if (field instanceof HTMLElement && field.matches("input, textarea, select"))
           field.blur();
+        // Escape = Done (#375): the changes are already saved, it only closes the mode.
+        else if (editMode) toggleEdit();
         else return false;
       },
     },
@@ -459,7 +468,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
           setLayout(addInstance(layout, widgetId).layout);
           setCatalogOpen(false);
         }}
-        onClose={compact ? () => setCatalogOpen(false) : undefined}
+        onClose={() => setCatalogOpen(false)}
       />
     );
   };
@@ -478,24 +487,39 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       <AlertsContext value={host.alerts}>
         <GoalsContext value={host.goals}>
           <div className="hd-app" data-context={context}>
-            <TopBar
-              context={context}
-              layoutSwitcher={
-                <LayoutSwitcher
-                  store={store}
-                  compact={compact}
-                  onManage={() => setManaging(true)}
+            {/* The edit bar covers the top bar, so the grid keeps its size (#375). */}
+            <div className="hd-topbar-slot">
+              <div inert={editMode} aria-hidden={editMode || undefined}>
+                <TopBar
+                  context={context}
+                  layoutSwitcher={
+                    <LayoutSwitcher
+                      store={store}
+                      compact={compact}
+                      onManage={() => setManaging(true)}
+                    />
+                  }
+                  editMode={editMode}
+                  onToggleEdit={toggleEdit}
+                  settingsOpen={settingsOpen}
+                  viewerMode={viewerMode}
+                  onToggleSettings={toggleSettings}
                 />
-              }
-              editMode={editMode}
-              onAddWidget={compact && editMode ? () => setCatalogOpen(true) : undefined}
-              onToggleEdit={toggleEdit}
-              onUndo={editMode ? () => step(undo) : undefined}
-              canUndo={history.past.length > 0}
-              settingsOpen={settingsOpen}
-              viewerMode={viewerMode}
-              onToggleSettings={toggleSettings}
-            />
+              </div>
+              {editMode && (
+                <EditBar
+                  onAddWidget={() => {
+                    setCatalogOpen(true);
+                    setEditing(null);
+                  }}
+                  onUndo={() => step(undo)}
+                  canUndo={history.past.length > 0}
+                  onDiscard={discard}
+                  canDiscard={!!base && base !== layout}
+                  onDone={toggleEdit}
+                />
+              )}
+            </div>
             {context === "desktop" && <UpdateBanner />}
             <main className="hd-main" data-settings={settingsOpen || undefined}>
               {state.ready && (
@@ -513,7 +537,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                   />
                 </OpenSettingsContext>
               )}
-              {editMode && (!compact || editing || catalogOpen) && sidePanel()}
+              {editMode && (editing || catalogOpen) && sidePanel()}
               {settingsOpen && (
                 <SettingsView
                   groups={settingsGroups}

@@ -290,7 +290,9 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
         expect(after - before.h).toBeGreaterThan(30);
 
         // Add widget opens over the layout without shrinking it.
-        await page.eval(`document.querySelector(".hd-topbar-actions .hd-icon-button").click()`);
+        await page.eval(
+          `document.querySelector(".hd-edit-bar [data-coachmark=add-widget]").click()`,
+        );
         await page.eval(CATALOG);
         await shot(page, `dock-catalog-${lang}`);
         const c = await page.eval<Record<string, number | unknown[]>>(MEASURE);
