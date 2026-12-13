@@ -1006,7 +1006,6 @@
     "addInstance": "Agregar instancia",
     "rename": "Renombrar",
     "copyUrl": "Copiar URL de {{name}}",
-    "settings": "Ajustes de {{name}}",
     "removeInstance": "Quitar {{name}}",
     "removeInstanceConfirm": "¿Quitar la instancia “{{name}}”? Su URL deja de funcionar en OBS.",
     "remove": "Desinstalar widget",
@@ -1043,12 +1042,20 @@
     },
     "newInstanceName": "Nombre de la nueva instancia",
     "copyUrlShort": "Copiar URL",
-    "settingsShort": "Ajustes",
     "removeShort": "Quitar",
     "renameInstance": "Renombrar {{name}}",
     "renameHint": "Clic para renombrar",
     "actions": "Acciones de {{name}}",
-    "save": "Guardar"
+    "save": "Guardar",
+    "edit": "Editar {{name}}",
+    "editShort": "Editar",
+    "editor": {
+      "back": "Volver",
+      "canvas": "Lienzo",
+      "horizontal": "Horizontal (16:9)",
+      "vertical": "Vertical (9:16)",
+      "preview": "Vista previa de {{name}}"
+    }
   },
   "goals": {
     "new": "Nueva meta",

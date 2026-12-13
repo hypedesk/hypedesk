@@ -1006,7 +1006,6 @@
     "addInstance": "Add instance",
     "rename": "Rename",
     "copyUrl": "Copy URL of {{name}}",
-    "settings": "Settings of {{name}}",
     "removeInstance": "Remove {{name}}",
     "removeInstanceConfirm": "Remove the instance “{{name}}”? Its URL stops working in OBS.",
     "remove": "Uninstall widget",
@@ -1043,12 +1042,20 @@
     },
     "newInstanceName": "New instance name",
     "copyUrlShort": "Copy URL",
-    "settingsShort": "Settings",
     "removeShort": "Remove",
     "renameInstance": "Rename {{name}}",
     "renameHint": "Click to rename",
     "actions": "Actions for {{name}}",
-    "save": "Save"
+    "save": "Save",
+    "edit": "Edit {{name}}",
+    "editShort": "Edit",
+    "editor": {
+      "back": "Back",
+      "canvas": "Canvas",
+      "horizontal": "Horizontal (16:9)",
+      "vertical": "Vertical (9:16)",
+      "preview": "Preview of {{name}}"
+    }
   },
   "goals": {
     "new": "New goal",
