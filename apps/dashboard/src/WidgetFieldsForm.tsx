@@ -101,35 +101,38 @@ function RectInput({
     onChange(next);
   };
   return (
-    <span className="hd-field-row">
+    <span className="hd-field-row hd-rect">
       {RECT_PARTS.map((part) => (
-        <input
-          key={part}
-          id={part === "x" ? id : `${id}-${part}`}
-          className="hd-input"
-          type="number"
-          aria-label={t(`overlayWidgets.form.rect.${part}`)}
-          min={0}
-          max={100}
-          step="any"
-          disabled={part === "width" || part === "height" ? fixed[part] : false}
-          value={Number(r[part])}
-          onChange={(e) => set(part, e.target.valueAsNumber)}
-        />
+        <label key={part}>
+          {t(`overlayWidgets.form.rect.${part}`)}
+          <input
+            id={part === "x" ? id : `${id}-${part}`}
+            className="hd-input"
+            type="number"
+            min={0}
+            max={100}
+            step="any"
+            disabled={part === "width" || part === "height" ? fixed[part] : false}
+            value={Number(r[part])}
+            onChange={(e) => set(part, e.target.valueAsNumber)}
+          />
+        </label>
       ))}
       {f.value.anchor !== undefined && (
-        <select
-          className="hd-input"
-          aria-label={t("overlayWidgets.form.rect.anchor")}
-          value={r.anchor ?? f.value.anchor}
-          onChange={(e) => onChange({ ...r, anchor: e.target.value })}
-        >
-          {RECT_ANCHORS.map((a) => (
-            <option key={a} value={a}>
-              {t(`overlayWidgets.form.anchors.${a}`)}
-            </option>
-          ))}
-        </select>
+        <label>
+          {t("overlayWidgets.form.rect.anchor")}
+          <select
+            className="hd-input"
+            value={r.anchor ?? f.value.anchor}
+            onChange={(e) => onChange({ ...r, anchor: e.target.value })}
+          >
+            {RECT_ANCHORS.map((a) => (
+              <option key={a} value={a}>
+                {t(`overlayWidgets.form.anchors.${a}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
     </span>
   );
