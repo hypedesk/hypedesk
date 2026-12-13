@@ -396,8 +396,7 @@ test("a rect is numeric inputs plus an anchor picker, clamped on save", async ()
   const api = fakeApi();
   mount(api);
   await settle();
-  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – horizontal" }));
-  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – horizontal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
   const box = within(screen.getByRole("group", { name: "Box" }));
   const input = (name: string) => box.getByLabelText(name) as HTMLInputElement;
   expect(input("X (%)").value).toBe("10");

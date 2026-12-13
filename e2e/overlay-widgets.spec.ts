@@ -185,14 +185,14 @@ test("a rect field: the form's numbers and anchor are clamped on save and fill {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
-  await card.getByRole("button", { name: "Actions for E2E widget" }).click();
-  await card.getByRole("button", { name: "Settings of E2E widget" }).click();
-  await card.getByText("Layout").click();
-  const box = card.getByRole("group", { name: "Box" });
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  await editor.getByText("Layout").click();
+  const box = editor.getByRole("group", { name: "Box" });
   await box.getByLabel("Width (%)").fill("50");
   await box.getByLabel("X (%)").fill("90");
   await box.getByLabel("Anchor").selectOption({ label: "Bottom right" });
-  await card.getByRole("button", { name: "Save settings" }).click();
+  await editor.getByRole("button", { name: "Save settings" }).click();
   await expect(box.getByLabel("X (%)")).toHaveValue("50");
 
   const saved = await (await request.get("/api/widgets")).json();
