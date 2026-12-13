@@ -1060,7 +1060,9 @@
     "test": {
       "pick": "Alert to test",
       "option": "{{type}} ({{platform}})",
-      "button": "Test"
+      "button": "Test",
+      "live": "Test live",
+      "liveHint": "Test live goes through the alert queue and shows on stream, on every open overlay."
     },
     "newInstanceName": "New instance name",
     "copyUrlShort": "Copy URL",
@@ -1083,7 +1085,8 @@
       "loadingScenes": "Loading OBS scenes…",
       "refresh": "Refresh",
       "shooting": "Taking a screenshot…",
-      "obsOff": "OBS scenes unavailable: {{reason}}"
+      "obsOff": "OBS scenes unavailable: {{reason}}",
+      "previewFailed": "The preview could not start. Is the core running?"
     }
   },
   "goals": {

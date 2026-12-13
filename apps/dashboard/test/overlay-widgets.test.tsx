@@ -57,6 +57,7 @@ function fakeApi(
     canvasStatus?: number;
     obsDown?: boolean;
     shotFails?: boolean;
+    previewStatus?: number;
   } = {},
 ) {
   // biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
@@ -133,6 +134,17 @@ function fakeApi(
           })
         : Response.json({}, { status: 201 });
     }
+    const preview = /^\/api\/widgets\/instances\/([^/]+)\/preview$/.exec(path);
+    if (preview && method === "POST")
+      return over.previewStatus
+        ? Response.json({ error: "x" }, { status: over.previewStatus })
+        : Response.json(
+            {
+              token: `tok-${preview[1]}`,
+              url: `http://127.0.0.1:4849/w/${preview[1]}/?preview=tok-${preview[1]}`,
+            },
+            { status: 201 },
+          );
     if (body?.canvas && over.canvasStatus)
       return Response.json({ error: "x" }, { status: over.canvasStatus });
     return new Response(null, { status: 204 });
@@ -222,8 +234,16 @@ test("Edit opens a full-screen editor: the form, and the instance page in a canv
   expect(document.activeElement).toBe(within(editor).getByRole("button", { name: "Back" }));
   // Left: the grouped fields form, as before. Right: the preview, loading first.
   expect((within(editor).getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
+  expect(within(editor).getByRole("status", { name: "Loading…" })).toBeTruthy();
+  // The preview is a preview session of the instance (#410), not its OBS URL.
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets/instances/i1/preview",
+    body: undefined,
+  });
   const frame = within(editor).getByTitle("Preview of Alerts – horizontal") as HTMLIFrameElement;
-  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/");
+  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/?preview=tok-i1");
   expect(frame.getAttribute("width")).toBe("1920");
   expect(frame.getAttribute("height")).toBe("1080");
   expect(within(editor).getByRole("status", { name: "Loading…" })).toBeTruthy();
@@ -232,12 +252,19 @@ test("Edit opens a full-screen editor: the form, and the instance page in a canv
   expect(within(editor).getByRole("button", { name: "16:9" }).getAttribute("aria-pressed")).toBe(
     "true",
   );
-  // Escape closes it and focus goes back to Edit.
+  // Escape closes it, ends the session, and focus goes back to Edit.
   fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(edit);
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "DELETE",
+    path: "/api/widgets/instances/i1/preview/tok-i1",
+    body: undefined,
+  });
   // So does Back; the stored canvas of the other instance is used.
   fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  await settle();
   const vertical = screen.getByTitle("Preview of Alerts – vertical");
   expect(vertical.getAttribute("width")).toBe("1080");
   expect(vertical.getAttribute("height")).toBe("1920");
@@ -259,7 +286,7 @@ test("the canvas toggle stores 16:9 / 9:16 per instance, without changing the UR
   });
   const frame = screen.getByTitle("Preview of Alerts – horizontal") as HTMLIFrameElement;
   expect(frame.getAttribute("width")).toBe("1080");
-  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/");
+  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/?preview=tok-i1");
   expect(screen.getByRole("button", { name: "9:16" }).getAttribute("aria-pressed")).toBe("true");
   // Still open after the list reloads.
   expect(screen.getByRole("dialog", { name: "Alerts – horizontal" })).toBeTruthy();
@@ -269,6 +296,7 @@ test("a failed canvas change keeps the canvas and says so", async () => {
   mount(fakeApi({ canvasStatus: 500 }));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
   fireEvent.click(screen.getByRole("button", { name: "9:16" }));
   await settle();
   expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
@@ -521,7 +549,7 @@ test("a rect is numeric inputs plus an anchor picker, clamped on save", async ()
   });
 });
 
-test("Test alerts is one picker (type + platform + tier) and a single Test button", async () => {
+test("Test alerts is one picker (type + platform + tier) and a single Test live button", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
@@ -530,7 +558,10 @@ test("Test alerts is one picker (type + platform + tier) and a single Test butto
     "Follow (Twitch)",
     "TikTok gift (TikTok) · 100–999",
   ]);
-  const test = screen.getByRole("button", { name: "Test" });
+  // Outside the editor there is no preview: only "Test live", through the queue.
+  expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
+  const test = screen.getByRole("button", { name: "Test live" });
+  expect(screen.getByText(/shows on stream/)).toBeTruthy();
   fireEvent.click(test);
   await settle();
   expect(api.calls).toContainEqual({
@@ -547,6 +578,52 @@ test("Test alerts is one picker (type + platform + tier) and a single Test butto
     body: expect.objectContaining({ type: "tiktokGift", platform: "tiktok", amount: 100 }),
   });
   expect(screen.queryByRole("button", { name: /^Test Follow/ })).toBeNull();
+});
+
+test("the editor's Test fires into its preview only; Test live goes through the queue", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  const editor = screen.getByRole("dialog", { name: "Alerts – vertical" });
+  // No session yet: nothing to test into.
+  const test = within(editor).getByRole("button", { name: "Test" }) as HTMLButtonElement;
+  expect(test.disabled).toBe(true);
+  await settle();
+  expect(test.disabled).toBe(false);
+  // This instance's own variations only.
+  const pick = within(editor).getByLabelText("Alert to test") as HTMLSelectElement;
+  expect([...pick.options].map((o) => o.textContent)).toEqual(["TikTok gift (TikTok) · 100–999"]);
+  fireEvent.click(test);
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/widgets/instances/i2/preview/tok-i2/test",
+    body: expect.objectContaining({ type: "tiktokGift", platform: "tiktok", amount: 100 }),
+  });
+  expect(api.calls.some((c) => c.path === "/api/alerts/test")).toBe(false);
+  fireEvent.click(within(editor).getByRole("button", { name: "Test live" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "POST",
+    path: "/api/alerts/test",
+    body: expect.objectContaining({ type: "tiktokGift", platform: "tiktok", amount: 100 }),
+  });
+});
+
+test("a preview session that cannot open says so and keeps Test off", async () => {
+  mount(fakeApi({ previewStatus: 500 }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  const editor = screen.getByRole("dialog", { name: "Alerts – horizontal" });
+  expect(within(editor).getByRole("alert").textContent).toBe(
+    "The preview could not start. Is the core running?",
+  );
+  expect((within(editor).getByRole("button", { name: "Test" }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+  expect(within(editor).queryByTitle("Preview of Alerts – horizontal")).toBeNull();
 });
 
 test("installing a .zip previews name, author, license and the network permission first", async () => {
@@ -626,7 +703,7 @@ test("speaks Spanish", async () => {
   mount(fakeApi());
   await settle();
   expect(screen.getByRole("button", { name: "Agregar instancia" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Probar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Probar en vivo" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Acciones de Alerts – vertical" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Copiar URL de Alerts – vertical" }).textContent).toBe(
     "Copiar URL",
@@ -634,5 +711,7 @@ test("speaks Spanish", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Editar Alerts – vertical" }));
   expect(screen.getByRole("button", { name: "Volver" })).toBeTruthy();
   expect(screen.getByRole("group", { name: "Lienzo" })).toBeTruthy();
+  await settle();
   expect(screen.getByTitle("Vista previa de Alerts – vertical")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Probar" })).toBeTruthy();
 });

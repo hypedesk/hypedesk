@@ -1060,7 +1060,9 @@
     "test": {
       "pick": "Alerta a probar",
       "option": "{{type}} ({{platform}})",
-      "button": "Probar"
+      "button": "Probar",
+      "live": "Probar en vivo",
+      "liveHint": "«Probar en vivo» pasa por la cola de alertas y se ve en el stream, en todos los overlays abiertos."
     },
     "newInstanceName": "Nombre de la nueva instancia",
     "copyUrlShort": "Copiar URL",
@@ -1083,7 +1085,8 @@
       "loadingScenes": "Cargando escenas de OBS…",
       "refresh": "Actualizar",
       "shooting": "Tomando captura…",
-      "obsOff": "Escenas de OBS no disponibles: {{reason}}"
+      "obsOff": "Escenas de OBS no disponibles: {{reason}}",
+      "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?"
     }
   },
   "goals": {

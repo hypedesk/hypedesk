@@ -96,8 +96,10 @@ serves it at `/runtime.js`. The page loads it before `widget.js`, with the insta
 id comes from the `/w/<instanceId>/` path).
 
 It opens the instance's read-only socket (`/w/<instanceId>/ws`) and reconnects with backoff (0.5 s
-doubling to 10 s) when the core restarts, except on close code `4404` (instance deleted). Window
-events:
+doubling to 10 s) when the core restarts, except on close code `4404` (instance deleted). In the
+overlay editor the page URL carries `?preview=<token>` (a preview session, #410): the runtime passes
+it to the socket, which then gets the stream data but no queue alerts, only the editor's "Test"
+alerts (`play` 0), and `resumeQueue()` sends nothing. Window events:
 
 - `onWidgetLoad` once, after the replay: `{ fieldData, channel, session, recents, messages, currency, instance }`.
   There is no `canvas`: each instance has its own URL and the user sizes it in OBS (#312, #313).

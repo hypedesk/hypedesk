@@ -12,6 +12,8 @@ import {
   type WidgetInstance,
   type Widgets,
 } from "../widgets/index.ts";
+import type { PreviewSessions } from "../widgets/server.ts";
+import { TestAlert, testEvent } from "./alerts.ts";
 import { listMedia } from "./media.ts";
 
 const Data = z.record(z.string(), z.unknown());
@@ -62,10 +64,13 @@ export function widgetRoutes(
   {
     origin,
     button = () => {},
+    preview,
   }: {
     /** The widget origin, e.g. http://127.0.0.1:4849. */
     origin: string;
     button?: (instanceId: string, field: string, value: string) => void;
+    /** The overlay editor's preview sessions (#410). */
+    preview?: PreviewSessions;
   },
 ) {
   const instance = (i: WidgetInstance) => ({
@@ -85,81 +90,106 @@ export function widgetRoutes(
   const parse = async <S extends z.ZodType>(req: Request, schema: S) =>
     schema.safeParse(await req.json().catch(() => undefined));
 
-  return new Hono()
-    .onError((error, c) => {
-      if (error instanceof WidgetError || error instanceof WidgetFileError)
+  return (
+    new Hono()
+      .onError((error, c) => {
+        if (error instanceof WidgetError || error instanceof WidgetFileError)
+          return c.json(
+            {
+              error: error.code,
+              ...(error instanceof WidgetError && error.issues.length
+                ? { issues: error.issues }
+                : {}),
+              ...(error instanceof WidgetFileError && error.path ? { path: error.path } : {}),
+            },
+            STATUS[error.code],
+          );
+        throw error;
+      })
+      .get("/", (c) => c.json(widgets.list().map(widget)))
+      .post("/", async (c) => {
+        const body = await parse(c.req.raw, Install);
+        if (!body.success)
+          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        const b = body.data;
+        const files =
+          "path" in b
+            ? fromPath(b.path)
+            : "zip" in b
+              ? readZip(Buffer.from(b.zip, "base64"))
+              : checkFiles(Object.entries(b.files).map(([p, d]) => [p, Buffer.from(d, "base64")]));
+        if (b.dryRun) {
+          const { manifest } = parseWidget(files);
+          const existing = widgets.get(manifest.id);
+          if (existing?.official) throw new WidgetError("official");
+          return c.json({ ...manifest, exists: existing !== undefined });
+        }
+        return c.json(widget(widgets.install(files, { replace: b.replace })), 201);
+      })
+      .delete("/:id", (c) => {
+        widgets.remove(c.req.param("id"));
+        return c.body(null, 204);
+      })
+      .get("/:id/data", (c) => {
+        const w = widgets.get(c.req.param("id"));
+        return w ? c.json(w.data) : c.json({ error: "unknown_widget" }, 404);
+      })
+      .put("/:id/data", async (c) => {
+        const body = await parse(c.req.raw, Data);
+        if (!body.success) return c.json({ error: "invalid_request" }, 400);
+        widgets.setData(c.req.param("id"), body.data);
+        return c.body(null, 204);
+      })
+      .post("/:id/instances", async (c) => {
+        const body = await parse(c.req.raw, NewInstance);
+        if (!body.success)
+          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
         return c.json(
-          {
-            error: error.code,
-            ...(error instanceof WidgetError && error.issues.length
-              ? { issues: error.issues }
-              : {}),
-            ...(error instanceof WidgetFileError && error.path ? { path: error.path } : {}),
-          },
-          STATUS[error.code],
+          instance(widgets.addInstance(c.req.param("id"), body.data.name, body.data.data)),
+          201,
         );
-      throw error;
-    })
-    .get("/", (c) => c.json(widgets.list().map(widget)))
-    .post("/", async (c) => {
-      const body = await parse(c.req.raw, Install);
-      if (!body.success)
-        return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
-      const b = body.data;
-      const files =
-        "path" in b
-          ? fromPath(b.path)
-          : "zip" in b
-            ? readZip(Buffer.from(b.zip, "base64"))
-            : checkFiles(Object.entries(b.files).map(([p, d]) => [p, Buffer.from(d, "base64")]));
-      if (b.dryRun) {
-        const { manifest } = parseWidget(files);
-        const existing = widgets.get(manifest.id);
-        if (existing?.official) throw new WidgetError("official");
-        return c.json({ ...manifest, exists: existing !== undefined });
-      }
-      return c.json(widget(widgets.install(files, { replace: b.replace })), 201);
-    })
-    .delete("/:id", (c) => {
-      widgets.remove(c.req.param("id"));
-      return c.body(null, 204);
-    })
-    .get("/:id/data", (c) => {
-      const w = widgets.get(c.req.param("id"));
-      return w ? c.json(w.data) : c.json({ error: "unknown_widget" }, 404);
-    })
-    .put("/:id/data", async (c) => {
-      const body = await parse(c.req.raw, Data);
-      if (!body.success) return c.json({ error: "invalid_request" }, 400);
-      widgets.setData(c.req.param("id"), body.data);
-      return c.body(null, 204);
-    })
-    .post("/:id/instances", async (c) => {
-      const body = await parse(c.req.raw, NewInstance);
-      if (!body.success)
-        return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
-      return c.json(
-        instance(widgets.addInstance(c.req.param("id"), body.data.name, body.data.data)),
-        201,
-      );
-    })
-    .put("/instances/:iid", async (c) => {
-      const body = await parse(c.req.raw, InstancePatch);
-      if (!body.success)
-        return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
-      return c.json(instance(widgets.updateInstance(c.req.param("iid"), body.data)));
-    })
-    .delete("/instances/:iid", (c) => {
-      widgets.removeInstance(c.req.param("iid"));
-      return c.body(null, 204);
-    })
-    .post("/instances/:iid/button", async (c) => {
-      const body = await parse(c.req.raw, Button);
-      const i = widgets.instance(c.req.param("iid"));
-      if (!i) return c.json({ error: "unknown_instance" }, 404);
-      const f = body.success ? widgets.get(i.widgetId)?.fields[body.data.field] : undefined;
-      if (!body.success || f?.type !== "button") return c.json({ error: "invalid_request" }, 400);
-      button(i.id, body.data.field, f.value);
-      return c.body(null, 204);
-    });
+      })
+      .put("/instances/:iid", async (c) => {
+        const body = await parse(c.req.raw, InstancePatch);
+        if (!body.success)
+          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        return c.json(instance(widgets.updateInstance(c.req.param("iid"), body.data)));
+      })
+      .delete("/instances/:iid", (c) => {
+        widgets.removeInstance(c.req.param("iid"));
+        return c.body(null, 204);
+      })
+      .post("/instances/:iid/button", async (c) => {
+        const body = await parse(c.req.raw, Button);
+        const i = widgets.instance(c.req.param("iid"));
+        if (!i) return c.json({ error: "unknown_instance" }, 404);
+        const f = body.success ? widgets.get(i.widgetId)?.fields[body.data.field] : undefined;
+        if (!body.success || f?.type !== "button") return c.json({ error: "invalid_request" }, 400);
+        button(i.id, body.data.field, f.value);
+        return c.body(null, 204);
+      })
+      // Preview sessions (#410): the editor's preview page, outside the alert queue.
+      .post("/instances/:iid/preview", (c) => {
+        const iid = c.req.param("iid");
+        const token = preview?.open(iid);
+        if (!token) return c.json({ error: "unknown_instance" }, 404);
+        return c.json({ token, url: `${origin}/w/${iid}/?preview=${token}` }, 201);
+      })
+      .delete("/instances/:iid/preview/:token", (c) =>
+        preview?.close(c.req.param("iid"), c.req.param("token"))
+          ? c.body(null, 204)
+          : c.json({ error: "unknown_preview" }, 404),
+      )
+      .post("/instances/:iid/preview/:token/test", async (c) => {
+        const body = await parse(c.req.raw, TestAlert);
+        if (!body.success) return c.json({ error: "invalid_test", issues: body.error.issues }, 400);
+        const event = testEvent(body.data);
+        const sent = preview?.test(c.req.param("iid"), c.req.param("token"), {
+          id: `test|${event.id}`,
+          event,
+          test: true,
+        });
+        return sent ? c.body(null, 204) : c.json({ error: "unknown_preview" }, 404);
+      })
+  );
 }

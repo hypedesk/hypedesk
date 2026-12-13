@@ -141,8 +141,8 @@ export function OverlayEditor({
   /** The instance's name. */
   name: string;
   widgetName: string;
-  /** The instance page, `/w/<id>/` on the widget origin. */
-  url: string;
+  /** The preview page (a preview session of the instance, #410); undefined while it opens. */
+  url?: string;
   canvas: Canvas;
   /** Stores the canvas; the preview switches once it resolves. */
   onCanvas(canvas: Canvas): Promise<unknown>;
