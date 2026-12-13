@@ -113,7 +113,7 @@ test("an installed widget runs the runtime on the widget origin and gets alerts 
   await request.delete(`/api/widgets/${id}`);
 });
 
-test("Settings → OBS: an instance URL, test an alert tier and change settings live", async ({
+test("Settings → OBS: an instance URL, test an alert tier, the editor and settings live", async ({
   page,
   context,
   request,
@@ -136,11 +136,38 @@ test("Settings → OBS: an instance URL, test an alert tier and change settings 
   await card.getByRole("button", { name: "Test", exact: true }).click();
   await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
 
-  await card.getByRole("button", { name: "Actions for E2E widget" }).click();
-  await card.getByRole("button", { name: "Settings of E2E widget" }).click();
-  await card.getByLabel("Title").fill("From the dashboard");
-  await card.getByRole("button", { name: "Save settings" }).click();
+  // The full-screen editor (#409): form left, the instance page in the canvas frame right.
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  const frame = editor.getByTitle("Preview of E2E widget");
+  await expect(frame).toHaveAttribute("src", instance.url);
+  await expect(editor.frameLocator("iframe").locator("#load")).toHaveText(
+    "loaded E2E widget Hello",
+  );
+  const box = await editor.locator(".hd-preview-canvas").boundingBox();
+  expect(Math.round(((box?.width ?? 0) / (box?.height ?? 1)) * 100)).toBe(178);
+  await editor.getByRole("button", { name: "9:16" }).click();
+  await expect(editor.getByRole("button", { name: "9:16" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const tall = await editor.locator(".hd-preview-canvas").boundingBox();
+  expect(Math.round(((tall?.width ?? 0) / (tall?.height ?? 1)) * 100)).toBe(56);
+  const listed = (await (await request.get("/api/widgets")).json()) as {
+    id: string;
+    instances: { canvas: string; url: string }[];
+  }[];
+  expect(listed.find((w) => w.id === id)?.instances[0]).toMatchObject({
+    canvas: "vertical",
+    url: instance.url,
+  });
+
+  await editor.getByLabel("Title").fill("From the dashboard");
+  await editor.getByRole("button", { name: "Save settings" }).click();
   await expect(overlay.locator("#live")).toHaveText("live From the dashboard");
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+  await expect(card.getByRole("button", { name: "Edit E2E widget" })).toBeFocused();
   await request.delete(`/api/widgets/${id}`);
 });
 

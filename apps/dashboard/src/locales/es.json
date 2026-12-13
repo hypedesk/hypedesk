@@ -18,6 +18,7 @@
   },
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
   "invalidSettings": "{{name}}: ajustes no válidos",
+  "emptyLayout": "Sin widgets",
   "addWidget": "Agregar widget",
   "searchWidgets": "Buscar widgets",
   "category": "Categoría",
@@ -133,6 +134,9 @@
   "delete": "Eliminar",
   "deleteLayoutConfirm": "¿Eliminar \"{{name}}\"?",
   "lastLayout": "No se puede eliminar el último diseño",
+  "resetToPreset": "Restablecer a la plantilla",
+  "resetLayoutConfirm": "¿Restablecer \"{{name}}\" a su plantilla? La disposición vuelve a la de la plantilla; la configuración de los widgets se mantiene.",
+  "reset": "Restablecer",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
@@ -1006,7 +1010,6 @@
     "addInstance": "Agregar instancia",
     "rename": "Renombrar",
     "copyUrl": "Copiar URL de {{name}}",
-    "settings": "Ajustes de {{name}}",
     "removeInstance": "Quitar {{name}}",
     "removeInstanceConfirm": "¿Quitar la instancia “{{name}}”? Su URL deja de funcionar en OBS.",
     "remove": "Desinstalar widget",
@@ -1061,12 +1064,20 @@
     },
     "newInstanceName": "Nombre de la nueva instancia",
     "copyUrlShort": "Copiar URL",
-    "settingsShort": "Ajustes",
     "removeShort": "Quitar",
     "renameInstance": "Renombrar {{name}}",
     "renameHint": "Clic para renombrar",
     "actions": "Acciones de {{name}}",
-    "save": "Guardar"
+    "save": "Guardar",
+    "edit": "Editar {{name}}",
+    "editShort": "Editar",
+    "editor": {
+      "back": "Volver",
+      "canvas": "Lienzo",
+      "horizontal": "Horizontal (16:9)",
+      "vertical": "Vertical (9:16)",
+      "preview": "Vista previa de {{name}}"
+    }
   },
   "goals": {
     "new": "Nueva meta",
@@ -1104,7 +1115,6 @@
     }
   },
   "move": {
-    "button": "Mover {{title}}…",
     "tabLeft": "Mover pestaña a la izquierda",
     "tabRight": "Mover pestaña a la derecha",
     "split": {
@@ -1136,7 +1146,14 @@
   },
   "layoutHistory": {
     "undo": "Deshacer",
+    "added": "Se agregó {{name}}",
     "removed": "Se quitó {{name}}"
+  },
+  "groupMenu": {
+    "button": "Acciones de {{title}}",
+    "settings": "Ajustes",
+    "move": "Mover",
+    "remove": "Quitar"
   },
   "editBar": {
     "label": "Edición del diseño",

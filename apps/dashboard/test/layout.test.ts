@@ -257,6 +257,25 @@ describe("fromDockview", () => {
     expect(Object.keys(fromDockview(s, chatOnly, "dock").widgets)).toEqual(["chat-1"]);
   });
 
+  test("removing every panel saves an empty root, not the last tree (#385)", () => {
+    const layout = gaming();
+    const s = toDockview(layout, "desktop", SIZE, lookup);
+    s.grid.root.data = [];
+    s.panels = {};
+    const next = fromDockview(s, layout, "desktop");
+    expect(next.contexts.desktop.root).toEqual({ tabs: [] });
+    // The dock context keeps its own tree, so its instances stay.
+    expect(Object.keys(next.widgets).sort()).toEqual(["chat-1", "feed-1", "metrics-1"]);
+    // An empty root loads as a grid without groups (dockview's watermark) and round-trips.
+    const empty: Layout = {
+      ...layout,
+      widgets: {},
+      contexts: { desktop: { root: { tabs: [] }, floating: [] } },
+    };
+    expect(toDockview(empty, "desktop", SIZE, lookup).grid.root.data).toEqual([]);
+    expect(roundTrip(empty, "desktop")).toEqual(empty);
+  });
+
   test("pop-out groups are saved as floating groups", () => {
     const layout = gaming();
     const s = toDockview(layout, "desktop", SIZE, lookup);

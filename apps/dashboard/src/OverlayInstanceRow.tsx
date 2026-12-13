@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // One overlay-widget instance as a compact row (#344): its name (click to rename), its URL with a
-// copy button, and a "⋯" actions menu (Settings, Rename, Remove). The instance name is only in the
-// accessible names, so the visible labels stay short.
+// copy button, "Edit" (the full-screen editor, #409) and a "⋯" actions menu (Rename, Remove). The
+// instance name is only in the accessible names, so the visible labels stay short.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionsMenu } from "./ActionsMenu.tsx";
@@ -18,13 +18,11 @@ export function InstanceRow({
   onRename,
   onRemove,
   onEdit,
-  editing,
 }: {
   instance: Instance;
   onRename(name: string): Promise<unknown>;
   onRemove(): Promise<unknown>;
   onEdit(): void;
-  editing: boolean;
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
@@ -92,21 +90,17 @@ export function InstanceRow({
         <CopyIcon />
         {t("overlayWidgets.copyUrlShort")}
       </CopyButton>
+      <button
+        type="button"
+        className="hd-button"
+        aria-label={t("overlayWidgets.edit", { name: i.name })}
+        onClick={onEdit}
+      >
+        {t("overlayWidgets.editShort")}
+      </button>
       <ActionsMenu id={menuId} label={t("overlayWidgets.actions", { name: i.name })}>
         {(close) => (
           <>
-            <button
-              type="button"
-              className="hd-menu-item"
-              aria-label={t("overlayWidgets.settings", { name: i.name })}
-              aria-pressed={editing}
-              onClick={() => {
-                close();
-                onEdit();
-              }}
-            >
-              {t("overlayWidgets.settingsShort")}
-            </button>
             <button
               type="button"
               className="hd-menu-item"

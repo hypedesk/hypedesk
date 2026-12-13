@@ -26,6 +26,7 @@ const NewInstance = z.object({ name: z.string().trim().min(1).max(100), data: Da
 const InstancePatch = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   data: Data.optional(),
+  canvas: z.enum(["horizontal", "vertical"]).optional(),
 });
 const Button = z.object({ field: z.string().min(1) });
 
@@ -67,7 +68,11 @@ export function widgetRoutes(
     button?: (instanceId: string, field: string, value: string) => void;
   },
 ) {
-  const instance = (i: WidgetInstance) => ({ ...i, url: `${origin}/w/${i.id}/` });
+  const instance = (i: WidgetInstance) => ({
+    ...i,
+    canvas: i.canvas ?? "horizontal",
+    url: `${origin}/w/${i.id}/`,
+  });
   const widget = (w: InstalledWidget) => ({
     ...w.manifest,
     official: w.official,

@@ -111,7 +111,8 @@ test.describe("edit mode", () => {
     await page.getByRole("button", { name: "Add Connection status" }).click();
     await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Unified chat settings" }).click();
+    await page.getByRole("button", { name: "Actions for Unified chat" }).click();
+    await page.locator(".hd-menu").getByRole("button", { name: "Settings" }).click();
     await page.getByRole("checkbox", { name: "Show timestamps" }).uncheck();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByRole("button", { name: "Done" }).click();
@@ -135,7 +136,8 @@ test.describe("edit mode", () => {
   }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Edit layout" }).click();
-    await page.getByRole("button", { name: "Unified chat settings" }).click();
+    await page.getByRole("button", { name: "Actions for Unified chat" }).click();
+    await page.locator(".hd-menu").getByRole("button", { name: "Settings" }).click();
     const url = await page.locator("#hd-widget-obs-url").textContent();
     expect(url).toMatch(/\/\?widget=chat-1&transparent=1$/);
 
