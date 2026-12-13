@@ -135,7 +135,10 @@ export function toDockview(
     };
   };
 
-  const rootSplit: Split = isSplit(root) ? root : { split: "row", children: [root] };
+  // An empty root (every panel removed, #385) is a grid without groups: dockview's watermark.
+  const rootSplit: Split = isSplit(root)
+    ? root
+    : { split: "row", children: root.tabs.length ? [root] : [] };
   const o = rootSplit.split === "row" ? Orientation.HORIZONTAL : Orientation.VERTICAL;
   const along = o === Orientation.HORIZONTAL ? size.width : size.height;
   const cross = o === Orientation.HORIZONTAL ? size.height : size.width;
@@ -229,8 +232,10 @@ export function fromDockview(s: SerializedDockview, layout: Layout, ctx: Context
     })),
   ];
 
-  // Every docked group empty (all popped out): keep the last saved tree.
-  const root = node(s.grid.root, s.grid.orientation) ?? layout.contexts[ctx]?.root ?? { tabs: [] };
+  // Every docked group empty: all popped out keeps the last saved tree; all removed is an empty
+  // root, which shows the watermark (#385).
+  const root = node(s.grid.root, s.grid.orientation) ??
+    (s.popoutGroups?.length ? layout.contexts[ctx]?.root : undefined) ?? { tabs: [] };
   const ctxLayout: ContextLayout = { root: { ...root }, floating };
   // Drop the root's size: it is the whole dashboard.
   delete ctxLayout.root.size;
