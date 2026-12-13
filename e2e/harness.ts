@@ -13,6 +13,9 @@
 //   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
 //   GET  /update/launches                 every installer the updater started, with its args.
 //   GET  /shutdowns                       how many times POST /api/shutdown reached the core.
+//   WS   /obs                              a fake obs-websocket v5 without auth (#415): two scenes and
+//                                         an SVG "screenshot" of each.
+//   GET  /obs/requests                     the request types the core sent to the fake OBS.
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -114,6 +117,46 @@ for (const kind of ["streamerbot", "tikfinity"] as const)
       onClose: (_e, ws) => void peers[kind].delete(ws),
     })),
   );
+// The fake OBS (#415). Scenes come bottom-up, like obs-websocket's GetSceneList.
+const obsRequests: string[] = [];
+const OBS_SCENES = ["BRB", "Gameplay"];
+const sceneSvg = (name: string) =>
+  `data:image/svg+xml;base64,${Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><defs><linearGradient id="g"><stop offset="0" stop-color="#1d3557"/><stop offset="1" stop-color="#e76f51"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><text x="960" y="560" font-size="160" fill="#fff" text-anchor="middle" font-family="sans-serif">${name}</text></svg>`,
+  ).toString("base64")}`;
+fake.get(
+  "/obs",
+  upgradeWebSocket(() => ({
+    onOpen: (_e, ws) => ws.send(JSON.stringify({ op: 0, d: { rpcVersion: 1 } })),
+    onMessage: (e, ws) => {
+      const { op, d } = JSON.parse(String(e.data));
+      if (op === 1) return ws.send(JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }));
+      if (op !== 6) return;
+      obsRequests.push(d.requestType);
+      const scene = d.requestData?.sourceName;
+      const responseData =
+        d.requestType === "GetSceneList"
+          ? { scenes: OBS_SCENES.map((sceneName, sceneIndex) => ({ sceneIndex, sceneName })) }
+          : d.requestType === "GetSourceScreenshot" && OBS_SCENES.includes(scene)
+            ? { imageData: sceneSvg(scene) }
+            : undefined;
+      ws.send(
+        JSON.stringify({
+          op: 7,
+          d: {
+            requestType: d.requestType,
+            requestId: d.requestId,
+            requestStatus: responseData
+              ? { result: true, code: 100 }
+              : { result: false, code: 600, comment: "Not found" },
+            responseData,
+          },
+        }),
+      );
+    },
+  })),
+);
+fake.get("/obs/requests", (c) => c.json(obsRequests));
 fake.post("/emit/:kind", async (c) => {
   const kind = c.req.param("kind") as Kind;
   if (!(kind in FIXTURES)) return c.json({ error: "unknown_kind" }, 404);

@@ -89,6 +89,7 @@ function BackgroundPicker({
       <label>
         {t("overlayWidgets.editor.background")}{" "}
         <select
+          className="hd-input"
           value={scene}
           onChange={(e) => void pick(e.target.value)}
           aria-describedby={off === undefined ? undefined : reasonId}
