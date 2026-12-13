@@ -64,8 +64,14 @@ const split: z.ZodType<Split> = z.strictObject({
 });
 const node: z.ZodType<LayoutNode> = z.union([tabGroup, split]);
 
+// Every panel removed (#385): the root alone may be an empty tab group. Groups inside a split or
+// floating still need a tab.
+const emptyRoot = z
+  .strictObject({ tabs: z.array(z.string()).max(0) })
+  .describe("No widgets in this context.");
+
 const contextLayout = z.strictObject({
-  root: node,
+  root: z.union([node, emptyRoot]),
   floating: z
     .array(
       z.strictObject({

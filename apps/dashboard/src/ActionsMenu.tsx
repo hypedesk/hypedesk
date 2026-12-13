@@ -24,8 +24,8 @@ export function ActionsMenu({
   id: string;
   /** The trigger's accessible name, e.g. "Actions for Main chat". */
   label: string;
-  /** The trigger's visible symbol. */
-  icon?: string;
+  /** The trigger's visible symbol: text or an SVG icon. */
+  icon?: ReactNode;
   /** Extra class on the wrapper. */
   className?: string;
   triggerClassName?: string;

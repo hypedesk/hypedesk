@@ -176,6 +176,42 @@ test("a write the core refuses (4xx) is not retried and the next edit still reac
   error.mockRestore();
 });
 
+test("commit writes now and resolves once the core stored it, or rejects when refused (#383)", async () => {
+  const core = fakeCore({ a: gaming }, "a");
+  const http = (async (url: string, init?: RequestInit) => {
+    const body = init?.body ? (JSON.parse(String(init.body)) as Layout) : undefined;
+    if (body?.name === "Bad") return Response.json({ error: "invalid_layout" }, { status: 400 });
+    return core.http(url, init);
+  }) as typeof fetch;
+  // A long saveDelay: commit does not wait for it.
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: http,
+    saveDelay: 60_000,
+  });
+  await store.load();
+  store.save("a", { ...gaming, name: "Pending edit" });
+  await store.commit("a", mod);
+  expect(core.stored.a).toEqual(mod);
+  expect(store.get().layouts.a).toEqual(mod);
+  await wait(5);
+  expect(core.stored.a).toEqual(mod); // the older debounced edit was dropped
+
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  await expect(store.commit("a", { ...gaming, name: "Bad" })).rejects.toThrow();
+  error.mockRestore();
+  // Without a core there is nothing to wait for.
+  await expect(
+    createLayoutStore({ preset: gaming }).commit("gaming", mod),
+  ).resolves.toBeUndefined();
+});
+
+test("add can prefix the new id, e.g. with the preset it comes from (#383)", () => {
+  const store = createLayoutStore({ preset: gaming });
+  expect(store.add(mod, false, "moderator")).toMatch(/^moderator-[\w-]+$/);
+});
+
 test("export adds $schema and validates", () => {
   const json = JSON.parse(exportLayoutJson(gaming));
   expect(Object.keys(json)[0]).toBe("$schema");

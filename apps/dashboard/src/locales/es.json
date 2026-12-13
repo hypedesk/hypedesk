@@ -18,6 +18,7 @@
   },
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
   "invalidSettings": "{{name}}: ajustes no válidos",
+  "emptyLayout": "Sin widgets",
   "addWidget": "Agregar widget",
   "searchWidgets": "Buscar widgets",
   "category": "Categoría",
@@ -133,6 +134,9 @@
   "delete": "Eliminar",
   "deleteLayoutConfirm": "¿Eliminar \"{{name}}\"?",
   "lastLayout": "No se puede eliminar el último diseño",
+  "resetToPreset": "Restablecer a la plantilla",
+  "resetLayoutConfirm": "¿Restablecer \"{{name}}\" a su plantilla? La disposición vuelve a la de la plantilla; la configuración de los widgets se mantiene.",
+  "reset": "Restablecer",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
@@ -1086,7 +1090,6 @@
     }
   },
   "move": {
-    "button": "Mover {{title}}…",
     "tabLeft": "Mover pestaña a la izquierda",
     "tabRight": "Mover pestaña a la derecha",
     "split": {
@@ -1118,6 +1121,19 @@
   },
   "layoutHistory": {
     "undo": "Deshacer",
+    "added": "Se agregó {{name}}",
     "removed": "Se quitó {{name}}"
+  },
+  "groupMenu": {
+    "button": "Acciones de {{title}}",
+    "settings": "Ajustes",
+    "move": "Mover",
+    "remove": "Quitar"
+  },
+  "editBar": {
+    "label": "Edición del diseño",
+    "hint": "Arrastrá una pestaña para moverla · Soltala en un borde para dividir · Shift+arrastrar para hacerla flotante",
+    "discard": "Descartar",
+    "discardTitle": "Deshacer todos los cambios desde que empezaste a editar y salir del modo edición"
   }
 }

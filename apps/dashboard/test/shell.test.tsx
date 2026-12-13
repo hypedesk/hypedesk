@@ -151,7 +151,7 @@ test("picking a chatter brings the user card tab to the front, once per pick (is
 });
 
 test("no preset duplicates the top bar's viewers or the status bar's connections (#200)", () => {
-  for (const preset of Object.values(presets)) {
+  for (const preset of Object.values(presets.PRESETS)) {
     const widgets = Object.values(preset.widgets).map((w) => w.widget);
     expect(widgets).not.toContain("core.viewer-metrics");
     expect(widgets).not.toContain("core.connection-status");
@@ -219,6 +219,7 @@ test("a focus request applies once: later layout changes don't steal the focus b
   expect(isActive(connectionTabs()[0])).toBe(true);
   // Adding a widget changes the layout and activates the new panel in the same group.
   fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   fireEvent.click(screen.getByRole("button", { name: "Add User card" }));
   expect(isActive(connectionTabs()[0])).toBe(false);
 });
@@ -256,26 +257,31 @@ test.each(["dock", "mobile"])(
   (view) => {
     history.replaceState(null, "", `/?view=${view}`);
     const { top } = setup();
-    expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add widget" })).toBeNull();
     fireEvent.click(within(top).getByRole("button", { name: "Edit layout" }));
     // The layout keeps the whole dock: no catalog column until asked for.
     expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
-    fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+    const bar = screen.getByRole("group", { name: "Layout editing" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Add widget" }));
     const catalog = screen.getByRole("complementary", { name: "Add widget" });
     fireEvent.click(within(catalog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
     // Adding a widget closes it too, so the new panel is visible.
-    fireEvent.click(within(top).getByRole("button", { name: "Add widget" }));
+    fireEvent.click(within(bar).getByRole("button", { name: "Add widget" }));
     fireEvent.click(screen.getByRole("button", { name: "Add Connection status" }));
     expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   },
 );
 
-test("desktop view: edit mode keeps the catalog as a side column, without an Add widget button", () => {
+test("desktop view: the catalog opens on demand from the edit bar, with a close button (#375)", () => {
   const { top } = setup();
   fireEvent.click(within(top).getByRole("button", { name: "Edit layout" }));
-  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
-  expect(within(top).queryByRole("button", { name: "Add widget" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  const bar = screen.getByRole("group", { name: "Layout editing" });
+  fireEvent.click(within(bar).getByRole("button", { name: "Add widget" }));
+  const catalog = screen.getByRole("complementary", { name: "Add widget" });
+  fireEvent.click(within(catalog).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
 });
 
 test("top bar viewers: per platform with icons (no data hidden) or one unified total, persisted", async () => {

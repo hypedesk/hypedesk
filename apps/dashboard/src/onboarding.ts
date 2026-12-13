@@ -2,18 +2,19 @@
 // Onboarding wizard logic (#49, BRIEF §5): starting points, the widget checklist applied to a
 // preset, and the platforms → startup sources mapping (#161).
 import { addInstance, type Layout, type LayoutNode } from "./layout.ts";
-import { compactDock, gaming, mobile, moderator } from "./presets.ts";
+import { PRESETS, type PresetId } from "./presets.ts";
 
 export type StartingPointId = "streamer" | "moderator" | "dock" | "mobile" | "blank";
 
 /** Blank has no layout: the schema needs at least one widget, so the Widgets step asks for one. */
-export const STARTING_POINTS: { id: StartingPointId; layout: Layout | null }[] = [
-  { id: "streamer", layout: gaming },
-  { id: "moderator", layout: moderator },
-  { id: "dock", layout: compactDock },
-  { id: "mobile", layout: mobile },
-  { id: "blank", layout: null },
-];
+export const STARTING_POINTS: { id: StartingPointId; preset?: PresetId; layout: Layout | null }[] =
+  [
+    { id: "streamer", preset: "gaming", layout: PRESETS.gaming },
+    { id: "moderator", preset: "moderator", layout: PRESETS.moderator },
+    { id: "dock", preset: "dock", layout: PRESETS.dock },
+    { id: "mobile", preset: "mobile", layout: PRESETS.mobile },
+    { id: "blank", layout: null },
+  ];
 
 /** Distinct widget ids of a layout, in instance order. */
 export const widgetsOf = (layout: Layout | null) => [
