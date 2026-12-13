@@ -768,6 +768,17 @@ button.hd-source:hover {
   gap: calc(var(--spacing) * 1);
 }
 
+.hd-rect label {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  font-size: 0.9em;
+}
+
+.hd-rect input {
+  width: 7em;
+}
+
 .hd-widget-fields details {
   margin-block: calc(var(--spacing) * 1);
 }

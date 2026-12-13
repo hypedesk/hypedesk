@@ -402,6 +402,106 @@
         "properties": {
           "type": {
             "type": "string",
+            "const": "rect"
+          },
+          "label": {
+            "type": "string"
+          },
+          "group": {
+            "description": "Section of the settings form.",
+            "type": "string"
+          },
+          "value": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "anchor": {
+                "type": "string",
+                "enum": [
+                  "top-left",
+                  "top-center",
+                  "top-right",
+                  "center-left",
+                  "center",
+                  "center-right",
+                  "bottom-left",
+                  "bottom-center",
+                  "bottom-right"
+                ]
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false,
+            "description": "A box in percent (0–100) of the widget's viewport, from its top-left corner."
+          },
+          "resize": {
+            "description": "Which sizes the editor's handles may change (default both).",
+            "type": "string",
+            "enum": [
+              "both",
+              "width",
+              "height",
+              "none"
+            ]
+          },
+          "lockAspect": {
+            "description": "Resize keeps width/height.",
+            "type": "boolean"
+          },
+          "min": {
+            "description": "Smallest width and height, in percent.",
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
             "const": "hidden"
           },
           "label": {
