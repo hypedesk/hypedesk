@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import type { Fields } from "@hypedesk/overlay-runtime";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { DRAFT_DELAY_MS } from "../src/draft.ts";
 import { i18n } from "../src/i18n.ts";
 import { folderPayload, OverlayWidgets } from "../src/OverlayWidgets.tsx";
 import { fitScale } from "../src/PreviewFrame.tsx";
@@ -58,6 +59,7 @@ function fakeApi(
     obsDown?: boolean;
     shotFails?: boolean;
     previewStatus?: number;
+    draftStatus?: number;
   } = {},
 ) {
   // biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
@@ -145,12 +147,17 @@ function fakeApi(
             },
             { status: 201 },
           );
+    if (/\/preview\/[^/]+$/.test(path) && method === "PUT" && over.draftStatus)
+      return Response.json({ error: "x" }, { status: over.draftStatus });
     if (body?.canvas && over.canvasStatus)
       return Response.json({ error: "x" }, { status: over.canvasStatus });
     return new Response(null, { status: 204 });
   };
   return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
 }
+
+/** Past the draft's batching delay. */
+const afterDelay = () => act(() => new Promise((r) => setTimeout(r, DRAFT_DELAY_MS + 50)));
 
 const mount = (api: ReturnType<typeof fakeApi>) =>
   render(<OverlayWidgets base="http://127.0.0.1:4848" fetch={api.fetch} />);
@@ -549,6 +556,118 @@ test("a rect is numeric inputs plus an anchor picker, clamped on save", async ()
   });
 });
 
+test("a change is a draft: only the preview gets it, batched; Discard restores, Save writes (#411)", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  const editor = within(screen.getByRole("dialog", { name: "Alerts – horizontal" }));
+  const path = "/api/widgets/instances/i1/preview/tok-i1";
+  const drafts = () => api.calls.filter((c) => c.method === "PUT" && c.path === path);
+  const saves = () => api.calls.filter((c) => c.path === "/api/widgets/instances/i1");
+  const discard = editor.getByRole("button", { name: "Discard changes" }) as HTMLButtonElement;
+  const size = editor.getByLabelText("Size") as HTMLInputElement;
+  expect(discard.disabled).toBe(true);
+  expect(editor.queryByText("Unsaved changes")).toBeNull();
+  // A slider fires on every move: the preview gets the latest value once per delay.
+  for (const v of ["20", "30", "70"]) fireEvent.change(size, { target: { value: v } });
+  expect(drafts()).toEqual([]);
+  await afterDelay();
+  expect(drafts()).toEqual([{ method: "PUT", path, body: { data: { size: 70 } } }]);
+  expect(saves()).toEqual([]);
+  expect(editor.getByText("Unsaved changes")).toBeTruthy();
+  expect(discard.disabled).toBe(false);
+  // Discard: the saved values, in the form and in the preview.
+  fireEvent.click(discard);
+  await settle();
+  expect(size.value).toBe("40");
+  expect(drafts().at(-1)?.body).toEqual({ data: {} });
+  expect(editor.queryByText("Unsaved changes")).toBeNull();
+  expect(discard.disabled).toBe(true);
+  // Save writes the instance; the draft is now the saved state.
+  fireEvent.change(editor.getByLabelText("Title"), { target: { value: "Draft" } });
+  fireEvent.click(editor.getByRole("button", { name: "Save settings" }));
+  await settle();
+  expect(saves()).toEqual([
+    { method: "PUT", path: "/api/widgets/instances/i1", body: { data: { title: "Draft" } } },
+  ]);
+  expect(editor.queryByText("Unsaved changes")).toBeNull();
+  expect(discard.disabled).toBe(true);
+  await afterDelay();
+  expect(drafts().at(-1)?.body).toEqual({ data: { title: "Draft" } });
+});
+
+test("changes made before the preview session opens reach it once it does", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Early" } });
+  await settle();
+  await afterDelay();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/widgets/instances/i2/preview/tok-i2",
+    body: {
+      data: {
+        title: "Early",
+        alert1_type: "tiktokGift",
+        alert1_minAmount: 100,
+        alert1_maxAmount: 999,
+      },
+    },
+  });
+});
+
+test("leaving with unsaved changes asks first: Back, Escape, another instance, the window", async () => {
+  const ask = vi.fn(() => false);
+  vi.stubGlobal("confirm", ask);
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  const unload = () => {
+    const e = new Event("beforeunload", { cancelable: true });
+    dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  expect(unload()).toBe(false);
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Unsaved" } });
+  // Each way out asks; "Cancel" keeps the editor and the draft.
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(ask).toHaveBeenLastCalledWith("You have unsaved changes. Leave without saving?");
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  expect(ask).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole("dialog", { name: "Alerts – horizontal" })).toBeTruthy();
+  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Unsaved");
+  expect(unload()).toBe(true);
+  // "OK" leaves without saving.
+  ask.mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  expect(screen.getByRole("dialog", { name: "Alerts – vertical" })).toBeTruthy();
+  expect(api.calls.some((c) => c.path === "/api/widgets/instances/i1")).toBe(false);
+  // Nothing unsaved: no question.
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(ask).toHaveBeenCalledTimes(4);
+  expect(unload()).toBe(false);
+});
+
+test("a draft the preview did not get says so", async () => {
+  mount(fakeApi({ draftStatus: 500 }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Lost" } });
+  await afterDelay();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "The preview did not get your last change. Is the core running?",
+  );
+});
+
 test("Test alerts is one picker (type + platform + tier) and a single Test live button", async () => {
   const api = fakeApi();
   mount(api);
@@ -714,4 +833,7 @@ test("speaks Spanish", async () => {
   await settle();
   expect(screen.getByTitle("Vista previa de Alerts – vertical")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Probar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Descartar cambios" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "x" } });
+  expect(screen.getByText("Cambios sin guardar")).toBeTruthy();
 });

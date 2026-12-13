@@ -1034,7 +1034,7 @@
     },
     "form": {
       "save": "Save settings",
-      "close": "Close",
+      "discard": "Discard changes",
       "invalid": "Fix these settings:",
       "pickColor": "Pick a color",
       "mediaPlaceholder": "assets/file.webm, library:file.webm or https://…",
@@ -1086,7 +1086,10 @@
       "refresh": "Refresh",
       "shooting": "Taking a screenshot…",
       "obsOff": "OBS scenes unavailable: {{reason}}",
-      "previewFailed": "The preview could not start. Is the core running?"
+      "previewFailed": "The preview could not start. Is the core running?",
+      "unsaved": "You have unsaved changes. Leave without saving?",
+      "unsavedBadge": "Unsaved changes",
+      "draftFailed": "The preview did not get your last change. Is the core running?"
     }
   },
   "goals": {

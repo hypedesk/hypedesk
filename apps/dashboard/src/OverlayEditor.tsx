@@ -2,7 +2,7 @@
 // The full-screen overlay editor of one widget instance (BRIEF §6, v25, #409): Back, the canvas
 // toggle (16:9 / 9:16, stored per instance), the settings form on the left (`children`) and the
 // preview on the right, over a checkerboard or a screenshot of an OBS scene (#415). Escape or Back
-// closes it.
+// closes it; with unsaved changes (#411) the parent asks first, and closing the window does too.
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -136,6 +136,7 @@ export function OverlayEditor({
   onCanvas,
   onClose,
   obs,
+  dirty = false,
   children,
 }: {
   /** The instance's name. */
@@ -149,6 +150,8 @@ export function OverlayEditor({
   onClose(): void;
   /** OBS scenes for the preview background; without it the background is the checkerboard. */
   obs?: ObsScenes;
+  /** Unsaved changes: said in the top bar, and closing the window asks first. */
+  dirty?: boolean;
   /** The settings form. */
   children: ReactNode;
 }) {
@@ -158,6 +161,12 @@ export function OverlayEditor({
   const back = useRef<HTMLButtonElement>(null);
   useDismiss(onClose);
   useEffect(() => back.current?.focus(), []);
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", ask);
+    return () => removeEventListener("beforeunload", ask);
+  }, [dirty]);
 
   return createPortal(
     <div
@@ -173,6 +182,7 @@ export function OverlayEditor({
         </button>
         <h2 id="hd-editor-title">{name}</h2>
         <span className="hd-muted">{widgetName}</span>
+        {dirty && <span className="hd-badge">{t("overlayWidgets.editor.unsavedBadge")}</span>}
         <fieldset aria-label={t("overlayWidgets.editor.canvas")} className="hd-editor-canvas">
           {CANVASES.map((c) => (
             <ActionButton

@@ -788,7 +788,11 @@ describe("preview sessions (#410)", () => {
     expect((await draft(id, token, { title: "<Draft>" })).status).toBe(204);
     await p.next("reload");
     expect(p.frames.some((f) => f.type === "settings")).toBe(false);
-    expect(await (await fetch(url)).text()).toContain('<div id="x">&lt;Draft&gt;</div>');
+    const page = await (await fetch(url)).text();
+    expect(page).toContain('<div id="x">&lt;Draft&gt;</div>');
+    // Its CSS and JS come from the same session, so they are filled with the draft too.
+    expect(page).toContain(`href="widget.css?preview=${token}"`);
+    expect(page).toContain(`src="widget.js?preview=${token}"`);
     expect(await (await fetch(w(`/w/${id}/widget.css?preview=${token}`))).text()).toBe(
       "#x{color:#ffffff}",
     );

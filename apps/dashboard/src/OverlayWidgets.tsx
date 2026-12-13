@@ -3,19 +3,22 @@
 // (own name, settings and URL), the settings form from `fields.json`, install from a folder or a
 // .zip with a preview first, remove, and "Test live" of any alert variation through the core queue.
 // Each instance is one compact row (OverlayInstanceRow.tsx, #344); "Edit" opens the full-screen
-// editor (OverlayEditor.tsx, #409), whose preview is a preview session (#410) that "Test" fires into.
+// editor (OverlayEditor.tsx, #409), whose preview is a preview session (#410) that "Test" fires into
+// and that shows the unsaved draft (draft.ts, #411).
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
+import { useDraft } from "./draft.ts";
 import { coreError } from "./messages.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
 import {
+  type AlertTest,
   alertTests,
   changedValues,
   type MediaOption,
@@ -67,6 +70,114 @@ export async function folderPayload(files: File[]): Promise<Payload> {
   return { files: out };
 }
 
+type Call = (method: string, path: string, body?: unknown) => Promise<unknown>;
+type Test = Omit<AlertTest, "label" | "maxAmount">;
+
+/** The editor of one instance: its draft goes to the preview session until Save or Discard. */
+function InstanceEditor({
+  widget: w,
+  instance: i,
+  media,
+  session,
+  call,
+  obs,
+  onSaved,
+  onClose,
+  dirty,
+}: {
+  widget: Widget;
+  instance: Instance;
+  media: MediaOption[];
+  session: { token: string; url: string } | "failed" | null;
+  call: Call;
+  obs: ObsScenes;
+  /** Reloads the list after a save or a canvas change. */
+  onSaved(): Promise<unknown>;
+  onClose(): void;
+  /** Kept up to date for the parent's unsaved-changes guard. */
+  dirty: RefObject<boolean>;
+}) {
+  const { t } = useTranslation();
+  // Draft values are instance settings, like Save: only what differs from data.json over defaults.
+  const base = resolveFieldData(w.fields, w.data).fieldData;
+  const open = typeof session === "object" && session ? session : undefined;
+  const token = open?.token;
+  // One function per session: a new one sends the draft made before the session opened.
+  const preview = useMemo(
+    () =>
+      token
+        ? (values: FieldData) =>
+            call("PUT", `widgets/instances/${i.id}/preview/${token}`, {
+              data: changedValues(resolveFieldData(w.fields, w.data).fieldData, values),
+            })
+        : undefined,
+    [token, call, i.id, w.fields, w.data],
+  );
+  const draft = useDraft({
+    fields: w.fields,
+    saved: resolveFieldData(w.fields, { ...w.data, ...i.data }).fieldData,
+    preview,
+    save: async (values) => {
+      await call("PUT", `widgets/instances/${i.id}`, { data: changedValues(base, values) });
+      await onSaved();
+    },
+  });
+  useEffect(() => {
+    dirty.current = draft.dirty;
+  });
+  const tests = alertTests(w.fields, draft.values);
+  const testLive = (test: Test) => call("POST", "alerts/test", test);
+
+  return (
+    <OverlayEditor
+      name={i.name}
+      widgetName={w.name}
+      url={open?.url}
+      canvas={i.canvas ?? "horizontal"}
+      onCanvas={async (canvas) => {
+        await call("PUT", `widgets/instances/${i.id}`, { canvas });
+        await onSaved();
+      }}
+      onClose={onClose}
+      obs={obs}
+      dirty={draft.dirty}
+    >
+      {session === "failed" && (
+        <p role="alert" className="hd-error">
+          {t("overlayWidgets.editor.previewFailed")}
+        </p>
+      )}
+      {draft.error !== undefined && (
+        <p role="alert" className="hd-error">
+          {t("overlayWidgets.editor.draftFailed")}
+        </p>
+      )}
+      {tests.length > 0 && (
+        <AlertTestPicker
+          id={`editor-${i.id}`}
+          tests={tests}
+          onTest={
+            token
+              ? (test) => call("POST", `widgets/instances/${i.id}/preview/${token}/test`, test)
+              : null
+          }
+          onTestLive={testLive}
+        />
+      )}
+      <WidgetFieldsForm
+        fields={w.fields}
+        values={draft.values}
+        onChange={draft.set}
+        dirty={draft.dirty}
+        media={media}
+        onSave={draft.save}
+        onDiscard={draft.discard}
+        onButton={(field) => call("POST", `widgets/instances/${i.id}/button`, { field })}
+      />
+    </OverlayEditor>
+  );
+}
+
 class HttpError extends Error {
   constructor(
     readonly code: string,
@@ -88,6 +199,15 @@ export function OverlayWidgets({
   const [library, setLibrary] = useState<MediaOption[]>([]);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  /** The open editor has unsaved changes. */
+  const dirty = useRef(false);
+  /** Opens (or closes, with null) an editor; leaving unsaved changes asks first (#411). */
+  const go = (next: string | null) => {
+    if (next === editing) return;
+    if (dirty.current && !confirm(t("overlayWidgets.editor.unsaved"))) return;
+    dirty.current = false;
+    setEditing(next);
+  };
   const [preview, setPreview] = useState<{
     payload: Payload;
     manifest: Manifest & { exists: boolean };
@@ -205,9 +325,7 @@ export function OverlayWidgets({
 
   const valuesOf = (w: Widget, i: Instance) =>
     resolveFieldData(w.fields, { ...w.data, ...i.data }).fieldData;
-  type Test = { type: string; platform: string; amount?: number };
   const testLive = (test: Test) => call("POST", "alerts/test", test);
-  const live = typeof session === "object" && session ? session : undefined;
 
   return (
     <section>
@@ -322,59 +440,20 @@ export function OverlayWidgets({
                       act(() => call("PUT", `widgets/instances/${i.id}`, { name }))()
                     }
                     onRemove={act(() => call("DELETE", `widgets/instances/${i.id}`))}
-                    onEdit={() => setEditing(i.id)}
+                    onEdit={() => go(i.id)}
                   />
                   {editing === i.id && (
-                    <OverlayEditor
-                      name={i.name}
-                      widgetName={w.name}
-                      url={live?.url}
-                      canvas={i.canvas ?? "horizontal"}
-                      onCanvas={(canvas) =>
-                        act(() => call("PUT", `widgets/instances/${i.id}`, { canvas }))()
-                      }
-                      onClose={() => setEditing(null)}
+                    <InstanceEditor
+                      widget={w}
+                      instance={i}
+                      media={media}
+                      session={session}
+                      call={call}
                       obs={obs}
-                    >
-                      {session === "failed" && (
-                        <p role="alert" className="hd-error">
-                          {t("overlayWidgets.editor.previewFailed")}
-                        </p>
-                      )}
-                      {alertTests(w.fields, valuesOf(w, i)).length > 0 && (
-                        <AlertTestPicker
-                          id={`editor-${i.id}`}
-                          tests={alertTests(w.fields, valuesOf(w, i))}
-                          onTest={
-                            live
-                              ? (test) =>
-                                  call(
-                                    "POST",
-                                    `widgets/instances/${i.id}/preview/${live.token}/test`,
-                                    test,
-                                  )
-                              : null
-                          }
-                          onTestLive={testLive}
-                        />
-                      )}
-                      <WidgetFieldsForm
-                        fields={w.fields}
-                        values={valuesOf(w, i)}
-                        media={media}
-                        onSave={async (values) => {
-                          const baseValues = resolveFieldData(w.fields, w.data).fieldData;
-                          await call("PUT", `widgets/instances/${i.id}`, {
-                            data: changedValues(baseValues, values as FieldData),
-                          });
-                          await load();
-                        }}
-                        onButton={(field) =>
-                          call("POST", `widgets/instances/${i.id}/button`, { field })
-                        }
-                        onClose={() => setEditing(null)}
-                      />
-                    </OverlayEditor>
+                      onSaved={load}
+                      onClose={() => go(null)}
+                      dirty={dirty}
+                    />
                   )}
                 </li>
               ))}

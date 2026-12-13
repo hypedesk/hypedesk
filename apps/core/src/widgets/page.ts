@@ -95,7 +95,15 @@ export interface PageInit {
  * The served page: the theme's CSS variables, the widget's CSS, the runtime, then its HTML and JS
  * (agreed with #309).
  */
-export function widgetPage(html: string, init: PageInit, lang = "en", theme = ""): string {
+/** `preview`: the editor's session token (#411), so widget.css and widget.js get its draft too. */
+export function widgetPage(
+  html: string,
+  init: PageInit,
+  lang = "en",
+  theme = "",
+  preview?: string,
+): string {
+  const query = preview === undefined ? "" : `?preview=${encodeURIComponent(preview)}`;
   const json = JSON.stringify(init).replace(/</g, "\\u003c");
   // `<` can never close the <style> early.
   const themeCss = theme.replace(/</g, "\\3c ");
@@ -105,13 +113,13 @@ export function widgetPage(html: string, init: PageInit, lang = "en", theme = ""
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="hypedesk-theme">${themeCss}</style>
-<link rel="stylesheet" href="widget.css">
+<link rel="stylesheet" href="widget.css${query}">
 <script id="hypedesk-init" type="application/json">${json}</script>
 <script src="/runtime.js"></script>
 </head>
 <body>
 ${html}
-<script src="widget.js"></script>
+<script src="widget.js${query}"></script>
 </body>
 </html>
 `;

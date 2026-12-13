@@ -177,6 +177,8 @@ test("Settings → OBS: an instance URL, the editor's preview-only Test, Test li
   await editor.getByLabel("Title").fill("From the dashboard");
   await editor.getByRole("button", { name: "Save settings" }).click();
   await expect(overlay.locator("#live")).toHaveText("live From the dashboard");
+  // Saved: nothing left to ask about on the way out.
+  await expect(editor.getByText("Unsaved changes")).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(editor).toBeHidden();
   await expect(card.getByRole("button", { name: "Edit E2E widget" })).toBeFocused();
@@ -192,6 +194,82 @@ test("Settings → OBS: an instance URL, the editor's preview-only Test, Test li
   await expect(card.getByRole("button", { name: "Test", exact: true })).toHaveCount(0);
   await card.getByRole("button", { name: "Test live" }).click();
   await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
+  await request.delete(`/api/widgets/${id}`);
+});
+
+test("editor drafts reach only the preview until Save; Discard and leaving restore (#411)", async ({
+  page,
+  context,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const { instances } = await install(request, id);
+  const instance = instances[0];
+  if (!instance) throw new Error("no first instance");
+  const overlay = await context.newPage();
+  await overlay.goto(instance.url);
+  await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  const preview = editor.frameLocator("iframe");
+  await expect(preview.locator("#load")).toHaveText("loaded E2E widget Hello");
+
+  // A field no placeholder uses: a settings frame to the preview only.
+  await editor.getByLabel("Duration").fill("3");
+  await expect(preview.locator("#live")).toHaveText("live Hello");
+  // {{title}} and {{color}}: the preview page is rendered again with the draft.
+  await editor.getByLabel("Title").fill("Draft title");
+  await editor.getByLabel("Color", { exact: true }).fill("#00ff00");
+  await expect(preview.locator("#title")).toHaveText("Draft title");
+  await expect(preview.locator("#title")).toHaveCSS("color", "rgb(0, 255, 0)");
+  await expect(editor.getByText("Unsaved changes")).toBeVisible();
+  // Saved data and the live overlay are unchanged.
+  await page.waitForTimeout(300);
+  await expect(overlay.locator("#title")).toHaveText("Hello");
+  await expect(overlay.locator("#live")).toHaveText("");
+  const saved = async () =>
+    (
+      (await (await request.get("/api/widgets")).json()) as {
+        id: string;
+        instances: { data: object }[];
+      }[]
+    ).find((w) => w.id === id)?.instances[0]?.data;
+  expect(await saved()).toEqual({});
+
+  // Discard: the saved values in the form and the preview.
+  await editor.getByRole("button", { name: "Discard changes" }).click();
+  await expect(editor.getByLabel("Title")).toHaveValue("Hello");
+  await expect(preview.locator("#title")).toHaveText("Hello");
+  await expect(preview.locator("#title")).toHaveCSS("color", "rgb(255, 0, 0)");
+  await expect(editor.getByText("Unsaved changes")).toBeHidden();
+
+  // Leaving with unsaved changes asks; dismissing keeps the editor and the draft.
+  await editor.getByLabel("Title").fill("Not saved");
+  await expect(preview.locator("#title")).toHaveText("Not saved");
+  const questions: string[] = [];
+  page.once("dialog", (d) => {
+    questions.push(d.message());
+    void d.dismiss();
+  });
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeVisible();
+  page.once("dialog", (d) => {
+    questions.push(d.message());
+    void d.accept();
+  });
+  await editor.getByRole("button", { name: "Back" }).click();
+  await expect(editor).toBeHidden();
+  expect(questions).toEqual([
+    "You have unsaved changes. Leave without saving?",
+    "You have unsaved changes. Leave without saving?",
+  ]);
+  expect(await saved()).toEqual({});
+  await expect(overlay.locator("#title")).toHaveText("Hello");
   await request.delete(`/api/widgets/${id}`);
 });
 
