@@ -12,7 +12,13 @@ import {
   findAitumTikTok,
 } from "./aitum-vertical.ts";
 import { obsMainTarget } from "./obs-main.ts";
-import { connectObs, OBS_DEFAULT_URL, type ObsOptions, testObs } from "./obs-websocket.ts";
+import {
+  connectObs,
+  OBS_DEFAULT_URL,
+  type ObsClient,
+  type ObsOptions,
+  testObs,
+} from "./obs-websocket.ts";
 
 export { aitumVerticalTarget, connectObs, obsMainTarget };
 
@@ -85,6 +91,19 @@ export function obsSettings({
   secrets: Pick<SecretStore, "get">;
 }) {
   const url = async () => ((await settings.get("obs.url")) as string | null) ?? OBS_DEFAULT_URL;
+  /** One connection per call, closed after: nothing polls OBS (#415). */
+  const once = async <T>(run: (obs: ObsClient) => Promise<T>) => {
+    const obs = await connectObs({
+      ...opts,
+      url: await url(),
+      password: await secrets.get("obs.password"),
+    });
+    try {
+      return await run(obs);
+    } finally {
+      obs.close();
+    }
+  };
   return {
     url,
     /** null goes back to the default. */
@@ -94,6 +113,31 @@ export function obsSettings({
         ...opts,
         url: value ?? (await url()),
         password: await secrets.get("obs.password"),
+      }),
+    /** Scene names in OBS's order (obs-websocket lists them bottom-up), for the editor preview (#415). */
+    scenes: () =>
+      once(async (obs) => {
+        const { scenes } = await obs.request("GetSceneList");
+        return (scenes as { sceneIndex: number; sceneName: string }[])
+          .toSorted((a, b) => b.sceneIndex - a.sceneIndex)
+          .map((s) => s.sceneName);
+      }),
+    /** A JPEG data URI of one scene, 1920 px wide (aspect kept), as the editor background (#415). */
+    screenshot: (scene: string) =>
+      once(async (obs) => {
+        const { imageData } = await obs.request("GetSourceScreenshot", {
+          sourceName: scene,
+          imageFormat: "jpg",
+          imageWidth: 1920,
+          imageCompressionQuality: 80,
+        });
+        if (typeof imageData !== "string" || !imageData.startsWith("data:image/"))
+          throw new MessageError("obs.requestFailed", {
+            request: "GetSourceScreenshot",
+            code: 0,
+            comment: "no image",
+          });
+        return imageData;
       }),
   };
 }

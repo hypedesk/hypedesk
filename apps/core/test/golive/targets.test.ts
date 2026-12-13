@@ -134,6 +134,19 @@ class FakeObs {
             return fail(602, "unknown vendor request");
         }
       }
+      case "GetSceneList":
+        // obs-websocket lists scenes bottom-up: the highest sceneIndex is the top of OBS's list.
+        return ok({
+          currentProgramSceneName: "Gameplay",
+          scenes: [
+            { sceneIndex: 0, sceneName: "BRB", sceneUuid: "u0" },
+            { sceneIndex: 1, sceneName: "Gameplay", sceneUuid: "u1" },
+          ],
+        });
+      case "GetSourceScreenshot":
+        if (data.sourceName !== "Gameplay")
+          return fail(600, `No source was found by the name of \`${data.sourceName}\`.`);
+        return ok({ imageData: `data:image/${data.imageFormat};base64,/9j/AA==` });
       default:
         return fail(204, "Unknown request type");
     }
@@ -425,6 +438,42 @@ describe("obsSettings (#180)", () => {
     };
     const down = obsSettings({ settings: store(), secrets: secrets(), WebSocket: Broken as never });
     expect(await down.test()).toBe("unreachable");
+  });
+
+  it("lists the scenes in OBS's order and closes the connection (#415)", async () => {
+    const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
+    expect(await obs.scenes()).toEqual(["Gameplay", "BRB"]);
+    expect(FakeObs.sockets.every((s) => s.closed)).toBe(true);
+  });
+
+  it("takes one scene screenshot, 1920 px wide, as a data URI (#415)", async () => {
+    const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
+    expect(await obs.screenshot("Gameplay")).toBe("data:image/jpg;base64,/9j/AA==");
+    expect(state.requests.at(-1)).toMatchObject({
+      requestType: "GetSourceScreenshot",
+      requestData: { sourceName: "Gameplay", imageFormat: "jpg", imageWidth: 1920 },
+    });
+    expect(FakeObs.sockets.every((s) => s.closed)).toBe(true);
+    const missing = await obs.screenshot("Nope").then(String, (e) => toMessage(e).code);
+    expect(missing).toBe("obs.requestFailed");
+    expect(FakeObs.sockets.every((s) => s.closed)).toBe(true);
+  });
+
+  it("fails with a readable reason when OBS is not connected (#415)", async () => {
+    const Broken = class {
+      constructor() {
+        throw new Error("ECONNREFUSED");
+      }
+    };
+    const down = obsSettings({ settings: store(), secrets: secrets(), WebSocket: Broken as never });
+    const code = (p: Promise<unknown>) => p.then(String, (e) => toMessage(e).code);
+    expect(await code(down.scenes())).toBe("source.unreachable");
+    const locked = obsSettings({
+      settings: store(),
+      secrets: secrets("wrong"),
+      WebSocket: FakeObs as never,
+    });
+    expect(await code(locked.scenes())).toBe("source.wrongPassword");
   });
 
   it("uses the saved URL for the test", async () => {

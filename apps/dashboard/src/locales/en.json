@@ -1058,7 +1058,14 @@
       "canvas": "Canvas",
       "horizontal": "Horizontal (16:9)",
       "vertical": "Vertical (9:16)",
-      "preview": "Preview of {{name}}"
+      "preview": "Preview of {{name}}",
+      "background": "Background",
+      "checkerboard": "Checkerboard",
+      "obsScene": "OBS scene",
+      "loadingScenes": "Loading OBS scenes…",
+      "refresh": "Refresh",
+      "shooting": "Taking a screenshot…",
+      "obsOff": "OBS scenes unavailable: {{reason}}"
     }
   },
   "goals": {

@@ -1058,7 +1058,14 @@
       "canvas": "Lienzo",
       "horizontal": "Horizontal (16:9)",
       "vertical": "Vertical (9:16)",
-      "preview": "Vista previa de {{name}}"
+      "preview": "Vista previa de {{name}}",
+      "background": "Fondo",
+      "checkerboard": "Cuadrícula",
+      "obsScene": "Escena de OBS",
+      "loadingScenes": "Cargando escenas de OBS…",
+      "refresh": "Actualizar",
+      "shooting": "Tomando captura…",
+      "obsOff": "Escenas de OBS no disponibles: {{reason}}"
     }
   },
   "goals": {

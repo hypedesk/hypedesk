@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
 import { goLiveRoutes } from "../../src/golive/api.ts";
 import { createGoLiveFlow, type GoLiveFlow } from "../../src/golive/flow/index.ts";
+import { MessageError } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
 let db: Db;
@@ -17,6 +18,8 @@ const obs = {
     obsUrl = u;
   },
   test: vi.fn(async (_url?: string) => "wrong_password" as const),
+  scenes: vi.fn(async () => ["Gameplay", "BRB"]),
+  screenshot: vi.fn(async (_scene: string) => "data:image/jpg;base64,/9j/AA=="),
 };
 let provider: ReturnType<typeof fakeProvider>;
 
@@ -119,4 +122,29 @@ test("OBS settings (#180): URL get/put/clear and connection test", async () => {
   expect(obs.test).toHaveBeenLastCalledWith("ws://10.0.0.2:4455");
   await send("/obs/test", "POST", {});
   expect(obs.test).toHaveBeenLastCalledWith(undefined);
+});
+
+test("OBS scenes and a scene screenshot for the editor preview (#415)", async () => {
+  const scenes = await app.request("/obs/scenes");
+  expect(await scenes.json()).toEqual({ scenes: ["Gameplay", "BRB"] });
+  const shot = await app.request("/obs/screenshot?scene=Gameplay");
+  expect(shot.headers.get("cache-control")).toBe("no-store");
+  expect(await shot.json()).toEqual({ image: "data:image/jpg;base64,/9j/AA==" });
+  expect(obs.screenshot).toHaveBeenLastCalledWith("Gameplay");
+  expect((await app.request("/obs/screenshot")).status).toBe(400);
+});
+
+test("OBS not connected: scenes and screenshot answer 502 with the reason (#415)", async () => {
+  const down = new MessageError("source.unreachable", { service: "OBS", url: "ws://x:4455" });
+  obs.scenes.mockRejectedValueOnce(down);
+  const scenes = await app.request("/obs/scenes");
+  expect(scenes.status).toBe(502);
+  expect(await scenes.json()).toEqual({
+    error: "source.unreachable",
+    params: { service: "OBS", url: "ws://x:4455" },
+  });
+  obs.screenshot.mockRejectedValueOnce(down);
+  const shot = await app.request("/obs/screenshot?scene=Gameplay");
+  expect(shot.status).toBe(502);
+  expect((await shot.json()).error).toBe("source.unreachable");
 });

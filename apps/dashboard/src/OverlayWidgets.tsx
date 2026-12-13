@@ -7,11 +7,12 @@
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
-import { OverlayEditor } from "./OverlayEditor.tsx";
+import { coreError } from "./messages.ts";
+import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
 import {
@@ -112,6 +113,20 @@ export function OverlayWidgets({
     },
     [base, http],
   );
+
+  // The editor's OBS scene background (#415). CoreError keeps the params its translation needs.
+  const obs = useMemo<ObsScenes>(() => {
+    const get = async (path: string) => {
+      const res = await http(`${base}/api/golive/obs/${path}`);
+      if (!res.ok) throw await coreError(res);
+      return res.json();
+    };
+    return {
+      scenes: async () => (await get("scenes")).scenes,
+      screenshot: async (scene) =>
+        (await get(`screenshot?${new URLSearchParams({ scene })}`)).image,
+    };
+  }, [base, http]);
 
   const load = useCallback(async () => {
     try {
@@ -293,6 +308,7 @@ export function OverlayWidgets({
                         act(() => call("PUT", `widgets/instances/${i.id}`, { canvas }))()
                       }
                       onClose={() => setEditing(null)}
+                      obs={obs}
                     >
                       <WidgetFieldsForm
                         fields={w.fields}
