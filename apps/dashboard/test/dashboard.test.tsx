@@ -149,6 +149,92 @@ test("an instance added to the layout opens as a tab in the active group and is 
   });
 });
 
+test("an added instance (#379) opens in the last used grid group, never a floating one, active, focused and flashed", async () => {
+  const three: Layout = {
+    ...layout,
+    widgets: { ...layout.widgets, "x-2": { widget: "community.missing", settings: {} } },
+    contexts: {
+      desktop: {
+        root: {
+          split: "row",
+          children: [
+            { size: 0.3, tabs: ["chat-1"] },
+            { size: 0.3, tabs: ["x-1"] },
+            { size: 0.4, tabs: ["x-2"] },
+          ],
+        },
+      },
+    },
+  };
+  const { view, props } = setup(true, { layout: three });
+  await flush();
+  // Chat joins the third group (now the last used grid group), then floats: the floating window
+  // is the active group when the catalog adds a widget.
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  // Both other groups hold an unknown widget; the second one listed is x-2's.
+  act(() => screen.getAllByRole("button", { name: "Unknown widget" })[1]?.click());
+  await flush();
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Float" }).click());
+  await flush();
+  const floated = vi.mocked(props.onLayoutChange).mock.lastCall?.[0] as Layout;
+  const added: Layout = {
+    ...floated,
+    widgets: { ...floated.widgets, "chat-2": { widget: "community.chat", settings: {} } },
+  };
+  view.rerender(<Dashboard {...props} layout={added} />);
+  await flush();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.contexts.desktop.floating?.[0]?.tabs).toEqual(["chat-1"]);
+  expect(saved?.contexts.desktop.root).toMatchObject({
+    children: [{ tabs: ["x-1"] }, { tabs: ["x-2", "chat-2"] }],
+  });
+  // Wait for the focus (next frame).
+  await act(() => new Promise((r) => requestAnimationFrame(r)));
+  const tab = document.activeElement as HTMLElement;
+  expect(tab.querySelector("[data-panel='chat-2']")).not.toBeNull();
+  expect(tab.getAttribute("aria-selected")).toBe("true");
+  const group = tab.closest(".dv-groupview") as HTMLElement;
+  expect(group.classList.contains("hd-flash")).toBe(true);
+  await act(() => new Promise((r) => setTimeout(r, 650)));
+  expect(group.classList.contains("hd-flash")).toBe(false);
+});
+
+test("with every panel floating, an added instance (#379) opens a new grid group", async () => {
+  const floating: Layout = {
+    ...layout,
+    contexts: {
+      desktop: {
+        root: { split: "row", children: [] },
+        floating: [{ box: { x: 0.1, y: 0.1, width: 0.3, height: 0.3 }, tabs: ["chat-1", "x-1"] }],
+      },
+    },
+  };
+  const { view, props } = setup(true, { layout: floating });
+  await flush();
+  const added: Layout = {
+    ...floating,
+    widgets: { ...floating.widgets, "chat-2": { widget: "community.chat", settings: {} } },
+  };
+  view.rerender(<Dashboard {...props} layout={added} />);
+  await flush();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.contexts.desktop.floating?.[0]?.tabs).toEqual(["chat-1", "x-1"]);
+  expect(saved?.contexts.desktop.root).toEqual({ tabs: ["chat-2"] });
+});
+
+test("the flash (#379) is disabled under prefers-reduced-motion", () => {
+  const css = readFileSync(`${import.meta.dirname}/../src/dashboard.css`, "utf8");
+  const block = css.slice(
+    css.indexOf("/* ---- Add widget flash (#379)"),
+    css.indexOf("/* ---- end #379"),
+  );
+  expect(block).toContain("var(--color-accent)");
+  expect(block).toMatch(
+    /prefers-reduced-motion: reduce\)\s*\{\s*\.hd-dockview \.dv-groupview\.hd-flash::after\s*\{\s*display: none/,
+  );
+});
+
 test("tab titles use the widget's name, never its id", () => {
   const { view } = setup(false);
   const titles = [...view.container.querySelectorAll(".hd-tab-title")].map((t) => t.textContent);
@@ -466,4 +552,83 @@ test("a layout changed from outside (undo, #374) reloads the arrangement without
   expect(screen.getByText("hello")).toBeTruthy();
   expect(view.container.querySelectorAll(".dv-groupview")).toHaveLength(2);
   expect(props.onLayoutChange).not.toHaveBeenCalled();
+});
+
+// --- Floating groups (#377) ---------------------------------------------------------------------
+function floatChat() {
+  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Float" }).click());
+  return flush();
+}
+const floatingWindow = (c: HTMLElement) => c.querySelector(".dv-resize-container") as HTMLElement;
+
+test(
+  "floating groups are lifted with a shadow, outline and radius from the theme tokens",
+  withDashboardCss(async () => {
+    const { view } = setup(true);
+    await flush();
+    await floatChat();
+    // Distinct token values show that each property comes from its theme token.
+    const root = document.documentElement.style;
+    root.setProperty("--color-bg-app", "rgb(1, 2, 3)");
+    root.setProperty("--color-border-default", "rgb(4, 5, 6)");
+    root.setProperty("--radius-panel", "7px");
+    try {
+      const style = getComputedStyle(floatingWindow(view.container));
+      expect(style.boxShadow).toContain("rgb(1, 2, 3)");
+      expect(style.outline).toContain("rgb(4, 5, 6)");
+      expect(style.outlineStyle).toBe("solid");
+      expect(style.borderRadius).toBe("7px");
+    } finally {
+      for (const p of ["--color-bg-app", "--color-border-default", "--radius-panel"]) {
+        root.removeProperty(p);
+      }
+    }
+  }),
+);
+
+test(
+  "edit mode turns off text selection in groups, so dragging selects nothing",
+  withDashboardCss(async () => {
+    const { view } = setup(true);
+    await flush();
+    expect(getComputedStyle(firstGroup(view.container)).userSelect).toBe("none");
+  }),
+);
+
+test(
+  "locked mode keeps text selection, so chat text can still be copied",
+  withDashboardCss(async () => {
+    const { view } = setup(false);
+    await flush();
+    expect(getComputedStyle(firstGroup(view.container)).userSelect).not.toBe("none");
+  }),
+);
+
+test("a floating group cannot be dragged outside the dashboard", async () => {
+  const { view } = setup(true);
+  await flush();
+  await floatChat();
+  const box = floatingWindow(view.container);
+  // happy-dom has no layout: a 1000×800 dashboard, and the window at its style position and size.
+  const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: Element,
+  ) {
+    if (this !== box) return DOMRect.fromRect({ x: 0, y: 0, width: 1000, height: 800 });
+    const px = (v: string) => Number.parseFloat(v) || 0;
+    const { left, top, width, height } = box.style;
+    return DOMRect.fromRect({ x: px(left), y: px(top), width: px(width), height: px(height) });
+  });
+  try {
+    const content = box.querySelector(".dv-groupview") as HTMLElement;
+    fireEvent.pointerDown(content, { shiftKey: true, clientX: 110, clientY: 110 });
+    fireEvent.pointerMove(window, { clientX: 110, clientY: 110 }); // dockview takes the grab offset here
+    // Far past the top left corner: dockview's default lets all but 100px leave the screen.
+    fireEvent.pointerMove(window, { clientX: -500, clientY: -500 });
+    fireEvent.pointerUp(window);
+    expect(box.style.left).toBe("0px");
+    expect(box.style.top).toBe("0px");
+  } finally {
+    rect.mockRestore();
+  }
 });
