@@ -44,7 +44,11 @@ export interface WidgetInstance {
   name: string;
   /** The instance's settings (`fields.json` values); missing → data.json → the field default. */
   data: Record<string, unknown>;
+  /** The editor's preview canvas (#409); missing = horizontal. Editor-only: not the URL or OBS. */
+  canvas?: Canvas;
 }
+
+export type Canvas = "horizontal" | "vertical";
 
 export interface Issue {
   file: string;
@@ -84,7 +88,7 @@ export interface Widgets {
   addInstance(widgetId: string, name: string, data?: Record<string, unknown>): WidgetInstance;
   updateInstance(
     id: string,
-    patch: { name?: string; data?: Record<string, unknown> },
+    patch: { name?: string; data?: Record<string, unknown>; canvas?: Canvas },
   ): WidgetInstance;
   removeInstance(id: string): void;
   /** The instance's `fieldData`: every field resolved, media as URLs of the widget origin. */
@@ -274,6 +278,7 @@ export function createWidgets({
       const i = instance(id);
       if (patch.data) i.data = checked(widget(i.widgetId), patch.data);
       if (patch.name !== undefined) i.name = patch.name;
+      if (patch.canvas) i.canvas = patch.canvas;
       save();
       if (patch.data) onChange({ type: "settings", instances: [id] });
       return i;

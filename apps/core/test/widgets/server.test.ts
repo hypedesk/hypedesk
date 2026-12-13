@@ -172,6 +172,23 @@ describe("origin isolation", () => {
   });
 });
 
+describe("instances", () => {
+  test("stores the editor canvas per instance, horizontal by default (#409)", async () => {
+    const { instances } = await install();
+    const [instance] = instances as { id: string; canvas?: string }[];
+    expect(instance?.canvas).toBe("horizontal");
+    const path = core(`/api/widgets/instances/${instance?.id}`);
+    const res = await send(path, { canvas: "vertical" }, "PUT");
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { canvas: string }).canvas).toBe("vertical");
+    expect((await send(path, { canvas: "square" }, "PUT")).status).toBe(400);
+    const list = (await (await fetch(core("/api/widgets"))).json()) as {
+      instances: { canvas: string }[];
+    }[];
+    expect(list[0]?.instances[0]?.canvas).toBe("vertical");
+  });
+});
+
 describe("serving", () => {
   test("serves the instance page with placeholders filled and the widget CSP", async () => {
     const { instances } = await install(
