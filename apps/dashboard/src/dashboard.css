@@ -270,3 +270,13 @@ html[data-canvas="v"] .hd-widget-view {
   }
 }
 /* ---- end #381 ---- */
+
+/* --- Catalog drag (#380) ------------------------------------------------------------------ */
+/* Catalog cards drag into the layout; dockview's drop overlay (#372) shows where they land. */
+.hd-catalog-item[draggable="true"] {
+  cursor: grab;
+}
+.hd-catalog-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+/* --- end catalog drag (#380) -------------------------------------------------------------- */
