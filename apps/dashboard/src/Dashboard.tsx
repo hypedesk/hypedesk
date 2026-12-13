@@ -20,6 +20,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
@@ -296,6 +297,18 @@ const themes = {
   smooth: { ...baseTheme, tabAnimation: "smooth" },
   still: { ...baseTheme, tabAnimation: "default" },
 } as const;
+const REDUCE = "(prefers-reduced-motion: reduce)";
+/** Whether the user prefers reduced motion, following live changes of the OS setting. */
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia?.(REDUCE);
+      query?.addEventListener("change", onChange);
+      return () => query?.removeEventListener("change", onChange);
+    },
+    () => !!window.matchMedia?.(REDUCE).matches,
+  );
+}
 /** The dockview theme; one stable object per motion preference, so dockview doesn't re-apply it. */
 export const dockTheme = (reduceMotion: boolean) => (reduceMotion ? themes.still : themes.smooth);
 /**
@@ -324,6 +337,7 @@ export function Dashboard(props: DashboardProps) {
   const { t } = useTranslation();
   // Results of keyboard moves, for screen readers (#381).
   const [announcement, setAnnouncement] = useState("");
+  const reduceMotion = useReducedMotion();
 
   /** Applies a keyboard move through dockview's API, so onChange saves it like a drag. */
   const move = (panel: IDockviewPanel, m: Move) => {
@@ -499,8 +513,7 @@ export function Dashboard(props: DashboardProps) {
       >
         <DockviewReact
           className="hd-dockview"
-          // ponytail: read once per render; a live change of the OS setting applies on the next render.
-          theme={dockTheme(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)}
+          theme={dockTheme(reduceMotion)}
           components={components}
           tabComponents={tabComponents}
           rightHeaderActionsComponent={GroupActions}
