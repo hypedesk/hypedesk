@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → OBS → Overlay widgets (BRIEF §6, #313): the installed widgets, each with its instances
 // (own name, settings and URL), the settings form from `fields.json`, install from a folder or a
-// .zip with a preview first, remove, and "Test" of any alert variation through the core queue. Each
-// instance is one compact row (OverlayInstanceRow.tsx, #344); "Edit" opens the full-screen editor
-// (OverlayEditor.tsx, #409).
+// .zip with a preview first, remove, and "Test live" of any alert variation through the core queue.
+// Each instance is one compact row (OverlayInstanceRow.tsx, #344); "Edit" opens the full-screen
+// editor (OverlayEditor.tsx, #409), whose preview is a preview session (#410) that "Test" fires into.
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
@@ -134,6 +134,31 @@ export function OverlayWidgets({
   // The alert below shows a failure.
   useEffect(() => void load().catch(() => {}), [load]);
 
+  // The open editor's preview session (#410): no queue alerts, tests only reach it.
+  const [session, setSession] = useState<{ token: string; url: string } | "failed" | null>(null);
+  useEffect(() => {
+    if (!editing) return;
+    let token: string | undefined;
+    let closed = false;
+    const end = (t: string) =>
+      // Background: an unused session ends on its own shortly after its socket closes.
+      call("DELETE", `widgets/instances/${editing}/preview/${t}`).catch(() => {});
+    call("POST", `widgets/instances/${editing}/preview`).then(
+      (s: { token: string; url: string }) => {
+        if (closed) return void end(s.token);
+        token = s.token;
+        setSession(s);
+      },
+      // The editor shows it in a role="alert".
+      () => !closed && setSession("failed"),
+    );
+    return () => {
+      closed = true;
+      setSession(null);
+      if (token) void end(token);
+    };
+  }, [editing, call]);
+
   const act = (run: () => Promise<unknown>) => async () => {
     await run();
     await load();
@@ -165,8 +190,9 @@ export function OverlayWidgets({
 
   const valuesOf = (w: Widget, i: Instance) =>
     resolveFieldData(w.fields, { ...w.data, ...i.data }).fieldData;
-  const testAlert = (test: { type: string; platform: string; amount?: number }) =>
-    call("POST", "alerts/test", test);
+  type Test = { type: string; platform: string; amount?: number };
+  const testLive = (test: Test) => call("POST", "alerts/test", test);
+  const live = typeof session === "object" && session ? session : undefined;
 
   return (
     <section>
@@ -287,13 +313,35 @@ export function OverlayWidgets({
                     <OverlayEditor
                       name={i.name}
                       widgetName={w.name}
-                      url={i.url}
+                      url={live?.url}
                       canvas={i.canvas ?? "horizontal"}
                       onCanvas={(canvas) =>
                         act(() => call("PUT", `widgets/instances/${i.id}`, { canvas }))()
                       }
                       onClose={() => setEditing(null)}
                     >
+                      {session === "failed" && (
+                        <p role="alert" className="hd-error">
+                          {t("overlayWidgets.editor.previewFailed")}
+                        </p>
+                      )}
+                      {alertTests(w.fields, valuesOf(w, i)).length > 0 && (
+                        <AlertTestPicker
+                          id={`editor-${i.id}`}
+                          tests={alertTests(w.fields, valuesOf(w, i))}
+                          onTest={
+                            live
+                              ? (test) =>
+                                  call(
+                                    "POST",
+                                    `widgets/instances/${i.id}/preview/${live.token}/test`,
+                                    test,
+                                  )
+                              : null
+                          }
+                          onTestLive={testLive}
+                        />
+                      )}
                       <WidgetFieldsForm
                         fields={w.fields}
                         values={valuesOf(w, i)}
@@ -337,7 +385,7 @@ export function OverlayWidgets({
               </ActionButton>
             </div>
             {allTests.size > 0 && (
-              <AlertTestPicker id={w.id} tests={[...allTests.values()]} onTest={testAlert} />
+              <AlertTestPicker id={w.id} tests={[...allTests.values()]} onTestLive={testLive} />
             )}
             {!w.official && (
               <ActionButton

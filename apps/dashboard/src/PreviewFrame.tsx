@@ -24,8 +24,8 @@ export function PreviewFrame({
   canvas,
   title,
 }: {
-  /** The instance page, `/w/<id>/` on the widget origin. */
-  src: string;
+  /** The instance page on the widget origin; undefined while its preview session opens. */
+  src?: string;
   canvas: Canvas;
   /** The iframe's accessible name. */
   title: string;
@@ -33,7 +33,9 @@ export function PreviewFrame({
   const { t } = useTranslation();
   const area = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  // Loaded per src: a new page (another session) shows the skeleton again.
+  const [loadedSrc, setLoadedSrc] = useState<string>();
+  const loaded = src !== undefined && loadedSrc === src;
   const size = CANVAS_SIZE[canvas];
 
   useEffect(() => {
@@ -54,17 +56,20 @@ export function PreviewFrame({
         data-canvas={canvas}
         style={{ width: size.width * scale, height: size.height * scale }}
       >
-        <iframe
-          src={src}
-          title={title}
-          width={size.width}
-          height={size.height}
-          style={{ transform: `scale(${scale})` }}
-          // Keyboard focus stays in the editor, where Escape works.
-          tabIndex={-1}
-          allow="autoplay"
-          onLoad={() => setLoaded(true)}
-        />
+        {src !== undefined && (
+          <iframe
+            key={src}
+            src={src}
+            title={title}
+            width={size.width}
+            height={size.height}
+            style={{ transform: `scale(${scale})` }}
+            // Keyboard focus stays in the editor, where Escape works.
+            tabIndex={-1}
+            allow="autoplay"
+            onLoad={() => setLoadedSrc(src)}
+          />
+        )}
         {!loaded && (
           <div className="hd-preview-loading">
             <Skeleton label={t("action.loading")} />

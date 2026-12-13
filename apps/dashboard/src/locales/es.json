@@ -1042,7 +1042,9 @@
     "test": {
       "pick": "Alerta a probar",
       "option": "{{type}} ({{platform}})",
-      "button": "Probar"
+      "button": "Probar",
+      "live": "Probar en vivo",
+      "liveHint": "«Probar en vivo» pasa por la cola de alertas y se ve en el stream, en todos los overlays abiertos."
     },
     "newInstanceName": "Nombre de la nueva instancia",
     "copyUrlShort": "Copiar URL",
@@ -1058,7 +1060,8 @@
       "canvas": "Lienzo",
       "horizontal": "Horizontal (16:9)",
       "vertical": "Vertical (9:16)",
-      "preview": "Vista previa de {{name}}"
+      "preview": "Vista previa de {{name}}",
+      "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?"
     }
   },
   "goals": {

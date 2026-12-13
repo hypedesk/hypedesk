@@ -106,7 +106,7 @@ test("an installed widget runs the runtime on the widget origin and gets alerts 
   await request.delete(`/api/widgets/${id}`);
 });
 
-test("Settings → OBS: an instance URL, test an alert tier, the editor and settings live", async ({
+test("Settings → OBS: an instance URL, the editor's preview-only Test, Test live and settings live", async ({
   page,
   context,
   request,
@@ -125,18 +125,31 @@ test("Settings → OBS: an instance URL, test an alert tier, the editor and sett
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await expect(card.getByText(instance.url)).toBeVisible();
 
-  await card.getByLabel("Alert to test").selectOption({ label: "TikTok gift (TikTok) · 100+" });
-  await card.getByRole("button", { name: "Test", exact: true }).click();
-  await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
-
-  // The full-screen editor (#409): form left, the instance page in the canvas frame right.
+  // The full-screen editor (#409): form left, a preview session of the instance right (#410).
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
   const editor = page.getByRole("dialog", { name: "E2E widget" });
   const frame = editor.getByTitle("Preview of E2E widget");
-  await expect(frame).toHaveAttribute("src", instance.url);
-  await expect(editor.frameLocator("iframe").locator("#load")).toHaveText(
-    "loaded E2E widget Hello",
+  await expect(frame).toHaveAttribute(
+    "src",
+    new RegExp(`^${instance.url.replace(/[.?]/g, "\\$&")}\\?preview=[\\w-]+$`),
   );
+  const preview = editor.frameLocator("iframe");
+  await expect(preview.locator("#load")).toHaveText("loaded E2E widget Hello");
+
+  // "Test" reaches the preview only: the overlay and the queue never see it.
+  await editor.getByRole("button", { name: "Test", exact: true }).click();
+  await expect(preview.locator("#alert")).toHaveText("alert tiktokGift 100");
+  expect((await (await request.get("/api/alerts")).json()).current ?? null).toBeNull();
+  await page.waitForTimeout(500);
+  await expect(overlay.locator("#alert")).toHaveText("");
+  // "Test live" goes through the queue: the overlay shows it, the preview does not get it.
+  await preview.locator("#alert").evaluate((el) => {
+    el.textContent = "";
+  });
+  await editor.getByRole("button", { name: "Test live" }).click();
+  await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
+  await expect(preview.locator("#alert")).toHaveText("");
+
   const box = await editor.locator(".hd-preview-canvas").boundingBox();
   expect(Math.round(((box?.width ?? 0) / (box?.height ?? 1)) * 100)).toBe(178);
   await editor.getByRole("button", { name: "9:16" }).click();
@@ -161,5 +174,17 @@ test("Settings → OBS: an instance URL, test an alert tier, the editor and sett
   await page.keyboard.press("Escape");
   await expect(editor).toBeHidden();
   await expect(card.getByRole("button", { name: "Edit E2E widget" })).toBeFocused();
+
+  // Outside the editor, the picker offers only "Test live", through the queue.
+  await expect
+    .poll(async () => (await (await request.get("/api/alerts")).json()).current ?? null)
+    .toBeNull();
+  await overlay.locator("#alert").evaluate((el) => {
+    el.textContent = "";
+  });
+  await card.getByLabel("Alert to test").selectOption({ label: "TikTok gift (TikTok) · 100+" });
+  await expect(card.getByRole("button", { name: "Test", exact: true })).toHaveCount(0);
+  await card.getByRole("button", { name: "Test live" }).click();
+  await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");
   await request.delete(`/api/widgets/${id}`);
 });
