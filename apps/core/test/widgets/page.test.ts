@@ -81,3 +81,20 @@ test("page loads the runtime before widget.js and embeds the instance safely", (
   expect(page).toContain("\\u003c/script>\\u003cb>");
   expect(page).not.toContain("</script><b>");
 });
+
+test("fills the parts of an object field, e.g. a rect's {{box.x}}", () => {
+  const box = { box: { x: 10, y: 20.5, width: 30, height: 40, anchor: "bottom-center" } };
+  expect(
+    fill(
+      "#b{left:{{box.x}}%;top:{{ box.y }}%;width:{{box.width}}%;height:{{box.height}}%}",
+      box,
+      "css",
+    ),
+  ).toBe("#b{left:10%;top:20.5%;width:30%;height:40%}");
+  expect(fill('<div data-anchor="{{box.anchor}}">', box, "html")).toBe(
+    '<div data-anchor="bottom-center">',
+  );
+  expect(fill("{{box.z}} {{size.x}} {{box.constructor}}", { ...box, size: 1 }, "html")).toBe(
+    "{{box.z}} {{size.x}} {{box.constructor}}",
+  );
+});

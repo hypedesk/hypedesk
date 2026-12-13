@@ -5,7 +5,8 @@ import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 
 export type Context = "html" | "css" | "js";
 
-const PLACEHOLDER = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+// `{{name}}`, or `{{name.part}}` for a part of an object value (a `rect`'s `{{box.x}}`).
+const PLACEHOLDER = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?\s*\}\}/g;
 const hex = (c: string) => c.codePointAt(0)?.toString(16) ?? "0";
 const HTML: Record<string, string> = {
   "&": "&amp;",
@@ -28,11 +29,21 @@ const ESCAPE: Record<Context, (s: string) => string> = {
 const text = (v: unknown) =>
   typeof v === "string" ? v : Array.isArray(v) ? v.join(",") : JSON.stringify(v);
 
-/** Replaces `{{name}}` for every name in `data`; unknown names stay as they are. */
+const lookup = (data: FieldData, name: string, part?: string): { value: unknown } | undefined => {
+  if (!Object.hasOwn(data, name)) return undefined;
+  const value = data[name];
+  if (part === undefined) return { value };
+  return typeof value === "object" && value !== null && Object.hasOwn(value, part)
+    ? { value: (value as Record<string, unknown>)[part] }
+    : undefined;
+};
+
+/** Replaces `{{name}}` and `{{name.part}}` found in `data`; unknown ones stay as they are. */
 export function fill(source: string, data: FieldData, context: Context): string {
-  return source.replace(PLACEHOLDER, (match, name: string) =>
-    Object.hasOwn(data, name) ? ESCAPE[context](text(data[name])) : match,
-  );
+  return source.replace(PLACEHOLDER, (match, name: string, part?: string) => {
+    const found = lookup(data, name, part);
+    return found ? ESCAPE[context](text(found.value)) : match;
+  });
 }
 
 /** `library:<path>` → the path the widget origin serves the user's media library at. */

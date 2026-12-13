@@ -130,3 +130,28 @@ test("official widgets load from the bundled folder and are read-only", () => {
   const i = widgets.addInstance("alert-box", "Alerts – vertical", { title: "V" });
   expect(widgets.fieldData(i.id).title).toBe("V");
 });
+
+test("rect settings are clamped into the viewport on save", () => {
+  const widgets = make();
+  const fields = JSON.stringify({
+    box: {
+      type: "rect",
+      label: "Box",
+      value: { x: 0, y: 0, width: 50, height: 50, anchor: "center" },
+      min: { width: 10 },
+    },
+  });
+  widgets.install(widgetFiles("boxed", { "fields.json": fields }));
+  const [i] = widgets.instances("boxed");
+  const saved = widgets.updateInstance(i?.id ?? "", {
+    data: { box: { x: 120, y: -3, width: 1, height: 80 } },
+  });
+  const box = { x: 90, y: 0, width: 10, height: 80, anchor: "center" };
+  expect(saved.data.box).toEqual(box);
+  expect(widgets.fieldData(i?.id ?? "").box).toEqual(box);
+  widgets.setData("boxed", { box: { x: 0, y: 99, width: 50, height: 50 } });
+  expect(JSON.parse(readFileSync(join(dir, "boxed", "data.json"), "utf8")).box.y).toBe(50);
+  expect(error(() => widgets.updateInstance(i?.id ?? "", { data: { box: { x: 1 } } })).code).toBe(
+    "invalid_data",
+  );
+});
