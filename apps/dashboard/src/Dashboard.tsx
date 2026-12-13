@@ -282,6 +282,18 @@ export function dropLabelKey(
   return kind === "tab" ? null : `dropZone.${position}`;
 }
 
+/** How long a group just given a widget from the catalog flashes, in ms (#379). */
+const FLASH_MS = 600;
+
+/** Moves the keyboard focus to a panel's tab on the next frame, once dockview has rendered it. */
+const focusTab = (id: string) =>
+  requestAnimationFrame(() =>
+    [...document.querySelectorAll<HTMLElement>(".hd-tab")]
+      .find((tab) => tab.dataset.panel === id)
+      ?.closest<HTMLElement>(".dv-tab")
+      ?.focus(),
+  );
+
 const components = { widget: WidgetPanel };
 const tabComponents = { widget: WidgetTab };
 
@@ -294,6 +306,8 @@ export function Dashboard(props: DashboardProps) {
   const loading = useRef(false);
   // Each focus request applies once, so later layout changes don't steal the focus back.
   const focused = useRef<DashboardProps["focus"]>(undefined);
+  // The last grid group the user worked in: new panels open there, never in a floating one (#379).
+  const lastGrid = useRef<DockviewGroupPanel | undefined>(undefined);
   const { t } = useTranslation();
   // Results of keyboard moves, for screen readers (#381).
   const [announcement, setAnnouncement] = useState("");
@@ -332,12 +346,7 @@ export function Dashboard(props: DashboardProps) {
     }
     setAnnouncement(done);
     // The menu's trigger may have gone with the old group: keep the focus on the moved tab.
-    requestAnimationFrame(() =>
-      [...document.querySelectorAll<HTMLElement>(".hd-tab")]
-        .find((tab) => tab.dataset.panel === panel.id)
-        ?.closest<HTMLElement>(".dv-tab")
-        ?.focus(),
-    );
+    focusTab(panel.id);
   };
   useImperativeHandle(props.ref, () => ({
     splitActive(side) {
@@ -394,16 +403,21 @@ export function Dashboard(props: DashboardProps) {
       load();
   }, [props.layout]);
 
-  // Instances added from the catalog (#39) open as a tab in the active group; onChange then saves them.
+  // Instances added from the catalog (#39) open as a tab in the last used grid group (#379), never
+  // a floating one, where they would land half hidden; onChange then saves them.
   useEffect(() => {
     const a = api.current;
     if (!a) return;
     const focus = props.focus !== focused.current ? props.focus : undefined;
     focused.current = props.focus;
-    const ids = unplacedInstances(props.layout);
-    if (focus) ids.push(focus.id);
+    const added = unplacedInstances(props.layout);
+    const ids = focus ? [...added, focus.id] : added;
+    let fromCatalog: IDockviewPanel | undefined;
     for (const id of ids) {
       if (a.getPanel(id)) continue;
+      const isGrid = (g?: DockviewGroupPanel) =>
+        g && a.groups.includes(g) && g.api.location.type === "grid" ? g : undefined;
+      const group = isGrid(lastGrid.current) ?? a.groups.find((g) => isGrid(g));
       const widgetId = props.layout.widgets[id]?.widget ?? id;
       const def = props.registry.get(widgetId);
       a.addPanel({
@@ -411,13 +425,25 @@ export function Dashboard(props: DashboardProps) {
         component: "widget",
         tabComponent: "widget",
         title: widgetName(widgetId, def?.name),
+        // No grid group left (everything floats): a new one at the grid's right edge.
+        position: group ? { referenceGroup: group } : { direction: "right" },
         ...(def?.minSize && {
           minimumWidth: def.minSize.width,
           minimumHeight: def.minSize.height,
         }),
       });
+      if (added.includes(id)) fromCatalog = a.getPanel(id);
     }
     if (focus) a.getPanel(focus.id)?.api.setActive();
+    // A widget from the catalog: its tab takes the focus and its group flashes, so the user sees
+    // where it went (#379). The flash is CSS only, off under prefers-reduced-motion (dashboard.css).
+    if (fromCatalog) {
+      fromCatalog.api.setActive();
+      focusTab(fromCatalog.id);
+      const el = fromCatalog.group.element;
+      el.classList.add("hd-flash");
+      setTimeout(() => el.classList.remove("hd-flash"), FLASH_MS);
+    }
   }, [props.layout, props.registry, props.focus]);
 
   // Picking a chatter brings a hidden user card tab to the front (issue 352). Only a panel already in
@@ -481,6 +507,9 @@ export function Dashboard(props: DashboardProps) {
           onReady={(e) => {
             api.current = e.api;
             e.api.onDidLayoutChange(onChange);
+            e.api.onDidActiveGroupChange((g) => {
+              if (g?.api.location.type === "grid") lastGrid.current = g;
+            });
             // dockview builds the overlay itself, so the label reaches its ::after through a
             // custom property (dashboard.css). No label: the property is removed and ::after is none.
             e.api.onWillShowOverlay((o) => {
