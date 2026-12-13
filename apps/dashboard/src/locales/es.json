@@ -1119,5 +1119,11 @@
   "layoutHistory": {
     "undo": "Deshacer",
     "removed": "Se quitó {{name}}"
+  },
+  "editBar": {
+    "label": "Edición del diseño",
+    "hint": "Arrastrá una pestaña para moverla · Soltala en un borde para dividir · Shift+arrastrar para hacerla flotante",
+    "discard": "Descartar",
+    "discardTitle": "Deshacer todos los cambios desde que empezaste a editar y salir del modo edición"
   }
 }
