@@ -3,6 +3,7 @@
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { resolveSettings } from "@hypedesk/widget-sdk";
 import {
+  type AddPanelPositionOptions,
   type DockviewApi,
   type DockviewGroupDropLocation,
   type DockviewGroupPanel,
@@ -11,6 +12,7 @@ import {
   type IDockviewPanel,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
+  type Position,
 } from "dockview-react";
 import {
   createContext,
@@ -27,6 +29,7 @@ import { ActionsMenu } from "./ActionsMenu.tsx";
 import "./dashboard.css";
 import { i18n, widgetName } from "./i18n.ts";
 import {
+  addInstance,
   type ContextName,
   contextLayout,
   fromDockview,
@@ -282,6 +285,30 @@ export function dropLabelKey(
   return kind === "tab" ? null : `dropZone.${position}`;
 }
 
+/** The drag data type of a catalog card (#380): its value is the widget id. */
+export const WIDGET_MIME = "application/x-hypedesk-widget";
+
+const DIRECTION = { left: "left", right: "right", top: "above", bottom: "below" } as const;
+
+/**
+ * Where a catalog card dropped at `position` opens (#380), as dockview's addPanel position: a side
+ * of a group splits it, its middle or tab bar adds a tab (at `index` on the tab bar), and a side of
+ * the layout's outer edge (no group) splits the whole layout. Undefined: dockview's default.
+ */
+export function dropPlacement(drop: {
+  position: Position;
+  group?: DockviewGroupPanel;
+  index?: number;
+}): AddPanelPositionOptions | undefined {
+  const { position, group, index } = drop;
+  if (position === "center") {
+    if (!group) return undefined;
+    return index === undefined ? { referenceGroup: group } : { referenceGroup: group, index };
+  }
+  const direction = DIRECTION[position];
+  return group ? { referenceGroup: group, direction } : { direction };
+}
+
 /** How long a group just given a widget from the catalog flashes, in ms (#379). */
 const FLASH_MS = 600;
 
@@ -309,6 +336,8 @@ export function Dashboard(props: DashboardProps) {
   // The last grid group the user worked in: new panels open there, never in a floating one (#379).
   const lastGrid = useRef<DockviewGroupPanel | undefined>(undefined);
   const { t } = useTranslation();
+  // Where catalog cards dropped on the layout open, by new instance id (#380).
+  const placements = useRef(new Map<string, AddPanelPositionOptions | undefined>());
   // Results of keyboard moves, for screen readers (#381).
   const [announcement, setAnnouncement] = useState("");
 
@@ -420,13 +449,16 @@ export function Dashboard(props: DashboardProps) {
       const group = isGrid(lastGrid.current) ?? a.groups.find((g) => isGrid(g));
       const widgetId = props.layout.widgets[id]?.widget ?? id;
       const def = props.registry.get(widgetId);
+      // A catalog card dropped on the layout opens where it was dropped (#380).
+      const dropped = placements.current.get(id);
+      placements.current.delete(id);
       a.addPanel({
         id,
         component: "widget",
         tabComponent: "widget",
         title: widgetName(widgetId, def?.name),
         // No grid group left (everything floats): a new one at the grid's right edge.
-        position: group ? { referenceGroup: group } : { direction: "right" },
+        position: dropped ?? (group ? { referenceGroup: group } : { direction: "right" }),
         ...(def?.minSize && {
           minimumWidth: def.minSize.width,
           minimumHeight: def.minSize.height,
@@ -514,6 +546,29 @@ export function Dashboard(props: DashboardProps) {
             });
             // dockview builds the overlay itself, so the label reaches its ::after through a
             // custom property (dashboard.css). No label: the property is removed and ::after is none.
+            // Catalog cards (#380): dockview shows its own drop overlay for drags it accepts, and
+            // the drop adds a new instance through the layout, like the Add button, so App records
+            // it as one undoable step (#374) and the effect above opens it at the drop position.
+            // A drag that ends outside the grid or is cancelled with Escape fires no drop.
+            e.api.onUnhandledDragOver((o) => {
+              const native = o.nativeEvent;
+              if (
+                shared.current.props.editMode &&
+                native instanceof DragEvent &&
+                native.dataTransfer?.types.includes(WIDGET_MIME)
+              )
+                o.accept();
+            });
+            e.api.onDidDrop((d) => {
+              const { layout, registry, onLayoutChange } = shared.current.props;
+              const native = d.nativeEvent;
+              if (d.getData() || !(native instanceof DragEvent)) return;
+              const widgetId = native.dataTransfer?.getData(WIDGET_MIME);
+              if (!widgetId || !registry.get(widgetId)) return;
+              const added = addInstance(layout, widgetId);
+              placements.current.set(added.id, dropPlacement(d));
+              onLayoutChange(added.layout);
+            });
             e.api.onWillShowOverlay((o) => {
               const key = dropLabelKey(o.kind, o.position);
               const style = root.current?.style;
