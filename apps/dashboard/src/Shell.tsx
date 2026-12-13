@@ -9,7 +9,8 @@ import type { ContextName } from "./layout.ts";
 import { RecordingBadge } from "./RecordSession.tsx";
 import { useViewerMetrics, type ViewerMode } from "./viewer-metrics.ts";
 
-const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
+/** A stroked 24×24 SVG icon, shared with the group actions (#382). */
+export const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (
   <svg
     width={size}
     height={size}

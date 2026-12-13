@@ -35,6 +35,7 @@ import {
   unplacedInstances,
 } from "./layout.ts";
 import { reorderTarget, SIDES, type Side, splitPanel, splitTarget } from "./panel-moves.ts";
+import { Icon } from "./Shell.tsx";
 import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {
@@ -56,7 +57,7 @@ export interface DashboardHandle {
   splitActive(side: Side): void;
 }
 
-/** A keyboard move from the Move menu or a shortcut (#381). */
+/** A keyboard move from the group menu or a shortcut (#381). */
 type Move =
   | { kind: "split"; side: Side }
   | { kind: "tab"; by: -1 | 1 }
@@ -126,7 +127,7 @@ function usePanelTitle(id: string) {
   return panelTitle(useShared(), id);
 }
 
-/** A group's name in the Move menu: the titles of its tabs. */
+/** A group's name in the group menu: the titles of its tabs. */
 const groupTitle = (
   props: Pick<DashboardProps, "layout" | "registry">,
   group: DockviewGroupPanel,
@@ -149,11 +150,25 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
   );
 }
 
+const DotsIcon = () => (
+  <Icon>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </Icon>
+);
+const CloseIcon = () => (
+  <Icon size={14}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+
 /**
- * The Move menu (#381): the keyboard alternative to dragging the active panel (WCAG 2.5.7). It lists
- * only moves that can happen from here.
+ * The group's actions menu (#382): settings, the moves of the Move menu (#381, the keyboard
+ * alternative to dragging, WCAG 2.5.7), float, new window and remove, behind one "⋯" button so
+ * narrow groups keep room for their tabs. It lists only moves that can happen from here.
  */
-function MoveMenu({
+function GroupMenu({
   containerApi,
   group,
   panel,
@@ -170,35 +185,47 @@ function MoveMenu({
   const location = group.api.location.type;
   return (
     <ActionsMenu
-      id={`hd-move-${group.id}`}
-      label={t("move.button", { title })}
-      icon="✥"
-      className="hd-move-menu"
+      id={`hd-group-menu-${group.id}`}
+      label={t("groupMenu.button", { title })}
+      icon={<DotsIcon />}
+      className="hd-group-menu"
       triggerClassName="hd-tab-action"
       fixed
     >
       {(close) => {
-        const item = (key: string, label: string, move: Move) => (
+        const button = (key: string, label: string, run: () => void, className = "") => (
           <button
             key={key}
             type="button"
-            className="hd-menu-item"
+            className={`hd-menu-item ${className}`.trim()}
             onClick={() => {
               close();
-              shared.move(panel, move);
+              run();
             }}
           >
             {label}
           </button>
         );
+        const item = (key: string, label: string, move: Move) =>
+          button(key, label, () => shared.move(panel, move));
+        const inGroup = [
+          reorderTarget(panel, -1) !== undefined &&
+            item("tab-left", t("move.tabLeft"), { kind: "tab", by: -1 }),
+          reorderTarget(panel, 1) !== undefined &&
+            item("tab-right", t("move.tabRight"), { kind: "tab", by: 1 }),
+          ...SIDES.filter((side) => splitTarget(containerApi, panel, side)).map((side) =>
+            item(`split-${side}`, t(`move.split.${side}`), { kind: "split", side }),
+          ),
+        ].filter(Boolean);
         return (
           <>
-            {reorderTarget(panel, -1) !== undefined &&
-              item("tab-left", t("move.tabLeft"), { kind: "tab", by: -1 })}
-            {reorderTarget(panel, 1) !== undefined &&
-              item("tab-right", t("move.tabRight"), { kind: "tab", by: 1 })}
-            {SIDES.filter((side) => splitTarget(containerApi, panel, side)).map((side) =>
-              item(`split-${side}`, t(`move.split.${side}`), { kind: "split", side }),
+            {shared.onOpenSettings &&
+              button("settings", t("groupMenu.settings"), () => shared.onOpenSettings?.(panel.id))}
+            {inGroup.length > 0 && (
+              <fieldset className="hd-move-groups">
+                <legend>{t("groupMenu.move")}</legend>
+                {inGroup}
+              </fieldset>
             )}
             {others.length > 0 && (
               <fieldset className="hd-move-groups">
@@ -210,6 +237,7 @@ function MoveMenu({
             )}
             {location !== "floating" && item("float", t("move.float"), { kind: "float" })}
             {location !== "popout" && item("window", t("move.window"), { kind: "window" })}
+            {button("remove", t("groupMenu.remove"), () => panel.api.close(), "hd-danger")}
           </>
         );
       }}
@@ -217,7 +245,10 @@ function MoveMenu({
   );
 }
 
-/** Group actions in edit mode: the active panel's settings, remove and Move menu. */
+/**
+ * Group actions in edit mode (#382): the widget's own header, the actions menu, and × to remove the
+ * active panel (shown only on the active or hovered group, dashboard.css).
+ */
 function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActionsProps) {
   const shared = useShared();
   const { t } = useTranslation();
@@ -233,30 +264,19 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
   return (
     <div className="hd-group-actions">
       {header}
-      {activePanel && shared.onOpenSettings && (
-        <button
-          type="button"
-          className="hd-tab-action"
-          aria-label={t("widgetSettings", { title })}
-          title={t("widgetSettings", { title })}
-          onClick={() => shared.onOpenSettings?.(activePanel.id)}
-        >
-          ⚙
-        </button>
-      )}
       {activePanel && (
-        <button
-          type="button"
-          className="hd-tab-action"
-          aria-label={t("removeWidget", { title })}
-          title={t("removeWidget", { title })}
-          onClick={() => activePanel.api.close()}
-        >
-          ×
-        </button>
-      )}
-      {activePanel && (
-        <MoveMenu containerApi={containerApi} group={group} panel={activePanel} title={title} />
+        <>
+          <GroupMenu containerApi={containerApi} group={group} panel={activePanel} title={title} />
+          <button
+            type="button"
+            className="hd-tab-action hd-group-remove"
+            aria-label={t("removeWidget", { title })}
+            title={t("removeWidget", { title })}
+            onClick={() => activePanel.api.close()}
+          >
+            <CloseIcon />
+          </button>
+        </>
       )}
     </div>
   );
@@ -264,13 +284,20 @@ function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActio
 
 // Our CSS variables replace dockview's built-in themes; the gap separates panels as in the mockups.
 // dndTabIndicator "line": dropping on a tab shows an insertion line, not a half-tab fill (#372).
-const theme = {
+// tabAnimation "smooth" slides tabs apart while reordering (#382), except under reduced motion.
+const baseTheme = {
   name: "hypedesk",
   className: "hd-dockview",
   colorScheme: "dark",
   gap: 6,
   dndTabIndicator: "line",
 } as const;
+const themes = {
+  smooth: { ...baseTheme, tabAnimation: "smooth" },
+  still: { ...baseTheme, tabAnimation: "default" },
+} as const;
+/** The dockview theme; one stable object per motion preference, so dockview doesn't re-apply it. */
+export const dockTheme = (reduceMotion: boolean) => (reduceMotion ? themes.still : themes.smooth);
 /**
  * The label a drop overlay shows (#376), as an i18n key: a split side, or "add as tab" in the middle.
  * A drop on a tab has none: dndTabIndicator "line" draws a thin insertion line with no room for text.
@@ -453,7 +480,7 @@ export function Dashboard(props: DashboardProps) {
         ref={root}
         className={props.editMode ? "hd-dashboard" : "hd-dashboard hd-locked"}
         // dockview's tablist closes the tab on Delete/Backspace and ignores `locked` (#369).
-        // Removing a widget goes only through the app's remove action (the × group action).
+        // Removing a widget goes only through the app's remove action (× or Remove in the group menu).
         // It also takes every arrow, modifiers or not, so Alt+Shift+arrows (move the panel, #381)
         // would only move the tab focus. These keys are re-sent from this element so window
         // shortcuts (Delete = delete message) still see them without passing through the tablist.
@@ -472,7 +499,8 @@ export function Dashboard(props: DashboardProps) {
       >
         <DockviewReact
           className="hd-dockview"
-          theme={theme}
+          // ponytail: read once per render; a live change of the OS setting applies on the next render.
+          theme={dockTheme(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)}
           components={components}
           tabComponents={tabComponents}
           rightHeaderActionsComponent={GroupActions}

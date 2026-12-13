@@ -1086,7 +1086,6 @@
     }
   },
   "move": {
-    "button": "Move {{title}}…",
     "tabLeft": "Move tab left",
     "tabRight": "Move tab right",
     "split": {
@@ -1119,5 +1118,11 @@
   "layoutHistory": {
     "undo": "Undo",
     "removed": "Removed {{name}}"
+  },
+  "groupMenu": {
+    "button": "Actions for {{title}}",
+    "settings": "Settings",
+    "move": "Move",
+    "remove": "Remove"
   }
 }
