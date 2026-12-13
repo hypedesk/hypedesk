@@ -107,6 +107,9 @@ test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits i
   );
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
+  // On demand (#375): entering edit mode keeps the grid's size.
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Goal bar" }));
   await act(async () => {});
   expect(screen.getByText("goal 10")).toBeTruthy();
@@ -115,6 +118,6 @@ test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits i
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await act(async () => {});
   expect(screen.getByText("goal 25")).toBeTruthy();
-  // Back to the catalog after saving.
-  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
+  // Saving closes the side panel.
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
 });

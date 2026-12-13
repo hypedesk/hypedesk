@@ -82,7 +82,7 @@ test("Ctrl+Z undoes and Cmd+Shift+Z redoes in edit mode, from the edit bar too",
   const { current } = await setup();
   edit();
   const undoButton = () =>
-    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-topbar"));
+    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-edit-bar"));
   expect((undoButton() as HTMLButtonElement).disabled).toBe(true);
   await removeClock();
   const removed = current();
@@ -142,6 +142,7 @@ test("a move from the keyboard Move menu (#381) is undone like a drag", async ()
 test("adding a widget (#379) shows an Added toast whose Undo removes it", async () => {
   const { current } = await setup();
   edit();
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Clock" }));
   await flush();
   expect(current().widgets["clock-2"]).toBeDefined();
