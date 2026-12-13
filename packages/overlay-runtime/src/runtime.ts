@@ -62,7 +62,7 @@ interface SocketLike {
 export interface RuntimeEnv {
   /** Where the events are dispatched (`window`). */
   window: EventTarget;
-  location: { protocol: string; host: string; pathname: string; reload(): void };
+  location: { protocol: string; host: string; pathname: string; search?: string; reload(): void };
   /** The page's `#hypedesk-init` JSON. */
   init?: { instance?: InstanceInfo };
   WebSocket: new (url: string) => SocketLike;
@@ -84,6 +84,8 @@ export function createRuntime(env: RuntimeEnv): HypeDeskApi {
   let loadedOnce = false;
   let play: number | undefined;
   let backoff = BACKOFF_MIN;
+  // The overlay editor's preview session (#410): its socket gets no queue alerts and holds nothing.
+  const preview = new URLSearchParams(env.location.search ?? "").get("preview");
 
   const emit = (type: string, detail: unknown) =>
     env.window.dispatchEvent(new CustomEvent(type, { detail }));
@@ -161,7 +163,8 @@ export function createRuntime(env: RuntimeEnv): HypeDeskApi {
 
   function connect() {
     const scheme = env.location.protocol === "https:" ? "wss" : "ws";
-    const ws = new env.WebSocket(`${scheme}://${env.location.host}${RUNTIME_PATHS.ws(id)}`);
+    const query = preview === null ? "" : `?preview=${encodeURIComponent(preview)}`;
+    const ws = new env.WebSocket(`${scheme}://${env.location.host}${RUNTIME_PATHS.ws(id)}${query}`);
     session = createSessionData();
     ready = false;
     ws.onmessage = (e) => {
@@ -214,6 +217,8 @@ export function createRuntime(env: RuntimeEnv): HypeDeskApi {
       if (play === undefined) return;
       const body = JSON.stringify({ play });
       play = undefined;
+      // A preview alert never came from the queue.
+      if (preview !== null) return;
       // The server answers 204 for any play; a lost request ends at `widgetDuration`.
       await env.fetch(RUNTIME_PATHS.resume(id), { method: "POST", headers: JSON_HEADERS, body });
     },

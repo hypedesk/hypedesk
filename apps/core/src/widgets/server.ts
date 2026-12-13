@@ -4,6 +4,7 @@
 // installed widgets' files per instance, the runtime, the media library and a read-only WebSocket.
 // Writable: releasing the alert hold and the widget key-value store, nothing else.
 // Protocol agreed with #309 (`@hypedesk/overlay-runtime`).
+import { randomBytes } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -11,7 +12,13 @@ import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
 import * as overlayRuntime from "@hypedesk/overlay-runtime";
 import { MEDIA_TYPES } from "@hypedesk/overlay-runtime";
-import type { AlertState, ChatMessage, MessageDeletion, StreamEvent } from "@hypedesk/shared";
+import type {
+  Alert,
+  AlertState,
+  ChatMessage,
+  MessageDeletion,
+  StreamEvent,
+} from "@hypedesk/shared";
 import { Hono } from "hono";
 import type { Bus } from "../bus/index.ts";
 import type { SessionFrame } from "../session/index.ts";
@@ -27,6 +34,8 @@ export const MAX_STORE_VALUE = 64 * 1024;
 export const MAX_STORE_TOTAL = 1024 * 1024;
 /** WebSocket close code: the instance does not exist (any more); the runtime stops reconnecting. */
 export const CLOSE_UNKNOWN = 4404;
+/** A preview session ends this long after it has no socket (or never got one): a page reload fits. */
+export const PREVIEW_TTL_MS = 30_000;
 
 /** The browser bundle from #309; until it ships, /runtime.js answers 503. */
 const runtimeScript = () =>
@@ -56,6 +65,18 @@ export interface WidgetServerOptions {
   release?: (play: number) => void;
   /** The widget key-value store, persisted elsewhere; in memory without it. */
   store?: { load(): Promise<unknown>; save(all: Record<string, unknown>): Promise<void> };
+  /** How long a preview session lives without a socket (tests). */
+  previewTtlMs?: number;
+}
+
+/** The editor's preview sessions (BRIEF §6, v25): sockets outside the alert queue. */
+export interface PreviewSessions {
+  /** Opens a session for an instance; undefined when the instance does not exist. */
+  open(instanceId: string): string | undefined;
+  /** Ends it and closes its sockets; false when unknown. */
+  close(instanceId: string, token: string): boolean;
+  /** Sends an `alert` frame to that session's sockets only; false when unknown. */
+  test(instanceId: string, token: string, alert: Alert): boolean;
 }
 
 export interface WidgetServer {
@@ -71,6 +92,7 @@ export interface WidgetServer {
   /** Sends `widget-button` to an instance. */
   button(instanceId: string, field: string, value: string): void;
   changed(change: WidgetChange): void;
+  preview: PreviewSessions;
   close(): Promise<void>;
 }
 
@@ -86,19 +108,46 @@ export async function startWidgetServer({
   extras = () => ({ channel: {}, currency: { code: "USD", symbol: "$" } }),
   release = () => {},
   store: persisted,
+  previewTtlMs = PREVIEW_TTL_MS,
 }: WidgetServerOptions): Promise<WidgetServer> {
   const app = new Hono();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
-  type Socket = { instance: string; send: (frame: string) => void; close: () => void };
+  type Socket = {
+    instance: string;
+    /** The preview session's token: no queue alerts, no hold. */
+    preview?: string;
+    send: (frame: string) => void;
+    close: () => void;
+  };
   const sockets = new Set<Socket>();
   const frame = (type: string, data?: unknown) =>
     JSON.stringify(data === undefined ? { type } : { type, data });
-  const broadcast = (type: string, data?: unknown, only?: (instance: string) => boolean) => {
+  const broadcast = (type: string, data?: unknown, only?: (s: Socket) => boolean) => {
     const f = frame(type, data);
-    for (const s of sockets) if (!only || only(s.instance)) s.send(f);
+    for (const s of sockets) if (!only || only(s)) s.send(f);
   };
-  const open = () => new Set([...sockets].map((s) => s.instance));
+  const live = (s: Socket) => s.preview === undefined;
+  /** Instances open on stream: preview sockets never count. */
+  const open = () => new Set([...sockets].filter(live).map((s) => s.instance));
+
+  // Preview sessions: token → instance. A session without sockets ends after `previewTtlMs`.
+  const previews = new Map<string, { instance: string; timer?: ReturnType<typeof setTimeout> }>();
+  const session = (instance: string, token: string | undefined) => {
+    const p = token === undefined ? undefined : previews.get(token);
+    return p?.instance === instance ? p : undefined;
+  };
+  const endPreview = (token: string) => {
+    clearTimeout(previews.get(token)?.timer);
+    previews.delete(token);
+    for (const s of [...sockets]) if (s.preview === token) s.close();
+  };
+  const idle = (token: string) => {
+    const p = previews.get(token);
+    if (!p || [...sockets].some((s) => s.preview === token)) return;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => previews.delete(token), previewTtlMs);
+  };
 
   // Alert hold (#59, #313): every open instance with widgetDuration > 0 holds the current alert
   // until it resumes; the queue moves on after the slowest one or the longest widgetDuration.
@@ -193,12 +242,16 @@ export async function startWidgetServer({
     "/w/:instance/ws",
     upgradeWebSocket((c) => {
       const id = c.req.param("instance") ?? "";
+      const preview = c.req.query("preview");
       let socket: Socket | undefined;
       return {
         onOpen: (_e, ws) => {
           const instance = widgets.instance(id);
           const widget = instance && widgets.get(instance.widgetId);
           if (!instance || !widget) return ws.close(CLOSE_UNKNOWN, "unknown instance");
+          const p = preview === undefined ? undefined : session(id, preview);
+          if (preview !== undefined && !p) return ws.close(CLOSE_UNKNOWN, "unknown preview");
+          clearTimeout(p?.timer);
           for (const f of replay()) ws.send(JSON.stringify({ ...f, data: f.data, replay: true }));
           ws.send(
             frame("load", {
@@ -212,7 +265,12 @@ export async function startWidgetServer({
               ...extras(),
             }),
           );
-          socket = { instance: id, send: (f) => ws.send(f), close: () => ws.close(CLOSE_UNKNOWN) };
+          socket = {
+            instance: id,
+            ...(preview === undefined ? {} : { preview }),
+            send: (f) => ws.send(f),
+            close: () => ws.close(CLOSE_UNKNOWN),
+          };
           sockets.add(socket);
         },
         // Read-only: anything the page sends is ignored.
@@ -220,6 +278,7 @@ export async function startWidgetServer({
         onClose: () => {
           if (!socket) return;
           sockets.delete(socket);
+          if (socket.preview !== undefined) return idle(socket.preview);
           if (!open().has(socket.instance)) resumed(socket.instance, play);
         },
       };
@@ -278,6 +337,8 @@ export async function startWidgetServer({
     const instance = widgets.instance(id);
     const widget = instance && widgets.get(instance.widgetId);
     if (!instance || !widget) return c.text("Not found", 404);
+    const preview = c.req.query("preview");
+    if (preview !== undefined && !session(id, preview)) return c.text("Not found", 404);
     c.header(
       "Content-Security-Policy",
       widgetCsp(widget.manifest.permissions.network, c.req.header("host") ?? ""),
@@ -324,32 +385,56 @@ export async function startWidgetServer({
       if (!current || current.play === play) return;
       play = current.play;
       holding = new Set([...open()].filter((i) => holdSeconds(i) > 0));
-      broadcast("alert", { alert: current.alert, play });
+      broadcast("alert", { alert: current.alert, play }, live);
     },
     skip(p) {
       holding.clear();
-      broadcast("skip", { play: p });
+      broadcast("skip", { play: p }, live);
     },
     holdMs() {
       const longest = Math.max(0, ...[...open()].map(holdSeconds));
       return longest > 0 ? longest * 1000 : undefined;
     },
     button: (instanceId, field, value) =>
-      broadcast("button", { field, value }, (i) => i === instanceId),
+      broadcast("button", { field, value }, (s) => s.instance === instanceId),
     changed(change) {
       const affected = new Set(change.instances);
       if (change.type === "removed") {
+        for (const [token, p] of [...previews]) if (affected.has(p.instance)) endPreview(token);
         for (const s of [...sockets]) if (affected.has(s.instance)) s.close();
         for (const i of affected) resumed(i, play);
-      } else if (change.type === "reload") broadcast("reload", undefined, (i) => affected.has(i));
+      } else if (change.type === "reload")
+        broadcast("reload", undefined, (s) => affected.has(s.instance));
       else
         for (const i of affected)
           if (widgets.instance(i))
-            broadcast("settings", { fieldData: widgets.fieldData(i) }, (x) => x === i);
+            broadcast("settings", { fieldData: widgets.fieldData(i) }, (s) => s.instance === i);
+    },
+    preview: {
+      open(instanceId) {
+        if (!widgets.instance(instanceId)) return undefined;
+        const token = randomBytes(18).toString("base64url");
+        previews.set(token, { instance: instanceId });
+        idle(token);
+        return token;
+      },
+      close(instanceId, token) {
+        if (!session(instanceId, token)) return false;
+        endPreview(token);
+        return true;
+      },
+      test(instanceId, token, alert) {
+        if (!session(instanceId, token)) return false;
+        // Outside the queue: play 0 is never a queue play, and the runtime never resumes it.
+        broadcast("alert", { alert, play: 0 }, (s) => s.preview === token);
+        return true;
+      },
     },
     close: () =>
       new Promise<void>((resolve) => {
         for (const off of offs) off();
+        for (const p of previews.values()) clearTimeout(p.timer);
+        previews.clear();
         for (const s of [...sockets]) s.close();
         sockets.clear();
         server.close(() => void saving.then(resolve));

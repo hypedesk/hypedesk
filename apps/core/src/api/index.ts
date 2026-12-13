@@ -69,7 +69,14 @@ export interface ApiOptions {
    * Overlay widgets (#308): installed into this folder and served from their own origin on
    * `widgetPort` (default 4849; 0 picks a free one). Not served without it.
    */
-  widgets?: { dir: string; port: number; officialDir?: string; mediaDir?: string };
+  widgets?: {
+    dir: string;
+    port: number;
+    officialDir?: string;
+    mediaDir?: string;
+    /** How long a preview session lives without a socket (tests). */
+    previewTtlMs?: number;
+  };
   /** In-app updater routes (#227), mounted at /api/update. Packaged Windows build only. */
   update?: Hono;
   /** Stops the whole core (#244), called once `POST /api/shutdown` has answered. Not served without it. */
@@ -455,6 +462,7 @@ export async function startApi({
       bus,
       port: widgetOptions.port,
       mediaDir: widgetOptions.mediaDir,
+      previewTtlMs: widgetOptions.previewTtlMs,
       theme: async () => toCss(db ? await activeTheme(db) : neutral),
       replay: () => session.frames(),
       extras: () => ({
@@ -481,6 +489,7 @@ export async function startApi({
       widgetRoutes(widgets, {
         origin: `http://${HOST}:${widgetServer.port}`,
         button: widgetServer.button,
+        preview: widgetServer.preview,
       }),
     );
   }
