@@ -134,6 +134,9 @@
   "delete": "Delete",
   "deleteLayoutConfirm": "Delete \"{{name}}\"?",
   "lastLayout": "The last layout cannot be deleted",
+  "resetToPreset": "Reset to preset",
+  "resetLayoutConfirm": "Reset \"{{name}}\" to its preset? The arrangement goes back to the preset; widget settings stay.",
+  "reset": "Reset",
   "layoutsOffline": "Core offline: layout changes are not saved",
   "layoutSave": {
     "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",
@@ -1087,7 +1090,6 @@
     }
   },
   "move": {
-    "button": "Move {{title}}…",
     "tabLeft": "Move tab left",
     "tabRight": "Move tab right",
     "split": {
@@ -1119,6 +1121,19 @@
   },
   "layoutHistory": {
     "undo": "Undo",
+    "added": "Added {{name}}",
     "removed": "Removed {{name}}"
+  },
+  "groupMenu": {
+    "button": "Actions for {{title}}",
+    "settings": "Settings",
+    "move": "Move",
+    "remove": "Remove"
+  },
+  "editBar": {
+    "label": "Layout editing",
+    "hint": "Drag a tab to move it · Drop on an edge to split · Shift+drag to float",
+    "discard": "Discard",
+    "discardTitle": "Undo every change since you started editing, and leave edit mode"
   }
 }

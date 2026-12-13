@@ -31,7 +31,7 @@ import { gaming } from "./presets.ts";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { OpenSettingsContext, type SettingsGroup, SettingsView } from "./SettingsView.tsx";
-import { StatusBar, TopBar } from "./Shell.tsx";
+import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
@@ -60,8 +60,9 @@ import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 const SHORTCUT_TIMEOUT = 600;
 /** How long a shortcut's notice stays, in ms. */
 const NOTICE_MS = 5000;
-/** How long the "Removed X · Undo" toast stays, in ms (#374): long enough to reach its button. */
-const REMOVED_MS = 10000;
+/** How long the "Removed X · Undo" and "Added X · Undo" toasts stay, in ms (#374, #379): long
+ * enough to reach their button. */
+const UNDO_TOAST_MS = 10000;
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 export const registry = createWidgetRegistry();
@@ -99,29 +100,33 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   // Undo/redo (#374): snapshots of the layout during one edit session of one layout.
   const [history, setHistory] = useState(emptyHistory<Layout>);
-  /** The widget the last change removed from this context, for the "Removed X · Undo" toast. */
-  const [removed, setRemoved] = useState<string>();
+  /** The widget the last change added or removed, for the "Added/Removed X · Undo" toast. */
+  const [toast, setToast] = useState<{ kind: "added" | "removed"; name: string }>();
+  /** The layout when the edit session started, which Discard restores (#375). */
+  const [base, setBase] = useState<Layout>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new session per edit mode and layout.
   useEffect(() => {
     setHistory(emptyHistory());
-    setRemoved(undefined);
+    setToast(undefined);
+    setBase(editMode ? layout : undefined);
   }, [editMode, state.active]);
   useEffect(() => {
-    if (!removed) return;
-    const timer = setTimeout(() => setRemoved(undefined), REMOVED_MS);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(undefined), UNDO_TOAST_MS);
     return () => clearTimeout(timer);
-  }, [removed]);
+  }, [toast]);
+  const nameOf = (widgetId: string) => widgetName(widgetId, widgets.get(widgetId)?.name);
   const setLayout = (next: Layout) => {
-    if (editMode) {
-      // An instance just added from the catalog is unplaced until dockview opens it: that second
-      // save completes the same step, so it records nothing.
-      if (unplacedInstances(layout).length === 0) setHistory((h) => record(h, layout));
+    // An instance just added from the catalog is unplaced until dockview opens it: that second
+    // save completes the same step, so it records nothing and keeps the "Added" toast.
+    if (editMode && unplacedInstances(layout).length === 0) {
+      setHistory((h) => record(h, layout));
       // The instances this context shows (the key only names the slot placedInstances reads).
       const shown = (l: Layout) => placedInstances({ desktop: contextLayout(l, context) });
       const after = shown(next);
       const gone = [...shown(layout)].find((id) => !after.has(id));
       const widgetId = gone && layout.widgets[gone]?.widget;
-      setRemoved(widgetId ? widgetName(widgetId, widgets.get(widgetId)?.name) : undefined);
+      setToast(widgetId ? { kind: "removed", name: nameOf(widgetId) } : undefined);
     }
     store.save(state.active, next);
   };
@@ -129,7 +134,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     const r = move(history, layout);
     if (!r) return;
     setHistory(r.history);
-    setRemoved(undefined);
+    setToast(undefined);
     store.save(state.active, r.value);
   };
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -137,9 +142,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [settingsPage, setSettingsPage] = useState<string>();
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   const [editing, setEditing] = useState<string | null>(null);
-  // In the dock and on a phone the catalog is an overlay opened on demand, so the layout keeps its
-  // size in edit mode (#160, #378).
   const compact = context !== "desktop";
+  // The catalog opens on demand from the edit bar, so entering edit mode keeps the layout's size
+  // (#375). In the dock and on a phone it is an overlay (#160, #378).
   const [catalogOpen, setCatalogOpen] = useState(false);
   // The status bar opens the Connection status panel, or focuses the one already there (#200).
   const [focus, setFocus] = useState<{ id: string }>();
@@ -181,6 +186,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     setCatalogOpen(true);
     setEditing(null);
     setSettingsOpen(false);
+  };
+  const discard = () => {
+    if (base) store.save(state.active, base);
+    toggleEdit();
   };
   const toggleSettings = () => {
     setSettingsOpen(!settingsOpen);
@@ -292,6 +301,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         else if (settingsOpen) setSettingsOpen(false);
         else if (field instanceof HTMLElement && field.matches("input, textarea, select"))
           field.blur();
+        // Escape = Done (#375): the changes are already saved, it only closes the mode.
+        else if (editMode) toggleEdit();
         else return false;
       },
     },
@@ -454,9 +465,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         widgets={widgets.list()}
         onAdd={(widgetId) => {
           setLayout(addInstance(layout, widgetId).layout);
+          setToast({ kind: "added", name: nameOf(widgetId) });
           setCatalogOpen(false);
         }}
-        onClose={compact ? () => setCatalogOpen(false) : undefined}
+        onClose={() => setCatalogOpen(false)}
       />
     );
   };
@@ -475,24 +487,39 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       <AlertsContext value={host.alerts}>
         <GoalsContext value={host.goals}>
           <div className="hd-app" data-context={context}>
-            <TopBar
-              context={context}
-              layoutSwitcher={
-                <LayoutSwitcher
-                  store={store}
-                  compact={compact}
-                  onManage={() => setManaging(true)}
+            {/* The edit bar covers the top bar, so the grid keeps its size (#375). */}
+            <div className="hd-topbar-slot">
+              <div inert={editMode} aria-hidden={editMode || undefined}>
+                <TopBar
+                  context={context}
+                  layoutSwitcher={
+                    <LayoutSwitcher
+                      store={store}
+                      compact={compact}
+                      onManage={() => setManaging(true)}
+                    />
+                  }
+                  editMode={editMode}
+                  onToggleEdit={toggleEdit}
+                  settingsOpen={settingsOpen}
+                  viewerMode={viewerMode}
+                  onToggleSettings={toggleSettings}
                 />
-              }
-              editMode={editMode}
-              onAddWidget={compact && editMode ? () => setCatalogOpen(true) : undefined}
-              onToggleEdit={toggleEdit}
-              onUndo={editMode ? () => step(undo) : undefined}
-              canUndo={history.past.length > 0}
-              settingsOpen={settingsOpen}
-              viewerMode={viewerMode}
-              onToggleSettings={toggleSettings}
-            />
+              </div>
+              {editMode && (
+                <EditBar
+                  onAddWidget={() => {
+                    setCatalogOpen(true);
+                    setEditing(null);
+                  }}
+                  onUndo={() => step(undo)}
+                  canUndo={history.past.length > 0}
+                  onDiscard={discard}
+                  canDiscard={!!base && base !== layout}
+                  onDone={toggleEdit}
+                />
+              )}
+            </div>
             {context === "desktop" && <UpdateBanner />}
             <main className="hd-main" data-settings={settingsOpen || undefined}>
               {state.ready && (
@@ -519,7 +546,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                   />
                 </OpenSettingsContext>
               )}
-              {editMode && (!compact || editing || catalogOpen) && sidePanel()}
+              {editMode && (editing || catalogOpen) && sidePanel()}
               {settingsOpen && (
                 <SettingsView
                   groups={settingsGroups}
@@ -538,9 +565,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               onOpenConnections={openConnections}
             />
             <div role="status" className="hd-shortcut-notice">
-              {removed ? (
+              {toast ? (
                 <span className="hd-undo-toast">
-                  {t("layoutHistory.removed", { name: removed })}
+                  {t(`layoutHistory.${toast.kind}`, { name: toast.name })}
                   <button type="button" className="hd-button" onClick={() => step(undo)}>
                     {t("layoutHistory.undo")}
                   </button>
@@ -583,8 +610,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                 registry={widgets}
                 themes={themes}
                 onSkip={() => setOnboarding(false)}
-                onFinish={(next) => {
-                  if (next) store.add(next, true);
+                onFinish={(next, preset) => {
+                  if (next) store.add(next, true, preset);
                   setOnboarding(false);
                   setTour(true);
                 }}

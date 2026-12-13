@@ -3,6 +3,7 @@
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { WIDGET_MIME } from "./Dashboard.tsx";
 import { useDismiss } from "./dismiss.ts";
 import "./i18n.ts";
 
@@ -84,7 +85,16 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
       ) : (
         <ul className="hd-catalog">
           {shown.map((w) => (
-            <li key={w.id} className="hd-catalog-item">
+            // Draggable into the layout (#380); the Add button stays the non-drag way (WCAG 2.5.7).
+            <li
+              key={w.id}
+              className="hd-catalog-item"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(WIDGET_MIME, w.id);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+            >
               <div>
                 <h3>{w.name}</h3>
                 <p className="hd-muted">{w.description}</p>

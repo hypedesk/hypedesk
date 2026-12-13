@@ -6,11 +6,13 @@ import { CONTEXTS, type ContextName, type Layout } from "@hypedesk/widget-sdk/la
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
+import { ActionButton } from "./action.tsx";
 import { useDismiss } from "./dismiss.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
 import { widgetName } from "./i18n.ts";
 import { contextLayout, type LayoutNode } from "./layout.ts";
 import { exportLayoutJson, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+import { presetOf, resetToPreset } from "./presets.ts";
 
 type Registry = { get(id: string): AnyWidgetDefinition | undefined };
 
@@ -168,7 +170,12 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
   const state = useLayouts(store);
   const rows = sortedLayouts(state);
   const [selected, setSelected] = useState(state.active);
-  const [menu, setMenu] = useState<{ id: string; confirm?: boolean } | null>(null);
+  /** The open row menu; `confirm` swaps its items for a confirm row, `done` once a reset landed. */
+  const [menu, setMenu] = useState<{
+    id: string;
+    confirm?: "delete" | "reset";
+    done?: boolean;
+  } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [context, setContext] = useState<ContextName>("desktop");
@@ -294,11 +301,40 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                       e.preventDefault(); // closes the menu, not the manager
                       setMenu(null);
                     }}
-                    onBlur={(e) =>
-                      !e.currentTarget.contains(e.relatedTarget as Node | null) && setMenu(null)
-                    }
+                    onBlur={(e) => {
+                      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                      // A pending ActionButton is disabled, which drops its focus: the menu stays
+                      // open, so its result shows, and takes the focus for Escape and outside clicks.
+                      if ((e.target as Element).getAttribute("aria-busy") === "true")
+                        return e.currentTarget.focus();
+                      setMenu(null);
+                    }}
                   >
-                    {menu.confirm ? (
+                    {menu.confirm === "reset" ? (
+                      <>
+                        <p>{t("resetLayoutConfirm", { name })}</p>
+                        <ActionButton
+                          role="menuitem"
+                          className="hd-menu-item hd-danger"
+                          onAction={async () => {
+                            const preset = presetOf(id);
+                            if (!preset) return false;
+                            await store.commit(id, resetToPreset(layout, preset));
+                            setMenu((m) => m && { ...m, done: true });
+                          }}
+                        >
+                          {t("reset")}
+                        </ActionButton>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="hd-menu-item"
+                          onClick={() => setMenu(null)}
+                        >
+                          {t(menu.done ? "close" : "cancel")}
+                        </button>
+                      </>
+                    ) : menu.confirm === "delete" ? (
                       <>
                         <p>{t("deleteLayoutConfirm", { name })}</p>
                         <button
@@ -341,13 +377,23 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                             {t(key as string)}
                           </button>
                         ))}
+                        {presetOf(id) && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="hd-menu-item"
+                            onClick={() => setMenu({ id, confirm: "reset" })}
+                          >
+                            {t("resetToPreset")}
+                          </button>
+                        )}
                         <button
                           type="button"
                           role="menuitem"
                           className="hd-menu-item hd-danger"
                           disabled={rows.length < 2}
                           title={rows.length < 2 ? t("lastLayout") : undefined}
-                          onClick={() => setMenu({ id, confirm: true })}
+                          onClick={() => setMenu({ id, confirm: "delete" })}
                         >
                           {t("delete")}
                         </button>
