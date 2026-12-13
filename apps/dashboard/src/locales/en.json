@@ -1119,5 +1119,11 @@
   "layoutHistory": {
     "undo": "Undo",
     "removed": "Removed {{name}}"
+  },
+  "editBar": {
+    "label": "Layout editing",
+    "hint": "Drag a tab to move it · Drop on an edge to split · Shift+drag to float",
+    "discard": "Discard",
+    "discardTitle": "Undo every change since you started editing, and leave edit mode"
   }
 }

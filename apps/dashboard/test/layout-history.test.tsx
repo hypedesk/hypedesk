@@ -82,7 +82,7 @@ test("Ctrl+Z undoes and Cmd+Shift+Z redoes in edit mode, from the edit bar too",
   const { current } = await setup();
   edit();
   const undoButton = () =>
-    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-topbar"));
+    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-edit-bar"));
   expect((undoButton() as HTMLButtonElement).disabled).toBe(true);
   await removeClock();
   const removed = current();
