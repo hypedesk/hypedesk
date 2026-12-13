@@ -25,6 +25,7 @@ import {
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import type { ThemeController } from "./themes.ts";
 import "./onboarding.css";
+import type { PresetId } from "./presets.ts";
 
 const STEPS = [
   "welcome",
@@ -55,8 +56,11 @@ export interface OnboardingProps {
   themes: ThemeController;
   base?: string;
   fetch?: typeof fetch;
-  /** The layout built in the wizard; `null` only if nothing was picked. The flag is already stored. */
-  onFinish(layout: Layout | null): void;
+  /**
+   * The layout built in the wizard; `null` only if nothing was picked. The flag is already stored.
+   * `preset`: the starting point's preset, so the manager can reset the layout to it (#383).
+   */
+  onFinish(layout: Layout | null, preset?: PresetId): void;
   onSkip(): void;
 }
 
@@ -116,7 +120,8 @@ export function Onboarding({
   const [leaving, setLeaving] = useState(false);
   useDismiss(() => setLeaving(true));
 
-  const preset = STARTING_POINTS.find((p) => p.id === start)?.layout ?? null;
+  const startingPoint = STARTING_POINTS.find((p) => p.id === start);
+  const preset = startingPoint?.layout ?? null;
   const name = t(`onboarding.start.${start}.name`);
   const picked = pickWidgets(preset, selected);
   const draft = arranged ?? (picked && { ...picked, name });
@@ -179,7 +184,7 @@ export function Onboarding({
 
   const finish = async () => {
     await markOnboardingDone(base, http);
-    onFinish(draft);
+    onFinish(draft, startingPoint?.preset);
   };
   const skip = async () => {
     await markOnboardingDone(base, http);
