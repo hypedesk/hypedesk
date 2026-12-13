@@ -880,6 +880,11 @@ button.hd-source:hover {
   font-weight: 600;
 }
 
+.hd-alert-test-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* #409 overlay editor: full screen, form left, preview right. */
 .hd-editor {
   position: fixed;

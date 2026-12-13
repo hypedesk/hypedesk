@@ -53,7 +53,8 @@ export type ServerFrame = { replay?: boolean } & (
   | { type: "message"; data: ChatMessage }
   | { type: "delete"; data: MessageDeletion }
   | { type: "stats"; data: ViewerStats }
-  /** Sent once when an alert starts on stream; never replayed. */
+  /** Sent once when an alert starts on stream; never replayed. A preview session (`?preview=`)
+   * gets only the editor's tests, with `play` 0, outside the queue (#410). */
   | { type: "alert"; data: { alert: Alert; play: number } }
   /** The dashboard skipped the alert with this play. */
   | { type: "skip"; data: { play: number } }

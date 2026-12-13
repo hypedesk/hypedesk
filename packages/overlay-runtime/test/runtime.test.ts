@@ -50,7 +50,7 @@ const ev = (e: Partial<StreamEvent> = {}): StreamEvent => ({
   ...e,
 });
 
-function setup(init: RuntimeEnv["init"] = { instance: load.instance }) {
+function setup(init: RuntimeEnv["init"] = { instance: load.instance }, search = "") {
   const window = new EventTarget();
   const seen: { type: string; detail: unknown }[] = [];
   for (const type of ["onWidgetLoad", "onEventReceived", "onSessionUpdate"])
@@ -61,7 +61,13 @@ function setup(init: RuntimeEnv["init"] = { instance: load.instance }) {
   const reload = vi.fn();
   const api = createRuntime({
     window,
-    location: { protocol: "http:", host: "127.0.0.1:4849", pathname: "/w/alerts-h/", reload },
+    location: {
+      protocol: "http:",
+      host: "127.0.0.1:4849",
+      pathname: "/w/alerts-h/",
+      search,
+      reload,
+    },
     init,
     WebSocket: FakeSocket,
     fetch,
@@ -363,6 +369,25 @@ describe("alert queue", () => {
     const { listeners } = loaded();
     last().send({ type: "alert", data: { alert, play: 4 }, replay: true });
     expect(listeners()).toEqual([]);
+  });
+});
+
+describe("preview session (#410)", () => {
+  it("passes the page's preview token to the socket, also on reconnect", () => {
+    setup({ instance: load.instance }, "?lang=es&preview=a%2Bb_c");
+    expect(last().url).toBe("ws://127.0.0.1:4849/w/alerts-h/ws?preview=a%2Bb_c");
+    last().drop();
+    vi.advanceTimersByTime(500);
+    expect(last().url).toBe("ws://127.0.0.1:4849/w/alerts-h/ws?preview=a%2Bb_c");
+  });
+
+  it("dispatches a preview alert, and resumeQueue never touches the queue", async () => {
+    const { api, fetch, listeners } = setup({ instance: load.instance }, "?preview=tok");
+    last().send({ type: "load", data: load });
+    last().send({ type: "alert", data: { alert: { id: "a1", event: ev() }, play: 0 } });
+    expect(listeners()).toContain("hypedesk:alert");
+    await api.resumeQueue();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

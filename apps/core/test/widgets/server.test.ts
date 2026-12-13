@@ -49,6 +49,7 @@ beforeEach(async () => {
       officialDir: join(root, "official"),
       mediaDir: join(root, "media"),
       port: 0,
+      previewTtlMs: 300,
     },
   });
 });
@@ -81,8 +82,8 @@ async function install(files = widgetFiles()): Promise<Installed> {
 }
 
 type Frame = { type: string; data?: unknown; replay?: boolean };
-function connect(instanceId: string, origin = widgetOrigin()) {
-  const ws = new WebSocket(w(`/w/${instanceId}/ws`).replace("http", "ws"), {
+function connect(instanceId: string, origin = widgetOrigin(), query = "") {
+  const ws = new WebSocket(w(`/w/${instanceId}/ws${query}`).replace("http", "ws"), {
     headers: { origin },
   } as never);
   const frames: Frame[] = [];
@@ -594,5 +595,148 @@ describe("theme, media library and old overlay URLs (#312)", () => {
     const res = await fetch(core("/overlay/chat?lang=es&platforms=twitch"), { redirect: "manual" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`${instances[0]?.url}?lang=es`);
+  });
+});
+
+describe("preview sessions (#410)", () => {
+  const startPreview = async (id: string) => {
+    const res = await send(core(`/api/widgets/instances/${id}/preview`), {});
+    expect(res.status).toBe(201);
+    return (await res.json()) as { token: string; url: string };
+  };
+  const preview = (id: string, token: string) =>
+    connect(id, widgetOrigin(), `?preview=${encodeURIComponent(token)}`);
+  const previewTest = (
+    id: string,
+    token: string,
+    body: unknown = { type: "follow", platform: "twitch" },
+  ) => send(core(`/api/widgets/instances/${id}/preview/${token}/test`), body);
+  const alertState = async () => (await fetch(core("/api/alerts"))).json();
+  const holding = widgetFiles("hold", {
+    "widget.json": JSON.stringify({
+      id: "hold",
+      name: "Hold",
+      author: "x",
+      version: "1.0.0",
+      license: "MIT",
+    }),
+    "data.json": JSON.stringify({ widgetDuration: 30 }),
+  });
+
+  test("POST opens a session with a random token; the page and socket take it", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const a = await startPreview(id);
+    const b = await startPreview(id);
+    expect(a.token).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    expect(a.token).not.toBe(b.token);
+    expect(a.url).toBe(w(`/w/${id}/?preview=${a.token}`));
+    const page = await fetch(a.url);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('<div id="x">Hi</div>');
+    const p = preview(id, a.token);
+    expect((await p.next("load")).data).toMatchObject({ instance: { id } });
+    p.ws.close();
+    expect((await send(core("/api/widgets/instances/nope/preview"), {})).status).toBe(404);
+  });
+
+  test("unknown or expired tokens: 404, socket closed 4404 with no frames", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    expect((await fetch(w(`/w/${id}/?preview=nope`))).status).toBe(404);
+    const bad = preview(id, "nope");
+    expect(await bad.closed).toBe(4404);
+    expect(bad.frames).toEqual([]);
+    expect((await previewTest(id, "nope")).status).toBe(404);
+    // A token only works for its own instance.
+    const added = await send(core("/api/widgets/hello/instances"), { name: "Two" });
+    const other = ((await added.json()) as { id: string }).id;
+    const { token } = await startPreview(id);
+    expect((await fetch(w(`/w/${other}/?preview=${token}`))).status).toBe(404);
+    expect((await previewTest(other, token)).status).toBe(404);
+  });
+
+  test("DELETE ends the session and closes its socket", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const { token } = await startPreview(id);
+    const p = preview(id, token);
+    await p.next("load");
+    const del = await fetch(core(`/api/widgets/instances/${id}/preview/${token}`), {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+    });
+    expect(del.status).toBe(204);
+    expect(await p.closed).toBe(4404);
+    expect((await previewTest(id, token)).status).toBe(404);
+    const again = await fetch(core(`/api/widgets/instances/${id}/preview/${token}`), {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+    });
+    expect(again.status).toBe(404);
+  });
+
+  test("a session expires when its socket closes, after a reload's grace", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const { token } = await startPreview(id);
+    const p = preview(id, token);
+    await p.next("load");
+    p.ws.close();
+    await p.closed;
+    // A page reload reconnects at once with the same token.
+    const reloaded = preview(id, token);
+    await reloaded.next("load");
+    reloaded.ws.close();
+    await reloaded.closed;
+    await expect.poll(async () => (await previewTest(id, token)).status).toBe(404);
+    // Never connected: short-lived too.
+    const unused = await startPreview(id);
+    await expect.poll(async () => (await previewTest(id, unused.token)).status).toBe(404);
+  });
+
+  test("a preview socket gets stream data but no queue alerts, and never holds the queue", async () => {
+    const { instances } = await install(holding);
+    const id = instances[0]?.id ?? "";
+    const { token } = await startPreview(id);
+    const p = preview(id, token);
+    await p.next("load");
+    await send(core("/api/alerts/test"), { type: "follow", platform: "twitch" });
+    // No open instance but the preview: the queue keeps its own duration.
+    const state = (await alertState()) as { current?: { endsAt: number } };
+    expect((state.current?.endsAt ?? 0) - Date.now()).toBeLessThan(7000);
+    bus.emitMessage(message("hi"));
+    expect(((await p.next("message")).data as ChatMessage).text).toBe("hi");
+    expect(p.frames.some((f) => f.type === "alert")).toBe(false);
+    p.ws.close();
+  });
+
+  test("Test sends an alert to that preview socket only, outside the queue", async () => {
+    const { instances } = await install(holding);
+    const id = instances[0]?.id ?? "";
+    const live = connect(id);
+    const one = await startPreview(id);
+    const two = await startPreview(id);
+    const p1 = preview(id, one.token);
+    const p2 = preview(id, two.token);
+    await Promise.all([live.next("load"), p1.next("load"), p2.next("load")]);
+    const before = await alertState();
+    expect((await previewTest(id, one.token, { type: "nope" })).status).toBe(400);
+    expect(
+      (await previewTest(id, one.token, { type: "tiktokGift", platform: "tiktok", amount: 5 }))
+        .status,
+    ).toBe(204);
+    const { data } = (await p1.next("alert")) as {
+      data: { play: number; alert: { test?: boolean; event: Record<string, unknown> } };
+    };
+    expect(data.alert.test).toBe(true);
+    expect(data.alert.event).toMatchObject({ type: "tiktokGift", platform: "tiktok", amount: 5 });
+    expect(await alertState()).toEqual(before);
+    // Frames arrive in order: once the message is in, no alert came before it.
+    bus.emitMessage(message("marker"));
+    await Promise.all([live.next("message"), p2.next("message")]);
+    expect(live.frames.some((f) => f.type === "alert")).toBe(false);
+    expect(p2.frames.some((f) => f.type === "alert")).toBe(false);
+    for (const c of [live, p1, p2]) c.ws.close();
   });
 });
