@@ -119,10 +119,12 @@ test("the help overlay lists every shortcut and none takes a browser essential",
     "Time out the selected user (10 min)",
     "Ban the selected user",
     "Show keyboard shortcuts",
+    "Move the active widget (edit mode)",
   ])
     expect(help.textContent).toContain(name);
   const keys = [...help.querySelectorAll("kbd")].map((k) => k.textContent);
   expect(keys).toContain("Alt+1…9");
+  expect(keys).toContain("Alt+Shift+←↑→↓");
   for (const k of RESERVED) expect(keys).not.toContain(k);
   fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
   expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull();

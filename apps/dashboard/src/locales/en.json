@@ -7,10 +7,15 @@
     "platforms": "Per platform",
     "unified": "Unified total"
   },
-  "float": "Float",
-  "popOut": "Pop out",
   "widgetSettings": "{{title}} settings",
   "removeWidget": "Remove {{title}}",
+  "dropZone": {
+    "left": "Split left",
+    "right": "Split right",
+    "top": "Split up",
+    "bottom": "Split down",
+    "center": "Add as tab"
+  },
   "unknownWidget": "Widget \"{{id}}\" is not installed",
   "invalidSettings": "{{name}}: invalid settings",
   "addWidget": "Add widget",
@@ -898,6 +903,7 @@
       "ban": "Ban the selected user (press twice)",
       "help": "Show keyboard shortcuts",
       "close": "Close the overlay or settings, or leave a field",
+      "movePanel": "Move the active widget (edit mode)",
       "undo": "Undo the last layout change",
       "redo": "Redo the layout change"
     },
@@ -1078,6 +1084,37 @@
       "raids": "Raids",
       "manual": "Manual"
     }
+  },
+  "move": {
+    "button": "Move {{title}}…",
+    "tabLeft": "Move tab left",
+    "tabRight": "Move tab right",
+    "split": {
+      "left": "Split left",
+      "right": "Split right",
+      "up": "Split up",
+      "down": "Split down"
+    },
+    "toGroup": "Move to group",
+    "float": "Float",
+    "window": "New window",
+    "done": {
+      "left": "{{title}} moved left.",
+      "right": "{{title}} moved right.",
+      "up": "{{title}} moved up.",
+      "down": "{{title}} moved down.",
+      "tab": "{{title}} moved to tab {{n}} of {{count}}.",
+      "group": "{{title}} moved to the group with {{titles}}.",
+      "float": "{{title}} is now floating.",
+      "window": "{{title}} opened in a new window."
+    },
+    "none": {
+      "left": "{{title}} can't move further left.",
+      "right": "{{title}} can't move further right.",
+      "up": "{{title}} can't move further up.",
+      "down": "{{title}} can't move further down."
+    },
+    "blocked": "The browser blocked the new window for {{title}}."
   },
   "layoutHistory": {
     "undo": "Undo",
