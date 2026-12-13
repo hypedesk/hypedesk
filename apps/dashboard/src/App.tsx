@@ -60,8 +60,9 @@ import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 const SHORTCUT_TIMEOUT = 600;
 /** How long a shortcut's notice stays, in ms. */
 const NOTICE_MS = 5000;
-/** How long the "Removed X · Undo" toast stays, in ms (#374): long enough to reach its button. */
-const REMOVED_MS = 10000;
+/** How long the "Removed X · Undo" and "Added X · Undo" toasts stay, in ms (#374, #379): long
+ * enough to reach their button. */
+const UNDO_TOAST_MS = 10000;
 
 // Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
 export const registry = createWidgetRegistry();
@@ -99,32 +100,33 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [context] = useState(() => resolveContext(location.search, innerWidth));
   // Undo/redo (#374): snapshots of the layout during one edit session of one layout.
   const [history, setHistory] = useState(emptyHistory<Layout>);
-  /** The widget the last change removed from this context, for the "Removed X · Undo" toast. */
-  const [removed, setRemoved] = useState<string>();
+  /** The widget the last change added or removed, for the "Added/Removed X · Undo" toast. */
+  const [toast, setToast] = useState<{ kind: "added" | "removed"; name: string }>();
   /** The layout when the edit session started, which Discard restores (#375). */
   const [base, setBase] = useState<Layout>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new session per edit mode and layout.
   useEffect(() => {
     setHistory(emptyHistory());
-    setRemoved(undefined);
+    setToast(undefined);
     setBase(editMode ? layout : undefined);
   }, [editMode, state.active]);
   useEffect(() => {
-    if (!removed) return;
-    const timer = setTimeout(() => setRemoved(undefined), REMOVED_MS);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(undefined), UNDO_TOAST_MS);
     return () => clearTimeout(timer);
-  }, [removed]);
+  }, [toast]);
+  const nameOf = (widgetId: string) => widgetName(widgetId, widgets.get(widgetId)?.name);
   const setLayout = (next: Layout) => {
-    if (editMode) {
-      // An instance just added from the catalog is unplaced until dockview opens it: that second
-      // save completes the same step, so it records nothing.
-      if (unplacedInstances(layout).length === 0) setHistory((h) => record(h, layout));
+    // An instance just added from the catalog is unplaced until dockview opens it: that second
+    // save completes the same step, so it records nothing and keeps the "Added" toast.
+    if (editMode && unplacedInstances(layout).length === 0) {
+      setHistory((h) => record(h, layout));
       // The instances this context shows (the key only names the slot placedInstances reads).
       const shown = (l: Layout) => placedInstances({ desktop: contextLayout(l, context) });
       const after = shown(next);
       const gone = [...shown(layout)].find((id) => !after.has(id));
       const widgetId = gone && layout.widgets[gone]?.widget;
-      setRemoved(widgetId ? widgetName(widgetId, widgets.get(widgetId)?.name) : undefined);
+      setToast(widgetId ? { kind: "removed", name: nameOf(widgetId) } : undefined);
     }
     store.save(state.active, next);
   };
@@ -132,7 +134,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     const r = move(history, layout);
     if (!r) return;
     setHistory(r.history);
-    setRemoved(undefined);
+    setToast(undefined);
     store.save(state.active, r.value);
   };
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -466,6 +468,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         widgets={widgets.list()}
         onAdd={(widgetId) => {
           setLayout(addInstance(layout, widgetId).layout);
+          setToast({ kind: "added", name: nameOf(widgetId) });
           setCatalogOpen(false);
         }}
         onClose={() => setCatalogOpen(false)}
@@ -556,9 +559,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               onOpenConnections={openConnections}
             />
             <div role="status" className="hd-shortcut-notice">
-              {removed ? (
+              {toast ? (
                 <span className="hd-undo-toast">
-                  {t("layoutHistory.removed", { name: removed })}
+                  {t(`layoutHistory.${toast.kind}`, { name: toast.name })}
                   <button type="button" className="hd-button" onClick={() => step(undo)}>
                     {t("layoutHistory.undo")}
                   </button>
