@@ -24,7 +24,7 @@ import type { Bus } from "../bus/index.ts";
 import type { SessionFrame } from "../session/index.ts";
 import { ALLOWED_TYPES, extension, safePath } from "./files.ts";
 import type { WidgetChange, Widgets } from "./index.ts";
-import { type Context, fill, widgetCsp, widgetPage } from "./page.ts";
+import { type Context, fill, placeholders, widgetCsp, widgetPage } from "./page.ts";
 
 export const DEFAULT_WIDGET_PORT = 4849;
 const HOST = "127.0.0.1";
@@ -77,6 +77,13 @@ export interface PreviewSessions {
   close(instanceId: string, token: string): boolean;
   /** Sends an `alert` frame to that session's sockets only; false when unknown. */
   test(instanceId: string, token: string, alert: Alert): boolean;
+  /**
+   * The editor's draft (#411): instance settings that stand in for the saved ones in that session
+   * only. Its sockets get `settings`, or `reload` when a changed field is used in a `{{field}}`
+   * placeholder (the page is then rendered with the draft). False when unknown; throws a
+   * WidgetError when invalid.
+   */
+  draft(instanceId: string, token: string, data: Record<string, unknown>): boolean;
 }
 
 export interface WidgetServer {
@@ -132,7 +139,10 @@ export async function startWidgetServer({
   const open = () => new Set([...sockets].filter(live).map((s) => s.instance));
 
   // Preview sessions: token → instance. A session without sockets ends after `previewTtlMs`.
-  const previews = new Map<string, { instance: string; timer?: ReturnType<typeof setTimeout> }>();
+  const previews = new Map<
+    string,
+    { instance: string; timer?: ReturnType<typeof setTimeout>; draft?: Record<string, unknown> }
+  >();
   const session = (instance: string, token: string | undefined) => {
     const p = token === undefined ? undefined : previews.get(token);
     return p?.instance === instance ? p : undefined;
@@ -141,6 +151,16 @@ export async function startWidgetServer({
     clearTimeout(previews.get(token)?.timer);
     previews.delete(token);
     for (const s of [...sockets]) if (s.preview === token) s.close();
+  };
+  /** What a page sees: its preview session's draft, or the saved settings. */
+  const fieldData = (instance: string, token?: string) => {
+    const draft = token === undefined ? undefined : previews.get(token)?.draft;
+    try {
+      return widgets.fieldData(instance, draft);
+    } catch {
+      // The widget was reinstalled with other fields: the old draft no longer fits, show the saved.
+      return widgets.fieldData(instance);
+    }
   };
   const idle = (token: string) => {
     const p = previews.get(token);
@@ -261,7 +281,7 @@ export async function startWidgetServer({
                 name: widget.manifest.name,
                 version: widget.manifest.version,
               },
-              fieldData: widgets.fieldData(id),
+              fieldData: fieldData(id, preview),
               ...extras(),
             }),
           );
@@ -345,7 +365,7 @@ export async function startWidgetServer({
     );
     const encoded = new URL(c.req.url).pathname.slice(`/w/${id}/`.length);
     const filled = (name: string, context: Context) =>
-      fill(file(widget.dir, name)?.toString("utf8") ?? "", widgets.fieldData(id), context);
+      fill(file(widget.dir, name)?.toString("utf8") ?? "", fieldData(id, preview), context);
     if (encoded === "" || encoded === "index.html") {
       const lang = c.req.query("lang") ?? "en";
       const page = widgetPage(
@@ -406,9 +426,18 @@ export async function startWidgetServer({
       } else if (change.type === "reload")
         broadcast("reload", undefined, (s) => affected.has(s.instance));
       else
-        for (const i of affected)
-          if (widgets.instance(i))
-            broadcast("settings", { fieldData: widgets.fieldData(i) }, (s) => s.instance === i);
+        for (const i of affected) {
+          if (!widgets.instance(i)) continue;
+          broadcast(
+            "settings",
+            { fieldData: widgets.fieldData(i) },
+            (s) => s.instance === i && live(s),
+          );
+          // A preview keeps showing its draft over the new saved settings.
+          for (const [token, p] of previews)
+            if (p.instance === i)
+              broadcast("settings", { fieldData: fieldData(i, token) }, (s) => s.preview === token);
+        }
     },
     preview: {
       open(instanceId) {
@@ -427,6 +456,25 @@ export async function startWidgetServer({
         if (!session(instanceId, token)) return false;
         // Outside the queue: play 0 is never a queue play, and the runtime never resumes it.
         broadcast("alert", { alert, play: 0 }, (s) => s.preview === token);
+        return true;
+      },
+      draft(instanceId, token, data) {
+        const p = session(instanceId, token);
+        const widget = widgets.get(widgets.instance(instanceId)?.widgetId ?? "");
+        if (!p || !widget) return false;
+        const before = fieldData(instanceId, token);
+        const after = widgets.fieldData(instanceId, data);
+        p.draft = data;
+        const used = new Set(
+          ["widget.html", "widget.css", "widget.js"].flatMap((name) => [
+            ...placeholders(file(widget.dir, name)?.toString("utf8") ?? ""),
+          ]),
+        );
+        const filled = Object.keys(after).some(
+          (k) => used.has(k) && JSON.stringify(after[k]) !== JSON.stringify(before[k]),
+        );
+        if (filled) broadcast("reload", undefined, (s) => s.preview === token);
+        else broadcast("settings", { fieldData: after }, (s) => s.preview === token);
         return true;
       },
     },

@@ -46,6 +46,10 @@ export function fill(source: string, data: FieldData, context: Context): string 
   });
 }
 
+/** The field names a source's `{{name}}` / `{{name.part}}` placeholders use. */
+export const placeholders = (source: string): Set<string> =>
+  new Set([...source.matchAll(PLACEHOLDER)].map((m) => m[1] as string));
+
 /** `library:<path>` → the path the widget origin serves the user's media library at. */
 export const libraryUrl = (ref: string) =>
   ref.startsWith("library:")

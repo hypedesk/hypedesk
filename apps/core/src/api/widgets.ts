@@ -180,6 +180,15 @@ export function widgetRoutes(
           ? c.body(null, 204)
           : c.json({ error: "unknown_preview" }, 404),
       )
+      // The editor's draft (#411): only that session's page sees it, until Save.
+      .put("/instances/:iid/preview/:token", async (c) => {
+        const body = await parse(c.req.raw, z.object({ data: Data }));
+        if (!body.success)
+          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        return preview?.draft(c.req.param("iid"), c.req.param("token"), body.data.data)
+          ? c.body(null, 204)
+          : c.json({ error: "unknown_preview" }, 404);
+      })
       .post("/instances/:iid/preview/:token/test", async (c) => {
         const body = await parse(c.req.raw, TestAlert);
         if (!body.success) return c.json({ error: "invalid_test", issues: body.error.issues }, 400);

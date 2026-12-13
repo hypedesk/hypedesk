@@ -93,8 +93,11 @@ export interface Widgets {
     patch: { name?: string; data?: Record<string, unknown>; canvas?: Canvas },
   ): WidgetInstance;
   removeInstance(id: string): void;
-  /** The instance's `fieldData`: every field resolved, media as URLs of the widget origin. */
-  fieldData(instanceId: string): FieldData;
+  /**
+   * The instance's `fieldData`: every field resolved, media as URLs of the widget origin. With
+   * `data` (an editor draft, #411), it stands in for the instance's settings; invalid → WidgetError.
+   */
+  fieldData(instanceId: string, data?: Record<string, unknown>): FieldData;
 }
 
 const json = (buf: Buffer | undefined, file: string, issues: Issue[]): unknown => {
@@ -297,10 +300,11 @@ export function createWidgets({
       save();
       onChange({ type: "removed", instances: [id] });
     },
-    fieldData(instanceId) {
+    fieldData(instanceId, data) {
       const i = instance(instanceId);
       const w = widget(i.widgetId);
-      return resolveMedia(w.fields, resolveFieldData(w.fields, { ...w.data, ...i.data }).fieldData);
+      const own = data ? checked(w, data) : i.data;
+      return resolveMedia(w.fields, resolveFieldData(w.fields, { ...w.data, ...own }).fieldData);
     },
   };
   return api;

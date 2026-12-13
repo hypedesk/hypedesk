@@ -739,4 +739,89 @@ describe("preview sessions (#410)", () => {
     expect(p2.frames.some((f) => f.type === "alert")).toBe(false);
     for (const c of [live, p1, p2]) c.ws.close();
   });
+
+  const draft = (id: string, token: string, data: unknown) =>
+    send(core(`/api/widgets/instances/${id}/preview/${token}`), { data }, "PUT");
+  const saved = async (id: string) =>
+    (
+      (await (await fetch(core("/api/widgets"))).json()) as {
+        instances: { id: string; data: object }[];
+      }[]
+    )
+      .flatMap((x) => x.instances)
+      .find((i) => i.id === id)?.data;
+
+  test("a draft goes to that preview socket only; saved data and live overlays are unchanged (#411)", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const live = connect(id);
+    const one = await startPreview(id);
+    const two = await startPreview(id);
+    const p1 = preview(id, one.token);
+    const p2 = preview(id, two.token);
+    await Promise.all([live.next("load"), p1.next("load"), p2.next("load")]);
+    // No placeholder uses the duration: a settings frame, no reload.
+    expect((await draft(id, one.token, { widgetDuration: 5 })).status).toBe(204);
+    const { data } = (await p1.next("settings")) as {
+      data: { fieldData: Record<string, unknown> };
+    };
+    expect(data.fieldData).toMatchObject({ title: "Hi", widgetDuration: 5 });
+    expect(p1.frames.some((f) => f.type === "reload")).toBe(false);
+    expect(await saved(id)).toEqual({});
+    bus.emitMessage(message("marker"));
+    await Promise.all([live.next("message"), p2.next("message")]);
+    for (const c of [live, p2]) expect(c.frames.some((f) => f.type === "settings")).toBe(false);
+    // A reconnect (or a reload) of the preview loads the draft; a live page loads the saved data.
+    const again = preview(id, one.token);
+    expect((await again.next("load")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
+    const other = connect(id);
+    expect((await other.next("load")).data).toMatchObject({ fieldData: { widgetDuration: 0 } });
+    for (const c of [live, p1, p2, again, other]) c.ws.close();
+  });
+
+  test("a draft of a {{field}} used by the page reloads the preview, rendered with the draft", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const { token, url } = await startPreview(id);
+    const p = preview(id, token);
+    await p.next("load");
+    expect((await draft(id, token, { title: "<Draft>" })).status).toBe(204);
+    await p.next("reload");
+    expect(p.frames.some((f) => f.type === "settings")).toBe(false);
+    expect(await (await fetch(url)).text()).toContain('<div id="x">&lt;Draft&gt;</div>');
+    expect(await (await fetch(w(`/w/${id}/widget.css?preview=${token}`))).text()).toBe(
+      "#x{color:#ffffff}",
+    );
+    expect(await (await fetch(w(`/w/${id}/`))).text()).toContain('<div id="x">Hi</div>');
+    // Same value again: nothing changed, nothing to reload.
+    expect((await draft(id, token, { title: "<Draft>" })).status).toBe(204);
+    await p.next("settings");
+    p.ws.close();
+  });
+
+  test("an invalid draft is refused with its issues; an unknown session is 404", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const { token } = await startPreview(id);
+    const bad = await draft(id, token, { color: "red;}" });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: "invalid_data", issues: [{ field: "color" }] });
+    expect((await draft(id, token, "nope")).status).toBe(400);
+    expect((await draft(id, "nope", {})).status).toBe(404);
+  });
+
+  test("Save reaches live overlays; the preview keeps showing its draft", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const live = connect(id);
+    const { token } = await startPreview(id);
+    const p = preview(id, token);
+    await Promise.all([live.next("load"), p.next("load")]);
+    expect((await draft(id, token, { widgetDuration: 5 })).status).toBe(204);
+    await p.next("settings");
+    await send(core(`/api/widgets/instances/${id}`), { data: { widgetDuration: 7 } }, "PUT");
+    expect((await live.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 7 } });
+    expect((await p.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
+    for (const c of [live, p]) c.ws.close();
+  });
 });
