@@ -254,7 +254,7 @@ html[data-canvas="v"] .hd-widget-view {
 
 /* ---- Move menu (#381) ----
    The keyboard alternative to dragging a panel (WCAG 2.5.7): a menu in the group actions. */
-.hd-move-menu .hd-menu {
+.hd-group-menu .hd-menu {
   min-width: 200px;
 }
 .hd-move-groups {
@@ -273,7 +273,7 @@ html[data-canvas="v"] .hd-widget-view {
   font-size: 11px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hd-move-menu .hd-menu {
+  .hd-group-menu .hd-menu {
     animation: hd-move-menu-in 120ms ease-out;
   }
 }
@@ -284,6 +284,20 @@ html[data-canvas="v"] .hd-widget-view {
   }
 }
 /* ---- end #381 ---- */
+
+/* ---- Compact group actions (#382) ----
+   One "⋯" menu per group plus ×, and × only on the active, hovered or focused group, so narrow
+   groups (the 400 px dock) keep their width for tabs. The menu's Remove stays reachable anywhere. */
+.hd-group-actions {
+  gap: 2px;
+}
+.hd-tab-action svg {
+  display: block;
+}
+.dv-groupview:not(.dv-active-group, :hover, :focus-within) .hd-group-remove {
+  display: none;
+}
+/* ---- end #382 ---- */
 
 /* --- Catalog drag (#380) ------------------------------------------------------------------ */
 /* Catalog cards drag into the layout; dockview's drop overlay (#372) shows where they land. */

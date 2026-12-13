@@ -129,14 +129,14 @@ test("the shortcut help lists undo and redo", async () => {
 test("a move from the keyboard Move menu (#381) is undone like a drag", async () => {
   const { current } = await setup();
   edit();
-  fireEvent.click(screen.getByRole("button", { name: "Move Clock…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Clock" }));
   fireEvent.click(screen.getByRole("button", { name: "Quick notes" }));
   await flush();
   expect(current().contexts.desktop?.root).toMatchObject({ tabs: ["notes-1", "clock-1"] });
   expect(key(ctrlZ).defaultPrevented).toBe(true);
   await flush();
   expect(current()).toEqual(layout);
-  expect(screen.getAllByRole("button", { name: /^Move .*…$/ })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /^Actions for / })).toHaveLength(2);
 });
 
 test("adding a widget (#379) shows an Added toast whose Undo removes it", async () => {

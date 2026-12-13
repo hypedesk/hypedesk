@@ -88,7 +88,7 @@ test("an empty registry says so", () => {
   expect(screen.getByText("No widgets installed yet")).toBeTruthy();
 });
 
-test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits its settings", async () => {
+test("in the app: edit mode shows the catalog; Add opens the widget, its menu edits its settings", async () => {
   const registry = createWidgetRegistry();
   registry.register(
     defineWidget({
@@ -113,7 +113,12 @@ test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits i
   fireEvent.click(screen.getByRole("button", { name: "Add Goal bar" }));
   await act(async () => {});
   expect(screen.getByText("goal 10")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Goal bar settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Goal bar" }));
+  fireEvent.click(
+    within(document.querySelector(".hd-menu") as HTMLElement).getByRole("button", {
+      name: "Settings",
+    }),
+  );
   fireEvent.change(screen.getByRole("spinbutton", { name: "goal" }), { target: { value: "25" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await act(async () => {});

@@ -87,7 +87,7 @@ test("Discard restores the layout from when edit mode started and leaves edit mo
   expect(inBar("Discard").disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Remove Clock" }));
   await flush();
-  fireEvent.click(screen.getByRole("button", { name: "Move Quick notes…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Quick notes" }));
   fireEvent.click(screen.getByRole("button", { name: "Float" }));
   await flush();
   expect(current()).not.toEqual(layout);
@@ -120,7 +120,7 @@ test("Escape closes an open overlay first, then leaves edit mode", async () => {
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   expect(bar()).not.toBeNull();
   // The keyboard Move menu (#381).
-  fireEvent.click(screen.getByRole("button", { name: "Move Clock…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Clock" }));
   expect(screen.getByRole("button", { name: "Quick notes" })).toBeTruthy();
   pressEscape();
   expect(screen.queryByRole("button", { name: "Quick notes" })).toBeNull();

@@ -1086,7 +1086,6 @@
     }
   },
   "move": {
-    "button": "Mover {{title}}…",
     "tabLeft": "Mover pestaña a la izquierda",
     "tabRight": "Mover pestaña a la derecha",
     "split": {
@@ -1120,6 +1119,12 @@
     "undo": "Deshacer",
     "added": "Se agregó {{name}}",
     "removed": "Se quitó {{name}}"
+  },
+  "groupMenu": {
+    "button": "Acciones de {{title}}",
+    "settings": "Ajustes",
+    "move": "Mover",
+    "remove": "Quitar"
   },
   "editBar": {
     "label": "Edición del diseño",

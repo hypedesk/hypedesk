@@ -7,7 +7,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { Dashboard, type DashboardHandle, type DashboardProps } from "../src/Dashboard.tsx";
+import {
+  Dashboard,
+  type DashboardHandle,
+  type DashboardProps,
+  dockTheme,
+} from "../src/Dashboard.tsx";
 import type { Layout } from "../src/layout.ts";
 
 const chat = defineWidget({
@@ -87,7 +92,8 @@ test("edit mode unlocks drag and sashes and shows settings and remove", async ()
   await flush();
   expect(tabsDraggable(view.container)).toEqual([true, true]);
   expect(view.container.querySelector(".dv-splitview-disabled")).toBeNull();
-  act(() => screen.getByRole("button", { name: "Chat settings" }).click());
+  act(() => screen.getByRole("button", { name: "Actions for Chat" }).click());
+  act(() => screen.getByRole("button", { name: "Settings" }).click());
   expect(props.onOpenSettings).toHaveBeenCalledWith("chat-1");
 });
 
@@ -97,9 +103,57 @@ test("tab actions live in the group header, outside the role=tab element (#340)"
   const tabs = view.container.querySelectorAll("[role=tab]");
   expect(tabs.length).toBe(2);
   for (const tab of tabs) expect(tab.querySelector("button")).toBeNull();
-  const settings = screen.getByRole("button", { name: "Chat settings" });
-  expect(settings.closest(".dv-right-actions-container")).not.toBeNull();
+  const actions = screen.getByRole("button", { name: "Actions for Chat" });
+  expect(actions.closest(".dv-right-actions-container")).not.toBeNull();
   expect(screen.getByRole("button", { name: "Remove Chat" }).closest("[role=tab]")).toBeNull();
+});
+
+test("compact group actions (#382): one actions menu and ×, SVG icons and no Unicode glyphs", async () => {
+  const { view } = setup(true);
+  await flush();
+  const groups = view.container.querySelectorAll(".hd-group-actions");
+  expect(groups.length).toBe(2);
+  for (const group of groups) {
+    const buttons = [
+      ...group.querySelectorAll(":scope > button, :scope > .hd-actions-menu > button"),
+    ];
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      expect.stringMatching(/^Actions for /),
+      expect.stringMatching(/^Remove /),
+    ]);
+    for (const b of buttons) {
+      expect(b.querySelector("svg")).not.toBeNull();
+      expect(b.textContent).toBe("");
+    }
+  }
+  // × hides on inactive groups through CSS; it marks itself for that rule.
+  expect(screen.getByRole("button", { name: "Remove Chat" }).classList).toContain(
+    "hd-group-remove",
+  );
+});
+
+test("the actions menu lists Settings, Move, Float, New window and Remove (danger)", async () => {
+  const { props } = setup(true, { layout: tabbed });
+  await flush();
+  openMove("Actions for Chat");
+  const menu = document.querySelector(".hd-menu") as HTMLElement;
+  expect([...menu.querySelectorAll("legend")].map((l) => l.textContent)).toEqual([
+    "Move",
+    "Move to group",
+  ]);
+  expect(document.activeElement?.textContent).toBe("Settings");
+  const remove = screen.getByRole("button", { name: "Remove" });
+  expect(remove.classList).toContain("hd-danger");
+  act(() => remove.click());
+  await flush();
+  expect(lastSaved(props)?.widgets["chat-1"]).toBeUndefined();
+});
+
+test("tabs animate smoothly unless the user prefers reduced motion (#382)", () => {
+  expect(dockTheme(false).tabAnimation).toBe("smooth");
+  expect(dockTheme(true).tabAnimation).toBe("default");
+  // Stable objects: a new theme object would make dockview re-apply its options.
+  expect(dockTheme(false)).toBe(dockTheme(false));
 });
 
 test("remove takes the instance out of the layout", async () => {
@@ -115,7 +169,7 @@ test("remove takes the instance out of the layout", async () => {
 test("edit mode can float a panel from its Move menu, which is saved as fractions", async () => {
   const { props } = setup(true);
   await flush();
-  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Actions for Chat" }).click());
   act(() => screen.getByRole("button", { name: "Float" }).click());
   await flush();
   const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
@@ -170,11 +224,11 @@ test("an added instance (#379) opens in the last used grid group, never a floati
   await flush();
   // Chat joins the third group (now the last used grid group), then floats: the floating window
   // is the active group when the catalog adds a widget.
-  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Actions for Chat" }).click());
   // Both other groups hold an unknown widget; the second one listed is x-2's.
   act(() => screen.getAllByRole("button", { name: "Unknown widget" })[1]?.click());
   await flush();
-  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Actions for Chat" }).click());
   act(() => screen.getByRole("button", { name: "Float" }).click());
   await flush();
   const floated = vi.mocked(props.onLayoutChange).mock.lastCall?.[0] as Layout;
@@ -418,18 +472,19 @@ const openMove = (name: string) => act(() => screen.getByRole("button", { name }
 // dockview keeps its own live region inside the dashboard too.
 const status = () => document.querySelector(".hd-dashboard > [role=status]")?.textContent;
 
-test("the Move menu opens from the keyboard and lists splits, groups, float and new window", async () => {
+test("the actions menu opens from the keyboard and lists settings, moves, float, new window and remove", async () => {
   setup(true, { layout: tabbed });
   await flush();
-  const trigger = screen.getByRole("button", { name: "Move Chat…" });
+  const trigger = screen.getByRole("button", { name: "Actions for Chat" });
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   trigger.focus();
-  openMove("Move Chat…");
+  openMove("Actions for Chat");
   const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "") as HTMLElement;
   // Fixed to the window: dockview groups clip their overflow, which would cut the menu off.
   expect(menu.style.position).toBe("fixed");
   const items = [...menu.querySelectorAll("button")].map((b) => b.textContent);
   expect(items).toEqual([
+    "Settings",
     "Move tab right",
     "Split left",
     "Split right",
@@ -438,17 +493,18 @@ test("the Move menu opens from the keyboard and lists splits, groups, float and 
     "Unknown widget",
     "Float",
     "New window",
+    "Remove",
   ]);
   // The first item takes the focus and arrows move through the rest.
-  expect(document.activeElement?.textContent).toBe("Move tab right");
+  expect(document.activeElement?.textContent).toBe("Settings");
   fireEvent.keyDown(menu, { key: "ArrowDown" });
-  expect(document.activeElement?.textContent).toBe("Split left");
+  expect(document.activeElement?.textContent).toBe("Move tab right");
 });
 
 test("Split right puts the panel in a new group beside its own, saved and announced", async () => {
   const { props } = setup(true, { layout: tabbed });
   await flush();
-  openMove("Move Chat…");
+  openMove("Actions for Chat");
   act(() => screen.getByRole("button", { name: "Split right" }).click());
   await flush();
   expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({
@@ -461,7 +517,7 @@ test("Split right puts the panel in a new group beside its own, saved and announ
 test("Move to group puts the panel in that group as a tab", async () => {
   const { props } = setup(true);
   await flush();
-  openMove("Move Chat…");
+  openMove("Actions for Chat");
   act(() => screen.getByRole("button", { name: "Unknown widget" }).click());
   await flush();
   expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({ tabs: ["x-1", "chat-1"] });
@@ -471,7 +527,7 @@ test("Move to group puts the panel in that group as a tab", async () => {
 test("Move tab right reorders the tab within its group", async () => {
   const { props } = setup(true, { layout: tabbed });
   await flush();
-  openMove("Move Chat…");
+  openMove("Actions for Chat");
   act(() => screen.getByRole("button", { name: "Move tab right" }).click());
   await flush();
   expect(lastSaved(props)?.contexts.desktop.root).toMatchObject({
@@ -556,7 +612,7 @@ test("a layout changed from outside (undo, #374) reloads the arrangement without
 
 // --- Floating groups (#377) ---------------------------------------------------------------------
 function floatChat() {
-  act(() => screen.getByRole("button", { name: "Move Chat…" }).click());
+  act(() => screen.getByRole("button", { name: "Actions for Chat" }).click());
   act(() => screen.getByRole("button", { name: "Float" }).click());
   return flush();
 }
