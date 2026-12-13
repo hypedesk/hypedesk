@@ -238,6 +238,20 @@ html[data-canvas="v"] .hd-widget-view {
 }
 /* ---- end #373 ---- */
 
+/* ---- Floating groups (#377) ----
+   A floating window sits above the grid, so lift it with a shadow and a border; otherwise it
+   blends into the panels under it. In edit mode the groups are arranged, not read: dragging must
+   not select text. Locked mode keeps selection so chat text can still be copied. */
+.hd-dockview .dv-resize-container {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-bg-app) 70%, transparent);
+  outline: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+}
+.hd-dashboard:not(.hd-locked) .dv-groupview {
+  user-select: none;
+}
+/* ---- end #377 ---- */
+
 /* ---- Move menu (#381) ----
    The keyboard alternative to dragging a panel (WCAG 2.5.7): a menu in the group actions. */
 .hd-group-menu .hd-menu {
@@ -284,3 +298,114 @@ html[data-canvas="v"] .hd-widget-view {
   display: none;
 }
 /* ---- end #382 ---- */
+
+/* --- Catalog drag (#380) ------------------------------------------------------------------ */
+/* Catalog cards drag into the layout; dockview's drop overlay (#372) shows where they land. */
+.hd-catalog-item[draggable="true"] {
+  cursor: grab;
+}
+.hd-catalog-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+/* --- end catalog drag (#380) -------------------------------------------------------------- */
+
+/* ---- Add widget flash (#379) ----
+   Dashboard.tsx puts .hd-flash on the group that just got a widget from the catalog, for 600 ms:
+   an accent border that fades out, drawn above the panel content. */
+.hd-dockview .dv-groupview.hd-flash {
+  position: relative;
+}
+.hd-dockview .dv-groupview.hd-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-panel);
+  animation: hd-flash 600ms ease-out forwards;
+}
+@keyframes hd-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-dockview .dv-groupview.hd-flash::after {
+    display: none;
+  }
+}
+/* ---- end #379 ---- */
+
+/* ---- Edit bar (#375) ----
+   It covers the top bar (same box, absolutely placed) instead of taking a row from the grid, so
+   entering edit mode never resizes the layout. */
+.hd-topbar-slot {
+  position: relative;
+  flex-shrink: 0;
+}
+.hd-edit-bar {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  margin: 0;
+  min-width: 0;
+  padding: 0 calc(var(--spacing) * 3);
+  background: var(--color-bg-panel-header);
+  border: 0;
+  border-bottom: 1px solid var(--color-accent);
+}
+.hd-edit-bar-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.hd-edit-bar .hd-button {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  font-weight: 500;
+}
+.hd-edit-bar .hd-button:disabled,
+.hd-edit-bar .hd-icon-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Dock and phone: no room for the hint; Add widget is an icon. */
+.hd-app:not([data-context="desktop"]) .hd-edit-bar {
+  gap: calc(var(--spacing) * 1);
+  padding: 0 calc(var(--spacing) * 2);
+}
+.hd-app:not([data-context="desktop"]) .hd-edit-bar-hint {
+  visibility: hidden;
+}
+.hd-app:not([data-context="desktop"]) .hd-edit-bar-label {
+  display: none;
+}
+.hd-app[data-context="dock"] .hd-edit-bar .hd-button {
+  height: 24px;
+  padding: 0 calc(var(--spacing) * 1.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hd-edit-bar {
+    animation: hd-edit-bar-in 120ms ease-out;
+  }
+}
+@keyframes hd-edit-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+/* ---- end #375 ---- */

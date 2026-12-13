@@ -26,7 +26,12 @@ test("Settings covers the dashboard area with a menu and one page, and closes ba
 test("side panels keep their width and leave the dashboard usable at 1280", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
+  const grid = page.locator(".hd-main > .hd-dashboard");
+  const locked = await grid.boundingBox();
   await page.getByRole("button", { name: "Edit layout" }).click();
+  // Entering edit mode keeps the grid's size: the catalog opens on demand (#375).
+  expect(await grid.boundingBox()).toEqual(locked);
+  await page.getByRole("button", { name: "Add widget" }).click();
   const panel = page.getByRole("complementary", { name: "Add widget" });
   await expect(panel).toBeVisible();
   expect((await panel.boundingBox())?.width).toBeLessThanOrEqual(360);

@@ -107,6 +107,7 @@ test.describe("edit mode", () => {
     await expect(dashboardRow(page, text).locator("time.hd-chat-time")).toBeAttached();
     await page.getByRole("button", { name: "Edit layout" }).click();
 
+    await page.getByRole("button", { name: "Add widget" }).click();
     await page.getByRole("button", { name: "Add Connection status" }).click();
     await expect(page.locator(".hd-tab-title", { hasText: "Connection status" })).toBeVisible();
 
