@@ -1079,6 +1079,13 @@
       "horizontal": "Horizontal (16:9)",
       "vertical": "Vertical (9:16)",
       "preview": "Preview of {{name}}",
+      "background": "Background",
+      "checkerboard": "Checkerboard",
+      "obsScene": "OBS scene",
+      "loadingScenes": "Loading OBS scenes…",
+      "refresh": "Refresh",
+      "shooting": "Taking a screenshot…",
+      "obsOff": "OBS scenes unavailable: {{reason}}",
       "previewFailed": "The preview could not start. Is the core running?"
     }
   },

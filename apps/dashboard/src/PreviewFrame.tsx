@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The overlay editor's preview (BRIEF §6, v25, #409): an instance page from the widget origin in an
-// iframe at the canvas' logical size (1920×1080 or 1080×1920), scaled to fit, over a checkerboard.
+// iframe at the canvas' logical size (1920×1080 or 1080×1920), scaled to fit, over a checkerboard
+// or an image (an OBS scene screenshot, #415) that covers the canvas.
 import { Skeleton } from "@hypedesk/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,12 +24,15 @@ export function PreviewFrame({
   src,
   canvas,
   title,
+  background,
 }: {
   /** The instance page on the widget origin; undefined while its preview session opens. */
   src?: string;
   canvas: Canvas;
   /** The iframe's accessible name. */
   title: string;
+  /** An image URL behind the page instead of the checkerboard, cropped to cover the canvas. */
+  background?: string;
 }) {
   const { t } = useTranslation();
   const area = useRef<HTMLDivElement>(null);
@@ -56,6 +60,7 @@ export function PreviewFrame({
         data-canvas={canvas}
         style={{ width: size.width * scale, height: size.height * scale }}
       >
+        {background && <img className="hd-preview-bg" src={background} alt="" />}
         {src !== undefined && (
           <iframe
             key={src}

@@ -55,6 +55,8 @@ function fakeApi(
     installError?: object;
     network?: boolean;
     canvasStatus?: number;
+    obsDown?: boolean;
+    shotFails?: boolean;
     previewStatus?: number;
   } = {},
 ) {
@@ -96,6 +98,26 @@ function fakeApi(
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, body });
     if (path === "/api/widgets" && method === "GET") return Response.json([widget]);
+    if (path === "/api/golive/obs/scenes")
+      return over.obsDown
+        ? Response.json(
+            {
+              error: "source.unreachable",
+              params: { service: "OBS", url: "ws://127.0.0.1:4455" },
+            },
+            { status: 502 },
+          )
+        : Response.json({ scenes: ["Gameplay", "BRB"] });
+    if (path === "/api/golive/obs/screenshot")
+      return over.shotFails
+        ? Response.json(
+            {
+              error: "obs.requestFailed",
+              params: { request: "GetSourceScreenshot", code: 600, comment: "No source" },
+            },
+            { status: 502 },
+          )
+        : Response.json({ image: `data:image/jpg;base64,${new URL(url).search.length}` });
     if (path === "/api/media")
       return Response.json([{ path: "pack/Follow.webm", type: "video-input", size: 1 }]);
     if (path === "/api/widgets" && method === "POST") {
@@ -280,6 +302,77 @@ test("a failed canvas change keeps the canvas and says so", async () => {
   expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
   expect(screen.getByTitle("Preview of Alerts – horizontal").getAttribute("width")).toBe("1920");
   expect(screen.getByRole("button", { name: "16:9" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+test("the preview background: checkerboard, or a screenshot of an OBS scene, retaken on Refresh", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  const editor = screen.getByRole("dialog", { name: "Alerts – horizontal" });
+  const shots = () => api.calls.filter((c) => c.path === "/api/golive/obs/screenshot").length;
+  const bg = () => editor.querySelector<HTMLImageElement>(".hd-preview-bg");
+  const select = within(editor).getByLabelText("Background") as HTMLSelectElement;
+  expect(select.value).toBe("");
+  expect([...select.options].map((o) => o.text)).toEqual(["Checkerboard", "Gameplay", "BRB"]);
+  expect(bg()).toBeNull();
+  expect(shots()).toBe(0);
+  // Picking a scene takes one screenshot: pending first, then it fills the canvas.
+  fireEvent.change(select, { target: { value: "Gameplay" } });
+  expect(within(editor).getByText("Taking a screenshot…").getAttribute("role")).toBe("status");
+  await settle();
+  expect(bg()?.getAttribute("src")).toMatch(/^data:image\/jpg;base64,/);
+  expect(api.calls).toContainEqual({
+    method: "GET",
+    path: "/api/golive/obs/screenshot",
+    body: undefined,
+  });
+  expect(shots()).toBe(1);
+  // Refresh takes a new one; nothing else polls OBS.
+  fireEvent.click(within(editor).getByRole("button", { name: "Refresh" }));
+  await settle();
+  expect(shots()).toBe(2);
+  expect(within(editor).getByText("Done ✓")).toBeTruthy();
+  // The background stays when the canvas changes, and goes back to the checkerboard on request.
+  fireEvent.click(within(editor).getByRole("button", { name: "9:16" }));
+  await settle();
+  expect(bg()).not.toBeNull();
+  fireEvent.change(select, { target: { value: "" } });
+  expect(bg()).toBeNull();
+  expect(shots()).toBe(2);
+});
+
+test("OBS not connected: the OBS scenes are disabled with the translated reason", async () => {
+  const api = fakeApi({ obsDown: true });
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  const select = screen.getByLabelText("Background") as HTMLSelectElement;
+  const obs = [...select.options].find((o) => o.text === "OBS scene");
+  expect(obs?.disabled).toBe(true);
+  const reason = document.getElementById(select.getAttribute("aria-describedby") ?? "");
+  expect(reason?.textContent).toBe(
+    "OBS scenes unavailable: Cannot reach OBS at ws://127.0.0.1:4455.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await i18n.changeLanguage("es");
+  fireEvent.click(screen.getByRole("button", { name: "Editar Alerts – horizontal" }));
+  await settle();
+  expect(screen.getByLabelText("Fondo")).toBeTruthy();
+  expect(screen.getByText(/^Escenas de OBS no disponibles: /)).toBeTruthy();
+});
+
+test("a failed screenshot shows the translated error and keeps the checkerboard", async () => {
+  mount(fakeApi({ shotFails: true }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  fireEvent.change(screen.getByLabelText("Background"), { target: { value: "Gameplay" } });
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe("GetSourceScreenshot: 600 No source");
+  expect(document.querySelector(".hd-preview-bg")).toBeNull();
 });
 
 test("fitScale: the canvas fits inside the preview area, either way", () => {

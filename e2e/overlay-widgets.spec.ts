@@ -2,7 +2,7 @@
 // Overlay widgets end to end (#308, #309, #313): the real widget origin serves an installed widget,
 // the real runtime runs in the browser, and the core's alert queue reaches every instance.
 import { type APIRequestContext, expect, test } from "@playwright/test";
-import { uid } from "./fake.ts";
+import { FAKE, uid } from "./fake.ts";
 
 const b64 = (s: string) => Buffer.from(s).toString("base64");
 
@@ -233,5 +233,53 @@ test("a rect field: the form's numbers and anchor are clamped on save and fill {
   await expect(el).toHaveCSS("left", "500px");
   await expect(el).toHaveCSS("width", "500px");
   await expect(el).toHaveCSS("top", "50px");
+  await request.delete(`/api/widgets/${id}`);
+});
+
+test("the editor background: an OBS scene screenshot, retaken on Refresh (#415)", async ({
+  page,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  await install(request, id);
+  // Nothing listens on this port: OBS is "not connected".
+  await request.put("/api/golive/obs", { data: { url: "ws://127.0.0.1:9/" } });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  const background = editor.getByLabel("Background");
+  await expect(editor.getByText(/^OBS scenes unavailable: /)).toBeVisible();
+  await expect(background.locator("option", { hasText: "OBS scene" })).toBeDisabled();
+
+  // OBS comes up: Refresh lists its scenes in OBS's order.
+  await request.put("/api/golive/obs", { data: { url: `${FAKE.replace("http", "ws")}/obs` } });
+  const shots = async () =>
+    ((await (await request.get(`${FAKE}/obs/requests`)).json()) as string[]).filter(
+      (r) => r === "GetSourceScreenshot",
+    ).length;
+  const before = await shots();
+  await editor.getByRole("button", { name: "Refresh" }).click();
+  await expect(editor.getByText(/^OBS scenes unavailable/)).toBeHidden();
+  await expect(background.locator("option")).toHaveText(["Checkerboard", "Gameplay", "BRB"]);
+  await background.selectOption("Gameplay");
+  const image = editor.locator(".hd-preview-bg");
+  await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+  // It covers the canvas frame, under the page.
+  const frame = await editor.locator(".hd-preview-canvas").boundingBox();
+  expect(await image.boundingBox()).toEqual(frame);
+  expect(await shots()).toBe(before + 1);
+  await editor.getByRole("button", { name: "Refresh" }).click();
+  await expect(editor.getByText("Done ✓")).toBeVisible();
+  expect(await shots()).toBe(before + 2);
+  // No polling.
+  await page.waitForTimeout(1500);
+  expect(await shots()).toBe(before + 2);
+
+  await background.selectOption("");
+  await expect(image).toHaveCount(0);
+  await request.put("/api/golive/obs", { data: { url: null } });
   await request.delete(`/api/widgets/${id}`);
 });

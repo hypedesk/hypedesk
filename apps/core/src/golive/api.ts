@@ -79,6 +79,24 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
       if (!p.success) return c.json({ error: "invalid_body" }, 400);
       return c.json({ result: await obs.test(p.data.url) });
     });
+    // The overlay editor's preview background (#415). 502: OBS is off or refused, with the reason.
+    app.get("/obs/scenes", async (c) => {
+      try {
+        return c.json({ scenes: await obs.scenes() });
+      } catch (e) {
+        return c.json(errorBody(e), 502);
+      }
+    });
+    app.get("/obs/screenshot", async (c) => {
+      const scene = z.string().min(1).max(500).safeParse(c.req.query("scene"));
+      if (!scene.success) return c.json({ error: "invalid_body" }, 400);
+      c.header("cache-control", "no-store");
+      try {
+        return c.json({ image: await obs.screenshot(scene.data) });
+      } catch (e) {
+        return c.json(errorBody(e), 502);
+      }
+    });
   }
   return app;
 }
