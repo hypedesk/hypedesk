@@ -134,11 +134,11 @@ test("the help overlay lists every shortcut and none takes a browser essential",
 
 test("E toggles edit mode, A opens the catalog and Ctrl+, the settings", () => {
   setup();
-  const edit = () => screen.getByRole("button", { name: /Edit layout|Done/ });
+  const bar = () => screen.queryByRole("group", { name: "Layout editing" });
   fireEvent.keyDown(window, { key: "e", code: "KeyE" });
-  expect(edit().getAttribute("aria-pressed")).toBe("true");
+  expect(bar()).not.toBeNull();
   fireEvent.keyDown(window, { key: "e", code: "KeyE" });
-  expect(edit().getAttribute("aria-pressed")).toBe("false");
+  expect(bar()).toBeNull();
   fireEvent.keyDown(window, { key: "a", code: "KeyA" });
   expect(screen.getByRole("searchbox", { name: "Search widgets" })).toBeTruthy();
   fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
