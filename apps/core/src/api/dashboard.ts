@@ -12,7 +12,7 @@ export const DASHBOARD_DIR = fileURLToPath(new URL("../../../dashboard/dist", im
 
 // The Vite build has no inline scripts. Styles stay inline-capable: the theme engine writes a
 // <style> element at runtime and React sets style attributes.
-const csp = (host: string) =>
+const csp = (host: string, frameSrc?: string) =>
   [
     "default-src 'self'",
     "script-src 'self'",
@@ -24,16 +24,21 @@ const csp = (host: string) =>
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'self'",
+    // The overlay editor previews an instance's page from the widget origin (#409).
+    ...(frameSrc ? [`frame-src ${frameSrc}`] : []),
   ].join("; ");
 
-/** Undefined when the dashboard is not built (`bun run start` builds it). */
-export function dashboardRoutes(root: string) {
+/**
+ * Undefined when the dashboard is not built (`bun run start` builds it). `frameSrc`: the widget
+ * origin, when widgets are served.
+ */
+export function dashboardRoutes(root: string, frameSrc?: string) {
   if (!existsSync(join(root, "index.html"))) return undefined;
   const index = serveStatic({ root, path: "index.html" });
   return new Hono()
     .use("*", async (c, next) => {
       await next();
-      c.header("Content-Security-Policy", csp(new URL(c.req.url).host));
+      c.header("Content-Security-Policy", csp(new URL(c.req.url).host, frameSrc));
       // Revalidate so a rebuild never leaves a stale index.html pointing at deleted assets.
       c.header("Cache-Control", "no-cache");
     })

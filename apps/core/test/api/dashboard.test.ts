@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { dashboardRoutes } from "../../src/api/dashboard.ts";
 import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
@@ -49,6 +50,15 @@ test("serves index.html at / with a strict CSP", async () => {
   expect(csp).toContain(`connect-src 'self' ws://127.0.0.1:${api.port}`);
   expect(await res.text()).toBe(INDEX);
   expect((await fetch(`${base}/`, { method: "HEAD" })).status).toBe(200);
+});
+
+test("frames only the widget origin, for the overlay editor preview (#409)", async () => {
+  const csp = (await dashboardRoutes(dir)?.request("/"))?.headers.get("content-security-policy");
+  expect(csp).not.toContain("frame-src");
+  const widgets = dashboardRoutes(dir, "http://127.0.0.1:4849");
+  expect((await widgets?.request("/"))?.headers.get("content-security-policy")).toContain(
+    "frame-src http://127.0.0.1:4849",
+  );
 });
 
 test.each([

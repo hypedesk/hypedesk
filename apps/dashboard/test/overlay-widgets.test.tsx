@@ -5,6 +5,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { i18n } from "../src/i18n.ts";
 import { folderPayload, OverlayWidgets } from "../src/OverlayWidgets.tsx";
+import { fitScale } from "../src/PreviewFrame.tsx";
 import { alertTests, changedValues } from "../src/WidgetFieldsForm.tsx";
 import { settle } from "./helpers.ts";
 
@@ -35,7 +36,7 @@ const fields: Fields = {
   alert1_video: { type: "video-input", label: "Video", value: "", group: "Alert 1" },
 };
 
-function fakeApi(over: { installError?: object; network?: boolean } = {}) {
+function fakeApi(over: { installError?: object; network?: boolean; canvasStatus?: number } = {}) {
   // biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
   const calls: { method: string; path: string; body?: any }[] = [];
   const widget = {
@@ -55,6 +56,7 @@ function fakeApi(over: { installError?: object; network?: boolean } = {}) {
         widgetId: "alert-box",
         name: "Alerts – horizontal",
         data: {},
+        canvas: "horizontal",
         url: "http://127.0.0.1:4849/w/i1/",
       },
       {
@@ -62,6 +64,7 @@ function fakeApi(over: { installError?: object; network?: boolean } = {}) {
         widgetId: "alert-box",
         name: "Alerts – vertical",
         data: { alert1_type: "tiktokGift", alert1_minAmount: 100, alert1_maxAmount: 999 },
+        canvas: "vertical",
         url: "http://127.0.0.1:4849/w/i2/",
       },
     ],
@@ -88,6 +91,8 @@ function fakeApi(over: { installError?: object; network?: boolean } = {}) {
           })
         : Response.json({}, { status: 201 });
     }
+    if (body?.canvas && over.canvasStatus)
+      return Response.json({ error: "x" }, { status: over.canvasStatus });
     return new Response(null, { status: 204 });
   };
   return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
@@ -123,7 +128,7 @@ test("shows a skeleton, then one compact row per instance with a copyable URL", 
   expect(screen.queryByRole("button", { name: "Uninstall widget" })).toBeNull();
 });
 
-test("the actions menu renames, opens settings and removes (after confirming)", async () => {
+test("the actions menu renames and removes (after confirming)", async () => {
   const confirm = vi.fn(() => true);
   vi.stubGlobal("confirm", confirm);
   const api = fakeApi();
@@ -148,10 +153,6 @@ test("the actions menu renames, opens settings and removes (after confirming)", 
   });
 
   fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
-  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – vertical" }));
-  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
-
-  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
   const remove = screen.getByRole("button", { name: "Remove Alerts – vertical" });
   expect(remove.className).toContain("hd-danger");
   fireEvent.click(remove);
@@ -164,6 +165,80 @@ test("the actions menu renames, opens settings and removes (after confirming)", 
     path: "/api/widgets/instances/i2",
     body: undefined,
   });
+});
+
+test("Edit opens a full-screen editor: the form, and the instance page in a canvas frame", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  const edit = screen.getByRole("button", { name: "Edit Alerts – horizontal" });
+  expect(edit.textContent).toBe("Edit");
+  edit.focus();
+  fireEvent.click(edit);
+  const editor = screen.getByRole("dialog", { name: "Alerts – horizontal" });
+  expect(editor.getAttribute("aria-modal")).toBe("true");
+  expect(document.activeElement).toBe(within(editor).getByRole("button", { name: "Back" }));
+  // Left: the grouped fields form, as before. Right: the preview, loading first.
+  expect((within(editor).getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
+  const frame = within(editor).getByTitle("Preview of Alerts – horizontal") as HTMLIFrameElement;
+  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/");
+  expect(frame.getAttribute("width")).toBe("1920");
+  expect(frame.getAttribute("height")).toBe("1080");
+  expect(within(editor).getByRole("status", { name: "Loading…" })).toBeTruthy();
+  fireEvent.load(frame);
+  expect(within(editor).queryByRole("status", { name: "Loading…" })).toBeNull();
+  expect(within(editor).getByRole("button", { name: "16:9" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+  // Escape closes it and focus goes back to Edit.
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(edit);
+  // So does Back; the stored canvas of the other instance is used.
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  const vertical = screen.getByTitle("Preview of Alerts – vertical");
+  expect(vertical.getAttribute("width")).toBe("1080");
+  expect(vertical.getAttribute("height")).toBe("1920");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("the canvas toggle stores 16:9 / 9:16 per instance, without changing the URL", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  fireEvent.click(screen.getByRole("button", { name: "9:16" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/widgets/instances/i1",
+    body: { canvas: "vertical" },
+  });
+  const frame = screen.getByTitle("Preview of Alerts – horizontal") as HTMLIFrameElement;
+  expect(frame.getAttribute("width")).toBe("1080");
+  expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/");
+  expect(screen.getByRole("button", { name: "9:16" }).getAttribute("aria-pressed")).toBe("true");
+  // Still open after the list reloads.
+  expect(screen.getByRole("dialog", { name: "Alerts – horizontal" })).toBeTruthy();
+});
+
+test("a failed canvas change keeps the canvas and says so", async () => {
+  mount(fakeApi({ canvasStatus: 500 }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  fireEvent.click(screen.getByRole("button", { name: "9:16" }));
+  await settle();
+  expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
+  expect(screen.getByTitle("Preview of Alerts – horizontal").getAttribute("width")).toBe("1920");
+  expect(screen.getByRole("button", { name: "16:9" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+test("fitScale: the canvas fits inside the preview area, either way", () => {
+  expect(fitScale(960, 1000, "horizontal")).toBe(0.5);
+  expect(fitScale(2000, 540, "horizontal")).toBe(0.5);
+  expect(fitScale(1000, 960, "vertical")).toBe(0.5);
+  expect(fitScale(0, 0, "vertical")).toBe(0);
 });
 
 test("cancelling the remove confirmation keeps the instance", async () => {
@@ -212,22 +287,21 @@ test("the menu works from the keyboard: focus moves in, arrows move, Escape retu
   const actions = screen.getByRole("button", { name: "Actions for Alerts – horizontal" });
   actions.focus();
   fireEvent.click(actions);
-  const settings = screen.getByRole("button", { name: "Settings of Alerts – horizontal" });
-  expect(document.activeElement).toBe(settings);
-  fireEvent.keyDown(settings, { key: "ArrowDown" });
+  const rename = screen.getByRole("button", { name: "Rename Alerts – horizontal" });
+  expect(document.activeElement).toBe(rename);
+  fireEvent.keyDown(rename, { key: "ArrowDown" });
   expect(document.activeElement).toBe(
-    screen.getByRole("button", { name: "Rename Alerts – horizontal" }),
+    screen.getByRole("button", { name: "Remove Alerts – horizontal" }),
   );
   fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
-  fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
-  expect(document.activeElement).toBe(settings); // wraps around
-  fireEvent.keyDown(settings, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(rename); // wraps around
+  fireEvent.keyDown(rename, { key: "ArrowUp" });
   expect(document.activeElement).toBe(
     screen.getByRole("button", { name: "Remove Alerts – horizontal" }),
   );
   fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
   expect(actions.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.queryByRole("button", { name: "Settings of Alerts – horizontal" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Rename Alerts – horizontal" })).toBeNull();
   expect(document.activeElement).toBe(actions);
 });
 
@@ -251,8 +325,7 @@ test("the form is generated from fields.json and saves only what differs, per in
   const api = fakeApi();
   mount(api);
   await settle();
-  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – vertical" }));
-  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – vertical" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
   expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Hi");
   expect(screen.getByText("Style").tagName).toBe("SUMMARY");
   expect(screen.getByLabelText("Size").getAttribute("type")).toBe("range");
@@ -297,8 +370,7 @@ test("an invalid value is shown and not saved", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
-  fireEvent.click(screen.getByRole("button", { name: "Actions for Alerts – horizontal" }));
-  fireEvent.click(screen.getByRole("button", { name: "Settings of Alerts – horizontal" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
   fireEvent.change(screen.getByLabelText("Color"), { target: { value: "red;}" } });
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
   await settle();
@@ -416,4 +488,8 @@ test("speaks Spanish", async () => {
   expect(screen.getByRole("button", { name: "Copiar URL de Alerts – vertical" }).textContent).toBe(
     "Copiar URL",
   );
+  fireEvent.click(screen.getByRole("button", { name: "Editar Alerts – vertical" }));
+  expect(screen.getByRole("button", { name: "Volver" })).toBeTruthy();
+  expect(screen.getByRole("group", { name: "Lienzo" })).toBeTruthy();
+  expect(screen.getByTitle("Vista previa de Alerts – vertical")).toBeTruthy();
 });

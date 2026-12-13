@@ -2,7 +2,8 @@
 // Settings → OBS → Overlay widgets (BRIEF §6, #313): the installed widgets, each with its instances
 // (own name, settings and URL), the settings form from `fields.json`, install from a folder or a
 // .zip with a preview first, remove, and "Test" of any alert variation through the core queue. Each
-// instance is one compact row (OverlayInstanceRow.tsx, #344).
+// instance is one compact row (OverlayInstanceRow.tsx, #344); "Edit" opens the full-screen editor
+// (OverlayEditor.tsx, #409).
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
@@ -10,7 +11,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
+import { OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
+import type { Canvas } from "./PreviewFrame.tsx";
 import {
   alertTests,
   changedValues,
@@ -24,6 +27,7 @@ interface Instance {
   name: string;
   data: Record<string, unknown>;
   url: string;
+  canvas: Canvas;
 }
 interface Manifest {
   id: string;
@@ -277,26 +281,36 @@ export function OverlayWidgets({
                       act(() => call("PUT", `widgets/instances/${i.id}`, { name }))()
                     }
                     onRemove={act(() => call("DELETE", `widgets/instances/${i.id}`))}
-                    onEdit={() => setEditing(editing === i.id ? null : i.id)}
-                    editing={editing === i.id}
+                    onEdit={() => setEditing(i.id)}
                   />
                   {editing === i.id && (
-                    <WidgetFieldsForm
-                      fields={w.fields}
-                      values={valuesOf(w, i)}
-                      media={media}
-                      onSave={async (values) => {
-                        const baseValues = resolveFieldData(w.fields, w.data).fieldData;
-                        await call("PUT", `widgets/instances/${i.id}`, {
-                          data: changedValues(baseValues, values as FieldData),
-                        });
-                        await load();
-                      }}
-                      onButton={(field) =>
-                        call("POST", `widgets/instances/${i.id}/button`, { field })
+                    <OverlayEditor
+                      name={i.name}
+                      widgetName={w.name}
+                      url={i.url}
+                      canvas={i.canvas ?? "horizontal"}
+                      onCanvas={(canvas) =>
+                        act(() => call("PUT", `widgets/instances/${i.id}`, { canvas }))()
                       }
                       onClose={() => setEditing(null)}
-                    />
+                    >
+                      <WidgetFieldsForm
+                        fields={w.fields}
+                        values={valuesOf(w, i)}
+                        media={media}
+                        onSave={async (values) => {
+                          const baseValues = resolveFieldData(w.fields, w.data).fieldData;
+                          await call("PUT", `widgets/instances/${i.id}`, {
+                            data: changedValues(baseValues, values as FieldData),
+                          });
+                          await load();
+                        }}
+                        onButton={(field) =>
+                          call("POST", `widgets/instances/${i.id}/button`, { field })
+                        }
+                        onClose={() => setEditing(null)}
+                      />
+                    </OverlayEditor>
                   )}
                 </li>
               ))}
