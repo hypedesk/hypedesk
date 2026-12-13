@@ -138,3 +138,30 @@ test("a move from the keyboard Move menu (#381) is undone like a drag", async ()
   expect(current()).toEqual(layout);
   expect(screen.getAllByRole("button", { name: /^Move .*…$/ })).toHaveLength(2);
 });
+
+test("removing every widget saves an empty layout with a watermark, undoable; its Add widget opens the catalog (#385)", async () => {
+  const { current } = await setup();
+  edit();
+  await removeClock();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Quick notes" }));
+  await flush();
+  expect(current().contexts.desktop.root).toEqual({ tabs: [] });
+  expect(current().widgets).toEqual({});
+  expect(screen.getByText("No widgets")).toBeTruthy();
+  // Undo brings the last widget back, in place of the watermark.
+  expect(key(ctrlZ).defaultPrevented).toBe(true);
+  await flush();
+  expect(screen.queryByText("No widgets")).toBeNull();
+  expect(key(redoKeys).defaultPrevented).toBe(true);
+  await flush();
+  // Locked, the watermark still offers the catalog, which takes the keyboard focus.
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  await flush();
+  const add = within(
+    screen.getByText("No widgets").closest(".hd-empty-layout") as HTMLElement,
+  ).getByRole("button", { name: "Add widget" });
+  fireEvent.click(add);
+  await act(() => new Promise(requestAnimationFrame));
+  const catalog = screen.getByRole("complementary", { name: "Add widget" });
+  expect(document.activeElement).toBe(within(catalog).getByRole("searchbox"));
+});

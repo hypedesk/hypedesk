@@ -43,6 +43,8 @@ export interface DashboardProps {
   registry: { get(id: string): AnyWidgetDefinition | undefined };
   editMode: boolean;
   onLayoutChange(layout: Layout): void;
+  /** Opens the catalog from the empty-layout watermark (#385). */
+  onAddWidget?(): void;
   /** Opens the settings form for one instance (#39). */
   onOpenSettings?(instanceId: string): void;
   /** An instance to open (if this context lacks it) and make active; a new object each request (#200). */
@@ -282,6 +284,22 @@ export function dropLabelKey(
   return kind === "tab" ? null : `dropZone.${position}`;
 }
 
+/** What an empty grid shows instead of a blank area (#385): every panel was removed. */
+function EmptyLayout() {
+  const { onAddWidget } = useShared();
+  const { t } = useTranslation();
+  return (
+    <div className="hd-empty-layout">
+      <p>{t("emptyLayout")}</p>
+      {onAddWidget && (
+        <button type="button" className="hd-button hd-button-primary" onClick={onAddWidget}>
+          {t("addWidget")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const components = { widget: WidgetPanel };
 const tabComponents = { widget: WidgetTab };
 
@@ -476,6 +494,7 @@ export function Dashboard(props: DashboardProps) {
           components={components}
           tabComponents={tabComponents}
           rightHeaderActionsComponent={GroupActions}
+          watermarkComponent={EmptyLayout}
           locked={!props.editMode}
           disableDnd={!props.editMode}
           onReady={(e) => {

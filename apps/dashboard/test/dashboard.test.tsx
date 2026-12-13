@@ -467,3 +467,39 @@ test("a layout changed from outside (undo, #374) reloads the arrangement without
   expect(view.container.querySelectorAll(".dv-groupview")).toHaveLength(2);
   expect(props.onLayoutChange).not.toHaveBeenCalled();
 });
+
+const emptyLayout: Layout = {
+  name: "Test",
+  widgets: {},
+  contexts: { desktop: { root: { tabs: [] } } },
+};
+
+test("removing every panel shows the empty-layout watermark and saves an empty root (#385)", async () => {
+  const { props } = setup(true, { onAddWidget: vi.fn() });
+  await flush();
+  expect(screen.queryByText("No widgets")).toBeNull();
+  act(() => screen.getByRole("button", { name: "Remove Chat" }).click());
+  await flush();
+  act(() => screen.getByRole("button", { name: /^Remove/ }).click());
+  await flush();
+  expect(screen.getByText("No widgets")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Add widget" })).toBeTruthy();
+  const saved = vi.mocked(props.onLayoutChange).mock.lastCall?.[0];
+  expect(saved?.contexts.desktop.root).toEqual({ tabs: [] });
+  expect(saved?.widgets).toEqual({});
+});
+
+test.each([false, true])(
+  "an empty layout shows the watermark, whose Add widget opens the catalog (edit mode %s)",
+  async (editMode) => {
+    const onAddWidget = vi.fn();
+    const { view } = setup(editMode, { layout: emptyLayout, onAddWidget });
+    await flush();
+    expect(view.container.querySelectorAll(".dv-groupview").length).toBe(0);
+    const add = screen.getByRole("button", { name: "Add widget" });
+    add.focus();
+    expect(document.activeElement).toBe(add);
+    act(() => add.click());
+    expect(onAddWidget).toHaveBeenCalledOnce();
+  },
+);

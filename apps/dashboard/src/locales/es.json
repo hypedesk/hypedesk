@@ -18,6 +18,7 @@
   },
   "unknownWidget": "El widget \"{{id}}\" no está instalado",
   "invalidSettings": "{{name}}: ajustes no válidos",
+  "emptyLayout": "Sin widgets",
   "addWidget": "Agregar widget",
   "searchWidgets": "Buscar widgets",
   "category": "Categoría",

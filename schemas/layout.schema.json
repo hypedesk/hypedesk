@@ -47,7 +47,28 @@
           "type": "object",
           "properties": {
             "root": {
-              "$ref": "#/$defs/__schema0"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tabs": {
+                      "maxItems": 0,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tabs"
+                  ],
+                  "additionalProperties": false,
+                  "description": "No widgets in this context."
+                }
+              ]
             },
             "floating": {
               "type": "array",
@@ -117,7 +138,28 @@
           "type": "object",
           "properties": {
             "root": {
-              "$ref": "#/$defs/__schema0"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tabs": {
+                      "maxItems": 0,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tabs"
+                  ],
+                  "additionalProperties": false,
+                  "description": "No widgets in this context."
+                }
+              ]
             },
             "floating": {
               "type": "array",
@@ -187,7 +229,28 @@
           "type": "object",
           "properties": {
             "root": {
-              "$ref": "#/$defs/__schema0"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/__schema0"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tabs": {
+                      "maxItems": 0,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tabs"
+                  ],
+                  "additionalProperties": false,
+                  "description": "No widgets in this context."
+                }
+              ]
             },
             "floating": {
               "type": "array",

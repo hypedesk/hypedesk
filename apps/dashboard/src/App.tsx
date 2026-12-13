@@ -176,6 +176,12 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     setEditing(null);
     setSettingsOpen(false);
   };
+  const openCatalog = () => {
+    setEditMode(true);
+    setCatalogOpen(true);
+    setEditing(null);
+    setSettingsOpen(false);
+  };
   const toggleSettings = () => {
     setSettingsOpen(!settingsOpen);
     setSettingsPage(undefined);
@@ -249,16 +255,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         dashboard.current.splitActive(side);
       },
     },
-    {
-      id: "openCatalog",
-      keys: ["A"],
-      run: () => {
-        setEditMode(true);
-        setCatalogOpen(true);
-        setEditing(null);
-        setSettingsOpen(false);
-      },
-    },
+    { id: "openCatalog", keys: ["A"], run: openCatalog },
     { id: "openSettings", keys: ["Ctrl+,"], run: toggleSettings },
     // Edit mode only: elsewhere Ctrl+Z stays with the browser (#374).
     {
@@ -509,6 +506,15 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                     editMode={editMode}
                     onLayoutChange={setLayout}
                     onOpenSettings={setEditing}
+                    onAddWidget={() => {
+                      openCatalog();
+                      // From the empty-layout watermark (#385): the keyboard lands in the catalog.
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLElement>('[data-coachmark="add-widget"] input')
+                          ?.focus(),
+                      );
+                    }}
                     focus={focus}
                   />
                 </OpenSettingsContext>
