@@ -34,6 +34,20 @@ const fields: Fields = {
   alert1_minAmount: { type: "number", label: "Min", value: 0, group: "Alert 1" },
   alert1_maxAmount: { type: "number", label: "Max", value: 0, group: "Alert 1" },
   alert1_video: { type: "video-input", label: "Video", value: "", group: "Alert 1" },
+  box: {
+    type: "rect",
+    label: "Box",
+    value: { x: 10, y: 10, width: 40, height: 20, anchor: "top-left" },
+    lockAspect: true,
+    group: "Layout",
+  },
+  bar: {
+    type: "rect",
+    label: "Bar",
+    value: { x: 0, y: 90, width: 100, height: 10 },
+    resize: "width",
+    group: "Layout",
+  },
 };
 
 function fakeApi(
@@ -475,6 +489,36 @@ test("an invalid value is shown and not saved", async () => {
   await settle();
   expect(screen.getByRole("alert").textContent).toContain("Color: expected a color");
   expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+});
+
+test("a rect is numeric inputs plus an anchor picker, clamped on save", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  const box = within(screen.getByRole("group", { name: "Box" }));
+  const input = (name: string) => box.getByLabelText(name) as HTMLInputElement;
+  expect(input("X (%)").value).toBe("10");
+  expect(input("Height (%)").value).toBe("20");
+  // lockAspect: the height follows the width.
+  fireEvent.change(input("Width (%)"), { target: { value: "80" } });
+  expect(input("Height (%)").value).toBe("40");
+  fireEvent.change(input("X (%)"), { target: { value: "50" } });
+  const anchor = box.getByLabelText("Anchor") as HTMLSelectElement;
+  expect(anchor.options).toHaveLength(9);
+  fireEvent.change(anchor, { target: { value: "bottom-center" } });
+  // resize: "width" leaves only the width; no anchor in the default, so no picker.
+  const bar = within(screen.getByRole("group", { name: "Bar" }));
+  expect((bar.getByLabelText("Height (%)") as HTMLInputElement).disabled).toBe(true);
+  expect((bar.getByLabelText("Width (%)") as HTMLInputElement).disabled).toBe(false);
+  expect(bar.queryByLabelText("Anchor")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "PUT",
+    path: "/api/widgets/instances/i1",
+    body: { data: { box: { x: 20, y: 10, width: 80, height: 40, anchor: "bottom-center" } } },
+  });
 });
 
 test("Test alerts is one picker (type + platform + tier) and a single Test button", async () => {

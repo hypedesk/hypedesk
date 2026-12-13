@@ -16,8 +16,9 @@ const widget = (id: string) => ({
     license: "MIT",
   }),
   "widget.html":
-    '<h1 id="title">{{title}}</h1><p id="load"></p><p id="alert"></p><p id="live"></p>',
-  "widget.css": "#title{color:{{color}}}",
+    '<h1 id="title">{{title}}</h1><p id="load"></p><p id="alert"></p><p id="live"></p><div id="box" data-anchor="{{box.anchor}}"></div>',
+  "widget.css":
+    "#title{color:{{color}}}#box{position:fixed;left:{{box.x}}%;top:{{box.y}}%;width:{{box.width}}%;height:{{box.height}}%}",
   "widget.js": `
 const $ = (id) => document.getElementById(id);
 window.addEventListener("onWidgetLoad", (e) => {
@@ -36,6 +37,12 @@ window.addEventListener("onEventReceived", (e) => {
     title: { type: "text", label: "Title", value: "Hello" },
     color: { type: "colorpicker", label: "Color", value: "#ff0000" },
     widgetDuration: { type: "number", label: "Duration", value: 10 },
+    box: {
+      type: "rect",
+      label: "Box",
+      value: { x: 10, y: 10, width: 20, height: 20, anchor: "center" },
+      group: "Layout",
+    },
     // One Alert Box variation (#312's names), so the dashboard offers its "Test".
     alert1_type: {
       type: "dropdown",
@@ -161,6 +168,47 @@ test("Settings → OBS: an instance URL, test an alert tier, the editor and sett
   await page.keyboard.press("Escape");
   await expect(editor).toBeHidden();
   await expect(card.getByRole("button", { name: "Edit E2E widget" })).toBeFocused();
+  await request.delete(`/api/widgets/${id}`);
+});
+
+test("a rect field: the form's numbers and anchor are clamped on save and fill {{box.x}}", async ({
+  page,
+  context,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const { instances } = await install(request, id);
+  const instance = instances[0];
+  if (!instance) throw new Error("no first instance");
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  await editor.getByText("Layout").click();
+  const box = editor.getByRole("group", { name: "Box" });
+  await box.getByLabel("Width (%)").fill("50");
+  await box.getByLabel("X (%)").fill("90");
+  await box.getByLabel("Anchor").selectOption({ label: "Bottom right" });
+  await editor.getByRole("button", { name: "Save settings" }).click();
+  await expect(box.getByLabel("X (%)")).toHaveValue("50");
+
+  const saved = await (await request.get("/api/widgets")).json();
+  const data = saved
+    .find((w: { id: string }) => w.id === id)
+    .instances.find((i: { id: string }) => i.id === instance.id).data;
+  expect(data.box).toEqual({ x: 50, y: 10, width: 50, height: 20, anchor: "bottom-right" });
+
+  const overlay = await context.newPage();
+  await overlay.setViewportSize({ width: 1000, height: 500 });
+  await overlay.goto(instance.url);
+  const el = overlay.locator("#box");
+  await expect(el).toHaveAttribute("data-anchor", "bottom-right");
+  await expect(el).toHaveCSS("left", "500px");
+  await expect(el).toHaveCSS("width", "500px");
+  await expect(el).toHaveCSS("top", "50px");
   await request.delete(`/api/widgets/${id}`);
 });
 

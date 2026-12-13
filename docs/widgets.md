@@ -31,6 +31,64 @@ JavaScript, no build step. Copy one, change its `id`, and install the folder or 
 - Texts in English and Spanish at least: the page's `<html lang>` comes from the URL's `?lang=`.
 - Bought media stays in the user's media library (`library:<path>`). Never commit it.
 
+## Position and size (`rect`)
+
+A `rect` field is a box in the widget's viewport (the browser source, which covers the whole OBS
+canvas). Declare one for anything the user should place: an alert box, a chat column, a bar.
+
+```json
+{
+  "box": {
+    "type": "rect",
+    "label": "Alert box",
+    "group": "Layout",
+    "value": { "x": 30, "y": 10, "width": 40, "height": 50, "anchor": "bottom-center" },
+    "lockAspect": true,
+    "min": { "width": 10, "height": 10 }
+  }
+}
+```
+
+- `x`, `y`, `width` and `height` are percent (0–100) of the viewport, from its top-left corner. The
+  box always fits: a saved value is clamped into the viewport and up to `min`.
+- `anchor` (optional) is one of nine points, `top-left`, `top-center`, `top-right`, `center-left`,
+  `center`, `center-right`, `bottom-left`, `bottom-center`, `bottom-right`: where the content sits
+  when it is smaller than the box. Leave it out of the default and the user gets no anchor picker.
+- `resize` (`both` by default, `width`, `height` or `none`) and `lockAspect` limit what the user can
+  change; `min` is `{ width?, height? }` in percent.
+
+In the overlay editor the user drags and resizes the box over the preview; the settings form shows it
+as numbers and an anchor picker. Use the parts as placeholders, or `fieldData.box` (the object) in
+`widget.js` and on `hypedesk:settings`:
+
+```css
+#box {
+  position: absolute;
+  left: {{box.x}}%;
+  top: {{box.y}}%;
+  width: {{box.width}}%;
+  height: {{box.height}}%;
+  display: flex;
+}
+/* The anchor, e.g. as a data attribute: <div id="box" data-anchor="{{box.anchor}}"> */
+#box[data-anchor^="top"] { align-items: flex-start; }
+#box[data-anchor^="center"] { align-items: center; }
+#box[data-anchor^="bottom"] { align-items: flex-end; }
+#box[data-anchor$="left"] { justify-content: flex-start; }
+#box[data-anchor$="center"] { justify-content: center; }
+#box[data-anchor$="right"] { justify-content: flex-end; }
+```
+
+```js
+const place = (box) =>
+  Object.assign(document.getElementById("box").style, {
+    left: `${box.x}%`,
+    top: `${box.y}%`,
+    width: `${box.width}%`,
+    height: `${box.height}%`,
+  });
+```
+
 ## Testing the official widgets
 
 `apps/overlays/test/widgets/` runs each official widget in happy-dom with a fake `HypeDesk`

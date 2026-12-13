@@ -21,25 +21,33 @@ An object of fields by name. A name is usable as a `{{name}}` placeholder
 `widgetDuration` (seconds the widget holds the alert queue). Schema:
 [`schemas/fields.schema.json`](../../schemas/fields.schema.json).
 
-| type                                                      | value                                                      | extra                    |
-| --------------------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
-| `text`, `button`                                          | string (a button sends it as `widget-button`)              |                          |
-| `checkbox`                                                | boolean                                                    |                          |
-| `colorpicker`                                             | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                          |
-| `number`                                                  | number                                                     | `min?`, `max?`, `step?`  |
-| `slider`                                                  | number                                                     | `min`, `max`, `step?`    |
-| `dropdown`                                                | one key of `options`                                       | `options`: value → label |
-| `image-input`, `video-input`, `sound-input`, `font-input` | media reference, or a list with `multiple: true`           | `multiple?`              |
-| `googleFont`                                              | font family name                                           |                          |
-| `hidden`                                                  | any JSON                                                   | `label` optional         |
+| type                                                      | value                                                      | extra                            |
+| --------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------- |
+| `text`, `button`                                          | string (a button sends it as `widget-button`)              |                                  |
+| `checkbox`                                                | boolean                                                    |                                  |
+| `colorpicker`                                             | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` |                                  |
+| `number`                                                  | number                                                     | `min?`, `max?`, `step?`          |
+| `slider`                                                  | number                                                     | `min`, `max`, `step?`            |
+| `dropdown`                                                | one key of `options`                                       | `options`: value → label         |
+| `image-input`, `video-input`, `sound-input`, `font-input` | media reference, or a list with `multiple: true`           | `multiple?`                      |
+| `googleFont`                                              | font family name                                           |                                  |
+| `hidden`                                                  | any JSON                                                   | `label` optional                 |
+| `rect`                                                    | `{ x, y, width, height, anchor? }` in percent (0–100)      | `resize?`, `lockAspect?`, `min?` |
 
 Every field also has `label` and an optional `group` (section of the form). A **media reference** is
 `""` (none), a path inside the widget folder (`assets/follow.webm`), `library:<path>` in the user's
 media library, or an `https:` URL, with an extension of its kind (`MEDIA_TYPES`).
 
+A **`rect`** is a box in the widget's viewport, from its top-left corner, in percent: `anchor` (one
+of `RECT_ANCHORS`: `top-left`, `top-center`, … `bottom-right`) says where the content sits when it is
+smaller than the box. `resize` (`both`, `width`, `height` or `none`; default `both`) and
+`lockAspect` limit what the editor's handles change; `min` is `{ width?, height? }` in percent. A
+saved box is clamped into the viewport and up to `min` (`clampValue`); a default that is not inside
+it is an error. See [docs/widgets.md](../../docs/widgets.md#position-and-size-rect).
+
 `resolveFieldData(fields, data)` builds `fieldData`: each value from `data.json` (or an instance's
-settings) when it is valid for its field, otherwise the default, with the invalid ones reported.
-Values of removed fields are dropped; buttons keep their own value.
+settings) when it is valid for its field (after `clampValue`), otherwise the default, with the
+invalid ones reported. Values of removed fields are dropped; buttons keep their own value.
 
 ## Listeners
 
