@@ -16,10 +16,14 @@ import {
 } from "dockview-react";
 import {
   createContext,
+  memo,
   type Ref,
+  useCallback,
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -71,44 +75,91 @@ type Move =
   | { kind: "float" }
   | { kind: "window" };
 
+/**
+ * What panels, tabs and group actions share (#384). Its identity never changes, so a Dashboard
+ * render does not re-render them: each one subscribes to the props it reads (`useShared`), and
+ * re-renders only when that part changes.
+ */
+interface Shared {
+  /** The latest props. */
+  get(): DashboardProps;
+  subscribe(listener: () => void): () => void;
+  move(panel: IDockviewPanel, move: Move): void;
+  /** Merges a patch into one instance's stored settings, and saves the layout. */
+  setSettings(id: string, patch: object): void;
+}
 // Panels and tabs render through dockview's portals; React context still reaches them.
-const PropsContext = createContext<
-  (DashboardProps & { move(panel: IDockviewPanel, move: Move): void }) | null
->(null);
-const useShared = () => {
-  const props = useContext(PropsContext);
-  if (!props) throw new Error("Dashboard context missing");
-  return props;
+const SharedContext = createContext<Shared | null>(null);
+const useDashboard = () => {
+  const shared = useContext(SharedContext);
+  if (!shared) throw new Error("Dashboard context missing");
+  return shared;
 };
+/** One part of the latest props. `select` must return a value that stays equal while unchanged. */
+function useShared<T>(select: (props: DashboardProps) => T): T {
+  const shared = useDashboard();
+  return useSyncExternalStore(shared.subscribe, () => select(shared.get()));
+}
 
 type InstanceSource = Pick<DashboardProps, "layout" | "registry" | "onLayoutChange">;
 
-/** An instance's definition and props, or why it cannot render. */
-function instanceProps({ layout, registry, onLayoutChange }: InstanceSource, id: string) {
+/** Merges a patch into an instance's stored settings; throws if the result is invalid. */
+function patchSettings(
+  { layout, registry, onLayoutChange }: InstanceSource,
+  id: string,
+  patch: object,
+) {
   const instance = layout.widgets[id];
   const def = instance && registry.get(instance.widget);
-  if (!instance || !def) return { error: "unknown" as const, widget: instance?.widget ?? id };
-  let settings: unknown;
-  try {
-    settings = resolveSettings(def, instance.settings);
-  } catch {
-    return { error: "invalid" as const, def };
-  }
-  const setSettings = (patch: object) => {
-    // Stored settings stay partial (only what differs from the defaults is kept as given).
-    const stored = { ...instance.settings, ...patch };
-    resolveSettings(def, stored);
-    onLayoutChange({
-      ...layout,
-      widgets: { ...layout.widgets, [id]: { ...instance, settings: stored } },
-    });
-  };
-  return { def, props: { instanceId: id, settings, setSettings } };
+  if (!instance || !def) return;
+  // Stored settings stay partial (only what differs from the defaults is kept as given).
+  const stored = { ...instance.settings, ...patch };
+  resolveSettings(def, stored);
+  onLayoutChange({
+    ...layout,
+    widgets: { ...layout.widgets, [id]: { ...instance, settings: stored } },
+  });
 }
 
-/** One instance's widget, without chrome: a dashboard panel, or a whole OBS source (#262). */
-export function WidgetInstance({ id, ...source }: InstanceSource & { id: string }) {
-  const r = instanceProps(source, id);
+type Instance = Layout["widgets"][string];
+
+/**
+ * An instance's definition and props, or why it cannot render. The result keeps its identity while
+ * the instance, its definition and `update` do, so the widget does not re-render (#384).
+ */
+function useInstance(
+  id: string,
+  instance: Instance | undefined,
+  registry: DashboardProps["registry"],
+  update: (id: string, patch: object) => void,
+) {
+  const def = instance && registry.get(instance.widget);
+  const setSettings = useCallback((patch: object) => update(id, patch), [id, update]);
+  return useMemo(() => {
+    if (!instance || !def) return { error: "unknown" as const, widget: instance?.widget ?? id };
+    let settings: unknown;
+    try {
+      settings = resolveSettings(def, instance.settings);
+    } catch {
+      return { error: "invalid" as const, def };
+    }
+    return { def, props: { instanceId: id, settings, setSettings } };
+  }, [id, instance, def, setSettings]);
+}
+
+/** Renders one instance; memoized by the instance's identity and a stable `update` (#384). */
+const InstanceView = memo(function InstanceView({
+  id,
+  instance,
+  registry,
+  update,
+}: {
+  id: string;
+  instance: Instance | undefined;
+  registry: DashboardProps["registry"];
+  update: (id: string, patch: object) => void;
+}) {
+  const r = useInstance(id, instance, registry, update);
   const { t } = useTranslation();
   if (r.error === "unknown")
     return <div className="hd-panel-message">{t("unknownWidget", { id: r.widget })}</div>;
@@ -116,10 +167,34 @@ export function WidgetInstance({ id, ...source }: InstanceSource & { id: string 
     return <div className="hd-panel-message">{t("invalidSettings", { name: r.def.name })}</div>;
   const Widget = r.def.component;
   return <Widget {...r.props} />;
+});
+
+/** One instance's widget, without chrome: a dashboard panel, or a whole OBS source (#262). */
+export function WidgetInstance({ id, ...source }: InstanceSource & { id: string }) {
+  // setSettings reads the latest layout when called, so its identity stays the same.
+  const latest = useRef(source);
+  latest.current = source;
+  const update = useCallback(
+    (i: string, patch: object) => patchSettings(latest.current, i, patch),
+    [],
+  );
+  return (
+    <InstanceView
+      id={id}
+      instance={source.layout.widgets[id]}
+      registry={source.registry}
+      update={update}
+    />
+  );
 }
 
 function WidgetPanel({ api }: IDockviewPanelProps) {
-  return <WidgetInstance {...useShared()} id={api.id} />;
+  const shared = useDashboard();
+  const instance = useShared((p) => p.layout.widgets[api.id]);
+  const registry = useShared((p) => p.registry);
+  return (
+    <InstanceView id={api.id} instance={instance} registry={registry} update={shared.setSettings} />
+  );
 }
 
 /** A panel's display name, in the UI language. */
@@ -130,7 +205,7 @@ function panelTitle({ layout, registry }: Pick<DashboardProps, "layout" | "regis
 function usePanelTitle(id: string) {
   // Subscribes to language changes, so titles follow the UI language.
   useTranslation();
-  return panelTitle(useShared(), id);
+  return useShared((p) => panelTitle(p, id));
 }
 
 /** A group's name in the group menu: the titles of its tabs. */
@@ -141,7 +216,7 @@ const groupTitle = (
 
 /** Tab with the title only: buttons inside role=tab are nested-interactive (#340). */
 function WidgetTab({ api }: IDockviewPanelHeaderProps) {
-  const { editMode } = useShared();
+  const editMode = useShared((p) => p.editMode);
   const title = usePanelTitle(api.id);
   return (
     // The tooltip shows the full name when a narrow group truncates the tab (#349).
@@ -185,7 +260,7 @@ function GroupMenu({
   panel: IDockviewPanel;
   title: string;
 }) {
-  const shared = useShared();
+  const shared = useDashboard();
   const { t } = useTranslation();
   const others = containerApi.groups.filter((g) => g !== group);
   const location = group.api.location.type;
@@ -225,8 +300,10 @@ function GroupMenu({
         ].filter(Boolean);
         return (
           <>
-            {shared.onOpenSettings &&
-              button("settings", t("groupMenu.settings"), () => shared.onOpenSettings?.(panel.id))}
+            {shared.get().onOpenSettings &&
+              button("settings", t("groupMenu.settings"), () =>
+                shared.get().onOpenSettings?.(panel.id),
+              )}
             {inGroup.length > 0 && (
               <fieldset className="hd-move-groups">
                 <legend>{t("groupMenu.move")}</legend>
@@ -237,7 +314,7 @@ function GroupMenu({
               <fieldset className="hd-move-groups">
                 <legend>{t("move.toGroup")}</legend>
                 {others.map((g) =>
-                  item(`group-${g.id}`, groupTitle(shared, g), { kind: "group", group: g }),
+                  item(`group-${g.id}`, groupTitle(shared.get(), g), { kind: "group", group: g }),
                 )}
               </fieldset>
             )}
@@ -256,17 +333,24 @@ function GroupMenu({
  * active panel (shown only on the active or hovered group, dashboard.css).
  */
 function GroupActions({ containerApi, group, activePanel }: IDockviewHeaderActionsProps) {
-  const shared = useShared();
+  const shared = useDashboard();
   const { t } = useTranslation();
-  const active = activePanel && instanceProps(shared, activePanel.id);
-  const Header = active && !active.error ? active.def.header : undefined;
-  const title = usePanelTitle(activePanel?.id ?? "");
-  const header = Header && active?.props && (
+  const id = activePanel?.id ?? "";
+  const editMode = useShared((p) => p.editMode);
+  const active = useInstance(
+    id,
+    useShared((p) => p.layout.widgets[id]),
+    useShared((p) => p.registry),
+    shared.setSettings,
+  );
+  const Header = activePanel && !active.error ? active.def.header : undefined;
+  const title = usePanelTitle(id);
+  const header = Header && active.props && (
     <div className="hd-widget-header">
       <Header {...active.props} />
     </div>
   );
-  if (!shared.editMode) return header ?? null;
+  if (!editMode) return header ?? null;
   return (
     <div className="hd-group-actions">
       {header}
@@ -329,13 +413,19 @@ export function dropLabelKey(
 
 /** What an empty grid shows instead of a blank area (#385): every panel was removed. */
 function EmptyLayout() {
-  const { onAddWidget } = useShared();
+  const shared = useDashboard();
+  // Only whether there is one: App passes a new function on every render.
+  const canAdd = useShared((p) => Boolean(p.onAddWidget));
   const { t } = useTranslation();
   return (
     <div className="hd-empty-layout">
       <p>{t("emptyLayout")}</p>
-      {onAddWidget && (
-        <button type="button" className="hd-button hd-button-primary" onClick={onAddWidget}>
+      {canAdd && (
+        <button
+          type="button"
+          className="hd-button hd-button-primary"
+          onClick={() => shared.get().onAddWidget?.()}
+        >
           {t("addWidget")}
         </button>
       )}
@@ -386,6 +476,26 @@ export function Dashboard(props: DashboardProps) {
   // dockview callbacks read the latest props from this ref.
   const shared = useRef({ props });
   shared.current.props = props;
+  // The context panels read (#384): created once, and told after each commit that props may have
+  // changed. Each subscriber re-renders only if the part it selects changed.
+  const [context] = useState(() => {
+    const listeners = new Set<() => void>();
+    return {
+      value: {
+        get: () => shared.current.props,
+        subscribe(listener: () => void) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        move: (panel: IDockviewPanel, m: Move) => moveRef.current(panel, m),
+        setSettings: (id: string, patch: object) => patchSettings(shared.current.props, id, patch),
+      } satisfies Shared,
+      notify: () => {
+        for (const listener of listeners) listener();
+      },
+    };
+  });
+  useLayoutEffect(context.notify);
   const api = useRef<DockviewApi | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
@@ -436,6 +546,8 @@ export function Dashboard(props: DashboardProps) {
     // The menu's trigger may have gone with the old group: keep the focus on the moved tab.
     focusTab(panel.id);
   };
+  const moveRef = useRef(move);
+  moveRef.current = move;
   useImperativeHandle(props.ref, () => ({
     splitActive(side) {
       const a = api.current;
@@ -564,7 +676,7 @@ export function Dashboard(props: DashboardProps) {
   };
 
   return (
-    <PropsContext.Provider value={{ ...props, move }}>
+    <SharedContext.Provider value={context.value}>
       {/* The lock class sits outside dockview: floating windows mount next to its grid. */}
       <div
         ref={root}
@@ -641,6 +753,6 @@ export function Dashboard(props: DashboardProps) {
           {announcement}
         </p>
       </div>
-    </PropsContext.Provider>
+    </SharedContext.Provider>
   );
 }
