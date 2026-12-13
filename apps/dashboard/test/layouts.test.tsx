@@ -100,6 +100,79 @@ test("the manager lists layouts and renames, duplicates, exports and deletes the
   expect(switcher()).toBeTruthy();
 });
 
+test("Reset to preset restores the preset's contexts and keeps widget settings (#383)", async () => {
+  const { store, mod } = setup();
+  // Experimenting: chat alone on desktop, feed settings changed, the dock context gone.
+  store.save("gaming", {
+    ...gaming,
+    widgets: {
+      ...gaming.widgets,
+      "feed-1": { widget: "core.activity-feed", settings: { minAmount: 5 } },
+    },
+    contexts: {
+      desktop: { root: { tabs: ["chat-1", "feed-1", "gifters-1", "send-1", "user-1"] } },
+    },
+  });
+  const list = openManager();
+  const menu = (name: string) => {
+    fireEvent.click(within(list).getByRole("button", { name: `${name} actions` }));
+    return screen.getByRole("menu");
+  };
+
+  // Only layouts created from a preset offer it: "Mod" is a plain copy.
+  expect(within(menu("Mod")).queryByRole("menuitem", { name: "Reset to preset" })).toBeNull();
+  fireEvent.click(within(list).getByRole("button", { name: "Mod actions" }));
+
+  fireEvent.click(within(menu("Gaming")).getByRole("menuitem", { name: "Reset to preset" }));
+  // The confirm row: nothing changes until it is confirmed.
+  const confirm = screen.getByRole("menu");
+  expect(within(confirm).getByText(/Reset "Gaming" to its preset\?/)).toBeTruthy();
+  expect(store.get().layouts.gaming?.contexts.dock).toBeUndefined();
+  await act(async () => {
+    fireEvent.click(within(confirm).getByRole("menuitem", { name: "Reset" }));
+  });
+  const reset = store.get().layouts.gaming;
+  expect(reset?.contexts).toEqual(gaming.contexts);
+  expect(reset?.widgets["feed-1"]?.settings).toEqual({ minAmount: 5 });
+  expect(within(screen.getByRole("menu")).getByText("Done ✓")).toBeTruthy();
+  expect(store.get().layouts[mod]).toEqual({ ...gaming, name: "Mod" });
+});
+
+test("a failed Reset to preset says so (#383)", async () => {
+  const { store } = setup();
+  vi.spyOn(store, "commit").mockRejectedValue(new Error("refused"));
+  const list = openManager();
+  fireEvent.click(within(list).getByRole("button", { name: "Gaming actions" }));
+  fireEvent.click(
+    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset to preset" }),
+  );
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset" }));
+  });
+  expect(
+    within(screen.getByRole("menu")).getByText("Something went wrong. Try again."),
+  ).toBeTruthy();
+});
+
+test("a pending reset keeps its menu open when the disabled button drops focus (#383)", async () => {
+  const { store } = setup();
+  let land = () => {};
+  vi.spyOn(store, "commit").mockImplementation(() => new Promise<void>((r) => (land = r)));
+  const list = openManager();
+  fireEvent.click(within(list).getByRole("button", { name: "Gaming actions" }));
+  fireEvent.click(
+    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset to preset" }),
+  );
+  const button = within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset" });
+  fireEvent.click(button);
+  // Browsers blur a focused button when it becomes disabled (pending).
+  fireEvent.blur(button, { relatedTarget: null });
+  await act(async () => land());
+  const menu = screen.getByRole("menu");
+  expect(within(menu).getByText("Done ✓")).toBeTruthy();
+  expect(within(menu).getByRole("menuitem", { name: "Close" })).toBeTruthy();
+});
+
 test("import shows validation errors, warnings and a preview, then stores the layout", async () => {
   const { store } = setup();
   openManager();

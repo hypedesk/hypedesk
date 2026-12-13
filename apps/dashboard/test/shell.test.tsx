@@ -151,7 +151,7 @@ test("picking a chatter brings the user card tab to the front, once per pick (is
 });
 
 test("no preset duplicates the top bar's viewers or the status bar's connections (#200)", () => {
-  for (const preset of Object.values(presets)) {
+  for (const preset of Object.values(presets.PRESETS)) {
     const widgets = Object.values(preset.widgets).map((w) => w.widget);
     expect(widgets).not.toContain("core.viewer-metrics");
     expect(widgets).not.toContain("core.connection-status");

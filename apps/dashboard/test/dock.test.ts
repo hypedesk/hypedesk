@@ -119,9 +119,12 @@ const dropOverlay = (from: string, target: string, fx: number) => `(async () => 
     radius: c.borderTopLeftRadius,
     transition: c.transitionDuration,
   };
+  // tabAnimation "smooth" (#382) collapses the dragged tab and slides tabs apart instead of a line.
+  const smooth = src.classList.contains("dv-tab--dragging");
   fire(src, "dragend");
   return {
     overlay: out,
+    smooth,
     accent: token("color", "var(--color-accent)"),
     tint: token("background-color", "color-mix(in srgb, var(--color-accent) 22%, transparent)"),
     radius: token("border-top-left-radius", "var(--radius-panel)"),
@@ -307,7 +310,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
 
   // #372: dockview reads the --dv-drag-over-border shorthand, so the -color variable alone painted
   // no border; the split overlay was a faint 15 % tint and a tab drop looked the same as a split.
-  test("drop overlay: accent border, tint and panel radius; a line between tabs", async () => {
+  test("drop overlay: accent border, tint and panel radius; smooth tabs, or a line under reduced motion", async () => {
     const page = await open("lang=en");
     try {
       await page.eval(`document.querySelector(".hd-topbar .hd-button-primary").click()`);
@@ -320,6 +323,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       await motion("no-preference");
       type Probe = {
         overlay: Record<string, string | number | boolean> | null;
+        smooth: boolean;
         accent: string;
         tint: string;
         radius: string;
@@ -341,8 +345,9 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
       const tab = await page.eval<Probe>(
         dropOverlay("Unified chat", '.dv-tab[aria-label="Top gifters"]', 0.2),
       );
-      expect(tab.overlay).toMatchObject({ line: true, borderColor: tab.accent });
-      expect(tab.overlay?.width).toBeLessThanOrEqual(4);
+      // Smooth tab animation (#382): the tabs make room for the drop, so there is no line.
+      expect(tab.smooth).toBe(true);
+      expect(tab.overlay?.line).not.toBe(true);
 
       // Reduced motion: the overlay jumps instead of sliding.
       expect(split.overlay?.transition).not.toBe("0s");
@@ -351,6 +356,13 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
         dropOverlay("Send message", ".dv-groupview .dv-content-container", 0.03),
       );
       expect(still.overlay?.transition).toBe("0s");
+      const stillTab = await page.eval<Probe>(
+        dropOverlay("Unified chat", '.dv-tab[aria-label="Top gifters"]', 0.2),
+      );
+      // Without the animation a tab drop shows the line between tabs again (#372).
+      expect(stillTab.smooth).toBe(false);
+      expect(stillTab.overlay).toMatchObject({ line: true, borderColor: stillTab.accent });
+      expect(stillTab.overlay?.width).toBeLessThanOrEqual(4);
     } finally {
       await page.close();
     }

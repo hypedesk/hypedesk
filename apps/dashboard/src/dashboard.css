@@ -238,9 +238,23 @@ html[data-canvas="v"] .hd-widget-view {
 }
 /* ---- end #373 ---- */
 
+/* ---- Floating groups (#377) ----
+   A floating window sits above the grid, so lift it with a shadow and a border; otherwise it
+   blends into the panels under it. In edit mode the groups are arranged, not read: dragging must
+   not select text. Locked mode keeps selection so chat text can still be copied. */
+.hd-dockview .dv-resize-container {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-bg-app) 70%, transparent);
+  outline: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+}
+.hd-dashboard:not(.hd-locked) .dv-groupview {
+  user-select: none;
+}
+/* ---- end #377 ---- */
+
 /* ---- Move menu (#381) ----
    The keyboard alternative to dragging a panel (WCAG 2.5.7): a menu in the group actions. */
-.hd-move-menu .hd-menu {
+.hd-group-menu .hd-menu {
   min-width: 200px;
 }
 .hd-move-groups {
@@ -259,7 +273,7 @@ html[data-canvas="v"] .hd-widget-view {
   font-size: 11px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hd-move-menu .hd-menu {
+  .hd-group-menu .hd-menu {
     animation: hd-move-menu-in 120ms ease-out;
   }
 }
@@ -270,6 +284,30 @@ html[data-canvas="v"] .hd-widget-view {
   }
 }
 /* ---- end #381 ---- */
+
+/* ---- Compact group actions (#382) ----
+   One "⋯" menu per group plus ×, and × only on the active, hovered or focused group, so narrow
+   groups (the 400 px dock) keep their width for tabs. The menu's Remove stays reachable anywhere. */
+.hd-group-actions {
+  gap: 2px;
+}
+.hd-tab-action svg {
+  display: block;
+}
+.dv-groupview:not(.dv-active-group, :hover, :focus-within) .hd-group-remove {
+  display: none;
+}
+/* ---- end #382 ---- */
+
+/* --- Catalog drag (#380) ------------------------------------------------------------------ */
+/* Catalog cards drag into the layout; dockview's drop overlay (#372) shows where they land. */
+.hd-catalog-item[draggable="true"] {
+  cursor: grab;
+}
+.hd-catalog-item[draggable="true"]:active {
+  cursor: grabbing;
+}
+/* --- end catalog drag (#380) -------------------------------------------------------------- */
 
 /* ---- Add widget flash (#379) ----
    Dashboard.tsx puts .hd-flash on the group that just got a widget from the catalog, for 600 ms:
@@ -371,3 +409,20 @@ html[data-canvas="v"] .hd-widget-view {
   }
 }
 /* ---- end #375 ---- */
+
+/* ---- Empty-layout watermark (#385) ---- */
+.hd-empty-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+  height: 100%;
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-panel);
+  color: var(--color-text-secondary);
+}
+.hd-empty-layout p {
+  margin: 0;
+}
+/* ---- end #385 ---- */

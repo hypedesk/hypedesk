@@ -68,7 +68,7 @@ const next = async () => {
 
 async function setup(streamerbot?: string) {
   const api = fakeApi(streamerbot);
-  const onFinish = vi.fn<(layout: Layout | null) => void>();
+  const onFinish = vi.fn<(layout: Layout | null, preset?: string) => void>();
   const onSkip = vi.fn();
   render(
     <Onboarding
@@ -183,6 +183,7 @@ test("walks every step: platforms pick sources, Streamer.bot asks for its passwo
   await settle();
   const layout = onFinish.mock.calls[0]?.[0];
   expect(layout?.name).toBe("Compact OBS dock");
+  expect(onFinish.mock.calls[0]?.[1]).toBe("dock"); // the manager can reset it to the preset (#383)
   expect(Object.values(layout?.widgets ?? {}).map((w) => w.widget)).toContain("core.top-gifters");
   expect(api.calls).toContainEqual({
     method: "PUT",

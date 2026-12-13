@@ -129,14 +129,14 @@ test("the shortcut help lists undo and redo", async () => {
 test("a move from the keyboard Move menu (#381) is undone like a drag", async () => {
   const { current } = await setup();
   edit();
-  fireEvent.click(screen.getByRole("button", { name: "Move Clock…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Clock" }));
   fireEvent.click(screen.getByRole("button", { name: "Quick notes" }));
   await flush();
   expect(current().contexts.desktop?.root).toMatchObject({ tabs: ["notes-1", "clock-1"] });
   expect(key(ctrlZ).defaultPrevented).toBe(true);
   await flush();
   expect(current()).toEqual(layout);
-  expect(screen.getAllByRole("button", { name: /^Move .*…$/ })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /^Actions for / })).toHaveLength(2);
 });
 
 test("adding a widget (#379) shows an Added toast whose Undo removes it", async () => {
@@ -154,4 +154,36 @@ test("adding a widget (#379) shows an Added toast whose Undo removes it", async 
   expect(current()).toEqual(layout);
   expect(screen.getAllByRole("button", { name: "Remove Clock" })).toHaveLength(1);
   expect(screen.queryByText("Added Clock")).toBeNull();
+});
+
+test("removing every widget saves an empty layout with a watermark, undoable; its Add widget opens the catalog (#385)", async () => {
+  const { current } = await setup();
+  edit();
+  await removeClock();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Quick notes" }));
+  await flush();
+  expect(current().contexts.desktop.root).toEqual({ tabs: [] });
+  expect(current().widgets).toEqual({});
+  expect(screen.getByText("No widgets")).toBeTruthy();
+  // Undo brings the last widget back, in place of the watermark.
+  expect(key(ctrlZ).defaultPrevented).toBe(true);
+  await flush();
+  expect(screen.queryByText("No widgets")).toBeNull();
+  expect(key(redoKeys).defaultPrevented).toBe(true);
+  await flush();
+  // Locked, the watermark still offers the catalog, which takes the keyboard focus.
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  await flush();
+  const add = within(
+    screen.getByText("No widgets").closest(".hd-empty-layout") as HTMLElement,
+  ).getByRole("button", { name: "Add widget" });
+  fireEvent.click(add);
+  await act(() => new Promise(requestAnimationFrame));
+  const catalog = screen.getByRole("complementary", { name: "Add widget" });
+  expect(document.activeElement).toBe(within(catalog).getByRole("searchbox"));
+  // Adding from the catalog fills the empty grid and is saved.
+  fireEvent.click(within(catalog).getByRole("button", { name: "Add Clock" }));
+  await flush();
+  expect(screen.queryByText("No widgets")).toBeNull();
+  expect(Object.values(current().widgets).map((w) => w.widget)).toEqual(["core.clock"]);
 });

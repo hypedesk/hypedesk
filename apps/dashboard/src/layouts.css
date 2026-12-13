@@ -525,3 +525,8 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* ---- Reset to preset (#383): the confirm row's result lines up with the menu's text ---- */
+.hd-menu .hd-action-status {
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+}
