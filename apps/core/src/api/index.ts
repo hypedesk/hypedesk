@@ -515,7 +515,10 @@ export async function startApi({
       return first && widgetServer && `http://${HOST}:${widgetServer.port}/w/${first.id}/`;
     }),
   );
-  const dashboard = dashboardRoutes(dashboardDir);
+  const dashboard = dashboardRoutes(
+    dashboardDir,
+    widgetServer && `http://${HOST}:${widgetServer.port}`,
+  );
   if (dashboard) app.route("/", dashboard);
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
