@@ -238,6 +238,20 @@ html[data-canvas="v"] .hd-widget-view {
 }
 /* ---- end #373 ---- */
 
+/* ---- Floating groups (#377) ----
+   A floating window sits above the grid, so lift it with a shadow and a border; otherwise it
+   blends into the panels under it. In edit mode the groups are arranged, not read: dragging must
+   not select text. Locked mode keeps selection so chat text can still be copied. */
+.hd-dockview .dv-resize-container {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-bg-app) 70%, transparent);
+  outline: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+}
+.hd-dashboard:not(.hd-locked) .dv-groupview {
+  user-select: none;
+}
+/* ---- end #377 ---- */
+
 /* ---- Move menu (#381) ----
    The keyboard alternative to dragging a panel (WCAG 2.5.7): a menu in the group actions. */
 .hd-move-menu .hd-menu {

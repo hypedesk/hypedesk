@@ -504,6 +504,8 @@ export function Dashboard(props: DashboardProps) {
           rightHeaderActionsComponent={GroupActions}
           locked={!props.editMode}
           disableDnd={!props.editMode}
+          // Keep every floating window wholly on screen (#377); the default lets it hang off by all but 100px.
+          floatingGroupBounds="boundedWithinViewport"
           onReady={(e) => {
             api.current = e.api;
             e.api.onDidLayoutChange(onChange);
