@@ -1089,7 +1089,6 @@
     }
   },
   "move": {
-    "button": "Mover {{title}}…",
     "tabLeft": "Mover pestaña a la izquierda",
     "tabRight": "Mover pestaña a la derecha",
     "split": {
@@ -1121,6 +1120,19 @@
   },
   "layoutHistory": {
     "undo": "Deshacer",
+    "added": "Se agregó {{name}}",
     "removed": "Se quitó {{name}}"
+  },
+  "groupMenu": {
+    "button": "Acciones de {{title}}",
+    "settings": "Ajustes",
+    "move": "Mover",
+    "remove": "Quitar"
+  },
+  "editBar": {
+    "label": "Edición del diseño",
+    "hint": "Arrastrá una pestaña para moverla · Soltala en un borde para dividir · Shift+arrastrar para hacerla flotante",
+    "discard": "Descartar",
+    "discardTitle": "Deshacer todos los cambios desde que empezaste a editar y salir del modo edición"
   }
 }

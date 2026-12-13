@@ -88,7 +88,7 @@ test("an empty registry says so", () => {
   expect(screen.getByText("No widgets installed yet")).toBeTruthy();
 });
 
-test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits its settings", async () => {
+test("in the app: edit mode shows the catalog; Add opens the widget, its menu edits its settings", async () => {
   const registry = createWidgetRegistry();
   registry.register(
     defineWidget({
@@ -107,14 +107,22 @@ test("in the app: edit mode shows the catalog; Add opens the widget, ⚙ edits i
   );
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
+  // On demand (#375): entering edit mode keeps the grid's size.
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Goal bar" }));
   await act(async () => {});
   expect(screen.getByText("goal 10")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Goal bar settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Goal bar" }));
+  fireEvent.click(
+    within(document.querySelector(".hd-menu") as HTMLElement).getByRole("button", {
+      name: "Settings",
+    }),
+  );
   fireEvent.change(screen.getByRole("spinbutton", { name: "goal" }), { target: { value: "25" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await act(async () => {});
   expect(screen.getByText("goal 25")).toBeTruthy();
-  // Back to the catalog after saving.
-  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
+  // Saving closes the side panel.
+  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
 });

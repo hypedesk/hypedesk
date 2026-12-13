@@ -82,7 +82,7 @@ test("Ctrl+Z undoes and Cmd+Shift+Z redoes in edit mode, from the edit bar too",
   const { current } = await setup();
   edit();
   const undoButton = () =>
-    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-topbar"));
+    screen.getAllByRole("button", { name: "Undo" }).find((b) => b.closest(".hd-edit-bar"));
   expect((undoButton() as HTMLButtonElement).disabled).toBe(true);
   await removeClock();
   const removed = current();
@@ -129,12 +129,29 @@ test("the shortcut help lists undo and redo", async () => {
 test("a move from the keyboard Move menu (#381) is undone like a drag", async () => {
   const { current } = await setup();
   edit();
-  fireEvent.click(screen.getByRole("button", { name: "Move Clock…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Clock" }));
   fireEvent.click(screen.getByRole("button", { name: "Quick notes" }));
   await flush();
   expect(current().contexts.desktop?.root).toMatchObject({ tabs: ["notes-1", "clock-1"] });
   expect(key(ctrlZ).defaultPrevented).toBe(true);
   await flush();
   expect(current()).toEqual(layout);
-  expect(screen.getAllByRole("button", { name: /^Move .*…$/ })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: /^Actions for / })).toHaveLength(2);
+});
+
+test("adding a widget (#379) shows an Added toast whose Undo removes it", async () => {
+  const { current } = await setup();
+  edit();
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add Clock" }));
+  await flush();
+  expect(current().widgets["clock-2"]).toBeDefined();
+  expect(JSON.stringify(current().contexts.desktop)).toContain('"clock-2"');
+  const toast = screen.getByText("Added Clock").closest("[role=status]") as HTMLElement;
+  expect(toast).not.toBeNull();
+  fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
+  await flush();
+  expect(current()).toEqual(layout);
+  expect(screen.getAllByRole("button", { name: "Remove Clock" })).toHaveLength(1);
+  expect(screen.queryByText("Added Clock")).toBeNull();
 });
