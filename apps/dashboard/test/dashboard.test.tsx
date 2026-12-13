@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { Dashboard, type DashboardHandle, type DashboardProps } from "../src/Dashboard.tsx";
@@ -466,4 +466,95 @@ test("a layout changed from outside (undo, #374) reloads the arrangement without
   expect(screen.getByText("hello")).toBeTruthy();
   expect(view.container.querySelectorAll(".dv-groupview")).toHaveLength(2);
   expect(props.onLayoutChange).not.toHaveBeenCalled();
+});
+
+// #384: a layout change re-renders only the panels it touches.
+const renders: Record<string, number> = {};
+const setters: Record<string, unknown[]> = {};
+const probe = defineWidget({
+  id: "community.probe",
+  name: "Probe",
+  description: "",
+  icon: "chat",
+  category: "utility",
+  settingsSchema: z.object({ n: z.number() }),
+  defaultSettings: { n: 0 },
+  component: ({ instanceId, settings, setSettings }) => {
+    renders[instanceId] = (renders[instanceId] ?? 0) + 1;
+    setters[instanceId] = [...(setters[instanceId] ?? []), setSettings];
+    return (
+      <button type="button" onClick={() => setSettings({ n: settings.n + 1 })}>
+        {instanceId} {settings.n}
+      </button>
+    );
+  },
+});
+const probeRegistry = { get: (id: string) => (id === probe.id ? probe : undefined) };
+const probes: Layout = {
+  name: "Test",
+  widgets: {
+    "p-1": { widget: "community.probe", settings: {} },
+    "p-2": { widget: "community.probe", settings: {} },
+    "p-3": { widget: "community.probe", settings: {} },
+  },
+  contexts: {
+    desktop: {
+      root: {
+        split: "row",
+        children: [
+          { size: 0.34, tabs: ["p-1"] },
+          { size: 0.33, tabs: ["p-2"] },
+          { size: 0.33, tabs: ["p-3"] },
+        ],
+      },
+    },
+  },
+};
+
+/** A Dashboard whose saves come back as its layout, as in App. */
+function Stateful() {
+  const [current, setCurrent] = useState(probes);
+  return (
+    <Dashboard
+      layout={current}
+      context="desktop"
+      registry={probeRegistry}
+      editMode
+      onLayoutChange={setCurrent}
+      onOpenSettings={() => {}}
+    />
+  );
+}
+const resetCounts = () => {
+  for (const id of Object.keys(renders)) delete renders[id];
+  for (const id of Object.keys(setters)) delete setters[id];
+};
+
+test("moving a panel re-renders only the moved panel, not the others (#384)", async () => {
+  render(<Stateful />);
+  await flush();
+  resetCounts();
+  act(() => screen.getAllByRole("button", { name: "Move Probe…" })[0]?.click());
+  // The menu lists the other groups, each named by its tabs: move p-1 into p-2's group.
+  act(() => screen.getAllByRole("button", { name: "Probe" })[0]?.click());
+  await flush();
+  expect(document.querySelectorAll(".dv-groupview")).toHaveLength(2);
+  // p-1 moved into p-2's group; p-2 and p-3 did not move.
+  expect(renders["p-2"]).toBeUndefined();
+  expect(renders["p-3"]).toBeUndefined();
+});
+
+test("a settings change re-renders only that widget and keeps setSettings stable (#384)", async () => {
+  render(<Stateful />);
+  await flush();
+  resetCounts();
+  act(() => screen.getByRole("button", { name: "p-2 0" }).click());
+  await flush();
+  expect(screen.getByRole("button", { name: "p-2 1" })).toBeTruthy();
+  expect(Object.keys(renders)).toEqual(["p-2"]);
+  act(() => screen.getByRole("button", { name: "p-2 1" }).click());
+  await flush();
+  expect(screen.getByRole("button", { name: "p-2 2" })).toBeTruthy();
+  // The same setter across every render of the instance.
+  expect(new Set(setters["p-2"]).size).toBe(1);
 });
