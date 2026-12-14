@@ -194,7 +194,7 @@ for (const w of OFFICIAL)
     // In the editor the handle box covers the element on 16:9 and 9:16, and a drag moves it live.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await page.getByRole("link", { name: "Alerts & overlays" }).click();
     await page.getByRole("link", { name: "Overlay widgets" }).click();
     const instanceName = (await (await request.get("/api/widgets")).json())
       .find((x: { id: string }) => x.id === w.id)

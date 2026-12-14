@@ -43,7 +43,6 @@
   "settingsNav": {
     "groups": {
       "general": "General",
-      "overlays": "Overlays",
       "appearance": "Apariencia",
       "advanced": "Avanzado"
     },

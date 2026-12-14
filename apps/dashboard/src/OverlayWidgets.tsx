@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Settings → OBS → Overlay widgets (BRIEF §6, #313): the installed widgets, each with its instances
+// Alerts & overlays → Overlay widgets (BRIEF §6, #313, #440): the installed widgets, each with its instances
 // (own name, settings and URL), the settings form from `fields.json`, install from a folder or a
 // .zip with a preview first, remove, and "Test live" of any alert variation through the core queue.
 // Each instance is one compact row (OverlayInstanceRow.tsx, #344); "Edit" opens the full-screen
-// editor (OverlayEditor.tsx, #409), whose preview is a preview session (#410) that "Test" fires into
+// editor (OverlayEditor.tsx, #409) at its own URL, `/overlays/widgets/<instanceId>`, whose preview is a preview session (#410) that "Test" fires into
 // and that shows the unsaved draft (draft.ts, #411).
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
@@ -18,6 +18,7 @@ import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
 import { RectHandles, rectFields } from "./RectHandles.tsx";
+import { guardLeave, navigate, parsePath, usePathname } from "./routes.ts";
 import {
   type AlertTest,
   alertTests,
@@ -84,7 +85,6 @@ function InstanceEditor({
   obs,
   onSaved,
   onClose,
-  dirty,
 }: {
   widget: Widget;
   instance: Instance;
@@ -95,8 +95,6 @@ function InstanceEditor({
   /** Reloads the list after a save or a canvas change. */
   onSaved(): Promise<unknown>;
   onClose(): void;
-  /** Kept up to date for the parent's unsaved-changes guard. */
-  dirty: RefObject<boolean>;
 }) {
   const { t } = useTranslation();
   // Draft values are instance settings, like Save: only what differs from data.json over defaults.
@@ -123,9 +121,11 @@ function InstanceEditor({
       await onSaved();
     },
   });
+  // Leaving with unsaved changes asks first (#411), by any route: Back, Escape, another instance,
+  // another section (#440). Closing the window asks too (OverlayEditor).
   useEffect(() => {
-    dirty.current = draft.dirty;
-  });
+    if (draft.dirty) return guardLeave(() => confirm(t("overlayWidgets.editor.unsaved")));
+  }, [draft.dirty, t]);
   const [selected, setSelected] = useState<string>();
   const tests = alertTests(w.fields, draft.values);
   const testLive = (test: Test) => call("POST", "alerts/test", test);
@@ -213,16 +213,11 @@ export function OverlayWidgets({
   const [widgets, setWidgets] = useState<Widget[] | null>(null);
   const [library, setLibrary] = useState<MediaOption[]>([]);
   const [failed, setFailed] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  /** The open editor has unsaved changes. */
-  const dirty = useRef(false);
-  /** Opens (or closes, with null) an editor; leaving unsaved changes asks first (#411). */
-  const go = (next: string | null) => {
-    if (next === editing) return;
-    if (dirty.current && !confirm(t("overlayWidgets.editor.unsaved"))) return;
-    dirty.current = false;
-    setEditing(next);
-  };
+  // The open editor is in the URL (#440): a deep link opens it, Back closes it.
+  const editing = parsePath(usePathname()).instance ?? null;
+  /** Opens (or closes, with null) an editor; the editor's leave guard asks about unsaved changes. */
+  const go = (next: string | null) =>
+    navigate({ section: "overlays", page: "widgets", ...(next && { instance: next }) });
   const [preview, setPreview] = useState<{
     payload: Payload;
     manifest: Manifest & { exists: boolean };
@@ -283,6 +278,12 @@ export function OverlayWidgets({
   }, [call]);
   // The alert below shows a failure.
   useEffect(() => void load().catch(() => {}), [load]);
+  // A link to an instance that is not there (removed, or a typo) shows the list instead.
+  const known =
+    !editing || !widgets || widgets.some((w) => w.instances.some((i) => i.id === editing));
+  useEffect(() => {
+    if (!known) navigate({ section: "overlays", page: "widgets" }, { replace: true });
+  }, [known]);
 
   // The open editor's preview session (#410): no queue alerts, tests only reach it.
   const [session, setSession] = useState<{ token: string; url: string } | "failed" | null>(null);
@@ -467,7 +468,6 @@ export function OverlayWidgets({
                       obs={obs}
                       onSaved={load}
                       onClose={() => go(null)}
-                      dirty={dirty}
                     />
                   )}
                 </li>

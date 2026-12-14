@@ -69,7 +69,7 @@ const icons: Record<SectionId, ReactNode> = {
   settings: <GearIcon size={20} />,
 };
 
-/** The five sections in rail order. Pages still in Settings move out in #440. */
+/** The five sections in rail order. */
 export function appSections(d: SectionDeps): Section[] {
   const { t } = d;
   const section = (id: SectionId, groups: SettingsGroup[] = []): Section => ({
@@ -80,7 +80,16 @@ export function appSections(d: SectionDeps): Section[] {
   });
   return [
     section("panel"),
-    section("overlays"),
+    // Alerts & overlays (#440): what renders on stream through OBS, and the alert settings.
+    section("overlays", [
+      {
+        label: t("sections.overlays"),
+        pages: [
+          { id: "widgets", label: t("overlayWidgets.title"), render: () => <OverlayWidgets /> },
+          { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
+        ],
+      },
+    ]),
     section("stream", [
       {
         label: t("streamInfo.title"),
@@ -146,17 +155,6 @@ export function appSections(d: SectionDeps): Section[] {
               </>
             ),
           },
-        ],
-      },
-      {
-        label: t("settingsNav.groups.overlays"),
-        pages: [
-          {
-            id: "overlayWidgets",
-            label: t("overlayWidgets.title"),
-            render: () => <OverlayWidgets />,
-          },
-          { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
         ],
       },
       {
