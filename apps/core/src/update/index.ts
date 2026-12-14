@@ -12,6 +12,10 @@ import { verifyRelease } from "./signature.ts";
 
 const RELEASES_URL = "https://api.github.com/repos/hypedesk/hypedesk/releases?per_page=30";
 const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"];
+/** How often the running core checks (#452): it lives in the tray for days. */
+export const UPDATE_CHECK_MS = 60 * 60 * 1000;
+/** A check by hand reuses one this recent: GitHub allows 60 unauthenticated calls an hour. */
+const MIN_CHECK_MS = 60 * 1000;
 
 /** The fields of a GitHub release we read. */
 export interface Release {
@@ -217,20 +221,57 @@ export function createUpdater({
     return data;
   };
 
+  /** The last check (#452): when it ran, and why it failed. */
+  let checkedAt: number | undefined;
+  let checkError: Message | undefined;
+  let lastAttempt = Number.NEGATIVE_INFINITY;
+  let running: Promise<void> | undefined;
+
   async function check() {
     if (state.status === "downloading") return;
+    lastAttempt = Date.now();
     try {
       const res = await http(RELEASES_URL, { headers });
-      if (!res.ok) throw new Error(`GitHub replied ${res.status}`);
+      if (!res.ok)
+        throw new MessageError(
+          res.status === 403 || res.status === 429 ? "update.rateLimited" : "update.checkFailed",
+        );
       candidate = pickRelease((await res.json()) as Release[], current);
       if (candidate) {
         if (state.status !== "error" || state.version !== candidate.version)
           state = { status: "available", ...offer(candidate) };
       } else state = { status: "none", current };
+      checkError = undefined;
     } catch (e) {
+      checkError = e instanceof MessageError ? toMessage(e) : { code: "update.checkFailed" };
       console.error("Update check failed:", e instanceof Error ? e.message : e);
     }
+    checkedAt = Date.now();
   }
+
+  /** A check by hand: joins one in flight, and reuses one from the last minute. */
+  const checkNow = () => {
+    if (!running && Date.now() - lastAttempt >= MIN_CHECK_MS)
+      running = check().finally(() => {
+        running = undefined;
+      });
+    return running ?? Promise.resolve();
+  };
+
+  /** Checks now and every UPDATE_CHECK_MS; returns the stop. */
+  const start = () => {
+    void check();
+    const id = setInterval(() => void check(), UPDATE_CHECK_MS);
+    id.unref?.();
+    return () => clearInterval(id);
+  };
+
+  const report = () => ({
+    ...state,
+    ...(failed && { failed }),
+    ...(checkedAt !== undefined && { checkedAt }),
+    ...(checkError && { checkError }),
+  });
 
   async function install() {
     if (!candidate || state.status === "none" || state.status === "downloading")
@@ -261,7 +302,11 @@ export function createUpdater({
   }
 
   const routes = new Hono()
-    .get("/", (c) => c.json(failed ? { ...state, failed } : state))
+    .get("/", (c) => c.json(report()))
+    .post("/check", async (c) => {
+      await checkNow();
+      return c.json(report());
+    })
     .post("/dismiss", (c) => {
       failed = undefined;
       if (failedFile) removeFailed(failedFile);
@@ -274,5 +319,5 @@ export function createUpdater({
       return c.body(null, 202);
     });
 
-  return { state: () => state, check, install, routes };
+  return { state: () => state, check, start, install, routes };
 }

@@ -18,6 +18,7 @@ import { SourceSettings } from "./SourceSettings.tsx";
 import { StreamInfoSettings } from "./StreamInfoSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import type { ThemeController } from "./themes.ts";
+import { UpdatesPage } from "./UpdatesPage.tsx";
 import type { ViewerMode } from "./viewer-metrics.ts";
 
 export interface Section {
@@ -188,6 +189,8 @@ export function appSections(d: SectionDeps): Section[] {
             render: () => <RecordSessionSettings />,
           },
           { id: "server", label: t("shutdown.title"), render: () => <ShutdownServer /> },
+          // The dot on Settings links here (#452): keep the id.
+          { id: "about", label: t("update.about"), render: () => <UpdatesPage /> },
         ],
       },
     ]),

@@ -207,3 +207,17 @@
 .hd-settings[data-compact] .hd-settings-page h1 {
   font-size: 17px;
 }
+
+/* Settings → About / Updates (#452). */
+.hd-updates {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 2);
+}
+.hd-updates p {
+  margin: 0;
+}
+.hd-updates .hd-update {
+  align-self: stretch;
+}

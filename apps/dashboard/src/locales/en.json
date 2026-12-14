@@ -655,7 +655,9 @@
       "downloadFailed": "Could not download the update. Check the connection and try again.",
       "badSignature": "The update's signature does not match: it was not installed. Download it from GitHub instead.",
       "webViewMissing": "The update to {{version}} was not installed: it needs the Microsoft Edge WebView2 Runtime, which could not be installed. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 and try again.",
-      "setupFailed": "The update to {{version}} was not installed. The reason is in setup.log, in the logs folder of HypeDesk's data folder."
+      "setupFailed": "The update to {{version}} was not installed. The reason is in setup.log, in the logs folder of HypeDesk's data folder.",
+      "checkFailed": "Could not check for updates. Check the connection and try again.",
+      "rateLimited": "GitHub is limiting update checks from this network for now. Try again in an hour."
     }
   },
   "onboarding": {
@@ -833,7 +835,15 @@
       "verify": "The installer's signature is checked before it runs.",
       "install": "HypeDesk closes and the installer runs in the background.",
       "restart": "This page reloads by itself when HypeDesk is back."
-    }
+    },
+    "about": "About / Updates",
+    "running": "HypeDesk {{version}}",
+    "check": "Check for updates",
+    "lastChecked": "Last checked: {{when}}",
+    "neverChecked": "Not checked yet",
+    "upToDate": "HypeDesk is up to date.",
+    "unsupported": "Updates install from the installed HypeDesk app on Windows. Elsewhere, download new versions from GitHub.",
+    "releases": "All releases on GitHub"
   },
   "active-viewers": {
     "label": "Active viewers",
@@ -1195,7 +1205,8 @@
     "collapse": "Collapse navigation",
     "expand": "Expand navigation",
     "newEvents_one": "{{count}} new event",
-    "newEvents_other": "{{count}} new events"
+    "newEvents_other": "{{count}} new events",
+    "updateAvailable": "update available"
   },
   "sectionNav": {
     "backToMenu": "Back to {{section}}",

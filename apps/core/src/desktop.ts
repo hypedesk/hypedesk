@@ -37,8 +37,6 @@ const canBind = (port: number) =>
       .listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
   });
 
-const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
-
 /** What tests replace; production uses the defaults. */
 export interface DesktopDeps {
   dir?: string;
@@ -141,10 +139,8 @@ export async function runDesktop({
   // SIGHUP: the console window was closed (Windows gives a few seconds to clean up).
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
     process.once(signal, () => quit(signal));
-  if (updater) {
-    void updater.check();
-    setInterval(() => void updater.check(), UPDATE_CHECK_MS).unref();
-  }
+  // Every hour (#452), and whenever the dashboard asks (POST /api/update/check).
+  updater?.start();
 
   console.log(`HypeDesk is running on ${url}. Open it in the HypeDesk app or a browser.`);
 }

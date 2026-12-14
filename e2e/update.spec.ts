@@ -4,8 +4,8 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { FAKE } from "./fake.ts";
 
-const release = (request: APIRequestContext, available: boolean) =>
-  request.put(`${FAKE}/update/release`, { data: { available } });
+const release = (request: APIRequestContext, available: boolean, check = true) =>
+  request.put(`${FAKE}/update/release`, { data: { available, check } });
 
 // The harness starts without a release, and every update spec puts that back: other specs never
 // see the banner, and this file can run again against the same core.
@@ -54,3 +54,38 @@ test("Install downloads, verifies and launches the installer; a bad signature sh
     },
   ]);
 });
+
+test("Settings → About / Updates: the version, Check for updates, then Install from there (#452)", async ({
+  page,
+  request,
+}) => {
+  await release(request, true, false);
+  await page.goto("/settings/about");
+  const about = page.getByRole("region", { name: "Settings" });
+  await expect(about.getByText("Not checked yet")).toBeVisible();
+  await about.getByRole("button", { name: "Check for updates" }).click();
+  await expect(about.getByText(/Version 0\.2\.0 available/)).toBeVisible();
+  await expect(about.getByText(/^Last checked: /)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings, update available" })).toBeVisible();
+  await about.getByRole("button", { name: "Install", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Install now" })).toBeVisible();
+});
+
+for (const [view, width] of [
+  ["dock", 400],
+  ["mobile", 390],
+] as const)
+  test(`${view}: no banner; a dot on Settings leads to the Updates page (#452)`, async ({
+    page,
+    request,
+  }) => {
+    await release(request, true);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?view=${view}`);
+    const settings = page.getByRole("link", { name: "Settings, update available" });
+    await expect(settings).toBeVisible();
+    await expect(page.getByRole("region", { name: "HypeDesk update" })).toHaveCount(0);
+    await settings.click();
+    await expect(page).toHaveURL(`/settings/about?view=${view}`);
+    await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
+  });

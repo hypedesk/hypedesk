@@ -655,7 +655,9 @@
       "downloadFailed": "No se pudo descargar la actualización. Revisá la conexión y probá de nuevo.",
       "badSignature": "La firma de la actualización no coincide: no se instaló. Descargala desde GitHub.",
       "webViewMissing": "La actualización a {{version}} no se instaló: necesita Microsoft Edge WebView2 Runtime, que no se pudo instalar. Instalalo desde https://go.microsoft.com/fwlink/p/?LinkId=2124703 y probá de nuevo.",
-      "setupFailed": "La actualización a {{version}} no se instaló. El motivo está en setup.log, en la carpeta logs de la carpeta de datos de HypeDesk."
+      "setupFailed": "La actualización a {{version}} no se instaló. El motivo está en setup.log, en la carpeta logs de la carpeta de datos de HypeDesk.",
+      "checkFailed": "No se pudo buscar actualizaciones. Revisá la conexión y probá de nuevo.",
+      "rateLimited": "GitHub está limitando por ahora las búsquedas de actualizaciones desde esta red. Probá de nuevo en una hora."
     }
   },
   "onboarding": {
@@ -833,7 +835,15 @@
       "verify": "Se comprueba la firma del instalador antes de ejecutarlo.",
       "install": "HypeDesk se cierra y el instalador corre en segundo plano.",
       "restart": "Esta página se recarga sola cuando HypeDesk vuelva."
-    }
+    },
+    "about": "Acerca de / Actualizaciones",
+    "running": "HypeDesk {{version}}",
+    "check": "Buscar actualizaciones",
+    "lastChecked": "Última búsqueda: {{when}}",
+    "neverChecked": "Todavía no se buscó",
+    "upToDate": "HypeDesk está al día.",
+    "unsupported": "Las actualizaciones se instalan desde la app de HypeDesk instalada en Windows. En otros casos, descargá las versiones nuevas desde GitHub.",
+    "releases": "Todas las versiones en GitHub"
   },
   "active-viewers": {
     "label": "Espectadores activos",
@@ -1195,7 +1205,8 @@
     "collapse": "Contraer navegación",
     "expand": "Expandir navegación",
     "newEvents_one": "{{count}} evento nuevo",
-    "newEvents_other": "{{count}} eventos nuevos"
+    "newEvents_other": "{{count}} eventos nuevos",
+    "updateAvailable": "actualización disponible"
   },
   "sectionNav": {
     "backToMenu": "Volver a {{section}}",
