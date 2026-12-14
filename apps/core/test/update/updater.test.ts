@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
 import { startApi } from "../../src/api/index.ts";
+import { updateRoutes } from "../../src/api/update.ts";
 import { createBus } from "../../src/bus/index.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
 import {
@@ -244,16 +245,16 @@ describe("createUpdater", () => {
   test("routes: GET state, POST install", async () => {
     const { updater, launch } = setup();
     await updater.check();
-    const get = await updater.routes.request("/");
+    const get = await updateRoutes(updater).request("/");
     expect(await get.json()).toMatchObject({ status: "available", version: "0.1.0-alpha.2" });
-    const post = await updater.routes.request("/install", { method: "POST" });
+    const post = await updateRoutes(updater).request("/install", { method: "POST" });
     expect(post.status).toBe(202);
     await vi.waitFor(() => expect(launch).toHaveBeenCalled());
   });
 
   test("routes: POST install with nothing to install is 409", async () => {
     const { updater } = setup();
-    const post = await updater.routes.request("/install", { method: "POST" });
+    const post = await updateRoutes(updater).request("/install", { method: "POST" });
     expect(post.status).toBe(409);
     expect(await post.json()).toEqual({ error: "update.none" });
   });
@@ -272,7 +273,7 @@ describe("createUpdater", () => {
           delete: async (n) => memory.delete(n),
         }),
         port: 0,
-        update: updater.routes,
+        update: updateRoutes(updater),
       });
       return { api, launch, url: `http://127.0.0.1:${api.port}/api/update/install` };
     };
@@ -322,7 +323,7 @@ describe("a failed setup (#291)", () => {
     return file;
   };
   const get = async (u: ReturnType<typeof createUpdater>) =>
-    (await u.routes.request("/")).json() as Promise<Record<string, unknown>>;
+    (await updateRoutes(u).request("/")).json() as Promise<Record<string, unknown>>;
 
   test("the marker setup leaves is reported with the state, translated by code", async () => {
     const file = marker({
@@ -349,7 +350,7 @@ describe("a failed setup (#291)", () => {
   test("dismiss deletes the marker", async () => {
     const file = marker({ version: "0.1.0-alpha.2", reason: "webview2", at: "" });
     const u = createUpdater(options(file));
-    const res = await u.routes.request("/dismiss", { method: "POST" });
+    const res = await updateRoutes(u).request("/dismiss", { method: "POST" });
     expect(res.status).toBe(204);
     expect(existsSync(file)).toBe(false);
     expect((await get(u)).failed).toBeUndefined();
@@ -386,8 +387,10 @@ describe("a marker that cannot be deleted (#291)", () => {
       writeFileSync(file, JSON.stringify({ version: "0.1.0-alpha.2", reason: "webview2" }));
       const u = createUpdater(opts);
       chmodSync(dir, 0o500);
-      expect((await u.routes.request("/dismiss", { method: "POST" })).status).toBe(204);
-      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+      expect((await updateRoutes(u).request("/dismiss", { method: "POST" })).status).toBe(204);
+      expect((await (await updateRoutes(u).request("/")).json()) as object).not.toHaveProperty(
+        "failed",
+      );
     } finally {
       chmodSync(dir, 0o700);
     }
@@ -409,7 +412,9 @@ describe("a marker that cannot be deleted (#291)", () => {
         write: async () => "",
         failedFile: file,
       });
-      expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
+      expect((await (await updateRoutes(u).request("/")).json()) as object).not.toHaveProperty(
+        "failed",
+      );
       expect(existsSync(file)).toBe(false);
     }
   });
@@ -428,7 +433,7 @@ describe("checking for updates (#452)", () => {
       stop: vi.fn(),
     });
   const read = async (u: ReturnType<typeof make>, path = "/", method = "GET") =>
-    (await u.routes.request(path, { method })).json() as Promise<Record<string, unknown>>;
+    (await updateRoutes(u).request(path, { method })).json() as Promise<Record<string, unknown>>;
 
   afterEach(() => vi.useRealTimers());
 

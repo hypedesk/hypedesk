@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import pkg from "../package.json" with { type: "json" };
+import { updateRoutes } from "./api/update.ts";
 import { corePort, dataDir, main } from "./index.ts";
 import { createLogFile, logCrashes, teeConsole } from "./log.ts";
 import { createUpdater } from "./update/index.ts";
@@ -116,7 +117,7 @@ export async function runDesktop({
       dashboardDir: existsSync(join(bundled, "index.html")) ? bundled : undefined,
       officialWidgetsDir: join(dirname(process.execPath), "widgets"),
       port,
-      update: updater?.routes,
+      update: updater && updateRoutes(updater),
       onShutdown: () => quit("shutdown requested"),
     });
   } catch (error) {

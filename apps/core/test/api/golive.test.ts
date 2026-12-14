@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { goLiveRoutes } from "../../src/api/golive.ts";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
-import { goLiveRoutes } from "../../src/golive/api.ts";
 import { createGoLiveFlow, type GoLiveFlow } from "../../src/golive/flow/index.ts";
 import { MessageError } from "../../src/messages.ts";
-import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
+import { fakeProvider, fakeTarget, KEY, SERVER } from "../golive/fakes.ts";
 
 let db: Db;
 let flow: GoLiveFlow;

@@ -6,7 +6,6 @@
 // Packaged Windows build only (desktop.ts); a check that fails just leaves the state alone.
 import { readFileSync, rmSync } from "node:fs";
 import type { Message } from "@hypedesk/shared";
-import { Hono } from "hono";
 import { MessageError, toMessage } from "../messages.ts";
 import { verifyRelease } from "./signature.ts";
 
@@ -311,27 +310,27 @@ export function createUpdater({
     stop();
   }
 
-  const routes = new Hono()
-    .get("/", async (c) => {
-      // ?wait=1 (#455): the dashboard starts with the core, before its first check has answered.
-      if (c.req.query("wait") && first && checkedAt === undefined) await firstCheck();
-      return c.json(report());
-    })
-    .post("/check", async (c) => {
-      await checkNow();
-      return c.json(report());
-    })
-    .post("/dismiss", (c) => {
-      failed = undefined;
-      if (failedFile) removeFailed(failedFile);
-      return c.body(null, 204);
-    })
-    .post("/install", (c) => {
-      if (!candidate || state.status === "none" || state.status === "downloading")
-        return c.json({ error: "update.none" }, 409);
-      void install();
-      return c.body(null, 202);
-    });
+  /** Waits for the check at startup when it has not answered yet (#455). */
+  const waitFirst = async () => {
+    if (first && checkedAt === undefined) await firstCheck();
+  };
 
-  return { state: () => state, check, start, install, routes };
+  const dismiss = () => {
+    failed = undefined;
+    if (failedFile) removeFailed(failedFile);
+  };
+
+  const canInstall = () => !!candidate && state.status !== "none" && state.status !== "downloading";
+
+  return {
+    state: () => state,
+    check,
+    start,
+    install,
+    report,
+    checkNow,
+    waitFirst,
+    dismiss,
+    canInstall,
+  };
 }
