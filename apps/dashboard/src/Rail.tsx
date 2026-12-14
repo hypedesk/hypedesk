@@ -112,6 +112,7 @@ export function Rail({
     <nav
       className="hd-rail"
       aria-label={t("rail.label")}
+      data-coachmark="rail"
       data-collapsed={collapsed || undefined}
       onKeyDown={(e) => onNavKey(e, RAIL_MOVES)}
     >

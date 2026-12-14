@@ -40,9 +40,11 @@ export function Coachmarks({ steps, onClose }: { steps: CoachmarkStep[]; onClose
     const place = () => {
       if (!target) return;
       const r = target.getBoundingClientRect();
-      // Below the target; beside it when it is too tall (the catalog panel).
+      // Below the target; beside it when it is too tall: on its left (the catalog panel), or on its
+      // right when the left has no room (the rail).
       const below = r.bottom + MARGIN + HEIGHT < innerHeight;
-      const left = below ? r.right - WIDTH : r.left - WIDTH - MARGIN;
+      const beside = r.left - WIDTH - MARGIN < MARGIN ? r.right + MARGIN : r.left - WIDTH - MARGIN;
+      const left = below ? r.right - WIDTH : beside;
       setStyle({
         top: below ? r.bottom + MARGIN : Math.max(MARGIN, r.top),
         left: Math.min(Math.max(MARGIN, left), innerWidth - WIDTH - MARGIN),

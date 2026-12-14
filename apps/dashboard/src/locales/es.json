@@ -687,7 +687,7 @@
     },
     "platforms": {
       "title": "¿Dónde transmitís?",
-      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Configuración.",
+      "subtitle": "Elegí todas las plataformas en las que salís en vivo. Podés cambiarlo después en Conexiones → Fuentes.",
       "twitch": "Chat, follows, subs, bits y raids, vía Streamer.bot",
       "kick": "Chat, follows y subs, vía Streamer.bot",
       "tiktok": "Chat, regalos, likes y follows, vía TikFinity (API no oficial)",
@@ -767,7 +767,7 @@
     "done": {
       "title": "¡Todo listo!",
       "subtitle": "Tu diseño {{name}} está listo.",
-      "body": "Sigue un recorrido corto por el panel: modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Configuración."
+      "body": "Sigue un recorrido corto por el panel: las secciones, modo edición, agregar widgets y cambiar de diseño. Podés repetir esta configuración cuando quieras desde Configuración."
     },
     "tour": {
       "label": "Recorrido del panel",
@@ -775,6 +775,10 @@
       "next": "Siguiente",
       "done": "Listo",
       "skip": "Saltar recorrido",
+      "rail": {
+        "title": "Todas las secciones en un lugar",
+        "body": "Panel es el tablero de tu stream. Alertas y overlays, Stream, Conexiones y Configuración están acá, también con Ctrl+1…5. El chat y las alertas siguen andando abras la que abras."
+      },
       "layout": {
         "title": "Cambiá de diseño",
         "body": "Tené un diseño por tipo de stream y cambiá acá, o con Alt+1…9."
@@ -1195,8 +1199,6 @@
   },
   "sectionNav": {
     "backToMenu": "Volver a {{section}}",
-    "empty": "Aún no hay nada aquí: estas opciones se están mudando desde Configuración. Mientras tanto, están en Configuración.",
-    "openSettings": "Abrir Configuración",
     "groups": {
       "chatEvents": "Chat y eventos",
       "software": "Software de transmisión"

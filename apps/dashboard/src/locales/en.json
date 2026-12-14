@@ -687,7 +687,7 @@
     },
     "platforms": {
       "title": "Where do you stream?",
-      "subtitle": "Pick every platform you go live on. You can change this later in Settings.",
+      "subtitle": "Pick every platform you go live on. You can change this later in Connections → Sources.",
       "twitch": "Chat, follows, subs, bits and raids, through Streamer.bot",
       "kick": "Chat, follows and subs, through Streamer.bot",
       "tiktok": "Chat, gifts, likes and follows, through TikFinity (unofficial API)",
@@ -767,7 +767,7 @@
     "done": {
       "title": "You're all set",
       "subtitle": "Your {{name}} layout is ready.",
-      "body": "A short tour of the dashboard comes next: edit mode, adding widgets and switching layouts. You can run this setup again any time from Settings."
+      "body": "A short tour of the dashboard comes next: the sections, edit mode, adding widgets and switching layouts. You can run this setup again any time from Settings."
     },
     "tour": {
       "label": "Dashboard tour",
@@ -775,6 +775,10 @@
       "next": "Next",
       "done": "Done",
       "skip": "Skip tour",
+      "rail": {
+        "title": "Every section in one place",
+        "body": "Panel is your stream dashboard. Alerts & overlays, Stream, Connections and Settings are here, also on Ctrl+1…5. Chat and alerts keep running whichever you open."
+      },
       "layout": {
         "title": "Switch layouts",
         "body": "Keep one layout per kind of stream and switch here, or with Alt+1…9."
@@ -1195,8 +1199,6 @@
   },
   "sectionNav": {
     "backToMenu": "Back to {{section}}",
-    "empty": "Nothing here yet: these options are moving here from Settings. Until then, find them in Settings.",
-    "openSettings": "Open Settings",
     "groups": {
       "chatEvents": "Chat and events",
       "software": "Streaming software"

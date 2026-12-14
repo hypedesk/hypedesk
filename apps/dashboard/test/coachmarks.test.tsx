@@ -82,3 +82,25 @@ test("the moderation stop finds the user card, before any user is selected", asy
     "hd-coachmark-target",
   );
 });
+
+test("the rail step sits beside the rail, inside the window (#442)", async () => {
+  render(
+    <>
+      <nav data-coachmark="rail">Rail</nav>
+      <Coachmarks steps={[{ id: "rail" }]} onClose={() => {}} />
+    </>,
+  );
+  const rail = screen.getByText("Rail");
+  rail.getBoundingClientRect = () =>
+    ({
+      left: 0,
+      right: 200,
+      top: 0,
+      bottom: innerHeight,
+      width: 200,
+      height: innerHeight,
+    }) as DOMRect;
+  await frame();
+  const dialog = screen.getByRole("dialog", { name: /Every section in one place/ });
+  expect(dialog.style.left).toBe("208px");
+});

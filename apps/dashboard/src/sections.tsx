@@ -120,7 +120,7 @@ export function appSections(d: SectionDeps): Section[] {
         ],
       },
     ]),
-    // Settings (#343): one page per option, grouped like the audit's tree.
+    // Settings (#343): the app only (BRIEF §6 v26, #442), one page per option.
     section("settings", [
       {
         label: t("settingsNav.groups.general"),
@@ -171,11 +171,6 @@ export function appSections(d: SectionDeps): Section[] {
         label: t("settingsNav.groups.advanced"),
         pages: [
           {
-            id: "recordSession",
-            label: t("recordSession.title"),
-            render: () => <RecordSessionSettings />,
-          },
-          {
             id: "shortcuts",
             label: t("shortcuts.title"),
             render: () => (
@@ -186,6 +181,11 @@ export function appSections(d: SectionDeps): Section[] {
                 </button>
               </>
             ),
+          },
+          {
+            id: "recordSession",
+            label: t("recordSession.title"),
+            render: () => <RecordSessionSettings />,
           },
           { id: "server", label: t("shutdown.title"), render: () => <ShutdownServer /> },
         ],
