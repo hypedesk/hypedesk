@@ -3,7 +3,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Db, settings } from "../db/index.ts";
-import { CAPTURE_KEY, RECORD_KEY } from "../sources/capture.ts";
+import { CAPTURE_KEY, RECORD_KEY } from "../db/keys.ts";
 
 const Body = z
   .object({ enabled: z.boolean().optional(), recording: z.boolean().optional() })

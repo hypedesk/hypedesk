@@ -10,10 +10,10 @@ import {
 } from "@hypedesk/theme-kit";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type Db, settings } from "../db/index.ts";
+import type { Db } from "../db/index.ts";
+import { themes as storedThemes } from "../db/themes.ts";
 
 export const MAX_THEME_BYTES = 256 * 1024;
-const ACTIVE_KEY = "theme.active";
 const BUILTIN: Record<string, Theme> = {
   "builtin:neutral": neutral,
   "builtin:neutral-light": neutralLight,
@@ -58,18 +58,14 @@ async function readLimited(res: Response, max: number): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const installed = async (db: Db) =>
-  (await db.selectFrom("installed_themes").selectAll().orderBy("installed_at").execute()).map(
-    (row) => ({ id: row.id, official: false, theme: JSON.parse(row.manifest) as Theme }),
-  );
-
 /** Every theme, official first, and the active one's id (a missing one falls back to Neutral). */
 async function listThemes(db: Db) {
+  const store = storedThemes(db);
   const themes = [
     ...Object.entries(BUILTIN).map(([id, theme]) => ({ id, official: true, theme })),
-    ...(await installed(db)),
+    ...(await store.list()).map((t) => ({ ...t, official: false })),
   ];
-  const stored = await settings(db).get(ACTIVE_KEY);
+  const stored = await store.active();
   const active = themes.some((t) => t.id === stored) ? (stored as string) : DEFAULT_ID;
   return { active, themes };
 }
@@ -84,15 +80,9 @@ export function themeRoutes(
   db: Db,
   { fetch: http = fetch, timeoutMs = 10_000, onChange = () => {} }: ThemeRoutesOptions = {},
 ) {
-  const store = settings(db);
+  const store = storedThemes(db);
 
-  const exists = async (id: string) =>
-    id in BUILTIN ||
-    !!(await db
-      .selectFrom("installed_themes")
-      .select("id")
-      .where("id", "=", id)
-      .executeTakeFirst());
+  const exists = async (id: string) => id in BUILTIN || (await store.has(id));
 
   const fetchTheme = async (url: string): Promise<{ text: string } | FetchError> => {
     let res: Response;
@@ -121,15 +111,8 @@ export function themeRoutes(
         id: slug(result.theme.name),
         version: createHash("sha256").update(manifest).digest("hex").slice(0, 12),
         manifest,
-        installed_at: Date.now(),
       };
-      await db
-        .insertInto("installed_themes")
-        .values(row)
-        .onConflict((oc) =>
-          oc.column("id").doUpdateSet({ version: row.version, manifest: row.manifest }),
-        )
-        .execute();
+      await store.put(row);
       // Installing a theme that is not the active one changes nothing on stream.
       if ((await listThemes(db)).active === row.id) onChange();
       return c.json({ id: row.id, version: row.version }, 201);
@@ -140,7 +123,7 @@ export function themeRoutes(
         .safeParse(await c.req.json().catch(() => undefined));
       if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
       if (!(await exists(parsed.data.id))) return c.json({ error: "unknown_theme" }, 404);
-      await store.set(ACTIVE_KEY, parsed.data.id);
+      await store.setActive(parsed.data.id);
       onChange();
       return c.body(null, 204);
     })
