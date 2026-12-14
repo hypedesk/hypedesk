@@ -2,9 +2,9 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import "../src/lib/i18n.ts";
-import { SourceSettings } from "../src/SourceSettings.tsx";
-import { settle } from "./support/helpers.ts";
+import "../../../src/lib/i18n.ts";
+import { SourceSettings } from "../../../src/features/connections/SourceSettings.tsx";
+import { settle } from "../../support/helpers.ts";
 
 function fakeApi() {
   const state = {

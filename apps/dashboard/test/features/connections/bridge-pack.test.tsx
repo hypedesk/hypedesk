@@ -2,9 +2,9 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { BridgePack } from "../src/BridgePack.tsx";
-import "../src/lib/i18n.ts";
-import { settle, stubClipboard } from "./support/helpers.ts";
+import { BridgePack } from "../../../src/features/connections/BridgePack.tsx";
+import "../../../src/lib/i18n.ts";
+import { settle, stubClipboard } from "../../support/helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
 const NO_BRIDGE = { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } };

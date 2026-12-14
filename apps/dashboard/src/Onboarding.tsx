@@ -5,11 +5,12 @@
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BridgePack } from "./BridgePack.tsx";
 import { ActionButton } from "./components/action.tsx";
 import { trapFocus, useDismiss } from "./components/dismiss.ts";
 import { Dashboard } from "./Dashboard.tsx";
-import { LanguageSelect } from "./LanguageSelect.tsx";
+import { BridgePack } from "./features/connections/BridgePack.tsx";
+import { LanguageSelect } from "./features/settings/LanguageSelect.tsx";
+import { ThemeSettings } from "./features/settings/ThemeSettings.tsx";
 import type { Layout, LayoutNode } from "./layout.ts";
 import { widgetName } from "./lib/i18n.ts";
 import type { ThemeController } from "./lib/themes.ts";
@@ -23,7 +24,6 @@ import {
   startupSelection,
   widgetsOf,
 } from "./onboarding.ts";
-import { ThemeSettings } from "./ThemeSettings.tsx";
 import "./onboarding.css";
 import { sendJson } from "./lib/messages.ts";
 import type { PresetId } from "./presets.ts";

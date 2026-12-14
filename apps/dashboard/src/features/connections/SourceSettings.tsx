@@ -6,8 +6,8 @@
 import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./components/action.tsx";
-import { sendJson } from "./lib/messages.ts";
+import { ActionButton } from "../../components/action.tsx";
+import { sendJson } from "../../lib/messages.ts";
 
 type Config = {
   secrets: { status: Record<string, "set" | "not set"> };

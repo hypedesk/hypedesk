@@ -6,9 +6,9 @@ import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk"
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { GridIcon, Icon, PencilIcon } from "./components/icons.tsx";
+import { RecordingBadge } from "./features/settings/RecordSession.tsx";
 import type { ContextName } from "./layout.ts";
 import { useViewerMetrics, type ViewerMode } from "./lib/viewer-metrics.ts";
-import { RecordingBadge } from "./RecordSession.tsx";
 
 export interface TopBarProps {
   context: ContextName;

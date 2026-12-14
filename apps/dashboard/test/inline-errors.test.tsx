@@ -5,12 +5,12 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, expect, test } from "vitest";
-import { BridgePack } from "../src/BridgePack.tsx";
+import { BridgePack } from "../src/features/connections/BridgePack.tsx";
+import { ObsSettings } from "../src/features/connections/ObsSettings.tsx";
+import { SourceSettings } from "../src/features/connections/SourceSettings.tsx";
 import { OverlayWidgets } from "../src/features/overlays/OverlayWidgets.tsx";
-import { ObsSettings } from "../src/ObsSettings.tsx";
-import { RecordSessionSettings } from "../src/RecordSession.tsx";
-import { SourceSettings } from "../src/SourceSettings.tsx";
-import { StreamInfoSettings } from "../src/StreamInfoSettings.tsx";
+import { RecordSessionSettings } from "../src/features/settings/RecordSession.tsx";
+import { StreamInfoSettings } from "../src/features/stream/StreamInfoSettings.tsx";
 import { settle } from "./support/helpers.ts";
 
 const down = (async () => new Response(null, { status: 503 })) as typeof globalThis.fetch;
