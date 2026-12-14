@@ -2,7 +2,8 @@
 // Overlay widgets end to end (#308, #309, #312): the real widget origin serves an instance page,
 // the real runtime bundle connects to its read-only socket, and events, chat and alerts reach the
 // widget's listeners in a real browser.
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { gaming } from "@hypedesk/dashboard/presets";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { emit, twitchChat, uid } from "./fake.ts";
 
 const b64 = (s: string) => Buffer.from(s).toString("base64");
@@ -228,3 +229,58 @@ for (const w of OFFICIAL)
     await editor.getByRole("button", { name: "Discard changes" }).click();
     await aligned();
   });
+
+// #433: the layout edit flow in a real browser — the keyboard Move menu (#381), undo/redo (#374),
+// Discard and Done from the edit bar (#375), and the arrangement saved in the core.
+test("edit mode: move from the keyboard, undo, redo, discard, done, reload (#433)", async ({
+  page,
+  request,
+}) => {
+  // The core is shared by every spec: start from, and leave, the default layout.
+  const reset = async () => {
+    expect((await request.put("/api/layouts/gaming", { data: gaming })).ok()).toBe(true);
+    expect((await request.post("/api/layouts/gaming/activate", { data: {} })).ok()).toBe(true);
+  };
+  await reset();
+  try {
+    await page.goto("/");
+    const bar = page.getByRole("group", { name: "Layout editing" });
+    /** The tab titles of the group that holds the Unified chat. */
+    const chatGroup = (p: Page) =>
+      p
+        .locator(".dv-groupview")
+        .filter({ has: p.locator(".hd-tab-title", { hasText: "Unified chat" }) })
+        .locator(".hd-tab-title");
+    const moved = ["Unified chat", "Send message"];
+    const saved = () =>
+      request.get("/api/layouts/gaming").then(async (r) => JSON.stringify(await r.json()));
+    const move = async () => {
+      await page.getByRole("button", { name: "Actions for Send message" }).click();
+      await page.locator(".hd-menu").getByRole("button", { name: "Unified chat" }).click();
+      await expect(chatGroup(page)).toHaveText(moved);
+    };
+
+    await page.getByRole("button", { name: "Edit layout" }).click();
+    await expect(bar).toBeVisible();
+    await move();
+    await bar.getByRole("button", { name: "Undo" }).click();
+    await expect(chatGroup(page)).toHaveText(["Unified chat"]);
+    await page.keyboard.press("ControlOrMeta+Shift+Z");
+    await expect(chatGroup(page)).toHaveText(moved);
+
+    await bar.getByRole("button", { name: "Discard" }).click();
+    await expect(bar).toBeHidden();
+    await expect(chatGroup(page)).toHaveText(["Unified chat"]);
+    await expect.poll(saved).toBe(JSON.stringify(gaming));
+
+    await page.getByRole("button", { name: "Edit layout" }).click();
+    await move();
+    await bar.getByRole("button", { name: "Done" }).click();
+    await expect(bar).toBeHidden();
+    await expect.poll(saved).toContain('"tabs":["chat-1","send-1"]');
+    await page.reload();
+    await expect(chatGroup(page)).toHaveText(moved);
+  } finally {
+    await reset();
+  }
+});
