@@ -7,6 +7,7 @@ import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
+import { sendJson } from "./messages.ts";
 
 type Config = {
   secrets: { status: Record<string, "set" | "not set"> };
@@ -34,14 +35,13 @@ export function SourceSettings({
 
   const put = async (path: string, body: unknown) => {
     try {
-      const res = await http(`${base}/api/${path}`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      setFailed(!res.ok);
+      const ok = await sendJson(`${base}/api/${path}`, "PUT", body, { fetch: http }).then(
+        () => true,
+        () => false,
+      );
+      setFailed(!ok);
       await load();
-      return res.ok;
+      return ok;
     } catch {
       setFailed(true);
       return false;

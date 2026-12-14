@@ -13,7 +13,7 @@ import type {
   ViewerStats,
   WidgetHost,
 } from "@hypedesk/widget-sdk";
-import { coreError } from "./messages.ts";
+import { sendJson } from "./messages.ts";
 
 /** A store with nothing in it, for contexts used outside the dashboard. */
 export const noStore: Store<undefined> = { get: () => undefined, subscribe: () => () => {} };
@@ -203,14 +203,8 @@ export function createCoreHost({
   };
   open();
 
-  const post = async (path: string, body: object) => {
-    const res = await http(`${base}/api/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw await coreError(res);
-  };
+  const post = (path: string, body: object) =>
+    sendJson<void>(`${base}/api/${path}`, "POST", body, { fetch: http });
 
   return {
     onMessage: withHistory(history.messages, messages.on),

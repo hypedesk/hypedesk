@@ -5,7 +5,8 @@ import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { activeTheme, type ThemeController, ThemeRequestError } from "./themes.ts";
+import { CoreError } from "./messages.ts";
+import { activeTheme, type ThemeController } from "./themes.ts";
 import "./themes.css";
 
 const MAX_BYTES = 256 * 1024;
@@ -35,13 +36,13 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
   const fail = (error: unknown) =>
     setProblem({
       message:
-        error instanceof ThemeRequestError
+        error instanceof CoreError
           ? t(`themes.errors.${error.code}`, {
               defaultValue: t("themes.errors.unknown", { code: error.code }),
-              status: error.detail.status,
+              status: error.body.status,
             })
           : t("themes.errors.unreachable"),
-      errors: error instanceof ThemeRequestError ? error.detail.errors : undefined,
+      errors: error instanceof CoreError ? (error.body.errors as string[] | undefined) : undefined,
     });
 
   /** Previews `text`; `false` when it is not a theme (the problem alert says why). */

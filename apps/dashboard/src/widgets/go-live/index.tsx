@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, CopyButton } from "../../action.tsx";
-import { CoreError, coreError, errorText, messageText } from "../../messages.ts";
+import { CoreError, errorText, messageText, sendJson } from "../../messages.ts";
 import { hms } from "../../viewer-metrics.ts";
 import "./go-live.css";
 
@@ -34,15 +34,8 @@ interface Status {
 
 const OTHER: Category = { id: "", name: "Other" };
 
-async function api<T = void>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const res = await fetch(`/api/golive${path}`, {
-    method,
-    ...(method === "GET" ? {} : { headers: { "content-type": "application/json" } }),
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!res.ok) throw await coreError(res);
-  return (res.status === 204 ? undefined : await res.json()) as T;
-}
+const api = <T = void>(path: string, method = "GET", body?: unknown) =>
+  sendJson<T>(`/api/golive${path}`, method, body);
 
 const mask = (s: string) => `${s.slice(0, 4)}…(${s.length} chars)`;
 

@@ -6,18 +6,11 @@ import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypede
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { coreError } from "./messages.ts";
+import { sendJson } from "./messages.ts";
 import "./alert-settings.css";
 
-async function api<T = void>(method: "GET" | "PUT", body?: unknown): Promise<T> {
-  const res = await fetch("/api/alerts/config", {
-    method,
-    headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!res.ok) throw await coreError(res);
-  return (res.status === 204 ? undefined : await res.json()) as T;
-}
+const api = <T = void>(method: "GET" | "PUT", body?: unknown) =>
+  sendJson<T>("/api/alerts/config", method, body);
 
 export function AlertSettings() {
   const { t } = useTranslation();

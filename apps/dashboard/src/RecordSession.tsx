@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyButton } from "./action.tsx";
+import { sendJson } from "./messages.ts";
 
 interface Props {
   base?: string;
@@ -34,12 +35,8 @@ function useRecording({ base = location.origin, fetch: http = fetch }: Props) {
     return () => window.removeEventListener(EVENT, on);
   }, [load]);
   const set = async (recording: boolean) => {
-    const ok = await http(`${base}/api/captures`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ recording }),
-    }).then(
-      (r) => r.ok,
+    const ok = await sendJson(`${base}/api/captures`, "PUT", { recording }, { fetch: http }).then(
+      () => true,
       () => false,
     );
     setFailed(!ok);

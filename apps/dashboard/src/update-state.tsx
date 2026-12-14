@@ -15,6 +15,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { CoreError, sendJson } from "./messages.ts";
 
 export interface Offer {
   current: string;
@@ -77,13 +78,17 @@ export function UpdateProvider({
   const [down, setDown] = useState(false);
 
   const check = useCallback(async () => {
-    // The core refuses non-JSON writes (415 json_required, #274).
-    const res = await http(`${base}/api/update/check`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
+    const next = await sendJson<UpdateState>(
+      `${base}/api/update/check`,
+      "POST",
+      {},
+      {
+        fetch: http,
+      },
+    ).catch((e) => {
+      if (e instanceof CoreError) return null;
+      throw e;
     });
-    const next = res.ok ? ((await res.json()) as UpdateState) : null;
     setState(next);
     return next;
   }, [base, http]);

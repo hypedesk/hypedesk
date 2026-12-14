@@ -18,21 +18,14 @@ import { z } from "zod";
 import { ActionsMenu } from "../../ActionsMenu.tsx";
 import { ActionButton } from "../../action.tsx";
 import { noStore } from "../../core-host.ts";
-import { coreError } from "../../messages.ts";
+import { sendJson } from "../../messages.ts";
 import "./goals.css";
 
 /** The core's goals; the dashboard provides `CoreHost.goals`. */
 export const GoalsContext = createContext<Store<readonly Goal[] | undefined>>(noStore);
 
-async function api(path: string, method: string, body?: unknown): Promise<void> {
-  const res = await fetch(`/api/goals${path}`, {
-    method,
-    // Always, even with no body (DELETE): the core refuses non-JSON writes (issues 274, 445).
-    headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!res.ok) throw await coreError(res);
-}
+const api = (path: string, method: string, body?: unknown) =>
+  sendJson<void>(`/api/goals${path}`, method, body);
 
 type Draft = Pick<Goal, "title" | "metric" | "platforms" | "target"> & { current?: number };
 const NEW: Draft = { title: "", metric: "follows", platforms: [], target: 100 };
