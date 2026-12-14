@@ -8,7 +8,7 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { CoreError, coreError, messageText } from "./messages.ts";
+import { CoreError, messageText, sendJson } from "./messages.ts";
 import { useUpdates } from "./update-state.tsx";
 
 // Module-level so it is stable: `poll` depends on it.
@@ -124,16 +124,13 @@ export function UpdateBanner({
       notes,
       size,
     });
-    // The core refuses non-JSON writes (415 json_required, #274).
-    const res = await http(`${base}/api/update/install`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    }).catch(() => null);
-    if (res?.ok) return;
+    const error = await sendJson(`${base}/api/update/install`, "POST", {}, { fetch: http }).then(
+      () => null,
+      (e) => (e instanceof CoreError ? e : new CoreError("update.downloadFailed")),
+    );
+    if (!error) return;
     // Never silent, but the core decides (another tab may have started the install): undo the
     // optimistic step, re-read the core, and the reason shows only if it is still "available".
-    const error = res ? await coreError(res) : new CoreError("update.downloadFailed");
     setState(before);
     await poll();
     setFailure({ code: error.code, ...(error.params && { params: error.params }) });
@@ -141,12 +138,7 @@ export function UpdateBanner({
   };
 
   const dismiss = async () => {
-    const res = await http(`${base}/api/update/dismiss`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    });
-    if (!res.ok) throw await coreError(res);
+    await sendJson(`${base}/api/update/dismiss`, "POST", {}, { fetch: http });
     await poll();
   };
 

@@ -3,6 +3,7 @@
 // import being previewed. Applying a theme only ever writes CSS variables (theme-kit's `toCss`).
 import { neutral, type Theme, toCss } from "@hypedesk/theme-kit";
 import type { Store } from "@hypedesk/widget-sdk";
+import { sendJson } from "./messages.ts";
 
 export interface ThemeEntry {
   id: string;
@@ -34,15 +35,6 @@ export const activeTheme = (s: ThemeState): ThemeEntry =>
     theme: neutral,
   };
 
-export class ThemeRequestError extends Error {
-  constructor(
-    readonly code: string,
-    readonly detail: { status?: number; errors?: string[] } = {},
-  ) {
-    super(code);
-  }
-}
-
 export interface ThemeControllerOptions {
   base: string;
   fetch?: typeof fetch;
@@ -59,18 +51,9 @@ export function createThemes({ base, fetch: http = fetch, apply }: ThemeControll
     for (const cb of listeners) cb();
   };
 
-  const call = async (path: string, method = "GET", body?: unknown) => {
-    const res = await http(`${base}/api/themes${path}`, {
-      method,
-      ...(body !== undefined && {
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    });
-    const data = res.status === 204 ? undefined : await res.json().catch(() => ({}));
-    if (!res.ok) throw new ThemeRequestError(data?.error ?? "http_status", data ?? {});
-    return data;
-  };
+  const call = (path: string, method = "GET", body?: unknown) =>
+    // biome-ignore lint/suspicious/noExplicitAny: each route's own JSON.
+    sendJson<any>(`${base}/api/themes${path}`, method, body, { fetch: http });
 
   const load = async () => {
     const { active, themes } = await call("");

@@ -6,7 +6,7 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyButton } from "./action.tsx";
-import { messageText } from "./messages.ts";
+import { messageText, sendJson } from "./messages.ts";
 
 type Check = { installed: boolean; status: Message };
 
@@ -26,13 +26,7 @@ export function BridgePack({
   const recheck = useCallback(async () => {
     setChecking(true);
     try {
-      const res = await http(`${base}/api/streamerbot/bridge/check`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setCheck(await res.json());
+      setCheck(await sendJson(`${base}/api/streamerbot/bridge/check`, "POST", {}, { fetch: http }));
       setFailed(false);
       return true;
     } catch {

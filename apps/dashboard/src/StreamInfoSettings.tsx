@@ -6,6 +6,7 @@ import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
+import { sendJson } from "./messages.ts";
 
 const MAIN = ["twitch", "kick", "tiktok"] as const;
 type Main = (typeof MAIN)[number];
@@ -51,12 +52,7 @@ export function StreamInfoSettings({
   useEffect(() => void load().catch(() => {}), [load]);
 
   const call = async (method: string, path: string, body?: unknown) => {
-    const res = await http(`${base}/api/stream-info/${path}`, {
-      method,
-      headers: { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!res.ok) return false;
+    await sendJson(`${base}/api/stream-info/${path}`, method, body, { fetch: http });
     await load();
   };
   const noSubmit = (e: FormEvent) => e.preventDefault();
