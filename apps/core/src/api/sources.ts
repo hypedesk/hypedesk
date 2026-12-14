@@ -5,10 +5,10 @@ import { type ConnectionStatus, type DataSource, type Message, Platform } from "
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
-import { errorBody } from "../messages.ts";
 import type { detectSources } from "../sources/detect/index.ts";
 import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
 import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 export type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: Message };
 
@@ -68,8 +68,6 @@ export interface SourceRouteDeps {
 
 export function sourceRoutes({ bus, sources, detect, broadcast, statusFrame }: SourceRouteDeps) {
   const app = new Hono();
-  const body = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
 
   app.get("/sources", (c) =>
     c.json(
@@ -86,7 +84,7 @@ export function sourceRoutes({ bus, sources, detect, broadcast, statusFrame }: S
 
   app.post("/sources/:id/reconnect", async (c) => {
     const entry = sources.get(c.req.param("id"));
-    if (!entry) return c.json({ error: "unknown_source" }, 404);
+    if (!entry) return c.json(errorBody("unknown_source"), 404);
     try {
       await entry.source.disconnect();
       await entry.source.connect();
@@ -128,14 +126,14 @@ export function sourceRoutes({ bus, sources, detect, broadcast, statusFrame }: S
 
   app.post("/actions/:platform/:action", async (c) => {
     const act = ACTIONS[c.req.param("action")];
-    if (!act) return c.json({ error: "unknown_action" }, 404);
+    if (!act) return c.json(errorBody("unknown_action"), 404);
     const platform = Platform.safeParse(c.req.param("platform"));
-    const parsed = await body(c.req.raw, act.body);
-    if (!platform.success) return c.json({ error: "invalid_platform" }, 400);
-    if (!parsed.success) return c.json({ error: "invalid_body", issues: parsed.error.issues }, 400);
+    if (!platform.success) return c.json(errorBody("invalid_platform"), 400);
+    const parsed = await parseBody(c, act.body);
+    if (parsed.error) return parsed.error;
     const source = bus.actionSource(platform.data);
-    if (!source) return c.json({ error: "no_action_source" }, 404);
-    if (!act.allowed(source, parsed.data as never)) return c.json({ error: "unsupported" }, 501);
+    if (!source) return c.json(errorBody("no_action_source"), 404);
+    if (!act.allowed(source, parsed.data as never)) return c.json(errorBody("unsupported"), 501);
     try {
       await act.run(source, parsed.data as never);
     } catch (error) {

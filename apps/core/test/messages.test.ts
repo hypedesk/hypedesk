@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MESSAGE_CODES } from "@hypedesk/shared";
 import { expect, test } from "vitest";
-import { EN, errorBody, MessageError, messageText, toMessage } from "../src/messages.ts";
+import { EN, MessageError, messageText, toMessage } from "../src/messages.ts";
 
 test("every catalog code has an English fallback, and nothing else does", () => {
   expect(Object.keys(EN).sort()).toEqual([...MESSAGE_CODES].sort());
@@ -39,9 +39,4 @@ test("toMessage keeps a coded error and wraps any other as error.raw", () => {
   expect(toMessage(new MessageError("golive.noTarget"))).toEqual({ code: "golive.noTarget" });
   expect(toMessage(new Error("boom"))).toEqual({ code: "error.raw", params: { text: "boom" } });
   expect(toMessage("plain")).toEqual({ code: "error.raw", params: { text: "plain" } });
-});
-
-test("errorBody is the API error shape { error: code, params? }", () => {
-  expect(errorBody(new MessageError("golive.banned"))).toEqual({ error: "golive.banned" });
-  expect(errorBody(new Error("x"))).toEqual({ error: "error.raw", params: { text: "x" } });
 });

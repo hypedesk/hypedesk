@@ -5,6 +5,7 @@ import { AlertConfig, Platform, type StreamEvent, StreamEventType } from "@hyped
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AlertQueue } from "../alerts/index.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 /** "Test alert" (#281): a fake event of a type. "Test live" queues it (#312); "Test" in the overlay
  * editor sends it to one preview session (#410). */
@@ -50,9 +51,8 @@ export function alertRoutes(
     .get("/", (c) => c.json(queue.state()))
     .get("/config", (c) => c.json(queue.config()))
     .put("/config", async (c) => {
-      const parsed = AlertConfig.safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success)
-        return c.json({ error: "invalid_config", issues: parsed.error.issues }, 400);
+      const parsed = await parseBody(c, AlertConfig, "invalid_config");
+      if (parsed.error) return parsed.error;
       await save(parsed.data);
       queue.setConfig(parsed.data);
       return ok();
@@ -62,13 +62,12 @@ export function alertRoutes(
     .post("/skip", act(queue.skip))
     .post("/clear", act(queue.clear))
     .post("/test", async (c) => {
-      const parsed = TestAlert.safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success)
-        return c.json({ error: "invalid_test", issues: parsed.error.issues }, 400);
+      const parsed = await parseBody(c, TestAlert, "invalid_test");
+      if (parsed.error) return parsed.error;
       queue.test(testEvent(parsed.data));
       return ok();
     })
     .post("/replay/:id", (c) =>
-      queue.replay(c.req.param("id")) ? ok() : c.json({ error: "unknown_alert" }, 404),
+      queue.replay(c.req.param("id")) ? ok() : c.json(errorBody("unknown_alert"), 404),
     );
 }
