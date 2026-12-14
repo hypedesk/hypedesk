@@ -4,8 +4,8 @@
 // shows on stream; in the overlay editor, "Test" fires into its preview only (#410).
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./components/action.tsx";
-import type { alertTests } from "./WidgetFieldsForm.tsx";
+import { ActionButton } from "../../components/action.tsx";
+import type { alertTests } from "./OverlayFieldsForm.tsx";
 
 type AlertTest = ReturnType<typeof alertTests>[number];
 

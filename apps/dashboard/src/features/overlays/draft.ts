@@ -6,7 +6,7 @@
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue } from "@hypedesk/overlay-runtime";
 import { useEffect, useRef, useState } from "react";
-import { clampValues } from "./WidgetFieldsForm.tsx";
+import { clampValues } from "./OverlayFieldsForm.tsx";
 
 export const DRAFT_DELAY_MS = 100;
 

@@ -7,7 +7,7 @@ import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./components/action.tsx";
+import { ActionButton } from "../../components/action.tsx";
 
 /** A media file the picker offers: `type` is the field type it fits (`video-input`…). */
 export interface MediaOption {

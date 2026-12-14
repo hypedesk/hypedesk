@@ -7,9 +7,9 @@
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./components/action.tsx";
-import { trapFocus, useDismiss } from "./components/dismiss.ts";
-import { errorText } from "./lib/messages.ts";
+import { ActionButton } from "../../components/action.tsx";
+import { trapFocus, useDismiss } from "../../components/dismiss.ts";
+import { errorText } from "../../lib/messages.ts";
 import { type Canvas, PreviewFrame } from "./PreviewFrame.tsx";
 
 const CANVASES: { canvas: Canvas; label: string }[] = [

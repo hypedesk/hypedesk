@@ -13,7 +13,7 @@ import {
 } from "@hypedesk/overlay-runtime";
 import { type PointerEvent as ReactPointerEvent, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { type Handle, handlesFor, moveRect, nudgeRect, resizeRect } from "./rect-handles.ts";
+import { type Handle, handlesFor, moveRect, nudgeRect, resizeRect } from "./rect-math.ts";
 
 /** Edges and centers within this many screen pixels of the canvas edges or center snap to them. */
 const SNAP_PX = 8;

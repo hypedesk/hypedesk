@@ -5,9 +5,9 @@ import { PlatformIcon, Skeleton } from "@hypedesk/ui";
 import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./components/action.tsx";
-import { sendJson } from "./lib/messages.ts";
-import "./alert-settings.css";
+import { ActionButton } from "../../components/action.tsx";
+import { sendJson } from "../../lib/messages.ts";
+import "./overlays.css";
 
 const api = <T = void>(method: "GET" | "PUT", body?: unknown) =>
   sendJson<T>("/api/alerts/config", method, body);
