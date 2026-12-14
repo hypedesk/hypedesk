@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The overlay editor's preview (BRIEF §6, v25, #409): an instance page from the widget origin in an
 // iframe at the canvas' logical size (1920×1080 or 1080×1920), scaled to fit, over a checkerboard
-// or an image (an OBS scene screenshot, #415) that covers the canvas.
+// or an image (an OBS scene screenshot, #415) that covers the canvas. `children` go over the page,
+// sized to the canvas frame (the handles of `rect` fields, #413).
 import { Skeleton } from "@hypedesk/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export type Canvas = "horizontal" | "vertical";
@@ -25,6 +26,7 @@ export function PreviewFrame({
   canvas,
   title,
   background,
+  children,
 }: {
   /** The instance page on the widget origin; undefined while its preview session opens. */
   src?: string;
@@ -33,6 +35,8 @@ export function PreviewFrame({
   title: string;
   /** An image URL behind the page instead of the checkerboard, cropped to cover the canvas. */
   background?: string;
+  /** Drawn over the page, in the canvas frame. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const area = useRef<HTMLDivElement>(null);
@@ -75,6 +79,7 @@ export function PreviewFrame({
             onLoad={() => setLoadedSrc(src)}
           />
         )}
+        {children}
         {!loaded && (
           <div className="hd-preview-loading">
             <Skeleton label={t("action.loading")} />

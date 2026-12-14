@@ -17,6 +17,7 @@ import { coreError } from "./messages.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
+import { RectHandles, rectFields } from "./RectHandles.tsx";
 import {
   type AlertTest,
   alertTests,
@@ -125,6 +126,7 @@ function InstanceEditor({
   useEffect(() => {
     dirty.current = draft.dirty;
   });
+  const [selected, setSelected] = useState<string>();
   const tests = alertTests(w.fields, draft.values);
   const testLive = (test: Test) => call("POST", "alerts/test", test);
 
@@ -141,6 +143,17 @@ function InstanceEditor({
       onClose={onClose}
       obs={obs}
       dirty={draft.dirty}
+      handles={
+        rectFields(w.fields).length > 0 && (
+          <RectHandles
+            fields={w.fields}
+            values={draft.values}
+            onChange={draft.set}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        )
+      }
     >
       {session === "failed" && (
         <p role="alert" className="hd-error">
@@ -173,6 +186,8 @@ function InstanceEditor({
         onSave={draft.save}
         onDiscard={draft.discard}
         onButton={(field) => call("POST", `widgets/instances/${i.id}/button`, { field })}
+        selected={selected}
+        onSelect={setSelected}
       />
     </OverlayEditor>
   );

@@ -5,7 +5,7 @@
 // editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 
@@ -291,6 +291,10 @@ export interface WidgetFieldsFormProps {
   /** Back to the saved values. */
   onDiscard(): Promise<void>;
   onButton(field: string): Promise<unknown>;
+  /** The `rect` field selected over the preview (#413): marked, and brought into view. */
+  selected?: string;
+  /** Focus moved into a `rect` field. */
+  onSelect?(name: string): void;
 }
 
 export function WidgetFieldsForm({
@@ -302,9 +306,19 @@ export function WidgetFieldsForm({
   onSave,
   onDiscard,
   onButton,
+  selected,
+  onSelect,
 }: WidgetFieldsFormProps) {
   const { t } = useTranslation();
   const uid = useId();
+  // A box selected over the preview: open its group and scroll to it, unless focus is already there.
+  useEffect(() => {
+    const box = selected && document.getElementById(`${uid}-${selected}`)?.closest("fieldset");
+    if (!box || box.contains(document.activeElement)) return;
+    const group = box.closest("details");
+    if (group) group.open = true;
+    box.scrollIntoView?.({ block: "nearest" });
+  }, [selected, uid]);
   const [issues, setIssues] = useState<string[]>([]);
   const groups = new Map<string, [string, Field][]>();
   for (const entry of Object.entries(fields)) {
@@ -341,7 +355,14 @@ export function WidgetFieldsForm({
       // A `rect` is several inputs: a fieldset names them together.
       const Box = f.type === "rect" ? "fieldset" : "div";
       return (
-        <Box key={name} className="hd-form-field">
+        <Box
+          key={name}
+          className="hd-form-field"
+          {...(f.type === "rect" && {
+            "data-selected": selected === name || undefined,
+            onFocus: () => onSelect?.(name),
+          })}
+        >
           {f.type === "rect" ? (
             <legend>{f.label}</legend>
           ) : (

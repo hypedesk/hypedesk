@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import type { Fields } from "@hypedesk/overlay-runtime";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { DRAFT_DELAY_MS } from "../src/draft.ts";
 import { i18n } from "../src/i18n.ts";
@@ -60,6 +60,7 @@ function fakeApi(
     shotFails?: boolean;
     previewStatus?: number;
     draftStatus?: number;
+    fields?: Fields;
   } = {},
 ) {
   // biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
@@ -72,7 +73,7 @@ function fakeApi(
     license: "MIT",
     permissions: { network: false },
     official: true,
-    fields,
+    fields: over.fields ?? fields,
     data: {},
     assets: [{ path: "assets/follow.webm", type: "video-input" }],
     instances: [
@@ -164,6 +165,7 @@ const mount = (api: ReturnType<typeof fakeApi>) =>
 
 afterEach(async () => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   await i18n.changeLanguage("en");
 });
 
@@ -554,6 +556,135 @@ test("a rect is numeric inputs plus an anchor picker, clamped on save", async ()
     path: "/api/widgets/instances/i1",
     body: { data: { box: { x: 20, y: 10, width: 80, height: 40, anchor: "bottom-center" } } },
   });
+});
+
+/** Opens the editor of i1 with the preview loaded; the canvas frame measures 1000 × 500 px. */
+async function openEditor(api: ReturnType<typeof fakeApi>) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 1000,
+    height: 500,
+  } as DOMRect);
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  fireEvent.load(screen.getByTitle("Preview of Alerts – horizontal"));
+  return within(screen.getByRole("dialog", { name: "Alerts – horizontal" }));
+}
+
+const drag = (el: Element, from: [number, number], to: [number, number], shiftKey = false) => {
+  fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: from[0], clientY: from[1] });
+  fireEvent.pointerMove(el, { pointerId: 1, clientX: to[0], clientY: to[1], shiftKey });
+  fireEvent.pointerUp(el, { pointerId: 1, clientX: to[0], clientY: to[1] });
+};
+
+test("each rect field is a labelled box over the preview; dragging it is a draft that Discard reverts (#413)", async () => {
+  const api = fakeApi();
+  const editor = await openEditor(api);
+  const box = editor.getByRole("button", { name: "Box" });
+  const bar = editor.getByRole("button", { name: "Bar" });
+  // Percent of the canvas frame, over the iframe.
+  expect(box.style.left).toBe("10%");
+  expect(box.style.top).toBe("10%");
+  expect(box.style.width).toBe("40%");
+  expect(box.style.height).toBe("20%");
+  expect(bar.style.top).toBe("90%");
+  expect(box.textContent).toBe("Box");
+  expect(box.closest(".hd-preview-canvas")).toBeTruthy();
+  // 100 × 50 px of a 1000 × 500 px frame is 10 % × 10 %.
+  drag(box, [150, 75], [250, 125]);
+  expect(box.style.left).toBe("20%");
+  const group = within(editor.getByRole("group", { name: "Box" }));
+  expect((group.getByLabelText("X (%)") as HTMLInputElement).value).toBe("20");
+  expect((group.getByLabelText("Y (%)") as HTMLInputElement).value).toBe("20");
+  expect(editor.getByText("Unsaved changes")).toBeTruthy();
+  await afterDelay();
+  const path = "/api/widgets/instances/i1/preview/tok-i1";
+  expect(api.calls.filter((c) => c.path === path).at(-1)?.body).toEqual({
+    data: { box: { x: 20, y: 20, width: 40, height: 20, anchor: "top-left" } },
+  });
+  expect(api.calls.filter((c) => c.path === "/api/widgets/instances/i1")).toEqual([]);
+  fireEvent.click(editor.getByRole("button", { name: "Discard changes" }));
+  await settle();
+  expect(box.style.left).toBe("10%");
+  expect(api.calls.filter((c) => c.path === path).at(-1)?.body).toEqual({ data: {} });
+});
+
+test("handles resize within resize, lockAspect and min; edges snap to the canvas", async () => {
+  const api = fakeApi();
+  const editor = await openEditor(api);
+  const box = editor.getByRole("button", { name: "Box" });
+  const bar = editor.getByRole("button", { name: "Bar" });
+  const handles = (el: HTMLElement) =>
+    [...el.querySelectorAll("[data-handle]")].map((h) => h.getAttribute("data-handle"));
+  // Handles show on the selected box only.
+  expect(handles(box)).toEqual([]);
+  fireEvent.pointerDown(bar, { pointerId: 1, button: 0, clientX: 500, clientY: 475 });
+  fireEvent.pointerUp(bar, { pointerId: 1, clientX: 500, clientY: 475 });
+  // resize: "width" → left and right only.
+  expect(handles(bar)).toEqual(["e", "w"]);
+  const w = bar.querySelector('[data-handle="w"]') as Element;
+  drag(w, [0, 475], [200, 475]);
+  expect(bar.style.left).toBe("20%");
+  expect(bar.style.width).toBe("80%");
+  expect(bar.style.height).toBe("10%");
+  // lockAspect → corners only; the ratio is kept.
+  fireEvent.focus(box);
+  expect(handles(box)).toEqual(["nw", "ne", "se", "sw"]);
+  drag(box.querySelector('[data-handle="se"]') as Element, [500, 150], [600, 160]);
+  expect(box.style.width).toBe("50%");
+  expect(box.style.height).toBe("25%");
+  // Snapping: 8 px of a 1000 px frame. 4 px away from nothing: no snap.
+  drag(box, [150, 75], [146, 75]);
+  expect(box.style.left).toBe("9.6%");
+  // The center lands at 49.5 % → snapped to 50 %.
+  drag(box, [150, 75], [299, 75]);
+  expect(box.style.left).toBe("25%");
+});
+
+test("arrows move the focused box 1 %, Shift+arrows 10 %; selection follows the form and back", async () => {
+  const api = fakeApi();
+  const editor = await openEditor(api);
+  const box = editor.getByRole("button", { name: "Box" });
+  const bar = editor.getByRole("button", { name: "Bar" });
+  expect(box.getAttribute("aria-roledescription")).toBe("movable box");
+  expect(box.getAttribute("aria-describedby")).toBeTruthy();
+  box.focus();
+  fireEvent.keyDown(box, { key: "ArrowRight" });
+  fireEvent.keyDown(box, { key: "ArrowDown", shiftKey: true });
+  const group = editor.getByRole("group", { name: "Box" });
+  expect((within(group).getByLabelText("X (%)") as HTMLInputElement).value).toBe("11");
+  expect((within(group).getByLabelText("Y (%)") as HTMLInputElement).value).toBe("20");
+  // Selecting a box marks its field in the form, in an open group.
+  expect(box.getAttribute("aria-pressed")).toBe("true");
+  expect(group.getAttribute("data-selected")).toBe("true");
+  expect(group.closest("details")?.open).toBe(true);
+  // Focus in the form selects the box.
+  const barGroup = editor.getByRole("group", { name: "Bar" });
+  fireEvent.focus(within(barGroup).getByLabelText("Width (%)"));
+  expect(bar.getAttribute("aria-pressed")).toBe("true");
+  expect(box.getAttribute("aria-pressed")).toBe("false");
+  expect(barGroup.getAttribute("data-selected")).toBe("true");
+  expect(group.getAttribute("data-selected")).toBeNull();
+});
+
+test("the handles can be hidden; a widget without rect fields has none", async () => {
+  const api = fakeApi();
+  const editor = await openEditor(api);
+  const toggle = editor.getByRole("button", { name: "Handles" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(editor.queryByRole("button", { name: "Box" })).toBeNull();
+  fireEvent.click(toggle);
+  expect(editor.getByRole("button", { name: "Box" })).toBeTruthy();
+  cleanup();
+  const { box: _b, bar: _r, ...plain } = fields;
+  const other = await openEditor(fakeApi({ fields: plain }));
+  expect(other.queryByRole("button", { name: "Handles" })).toBeNull();
+  expect(document.querySelector(".hd-rect-box")).toBeNull();
 });
 
 test("a change is a draft: only the preview gets it, batched; Discard restores, Save writes (#411)", async () => {

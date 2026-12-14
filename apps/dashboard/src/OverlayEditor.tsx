@@ -3,6 +3,7 @@
 // toggle (16:9 / 9:16, stored per instance), the settings form on the left (`children`) and the
 // preview on the right, over a checkerboard or a screenshot of an OBS scene (#415). Escape or Back
 // closes it; with unsaved changes (#411) the parent asks first, and closing the window does too.
+// `handles` (drag and resize boxes for `rect` fields, #413) go over the preview, with a toggle.
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -137,6 +138,7 @@ export function OverlayEditor({
   onClose,
   obs,
   dirty = false,
+  handles,
   children,
 }: {
   /** The instance's name. */
@@ -152,12 +154,15 @@ export function OverlayEditor({
   obs?: ObsScenes;
   /** Unsaved changes: said in the top bar, and closing the window asks first. */
   dirty?: boolean;
+  /** Drawn over the preview; the top bar gets a toggle to hide them. */
+  handles?: ReactNode;
   /** The settings form. */
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const [canvas, setCanvas] = useState(stored);
   const [background, setBackground] = useState<string>();
+  const [showHandles, setShowHandles] = useState(true);
   const back = useRef<HTMLButtonElement>(null);
   useDismiss(onClose);
   useEffect(() => back.current?.focus(), []);
@@ -200,6 +205,16 @@ export function OverlayEditor({
             </ActionButton>
           ))}
         </fieldset>
+        {handles && (
+          <button
+            type="button"
+            className="hd-button"
+            aria-pressed={showHandles}
+            onClick={() => setShowHandles(!showHandles)}
+          >
+            {t("overlayWidgets.editor.handles")}
+          </button>
+        )}
         {obs && <BackgroundPicker obs={obs} onImage={setBackground} />}
       </div>
       <div className="hd-editor-body">
@@ -209,7 +224,9 @@ export function OverlayEditor({
           canvas={canvas}
           title={t("overlayWidgets.editor.preview", { name })}
           background={background}
-        />
+        >
+          {showHandles && handles}
+        </PreviewFrame>
       </div>
     </div>,
     document.body,

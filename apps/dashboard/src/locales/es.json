@@ -1089,7 +1089,10 @@
       "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?",
       "unsaved": "Tenés cambios sin guardar. ¿Salir sin guardar?",
       "unsavedBadge": "Cambios sin guardar",
-      "draftFailed": "La vista previa no recibió tu último cambio. ¿El core está en marcha?"
+      "draftFailed": "La vista previa no recibió tu último cambio. ¿El core está en marcha?",
+      "handles": "Controles",
+      "box": "caja movible",
+      "boxHint": "Arrastra para moverla o usa las flechas (Mayús para 10 %). Arrastra las esquinas o los bordes para cambiar el tamaño; Mayús mantiene las proporciones."
     }
   },
   "goals": {
