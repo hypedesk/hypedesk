@@ -43,15 +43,11 @@
   "settingsNav": {
     "groups": {
       "general": "General",
-      "connections": "Connections",
-      "obs": "OBS",
       "overlays": "Overlays",
-      "stream": "Stream",
       "appearance": "Appearance",
       "advanced": "Advanced"
     },
     "pages": {
-      "obs": "OBS connection",
       "theme": "Theme",
       "alerts": "Alerts"
     },
@@ -374,6 +370,7 @@
     "sources": "Sources",
     "name": "{{platform}} ({{kind}})",
     "empty": "No sources configured",
+    "setup": "Set up sources",
     "reconnect": "Reconnect {{name}}",
     "reconnectFailed": "Reconnect failed: {{message}}",
     "unavailable_one": "{{count}} action unavailable",
@@ -581,8 +578,8 @@
       "unreachable": "Cannot reach {{service}} at {{url}}.",
       "closed": "{{service}} closed the connection ({{code}}).",
       "connectionClosed": "{{service}} closed the connection.",
-      "needsPassword": "{{service}} requires a WebSocket password. Set it in HypeDesk settings.",
-      "wrongPassword": "{{service}} rejected the WebSocket password. Check it in HypeDesk settings."
+      "needsPassword": "{{service}} requires a WebSocket password. Set it in HypeDesk's Connections section.",
+      "wrongPassword": "{{service}} rejected the WebSocket password. Check it in HypeDesk's Connections section."
     },
     "connection": {
       "closed": "Closed ({{reason}}).",
@@ -617,14 +614,14 @@
       "disabled": "TikTok Go Live is not enabled.",
       "alreadyLive": "You are already live on TikTok: end that LIVE first.",
       "sessionOpen": "A TikTok LIVE session is still open: end it first.",
-      "targetUnavailable": "{{target}} is not available. Is OBS open and connected (Settings → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
+      "targetUnavailable": "{{target}} is not available. Is OBS open and connected (Connections → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
       "noTarget": "No place to stream to TikTok was found.",
       "noToken": "No Streamlabs token yet: load it from this PC first.",
       "relog": "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",
       "notApproved": "This TikTok account is not approved for LIVE through Streamlabs.",
       "banned": "This TikTok account is banned from LIVE.",
       "noStreamlabsLogin": "No Streamlabs login found on this PC: open Streamlabs Desktop, log in with TikTok, then try again.",
-      "obsOffline": "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Settings → OBS."
+      "obsOffline": "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Connections → OBS."
     },
     "streamlabs": {
       "unreachable": "Streamlabs is unreachable.",
@@ -708,8 +705,8 @@
         "auth_required": "Found · password required",
         "not_found": "Not found"
       },
-      "summary_one": "{{count}} source found · you can finish this later in Settings",
-      "summary_other": "{{count}} sources found · you can finish this later in Settings",
+      "summary_one": "{{count}} source found · you can finish this later in Connections",
+      "summary_other": "{{count}} sources found · you can finish this later in Connections",
       "streamerbot": {
         "name": "Streamer.bot",
         "covers": "Twitch, Kick, YouTube and donations",
@@ -1191,6 +1188,10 @@
   "sectionNav": {
     "backToMenu": "Back to {{section}}",
     "empty": "Nothing here yet: these options are moving here from Settings. Until then, find them in Settings.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "groups": {
+      "chatEvents": "Chat and events",
+      "software": "Streaming software"
+    }
   }
 }

@@ -55,3 +55,19 @@ test("resolveRoute drops a page its section does not have", () => {
   expect(resolveRoute("/stream/info", pages)).toEqual({ section: "stream" });
   expect(resolveRoute("/whatever", pages)).toEqual({ section: "panel" });
 });
+
+test.each([
+  ["/settings/streamInfo", { section: "stream", page: "info" }],
+  ["/settings/sources", { section: "connections", page: "sources" }],
+  ["/settings/bridgePack", { section: "connections", page: "bridge-pack" }],
+  ["/settings/obs", { section: "connections", page: "obs" }],
+  ["/settings/browserSources", { section: "connections", page: "obs" }],
+])("an old Settings page %s redirects to its new place (#441)", (path, route) => {
+  expect(
+    resolveRoute(path, {
+      ...pages,
+      stream: ["info"],
+      connections: ["sources", "bridge-pack", "obs"],
+    }),
+  ).toEqual(route);
+});

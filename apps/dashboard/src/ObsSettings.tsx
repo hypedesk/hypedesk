@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Settings → OBS (#180): the obs-websocket password Go Live (#75) needs (write-only: only set / not
+// Connections → OBS (#180, #441): the obs-websocket password Go Live (#75) needs (write-only: only set / not
 // set comes back), an optional URL (a setting, not a secret) and a connection test.
 // Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265),
 // and, for the widget settings panel, one widget instance's URLs (#262).
@@ -200,7 +200,8 @@ export function ObsSettings({
 export function ObsBrowserSources({ base = location.origin }: { base?: string }) {
   const { t } = useTranslation();
   return (
-    <section>
+    <section aria-labelledby="hd-obs-browser-title">
+      <h2 id="hd-obs-browser-title">{t("obsSettings.browser.title")}</h2>
       <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
       <ul>
         {browserUrls(base).map(([key, url]) => (

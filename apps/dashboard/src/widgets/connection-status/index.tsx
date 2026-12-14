@@ -7,11 +7,12 @@ import {
   useSourceStatus,
   useWidgetActions,
 } from "@hypedesk/widget-sdk";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
 import { errorText, messageText } from "../../messages.ts";
+import { NavigateContext } from "../../routes.ts";
 import "./connection-status.css";
 
 function SourceRow({ source: s }: { source: SourceState }) {
@@ -92,13 +93,32 @@ function SourceRow({ source: s }: { source: SourceState }) {
 function ConnectionStatus() {
   const { t } = useTranslation();
   const sources = useSourceStatus();
-  if (sources.length === 0) return <p className="hd-panel-message">{t("connections.empty")}</p>;
+  const navigate = useContext(NavigateContext);
+  // Setup is offered while something is missing or down: it lives in Connections → Sources (issue 441).
+  const down = sources.length === 0 || sources.some((s) => s.status !== "connected");
+  const setup = navigate && down && (
+    <button
+      type="button"
+      className="hd-connections-setup"
+      onClick={() => navigate({ section: "connections", page: "sources" })}
+    >
+      {t("connections.setup")}
+      <span aria-hidden="true"> →</span>
+    </button>
+  );
   return (
-    <ul className="hd-connections" aria-label={t("connections.sources")}>
-      {sources.map((s) => (
-        <SourceRow key={s.id} source={s} />
-      ))}
-    </ul>
+    <div className="hd-connections-widget">
+      {sources.length === 0 ? (
+        <p className="hd-panel-message">{t("connections.empty")}</p>
+      ) : (
+        <ul className="hd-connections" aria-label={t("connections.sources")}>
+          {sources.map((s) => (
+            <SourceRow key={s.id} source={s} />
+          ))}
+        </ul>
+      )}
+      {setup}
+    </div>
   );
 }
 
