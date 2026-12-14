@@ -113,7 +113,7 @@ test("an installed widget runs the runtime on the widget origin and gets alerts 
   await request.delete(`/api/widgets/${id}`);
 });
 
-test("Settings → OBS: an instance URL, the editor's preview-only Test, Test live and settings live", async ({
+test("Alerts & overlays: an instance URL, the editor's preview-only Test, Test live and settings live", async ({
   page,
   context,
   request,

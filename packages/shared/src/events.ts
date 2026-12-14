@@ -212,7 +212,10 @@ export const Alert = z.object({
       "The event the alert is for (raw stripped). Merged gift bombs sum `amount`; like milestones carry the milestone reached.",
   }),
   replay: z.boolean().optional().meta({ description: "Queued again from the history." }),
-  test: z.boolean().optional().meta({ description: "A test alert from Settings (#281)." }),
+  test: z
+    .boolean()
+    .optional()
+    .meta({ description: "A test alert fired from the app (#281), not a real event." }),
 });
 export type Alert = z.infer<typeof Alert>;
 

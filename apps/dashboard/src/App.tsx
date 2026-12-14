@@ -142,6 +142,15 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     store.save(state.active, r.value);
   };
   const [viewerMode, setViewerMode] = useState(readViewerMode);
+  // Before the rail, Settings remembered its page (#343), which may now live in another section:
+  // the URL says the page now (#438), so the old key is dropped (#442).
+  useEffect(() => {
+    try {
+      localStorage.removeItem("hypedesk.settingsPage");
+    } catch {
+      // Storage blocked: there is nothing stored to drop.
+    }
+  }, []);
   // Sections (BRIEF §6 v26, #438): the URL says which one is shown.
   const pathname = usePathname();
   const go = (route: Route) => navigate(route);
@@ -524,6 +533,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
             {tour && (
               <Coachmarks
                 steps={[
+                  { id: "rail" },
                   { id: "layout" },
                   { id: "edit" },
                   {

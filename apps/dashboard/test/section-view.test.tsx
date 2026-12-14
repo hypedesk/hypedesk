@@ -30,6 +30,19 @@ test("a grouped menu of links, one page at a time with one h1, starting on Langu
     .getAllByRole("list")
     .map((l) => document.getElementById(l.getAttribute("aria-labelledby") ?? "")?.textContent);
   expect(groups).toEqual(["General", "Appearance", "Advanced"]);
+  // Settings is app-only (#442): every page, in order, per group.
+  const pages = within(menu())
+    .getAllByRole("list")
+    .map((l) =>
+      within(l)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    );
+  expect(pages).toEqual([
+    ["/settings/language", "/settings/viewers", "/settings/setup"],
+    ["/settings/theme"],
+    ["/settings/shortcuts", "/settings/recordSession", "/settings/server"],
+  ]);
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Language");
   expect(document.activeElement).toBe(heading);
@@ -67,10 +80,40 @@ test("a deep link opens its page; an unknown page is replaced by the section", (
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Language");
 });
 
-test("the page is not remembered in localStorage any more", () => {
-  renderAt("/settings");
+test("a remembered page from before the rail is dropped, and the page is not remembered", () => {
+  localStorage.setItem("hypedesk.settingsPage", "obs");
+  const view = renderAt("/settings");
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Language");
+  expect(localStorage.getItem("hypedesk.settingsPage")).toBeNull();
   fireEvent.click(within(menu()).getByRole("link", { name: "Theme" }));
   expect(localStorage.getItem("hypedesk.settingsPage")).toBeNull();
+});
+
+// The full table of BRIEF §6 v26 (#442): every page id of the old Settings, through the app's sections.
+test.each([
+  ["language", "/settings/language"],
+  ["viewers", "/settings/viewers"],
+  ["setup", "/settings/setup"],
+  ["sources", "/connections/sources"],
+  ["bridgePack", "/connections/bridge-pack"],
+  ["obs", "/connections/obs"],
+  ["browserSources", "/connections/obs"],
+  ["overlayWidgets", "/overlays/widgets"],
+  ["alerts", "/overlays/alerts"],
+  ["streamInfo", "/stream/info"],
+  ["theme", "/settings/theme"],
+  ["recordSession", "/settings/recordSession"],
+  ["shortcuts", "/settings/shortcuts"],
+  ["server", "/settings/server"],
+])("the old Settings page %s opens at %s", (id, path) => {
+  history.replaceState(null, "", `/settings/${id}?view=desktop`);
+  const length = history.length;
+  render(
+    <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+  );
+  expect(location.pathname + location.search).toBe(`${path}?view=desktop`);
+  // A redirect replaces the old URL: Back does not return to it.
+  expect(history.length).toBe(length);
 });
 
 test("Escape does not leave a section", () => {

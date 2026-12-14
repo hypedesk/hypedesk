@@ -4,7 +4,7 @@
 
 HypeDesk gives OBS a **dock** (the dashboard inside OBS), **overlay widgets** (chat, alerts, info bar, goals) and **any single dashboard widget** (Browser Sources for your scene). All of them are served by the HypeDesk core, so **the core must be running** (open the HypeDesk app) before OBS can load them. If OBS starts first, right-click the source or dock and choose **Refresh** once HypeDesk is up.
 
-You can copy the dock and overlay URLs from **Settings → OBS → Browser sources** in HypeDesk, and a widget's URL from its settings (see below).
+You can copy the dock and overlay URLs from **Connections → OBS** (Browser sources) in HypeDesk, and a widget's URL from its settings (see below).
 
 | Page         | URL                                   | Use in OBS          |
 | ------------ | ------------------------------------- | ------------------- |
@@ -22,7 +22,7 @@ You can copy the dock and overlay URLs from **Settings → OBS → Browser sourc
 
 Everything HypeDesk puts on stream is an **overlay widget**, served from its own origin, `http://127.0.0.1:4849`. HypeDesk ships four official ones: **Chat**, **Alert Box**, **Info bar** and **Goals**. You can add each one several times as **instances**: each instance has its own name, settings and URL, for example "Alerts – horizontal" and "Alerts – vertical".
 
-1. In HypeDesk, **Settings** → **Overlays** → **Overlay widgets**. Next to the widget, type an instance name and press **Add instance**. **Settings of <name>** → **Save settings** changes it.
+1. In HypeDesk, **Alerts & overlays** → **Overlay widgets**. Next to the widget, type an instance name and press **Add instance**. **Edit** opens its editor, where you change its settings.
 2. **Copy URL of <name>**. It looks like `http://127.0.0.1:4849/w/<instance>/`. Add `?lang=es` for Spanish texts.
 3. In your scene, **+** → **Browser** → paste the URL. Let the source cover the whole canvas and place the widget in HypeDesk: **Edit** opens its editor, where the **Layout** box (the alert box, the chat column, the bar, the goals) is dragged and resized over a preview. Instances made before the editor fill the source, so sources you sized in OBS keep their look. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
 

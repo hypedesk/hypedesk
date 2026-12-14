@@ -276,7 +276,7 @@
       "type": "boolean"
     },
     "test": {
-      "description": "A test alert from Settings (#281).",
+      "description": "A test alert fired from the app (#281), not a real event.",
       "type": "boolean"
     }
   },

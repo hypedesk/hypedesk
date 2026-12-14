@@ -3,11 +3,11 @@
 
 An open source control room for multistreamers. HypeDesk runs on your PC and brings Twitch, Kick, TikTok and YouTube into one window: a unified chat, an interaction feed (follows, subs, bits, raids, TikTok gifts, Super Chats, donations), viewer counts, moderation and OBS overlays.
 
-![HypeDesk dashboard with the unified chat, activity feed, top gifters and connection status](docs/screenshots/dashboard.png)
+![HypeDesk dashboard with the section rail, the unified chat, activity feed and top gifters](docs/screenshots/dashboard.png)
 
-| OBS dock                                                             | Chat overlay (Browser Source)                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------ |
-| ![HypeDesk as an OBS custom browser dock](docs/screenshots/dock.png) | ![HypeDesk chat overlay](docs/screenshots/overlay.png) |
+| OBS dock                                                                                          | Chat overlay (Browser Source)                          |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| ![HypeDesk as an OBS custom browser dock, with the bottom section bar](docs/screenshots/dock.png) | ![HypeDesk chat overlay](docs/screenshots/overlay.png) |
 
 _Screenshots use fictional sample data (`bun scripts/demo.ts`)._
 
@@ -15,13 +15,13 @@ _Screenshots use fictional sample data (`bun scripts/demo.ts`)._
 
 HypeDesk does not log in to each platform itself yet. It reads from the tools streamers already run on their PC:
 
-| Platform                                       | Source                                            | What you get                                                                                                                                                                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Twitch                                         | [Streamer.bot](https://streamer.bot)              | Chat, follows, subs, gift subs, bits, raids; send messages. Reply and moderate after importing the "HypeDesk Bridge" action pack into Streamer.bot (onboarding or Settings → Connections → Streamer.bot action pack: Copy import string or Download .sb). |
-| Kick                                           | Streamer.bot                                      | Chat, follows, subs, Kicks; send messages. Reply and moderate with the same action.                                                                                                                                                                       |
-| YouTube                                        | Streamer.bot                                      | Chat, Super Chats, memberships, viewer count; send messages                                                                                                                                                                                               |
-| Donations (StreamElements, Streamlabs, Ko-fi…) | Streamer.bot                                      | Donations in the feed and the top gifters leaderboard                                                                                                                                                                                                     |
-| TikTok                                         | [TikFinity](https://tikfinity.zerody.one) Desktop | Chat, gifts, likes, follows, shares, viewer count. Read-only: TikTok has no moderation API and TikFinity can't send chat.                                                                                                                                 |
+| Platform                                       | Source                                            | What you get                                                                                                                                                                                                                                   |
+| ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Twitch                                         | [Streamer.bot](https://streamer.bot)              | Chat, follows, subs, gift subs, bits, raids; send messages. Reply and moderate after importing the "HypeDesk Bridge" action pack into Streamer.bot (onboarding or Connections → Streamer.bot action pack: Copy import string or Download .sb). |
+| Kick                                           | Streamer.bot                                      | Chat, follows, subs, Kicks; send messages. Reply and moderate with the same action.                                                                                                                                                            |
+| YouTube                                        | Streamer.bot                                      | Chat, Super Chats, memberships, viewer count; send messages                                                                                                                                                                                    |
+| Donations (StreamElements, Streamlabs, Ko-fi…) | Streamer.bot                                      | Donations in the feed and the top gifters leaderboard                                                                                                                                                                                          |
+| TikTok                                         | [TikFinity](https://tikfinity.zerody.one) Desktop | Chat, gifts, likes, follows, shares, viewer count. Read-only: TikTok has no moderation API and TikFinity can't send chat.                                                                                                                      |
 
 Actions a source can't perform show up disabled, with the reason.
 
@@ -53,7 +53,7 @@ A test build that runs without installing Bun. It is not a release yet: maintain
 2. `bun install`
 3. `bun run start` builds the dashboard and starts the core on `http://127.0.0.1:4848` (`HYPEDESK_PORT` changes the port).
 4. Open `http://127.0.0.1:4848/` in a browser, or add `http://127.0.0.1:4848/?view=dock` as an OBS custom browser dock (Docks → Custom Browser Docks).
-5. On first launch a setup wizard walks you through your platforms, sources, a starting layout and a theme (you can skip it and run it again from Settings). Connect or change sources later in Settings (bottom of the left rail). Passwords are stored in the OS keychain, never in plain text.
+5. On first launch a setup wizard walks you through your platforms, sources, a starting layout and a theme (you can skip it and run it again from Settings). Connect or change sources later in **Connections → Sources** (the left rail; the bottom bar in the OBS dock and on a phone). Passwords are stored in the OS keychain, never in plain text.
 6. Add the chat overlay to OBS as a Browser Source: `http://127.0.0.1:4848/overlay/chat`. Optional parameters: `platforms=twitch,kick` (only those platforms) and `lang=es`.
 7. For development, `bun run dev` (core) and `bun run --filter @hypedesk/dashboard dev` (Vite with hot reload).
 

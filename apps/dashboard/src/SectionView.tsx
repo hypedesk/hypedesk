@@ -56,21 +56,6 @@ export function SectionView({
   }, [shown?.id]);
 
   const pageRoute = (id?: string): Route => (id ? { section, page: id } : { section });
-  const body = shown ? (
-    <div className="hd-settings-body">{shown.render()}</div>
-  ) : (
-    // Until its pages move out of Settings (#440, #441).
-    <div className="hd-settings-body">
-      <p className="hd-muted">{t("sectionNav.empty")}</p>
-      <a
-        href={hrefOf({ section: "settings" }, location.search)}
-        onClick={(e) => onLinkClick(e, () => onNavigate({ section: "settings" }))}
-      >
-        {t("sectionNav.openSettings")}
-      </a>
-    </div>
-  );
-
   return (
     <section className="hd-settings" aria-label={label} data-compact={compact || undefined}>
       {/* Dock and phone (#350): Back to the menu on top; the bottom bar leaves the section (#439). */}
@@ -90,7 +75,7 @@ export function SectionView({
           )}
         </div>
       )}
-      {menu && pages.length > 0 && (
+      {menu && (
         <nav className="hd-settings-nav" aria-label={label}>
           {groups.map((g, i) => (
             <div key={g.label} className="hd-settings-group">
@@ -115,12 +100,12 @@ export function SectionView({
           ))}
         </nav>
       )}
-      {(shown || pages.length === 0) && (
+      {shown && (
         <div className="hd-settings-page">
           <h1 ref={heading} tabIndex={-1}>
-            {shown?.label ?? label}
+            {shown.label}
           </h1>
-          {body}
+          <div className="hd-settings-body">{shown.render()}</div>
         </div>
       )}
     </section>
