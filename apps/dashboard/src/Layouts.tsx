@@ -6,8 +6,8 @@ import { CONTEXTS, type ContextName, type Layout } from "@hypedesk/widget-sdk/la
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
-import { ActionButton } from "./action.tsx";
-import { useDismiss } from "./dismiss.ts";
+import { ActionButton } from "./components/action.tsx";
+import { useDismiss } from "./components/dismiss.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
 import { contextLayout, type LayoutNode } from "./layout.ts";
 import { exportLayoutJson, type LayoutStore, sortedLayouts } from "./layouts-store.ts";

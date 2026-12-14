@@ -7,7 +7,7 @@
 import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton, CopyButton } from "./action.tsx";
+import { ActionButton, CopyButton } from "./components/action.tsx";
 import { sendJson } from "./lib/messages.ts";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";

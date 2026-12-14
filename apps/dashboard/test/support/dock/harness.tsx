@@ -7,6 +7,7 @@ import { createCoreHost } from "../../../src/lib/core-host.ts";
 import { type Language, setLanguage } from "../../../src/lib/i18n.ts";
 import { createThemes } from "../../../src/lib/themes.ts";
 import "../../../src/lib/fonts.ts";
+import "../../../src/components/base.css";
 import "../../../src/app.css";
 
 const send = { sendMessage: true };

@@ -5,7 +5,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton, CopyButton } from "./action.tsx";
+import { ActionButton, CopyButton } from "./components/action.tsx";
 import { messageText, sendJson } from "./lib/messages.ts";
 
 type Check = { installed: boolean; status: Message };

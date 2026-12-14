@@ -30,8 +30,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
-import { ActionsMenu } from "./ActionsMenu.tsx";
+import { ActionsMenu } from "./components/ActionsMenu.tsx";
 import "./dashboard.css";
+import { Icon } from "./components/icons.tsx";
 import {
   addInstance,
   type ContextName,
@@ -43,7 +44,6 @@ import {
 } from "./layout.ts";
 import { i18n, widgetName } from "./lib/i18n.ts";
 import { reorderTarget, SIDES, type Side, splitPanel, splitTarget } from "./panel-moves.ts";
-import { Icon } from "./Shell.tsx";
 import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {

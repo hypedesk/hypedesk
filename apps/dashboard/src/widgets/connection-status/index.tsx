@@ -10,7 +10,7 @@ import {
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ActionButton } from "../../action.tsx";
+import { ActionButton } from "../../components/action.tsx";
 import { errorText, messageText } from "../../lib/messages.ts";
 import { NavigateContext } from "../../lib/routes.ts";
 import "./connection-status.css";

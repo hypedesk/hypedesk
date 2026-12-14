@@ -5,10 +5,10 @@
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./action.tsx";
 import { BridgePack } from "./BridgePack.tsx";
+import { ActionButton } from "./components/action.tsx";
+import { trapFocus, useDismiss } from "./components/dismiss.ts";
 import { Dashboard } from "./Dashboard.tsx";
-import { trapFocus, useDismiss } from "./dismiss.ts";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import type { Layout, LayoutNode } from "./layout.ts";
 import { widgetName } from "./lib/i18n.ts";

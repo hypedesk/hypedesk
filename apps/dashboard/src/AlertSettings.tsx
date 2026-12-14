@@ -5,7 +5,7 @@ import { PlatformIcon, Skeleton } from "@hypedesk/ui";
 import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./action.tsx";
+import { ActionButton } from "./components/action.tsx";
 import { sendJson } from "./lib/messages.ts";
 import "./alert-settings.css";
 

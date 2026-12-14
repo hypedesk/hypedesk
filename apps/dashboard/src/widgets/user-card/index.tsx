@@ -7,7 +7,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
-import { ActionButton } from "../../action.tsx";
+import { ActionButton } from "../../components/action.tsx";
 import { errorText } from "../../lib/messages.ts";
 import { type Moderation, moderationBlock } from "../../lib/moderation.ts";
 import { fragments } from "../chat/Chat.tsx";
