@@ -15,6 +15,9 @@ import type {
 } from "@hypedesk/widget-sdk";
 import { coreError } from "./messages.ts";
 
+/** A store with nothing in it, for contexts used outside the dashboard. */
+export const noStore: Store<undefined> = { get: () => undefined, subscribe: () => () => {} };
+
 const RETRY_MS = 2000;
 // More than one replay (1000 messages + 5000 events), so a replayed item is always remembered.
 const SEEN_MAX = 20_000;

@@ -8,14 +8,14 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
+import { noStore } from "../../core-host.ts";
 import { coreError } from "../../messages.ts";
 import { NavigateContext } from "../../routes.ts";
 import { eventText } from "../activity-feed/index.tsx";
 import "./alert-queue.css";
 
-const none: Store<AlertState | undefined> = { get: () => undefined, subscribe: () => () => {} };
 /** The core's queue state; the dashboard provides `CoreHost.alerts`. */
-export const AlertsContext = createContext(none);
+export const AlertsContext = createContext<Store<AlertState | undefined>>(noStore);
 
 async function api(path: string) {
   const res = await fetch(`/api/alerts${path}`, {

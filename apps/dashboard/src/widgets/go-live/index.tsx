@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, CopyButton } from "../../action.tsx";
 import { CoreError, coreError, errorText, messageText } from "../../messages.ts";
+import { hms } from "../../viewer-metrics.ts";
 import "./go-live.css";
 
 interface Category {
@@ -44,12 +45,6 @@ async function api<T = void>(path: string, method = "GET", body?: unknown): Prom
 }
 
 const mask = (s: string) => `${s.slice(0, 4)}…(${s.length} chars)`;
-const elapsed = (ms: number) => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-  const ss = String(s % 60).padStart(2, "0");
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`;
-};
 
 function CopyPanel() {
   const { t } = useTranslation();
@@ -111,7 +106,7 @@ function Live({ session }: { session: NonNullable<Status["session"]> }) {
     <div className="hd-golive-live">
       <p>
         <span className="hd-golive-badge">{t("go-live.live")}</span>{" "}
-        <span className="hd-golive-time">{elapsed(now - session.startedAt)}</span>
+        <span className="hd-golive-time">{hms(now - session.startedAt)}</span>
       </p>
       <p className="hd-muted">{t("go-live.target", { target: session.target.label })}</p>
       {session.streaming !== true && (
