@@ -23,11 +23,10 @@
     },
     "apps/core": {
       "name": "@hypedesk/core",
-      "version": "0.1.0-alpha.12",
+      "version": "0.1.0-alpha.14",
       "dependencies": {
         "@hono/node-server": "2.1.11",
         "@hono/node-ws": "1.3.2",
-        "@hypedesk/overlays": "workspace:*",
         "@hypedesk/shared": "workspace:*",
         "@hypedesk/theme-kit": "workspace:*",
         "@hypedesk/widget-sdk": "workspace:*",
@@ -64,14 +63,6 @@
         "@vitejs/plugin-react": "6.3.0",
         "happy-dom": "21.0.4",
         "vite": "8.4.0",
-      },
-    },
-    "apps/overlays": {
-      "name": "@hypedesk/overlays",
-      "version": "0.0.0",
-      "dependencies": {
-        "@hypedesk/shared": "workspace:*",
-        "i18next": "27.2.10",
       },
     },
     "packages/overlay-runtime": {
@@ -173,8 +164,6 @@
     "@hypedesk/dashboard": ["@hypedesk/dashboard@workspace:apps/dashboard"],
 
     "@hypedesk/overlay-runtime": ["@hypedesk/overlay-runtime@workspace:packages/overlay-runtime"],
-
-    "@hypedesk/overlays": ["@hypedesk/overlays@workspace:apps/overlays"],
 
     "@hypedesk/shared": ["@hypedesk/shared@workspace:packages/shared"],
 

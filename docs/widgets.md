@@ -97,5 +97,5 @@ const place = (box) =>
 
 ## Testing the official widgets
 
-`apps/overlays/test/widgets/` runs each official widget in happy-dom with a fake `HypeDesk`
+`apps/core/test/widgets/` runs each official widget in happy-dom with a fake `HypeDesk`
 (`harness.ts`), and `e2e/widgets.spec.ts` runs them against the real widget origin in Chromium.

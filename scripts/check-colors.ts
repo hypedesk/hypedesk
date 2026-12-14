@@ -15,7 +15,7 @@ import {
 
 // packages/theme-kit defines the tokens, so it is deliberately out of scope.
 const WIDGETS =
-  /^(apps\/dashboard\/src\/widgets|apps\/overlays\/src|packages\/widget-sdk\/examples)\/.*\.(tsx?|jsx?|mjs|css|html)$/;
+  /^(apps\/dashboard\/src\/widgets|packages\/widget-sdk\/examples)\/.*\.(tsx?|jsx?|mjs|css|html)$/;
 const IGNORE = "hardcoded-color-ok";
 // The exception must say why: "hardcoded-color-ok: official Twitch logo".
 const IGNORE_WITH_REASON = /hardcoded-color-ok:\s*\w/;

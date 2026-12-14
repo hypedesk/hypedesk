@@ -78,7 +78,7 @@ This program will not transfer any information to other networked systems unless
 
 HypeDesk uses two licenses:
 
-- **AGPL-3.0-only** for the core apps (`apps/core`, `apps/dashboard`, `apps/overlays`) and `packages/shared`, `packages/ui`. Anyone can use, modify and contribute; if you distribute a modified version or offer it as a network service, you must publish its source under the AGPL. See [`LICENSE`](LICENSE).
+- **AGPL-3.0-only** for the core apps (`apps/core`, `apps/dashboard`) and `packages/shared`, `packages/ui`. Anyone can use, modify and contribute; if you distribute a modified version or offer it as a network service, you must publish its source under the AGPL. See [`LICENSE`](LICENSE).
 - **MIT** for the ecosystem packages (`packages/widget-sdk`, `packages/theme-kit`, `schemas/`, `themes/`), so community widgets and themes can use any license.
 
 Each package has its own `LICENSE` file and declares its license in `package.json`; every source file starts with an SPDX header. Third-party software distributed with HypeDesk is listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

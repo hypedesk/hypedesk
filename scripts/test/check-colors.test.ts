@@ -8,8 +8,7 @@ describe("isWidgetFile", () => {
   it.each([
     "apps/dashboard/src/widgets/chat/Chat.tsx",
     "apps/dashboard/src/widgets/chat/chat.css",
-    "apps/overlays/src/chat/index.ts",
-    "apps/overlays/src/index.html",
+    "packages/widget-sdk/examples/hello/index.html",
     "packages/widget-sdk/examples/hello/widget.jsx",
     "packages/widget-sdk/examples/hello/widget.mjs",
   ])("checks %s", (path) => {
@@ -21,8 +20,6 @@ describe("isWidgetFile", () => {
     "apps/dashboard/src/App.tsx",
     "apps/core/src/index.ts",
     "packages/widget-sdk/src/index.ts",
-    "apps/overlays/src/theme.json",
-    "apps/overlays/test/chat.test.ts",
     "themes/neutral.json",
   ])("skips %s", (path) => {
     expect(isWidgetFile(path)).toBe(false);
@@ -101,21 +98,21 @@ describe("checkFiles", () => {
 
   it("reports colors only in widget files", () => {
     const files = {
-      "apps/overlays/src/chat.css": "/* SPDX */\n.msg { color: #E4E5E7; }\n",
+      "apps/dashboard/src/widgets/chat.css": "/* SPDX */\n.msg { color: #E4E5E7; }\n",
       "packages/theme-kit/src/neutral.ts": 'export const accent = "#3B82F6";\n',
       "apps/dashboard/src/widgets/chat/Chat.tsx": "<p className='text-primary' />\n",
     };
     expect(checkFiles(Object.keys(files), read(files))).toEqual([
-      'apps/overlays/src/chat.css:2: hardcoded color "#E4E5E7"; use a theme token (var(--…))',
+      'apps/dashboard/src/widgets/chat.css:2: hardcoded color "#E4E5E7"; use a theme token (var(--…))',
     ]);
   });
 
   it("explains how to fix an exception without a reason", () => {
     const files = {
-      "apps/overlays/src/logo.css": ".logo { fill: #fff; } /* hardcoded-color-ok */\n",
+      "apps/dashboard/src/widgets/logo.css": ".logo { fill: #fff; } /* hardcoded-color-ok */\n",
     };
     expect(checkFiles(Object.keys(files), read(files))).toEqual([
-      'apps/overlays/src/logo.css:1: "hardcoded-color-ok" needs a reason: "hardcoded-color-ok: <why>"',
+      'apps/dashboard/src/widgets/logo.css:1: "hardcoded-color-ok" needs a reason: "hardcoded-color-ok: <why>"',
     ]);
   });
 });

@@ -1,8 +1,0 @@
-{
-  "moved": {
-    "title": "Este overlay se movió",
-    "body": "Los overlays de HypeDesk ahora son overlay widgets. En HypeDesk, abrí Overlays, agregá el widget {{widget}} y pegá su URL en esta fuente de navegador.",
-    "chat": "Chat",
-    "alerts": "Alert Box"
-  }
-}
