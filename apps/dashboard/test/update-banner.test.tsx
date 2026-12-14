@@ -294,3 +294,19 @@ test("a failed setup shows its translated reason; Dismiss tells the core to forg
   expect(core.calls).toContain("POST /api/update/dismiss");
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("shows an update the core finds after the dashboard first read it (#455)", async () => {
+  vi.useFakeTimers();
+  try {
+    // At startup the core has not checked yet: "none" without checkedAt.
+    const { core, fetch } = fakeCore({ status: "none", current: OFFER.current });
+    render(<UpdateBanner base={BASE} fetch={fetch} />);
+    await tick(0);
+    expect(screen.queryByRole("region", { name: "HypeDesk update" })).toBeNull();
+    core.state = { ...AVAILABLE, checkedAt: Date.now() };
+    await tick(5000);
+    expect(screen.getByRole("region", { name: "HypeDesk update" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});

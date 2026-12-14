@@ -107,6 +107,22 @@ test("without an updater (dev, macOS) it shows the version and where to get upda
   expect(screen.queryByRole("button", { name: "Check for updates" })).toBeNull();
 });
 
+test("re-reads the state: a check the core finishes later shows within seconds (#455)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    // At startup the core has not checked yet: "none" without checkedAt.
+    let state: object = { status: "none", current: OFFER.current };
+    const http = (async () => Response.json(state)) as unknown as typeof fetch;
+    render(<UpdatesPage base={BASE} fetch={http} />);
+    expect(await screen.findByText("Not checked yet")).toBeTruthy();
+    state = { status: "none", current: OFFER.current, checkedAt: AT };
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await screen.findByText("HypeDesk is up to date.")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("useUpdateAvailable: true while the core offers an update, re-read after a check", async () => {
   let state: object = { status: "none", current: OFFER.current };
   const http = (async () => Response.json(state)) as unknown as typeof fetch;

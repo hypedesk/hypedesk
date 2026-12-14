@@ -89,3 +89,26 @@ for (const [view, width] of [
     await expect(page).toHaveURL(`/settings/about?view=${view}`);
     await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
   });
+
+// The core and the dashboard start together, so the page reads the state before the core's first
+// check has answered (#455): the update still shows within seconds, without a reload.
+for (const [view, width] of [
+  ["desktop", 1280],
+  ["dock", 400],
+  ["mobile", 390],
+] as const)
+  test(`${view}: an update the core finds after the page loaded shows within seconds (#455)`, async ({
+    page,
+    request,
+  }) => {
+    await release(request, true, false);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?view=${view}`);
+    await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+    await release(request, true);
+    const shown =
+      view === "desktop"
+        ? page.getByRole("region", { name: "HypeDesk update" })
+        : page.getByRole("link", { name: "Settings, update available" });
+    await expect(shown).toBeVisible({ timeout: 10_000 });
+  });

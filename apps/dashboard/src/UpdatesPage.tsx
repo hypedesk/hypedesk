@@ -62,9 +62,14 @@ export function UpdatesPage({
       .then((h) => setVersion(h.version))
       // The update state below names the version too; without either the line just stays out.
       .catch(() => undefined);
-    http(`${base}/api/update`)
-      .then(async (res) => setReport(res.ok ? ((await res.json()) as Report) : null))
-      .catch(() => setFailure({ code: "update.checkFailed" }));
+    const read = () =>
+      http(`${base}/api/update`)
+        .then(async (res) => setReport(res.ok ? ((await res.json()) as Report) : null))
+        .catch(() => setFailure({ code: "update.checkFailed" }));
+    void read();
+    // A check the core finishes later (at startup, hourly) shows here too (#455).
+    const id = setInterval(read, RECHECK_MS);
+    return () => clearInterval(id);
   }, [base, http]);
 
   const check = async () => {

@@ -34,8 +34,10 @@ type UpdateState = Failed &
     | ({ status: "error"; error: Message } & Offer)
   );
 
-/** How often the dashboard re-reads the core's update state. */
-export const RECHECK_MS = 30 * 60 * 1000;
+/** How often the dashboard re-reads the core's update state. It is local and never reaches
+ *  GitHub, so a check the core finishes after this page loaded (at startup, hourly, or Check for
+ *  updates in another view) shows within seconds (#455). */
+export const RECHECK_MS = 5000;
 /** Dispatched on window after Check for updates (#452): every reader re-reads the state now. */
 export const UPDATE_CHECKED = "hypedesk:update-checked";
 // Module-level so it is stable: `poll` depends on it.
