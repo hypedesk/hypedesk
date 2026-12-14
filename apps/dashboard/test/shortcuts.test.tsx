@@ -150,9 +150,8 @@ test("typing in a field does not trigger shortcuts", () => {
   fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
   const language = screen.getByRole("combobox", { name: "Language" });
   fireEvent.keyDown(language, { key: "e", code: "KeyE" });
-  expect(screen.getByRole("button", { name: "Edit layout" }).getAttribute("aria-pressed")).toBe(
-    "false",
-  );
+  // E would open Panel in edit mode.
+  expect(location.pathname).toBe("/settings");
 });
 
 const twitch = (caps: Record<string, boolean>, unsupported?: object) => ({

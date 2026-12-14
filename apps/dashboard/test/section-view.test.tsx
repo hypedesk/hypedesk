@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-// Settings as a full section (#343): a grouped menu, one page per option, remembered.
+// Sections (BRIEF §6 v26, #438) in the Settings layout (#343, #350): a grouped menu of links, one
+// page per URL, drill-down in the dock and on a phone.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
@@ -14,17 +15,17 @@ afterEach(() => {
   history.replaceState(null, "", "/");
 });
 
-function openSettings() {
+function renderAt(url: string) {
+  history.replaceState(null, "", url);
   render(
     <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
   );
-  fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Settings" }));
   return screen.getByRole("region", { name: "Settings" });
 }
 const menu = () => screen.getByRole("navigation", { name: "Settings" });
 
-test("a grouped menu, one page at a time with one h1, starting on Language", () => {
-  const view = openSettings();
+test("a grouped menu of links, one page at a time with one h1, starting on Language", () => {
+  const view = renderAt("/settings");
   const groups = within(menu())
     .getAllByRole("list")
     .map((l) => document.getElementById(l.getAttribute("aria-labelledby") ?? "")?.textContent);
@@ -39,85 +40,101 @@ test("a grouped menu, one page at a time with one h1, starting on Language", () 
   ]);
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Language");
+  expect(document.activeElement).toBe(heading);
   expect(within(view).getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(
-    within(menu()).getByRole("button", { name: "Language" }).getAttribute("aria-current"),
-  ).toBe("page");
+  const language = within(menu()).getByRole("link", { name: "Language" });
+  expect(language.getAttribute("aria-current")).toBe("page");
+  expect(language.getAttribute("href")).toBe("/settings/language");
   expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Shut down server" })).toBeNull();
 });
 
-test("choosing an entry shows its page, marks it current and focuses its heading", () => {
-  const view = openSettings();
-  fireEvent.click(within(menu()).getByRole("button", { name: "Server" }));
+test("choosing an entry changes the URL, shows its page, marks it and focuses its heading", () => {
+  const view = renderAt("/settings");
+  fireEvent.click(within(menu()).getByRole("link", { name: "Server" }));
+  expect(location.pathname).toBe("/settings/server");
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Server");
   expect(document.activeElement).toBe(heading);
-  expect(within(menu()).getByRole("button", { name: "Server" }).getAttribute("aria-current")).toBe(
+  expect(within(menu()).getByRole("link", { name: "Server" }).getAttribute("aria-current")).toBe(
     "page",
   );
-  expect(
-    within(menu()).getByRole("button", { name: "Language" }).hasAttribute("aria-current"),
-  ).toBe(false);
+  expect(within(menu()).getByRole("link", { name: "Language" }).hasAttribute("aria-current")).toBe(
+    false,
+  );
   expect(screen.getByRole("button", { name: "Shut down server" })).toBeTruthy();
-  expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
 });
 
-test("the last page is remembered", () => {
-  openSettings();
-  fireEvent.click(within(menu()).getByRole("button", { name: "Record session (debug)" }));
-  fireEvent.click(screen.getByRole("button", { name: "Back to dashboard" }));
-  expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
-  fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Settings" }));
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Record session (debug)");
-  expect(localStorage.getItem("hypedesk.settingsPage")).toBe("recordSession");
+test("a deep link opens its page; an unknown page is replaced by the section", () => {
+  let view = renderAt("/settings/recordSession");
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe(
+    "Record session (debug)",
+  );
+  document.body.innerHTML = "";
+  view = renderAt("/settings/nope?view=desktop");
+  expect(location.pathname + location.search).toBe("/settings?view=desktop");
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Language");
 });
 
-test("Escape closes Settings", () => {
-  openSettings();
+test("the page is not remembered in localStorage any more", () => {
+  renderAt("/settings");
+  fireEvent.click(within(menu()).getByRole("link", { name: "Theme" }));
+  expect(localStorage.getItem("hypedesk.settingsPage")).toBeNull();
+});
+
+test("Escape does not leave a section", () => {
+  renderAt("/settings");
   fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
+  expect(location.pathname).toBe("/settings");
 });
 
 test("Keyboard shortcuts page opens the shortcut help", () => {
-  openSettings();
-  fireEvent.click(within(menu()).getByRole("button", { name: "Keyboard shortcuts" }));
+  renderAt("/settings/shortcuts");
   fireEvent.click(screen.getByRole("button", { name: "Show keyboard shortcuts" }));
   expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
 });
 
-test("dock: the menu is a list that drills down to a page with a back button", () => {
-  history.replaceState(null, "", "/?view=dock");
-  const view = openSettings();
+test("a section with no pages yet points to Settings", () => {
+  history.replaceState(null, "", "/stream");
+  render(
+    <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+  );
+  const view = screen.getByRole("region", { name: "Stream" });
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Stream");
+  expect(within(view).queryByRole("navigation")).toBeNull();
+  fireEvent.click(within(view).getByRole("link", { name: "Open Settings" }));
+  expect(location.pathname).toBe("/settings");
+});
+
+test("dock: the menu drills down to a page and back, through the URL", () => {
+  const view = renderAt("/settings?view=dock");
   expect(within(view).queryByRole("heading", { level: 1 })).toBeNull();
-  fireEvent.click(within(menu()).getByRole("button", { name: "Stream info" }));
+  fireEvent.click(within(menu()).getByRole("link", { name: "Stream info" }));
+  expect(location.pathname + location.search).toBe("/settings/streamInfo?view=dock");
   expect(screen.queryByRole("navigation", { name: "Settings" })).toBeNull();
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Stream info");
-  fireEvent.click(within(view).getByRole("button", { name: "All settings" }));
+  fireEvent.click(within(view).getByRole("button", { name: "Back to Settings" }));
+  expect(location.pathname).toBe("/settings");
   expect(within(view).queryByRole("heading", { level: 1 })).toBeNull();
   expect(menu()).toBeTruthy();
 });
 
 test.each(["dock", "mobile"])(
-  "%s: a sheet with Close on top, on the menu and on a page (#350)",
+  "%s: a sheet with Close on top that returns to Panel (#350)",
   (view) => {
-    history.replaceState(null, "", `/?view=${view}`);
-    let region = openSettings();
-    expect(within(region).queryByRole("button", { name: "Back to dashboard" })).toBeNull();
+    let region = renderAt(`/settings/streamInfo?view=${view}`);
     fireEvent.click(within(region).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
-
+    expect(location.pathname + location.search).toBe(`/?view=${view}`);
+    // Until the bottom bar (#439), the top bar's gear opens Settings here.
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Settings" }));
     region = screen.getByRole("region", { name: "Settings" });
-    fireEvent.click(within(menu()).getByRole("button", { name: "Stream info" }));
-    fireEvent.click(within(region).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    expect(within(region).queryByRole("heading", { level: 1 })).toBeNull();
   },
 );
 
 test("Overlays → Alerts holds the alert queue settings (#346)", () => {
-  const view = openSettings();
-  fireEvent.click(within(menu()).getByRole("button", { name: "Alerts" }));
+  const view = renderAt("/settings/alerts");
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
   expect(within(view).getByRole("status", { name: "Loading…" })).toBeTruthy();
 });
@@ -146,19 +163,18 @@ async function openFromWidget() {
   return screen.getByRole("region", { name: "Settings" });
 }
 
-test("the Alert queue widget's link opens Settings on Alerts (#346)", async () => {
-  localStorage.setItem("hypedesk.settingsPage", "language");
+test("the Alert queue widget's link opens the Alerts page (#346)", async () => {
   const view = await openFromWidget();
+  expect(location.pathname).toBe("/settings/alerts");
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
-  expect(within(menu()).getByRole("button", { name: "Alerts" }).getAttribute("aria-current")).toBe(
+  expect(within(menu()).getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe(
     "page",
   );
-  expect(localStorage.getItem("hypedesk.settingsPage")).toBe("alerts");
 });
 
 test("dock: the widget's link goes straight to the Alerts page (#346)", async () => {
   history.replaceState(null, "", "/?view=dock");
   const view = await openFromWidget();
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
-  expect(within(view).getByRole("button", { name: "All settings" })).toBeTruthy();
+  expect(within(view).getByRole("button", { name: "Back to Settings" })).toBeTruthy();
 });

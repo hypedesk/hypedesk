@@ -35,12 +35,13 @@ test("with nothing stored, a Spanish browser language picks Spanish (#290)", () 
 test("the language switch translates the UI and remembers the choice", () => {
   render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
   expect(screen.getByRole("button", { name: "Edit layout" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
   fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
     target: { value: "es" },
   });
-  expect(screen.getByRole("button", { name: "Editar diseño" })).toBeTruthy();
   expect(screen.getByRole("combobox", { name: "Idioma" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Panel" }));
+  expect(screen.getByRole("button", { name: "Editar diseño" })).toBeTruthy();
   expect(localStorage.getItem("hypedesk.language")).toBe("es");
   expect(document.documentElement.lang).toBe("es");
 });

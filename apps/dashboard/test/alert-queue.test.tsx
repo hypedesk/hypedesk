@@ -5,7 +5,7 @@ import type { AlertState, StreamEvent } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLanguage } from "../src/i18n.ts";
-import { OpenSettingsContext } from "../src/SettingsView.tsx";
+import { NavigateContext } from "../src/routes.ts";
 import { AlertsContext, alertQueue } from "../src/widgets/alert-queue/index.tsx";
 import { fakeCore } from "./fake-core.ts";
 import { settle } from "./helpers.ts";
@@ -161,18 +161,18 @@ test("the settings live in Settings: a link opens Overlays → Alerts (#346)", a
   const core = fakeCore();
   const Queue = alertQueue.component;
   render(
-    <OpenSettingsContext value={open}>
+    <NavigateContext value={open}>
       <AlertsContext value={core.host.alerts}>
         <Queue instanceId="alerts-1" settings={{}} setSettings={() => {}} />
       </AlertsContext>
-    </OpenSettingsContext>,
+    </NavigateContext>,
   );
   await core.open();
   core.frame("alerts", STATE);
   expect(document.querySelector("details")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Alert settings" }));
-  expect(open).toHaveBeenCalledWith("alerts");
+  expect(open).toHaveBeenCalledWith({ section: "settings", page: "alerts" });
 });
 
 test("no Settings to open (a standalone widget page): no link", async () => {

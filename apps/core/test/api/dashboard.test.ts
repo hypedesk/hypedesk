@@ -71,6 +71,27 @@ test.each([
   expect(res.headers.get("content-type")).toContain(type);
 });
 
+// App navigation (BRIEF §6 v26, #438): every section and page route loads the dashboard.
+test.each([
+  "/overlays",
+  "/overlays/widgets/w1",
+  "/stream",
+  "/connections",
+  "/settings",
+  "/settings/theme",
+])("serves index.html for the section route %s", async (path) => {
+  const res = await fetch(base + path);
+  expect(res.status).toBe(200);
+  expect(await res.text()).toBe(INDEX);
+});
+
+test.each(["/overlay", "/overlay/w1", "/api", "/api/status"])(
+  "never serves index.html for %s",
+  async (path) => {
+    expect(await (await fetch(base + path)).text()).not.toBe(INDEX);
+  },
+);
+
 test("falls back to index.html for client routes, not for missing files or the API", async () => {
   const route = await fetch(`${base}/settings/sources`);
   expect(route.status).toBe(200);

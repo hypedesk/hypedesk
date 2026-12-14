@@ -127,8 +127,8 @@ test("Settings → OBS: an instance URL, the editor's preview-only Test, Test li
   await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await expect(card.getByText(instance.url)).toBeVisible();
 
@@ -211,8 +211,8 @@ test("editor drafts reach only the preview until Save; Discard and leaving resto
   await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
   const editor = page.getByRole("dialog", { name: "E2E widget" });
@@ -284,8 +284,8 @@ test("a rect field: the form's numbers and anchor are clamped on save and fill {
   if (!instance) throw new Error("no first instance");
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
   const editor = page.getByRole("dialog", { name: "E2E widget" });
@@ -324,8 +324,8 @@ test("rect handles over the preview: drag, resize and arrows are a draft the rea
   if (!instance) throw new Error("no first instance");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
   const editor = page.getByRole("dialog", { name: "E2E widget" });
@@ -420,8 +420,8 @@ test("the editor background: an OBS scene screenshot, retaken on Refresh (#415)"
   // Nothing listens on this port: OBS is "not connected".
   await request.put("/api/golive/obs", { data: { url: "ws://127.0.0.1:9/" } });
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
   const editor = page.getByRole("dialog", { name: "E2E widget" });

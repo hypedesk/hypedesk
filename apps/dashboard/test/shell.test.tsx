@@ -52,7 +52,8 @@ test("top bar: mark, viewers placeholder until stats arrive, uptime placeholder,
     "gaming",
   );
   expect(within(top).getByRole("button", { name: "Edit layout" })).toBeTruthy();
-  expect(within(top).getByRole("button", { name: "Settings" })).toBeTruthy();
+  // Settings is on the rail now (BRIEF §6 v26), not a top-bar gear.
+  expect(within(top).queryByRole("button", { name: "Settings" })).toBeNull();
 });
 
 test("status bar: source states, core address and theme", async () => {
@@ -224,10 +225,10 @@ test("a focus request applies once: later layout changes don't steal the focus b
   expect(isActive(connectionTabs()[0])).toBe(false);
 });
 
-test("settings opens a side panel with the language", () => {
-  const { top } = setup();
+test("Settings opens on the language", () => {
+  setup();
   expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
-  fireEvent.click(within(top).getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
   expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
 });
 
@@ -293,8 +294,8 @@ test("top bar viewers: per platform with icons (no data hidden) or one unified t
   // Twitch is connected but reports no stats: no icon, no 0.
   expect(within(top).queryByRole("img", { name: "Twitch" })).toBeNull();
 
-  fireEvent.click(within(top).getByRole("button", { name: "Settings" }));
-  fireEvent.click(screen.getByRole("button", { name: "Top bar viewers" }));
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Top bar viewers" }));
   const mode = screen.getByRole("combobox", { name: "Top bar viewers" }) as HTMLSelectElement;
   expect(mode.value).toBe("platforms");
   fireEvent.change(mode, { target: { value: "unified" } });

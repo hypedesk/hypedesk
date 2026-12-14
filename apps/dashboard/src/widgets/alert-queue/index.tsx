@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
 import { coreError } from "../../messages.ts";
-import { OpenSettingsContext } from "../../SettingsView.tsx";
+import { NavigateContext } from "../../routes.ts";
 import { eventText } from "../activity-feed/index.tsx";
 import "./alert-queue.css";
 
@@ -48,7 +48,7 @@ function AlertQueue() {
   const { t } = useTranslation();
   const store = useContext(AlertsContext);
   const state = useSyncExternalStore(store.subscribe, store.get);
-  const openSettings = useContext(OpenSettingsContext);
+  const navigate = useContext(NavigateContext);
   if (!state) return <Skeleton label={t("action.loading")} />;
   const upcoming = t("alert-queue.upcoming", { count: state.queue.length });
   return (
@@ -100,11 +100,11 @@ function AlertQueue() {
           ))}
         </ul>
       </section>
-      {openSettings && (
+      {navigate && (
         <button
           type="button"
           className="hd-alerts-settings-link"
-          onClick={() => openSettings("alerts")}
+          onClick={() => navigate({ section: "settings", page: "alerts" })}
         >
           {t("alert-queue.settings.title")}
           <span aria-hidden="true"> →</span>

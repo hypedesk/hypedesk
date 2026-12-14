@@ -3,14 +3,11 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
-import { AlertSettings } from "./AlertSettings.tsx";
-import { BridgePack } from "./BridgePack.tsx";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
 import { emptyHistory, record, redo, undo } from "./history.ts";
 import { widgetName } from "./i18n.ts";
-import { LanguageSelect } from "./LanguageSelect.tsx";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import {
   addInstance,
@@ -23,24 +20,30 @@ import {
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
 import { errorText } from "./messages.ts";
 import { type Moderation, moderationBlock } from "./moderation.ts";
-import { ObsBrowserSources, ObsSettings, WidgetObsUrls } from "./ObsSettings.tsx";
+import { WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
-import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { sideOfKey } from "./panel-moves.ts";
 import { gaming } from "./presets.ts";
-import { RecordSessionSettings } from "./RecordSession.tsx";
+import { Rail } from "./Rail.tsx";
+import {
+  hrefOf,
+  NavigateContext,
+  navigate,
+  type Route,
+  resolveRoute,
+  SECTION_IDS,
+  type SectionId,
+  usePathname,
+} from "./routes.ts";
+import { SectionView } from "./SectionView.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
-import { OpenSettingsContext, type SettingsGroup, SettingsView } from "./SettingsView.tsx";
 import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
-import { ShutdownServer } from "./ShutdownServer.tsx";
-import { SourceSettings } from "./SourceSettings.tsx";
-import { StreamInfoSettings } from "./StreamInfoSettings.tsx";
+import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
-import { ThemeSettings } from "./ThemeSettings.tsx";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
-import { readViewerMode, saveViewerMode, type ViewerMode } from "./viewer-metrics.ts";
+import { readViewerMode, saveViewerMode } from "./viewer-metrics.ts";
 import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { AlertsContext, alertQueue } from "./widgets/alert-queue/index.tsx";
@@ -137,10 +140,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     setToast(undefined);
     store.save(state.active, r.value);
   };
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  /** The page a link asked for (#346); undefined opens the last one. */
-  const [settingsPage, setSettingsPage] = useState<string>();
   const [viewerMode, setViewerMode] = useState(readViewerMode);
+  // Sections (BRIEF §6 v26, #438): the URL says which one is shown.
+  const pathname = usePathname();
+  const go = (route: Route) => navigate(route);
   const [editing, setEditing] = useState<string | null>(null);
   const compact = context !== "desktop";
   // The catalog opens on demand from the edit bar, so entering edit mode keeps the layout's size
@@ -149,6 +152,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // The status bar opens the Connection status panel, or focuses the one already there (#200).
   const [focus, setFocus] = useState<{ id: string }>();
   const openConnections = () => {
+    go({ section: "panel" });
     const widgetId = "core.connection-status";
     let id = Object.keys(layout.widgets).find((k) => layout.widgets[k]?.widget === widgetId);
     if (!id) {
@@ -162,6 +166,39 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     (k) => layout.widgets[k]?.widget === "core.user-card",
   );
   const { t } = useTranslation();
+  const sections = appSections({
+    t,
+    themes,
+    viewerMode,
+    setViewerMode: (mode) => {
+      setViewerMode(mode);
+      saveViewerMode(mode);
+    },
+    openShortcutHelp: () => setHelpOpen(true),
+    rerunSetup: () => {
+      go({ section: "panel" });
+      setOnboarding(true);
+    },
+  });
+  const pageIds = Object.fromEntries(
+    sections.map((s) => [s.id, s.groups.flatMap((g) => g.pages.map((p) => p.id))]),
+  ) as Record<SectionId, string[]>;
+  const route = resolveRoute(pathname, pageIds);
+  const canonical = hrefOf(route, "");
+  // Unknown paths and pages are replaced by what is shown, so Back never returns to them.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `route` is derived from `canonical`.
+  useEffect(() => {
+    if (canonical !== pathname) navigate(route, { replace: true });
+  }, [canonical, pathname]);
+  const onPanel = route.section === "panel";
+  const section = sections.find((s) => s.id === route.section);
+  // Leaving Panel ends edit mode (Done: the changes are already saved) and closes the catalog.
+  useEffect(() => {
+    if (onPanel) return;
+    setEditMode(false);
+    setCatalogOpen(false);
+    setEditing(null);
+  }, [onPanel]);
   const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
   // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
   // then the tour over the real UI.
@@ -176,32 +213,20 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   }, [context]);
 
   const toggleEdit = () => {
+    go({ section: "panel" });
     setEditMode(!editMode);
     setCatalogOpen(false);
     setEditing(null);
-    setSettingsOpen(false);
   };
   const openCatalog = () => {
+    go({ section: "panel" });
     setEditMode(true);
     setCatalogOpen(true);
     setEditing(null);
-    setSettingsOpen(false);
   };
   const discard = () => {
     if (base) store.save(state.active, base);
     toggleEdit();
-  };
-  const toggleSettings = () => {
-    setSettingsOpen(!settingsOpen);
-    setSettingsPage(undefined);
-    setEditMode(false);
-    setEditing(null);
-  };
-  const openSettingsPage = (page: string) => {
-    setSettingsOpen(true);
-    setSettingsPage(page);
-    setEditMode(false);
-    setEditing(null);
   };
 
   // Keyboard shortcuts (#68). A shortcut that can't act says why in `notice`.
@@ -265,7 +290,14 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       },
     },
     { id: "openCatalog", keys: ["A"], run: openCatalog },
-    { id: "openSettings", keys: ["Ctrl+,"], run: toggleSettings },
+    {
+      // The sections in rail order (BRIEF §6 v26).
+      id: "openSection",
+      keys: SECTION_IDS.map((_, i) => `Ctrl+${i + 1}`),
+      label: "Ctrl+1…5",
+      run: (combo) => go({ section: SECTION_IDS[Number(combo.slice(-1)) - 1] as SectionId }),
+    },
+    { id: "openSettings", keys: ["Ctrl+,"], run: () => go({ section: "settings" }) },
     // Edit mode only: elsewhere Ctrl+Z stays with the browser (#374).
     {
       id: "undo",
@@ -297,8 +329,8 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       keys: ["Escape"],
       run: () => {
         const field = document.activeElement;
+        // A section is a place, not a dialog: Escape does not leave it (BRIEF §6 v26).
         if (helpOpen) setHelpOpen(false);
-        else if (settingsOpen) setSettingsOpen(false);
         else if (field instanceof HTMLElement && field.matches("input, textarea, select"))
           field.blur();
         // Escape = Done (#375): the changes are already saved, it only closes the mode.
@@ -318,124 +350,6 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     addEventListener("keydown", listener);
     return () => removeEventListener("keydown", listener);
   }, []);
-
-  // Settings (#343): one page per option, grouped like the audit's tree.
-  const settingsGroups: SettingsGroup[] = [
-    {
-      label: t("settingsNav.groups.general"),
-      pages: [
-        { id: "language", label: t("language"), render: () => <LanguageSelect /> },
-        {
-          id: "viewers",
-          label: t("viewerMode.title"),
-          render: () => (
-            <label className="hd-form-field">
-              {t("viewerMode.title")}
-              <select
-                className="hd-input"
-                value={viewerMode}
-                onChange={(e) => {
-                  const mode = e.target.value as ViewerMode;
-                  setViewerMode(mode);
-                  saveViewerMode(mode);
-                }}
-              >
-                <option value="platforms">{t("viewerMode.platforms")}</option>
-                <option value="unified">{t("viewerMode.unified")}</option>
-              </select>
-            </label>
-          ),
-        },
-        {
-          id: "setup",
-          label: t("onboarding.title"),
-          render: () => (
-            <>
-              <p className="hd-muted">{t("onboarding.rerunHint")}</p>
-              <button
-                type="button"
-                className="hd-button"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  setOnboarding(true);
-                }}
-              >
-                {t("onboarding.rerun")}
-              </button>
-            </>
-          ),
-        },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.connections"),
-      pages: [
-        { id: "sources", label: t("sourceSettings.title"), render: () => <SourceSettings /> },
-        { id: "bridgePack", label: t("bridgePack.title"), render: () => <BridgePack /> },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.obs"),
-      pages: [
-        { id: "obs", label: t("settingsNav.pages.obs"), render: () => <ObsSettings /> },
-        {
-          id: "browserSources",
-          label: t("obsSettings.browser.title"),
-          render: () => <ObsBrowserSources />,
-        },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.overlays"),
-      pages: [
-        {
-          id: "overlayWidgets",
-          label: t("overlayWidgets.title"),
-          render: () => <OverlayWidgets />,
-        },
-        { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.stream"),
-      pages: [
-        { id: "streamInfo", label: t("streamInfo.title"), render: () => <StreamInfoSettings /> },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.appearance"),
-      pages: [
-        {
-          id: "theme",
-          label: t("settingsNav.pages.theme"),
-          render: () => <ThemeSettings themes={themes} />,
-        },
-      ],
-    },
-    {
-      label: t("settingsNav.groups.advanced"),
-      pages: [
-        {
-          id: "recordSession",
-          label: t("recordSession.title"),
-          render: () => <RecordSessionSettings />,
-        },
-        {
-          id: "shortcuts",
-          label: t("shortcuts.title"),
-          render: () => (
-            <>
-              <p className="hd-muted">{t("settingsNav.shortcutsHint")}</p>
-              <button type="button" className="hd-button" onClick={() => setHelpOpen(true)}>
-                {t("settingsNav.showShortcuts")}
-              </button>
-            </>
-          ),
-        },
-        { id: "server", label: t("shutdown.title"), render: () => <ShutdownServer /> },
-      ],
-    },
-  ];
 
   const sidePanel = () => {
     const instance = editing ? layout.widgets[editing] : undefined;
@@ -499,11 +413,12 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                       onManage={() => setManaging(true)}
                     />
                   }
+                  panel={onPanel}
                   editMode={editMode}
                   onToggleEdit={toggleEdit}
-                  settingsOpen={settingsOpen}
                   viewerMode={viewerMode}
-                  onToggleSettings={toggleSettings}
+                  // ponytail: dock and phone reach Settings here until the bottom bar (#439).
+                  onOpenSettings={compact ? () => go({ section: "settings" }) : undefined}
                 />
               </div>
               {editMode && (
@@ -521,41 +436,57 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               )}
             </div>
             {context === "desktop" && <UpdateBanner />}
-            <main className="hd-main" data-settings={settingsOpen || undefined}>
-              {state.ready && (
-                <OpenSettingsContext value={openSettingsPage}>
-                  <Dashboard
-                    ref={dashboard}
-                    key={state.active}
-                    layout={layout}
-                    context={context}
-                    registry={widgets}
-                    editMode={editMode}
-                    onLayoutChange={setLayout}
-                    onOpenSettings={setEditing}
-                    onAddWidget={() => {
-                      openCatalog();
-                      // From the empty-layout watermark (#385): the keyboard lands in the catalog.
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector<HTMLElement>('[data-coachmark="add-widget"] input')
-                          ?.focus(),
-                      );
-                    }}
-                    focus={focus}
-                  />
-                </OpenSettingsContext>
-              )}
-              {editMode && (editing || catalogOpen) && sidePanel()}
-              {settingsOpen && (
-                <SettingsView
-                  groups={settingsGroups}
-                  compact={compact}
-                  initialPage={settingsPage}
-                  onClose={() => setSettingsOpen(false)}
+            <div className="hd-body">
+              {!compact && (
+                <Rail
+                  sections={sections}
+                  current={route.section}
+                  onNavigate={(id) => go({ section: id })}
                 />
               )}
-            </main>
+              <main className="hd-main">
+                {/* Panel stays mounted while another section shows, so the stream never stops. */}
+                <div className="hd-panel" hidden={!onPanel} inert={!onPanel}>
+                  {state.ready && (
+                    <NavigateContext value={go}>
+                      <Dashboard
+                        ref={dashboard}
+                        key={state.active}
+                        layout={layout}
+                        context={context}
+                        registry={widgets}
+                        editMode={editMode}
+                        onLayoutChange={setLayout}
+                        onOpenSettings={setEditing}
+                        onAddWidget={() => {
+                          openCatalog();
+                          // From the empty-layout watermark (#385): the keyboard lands in the catalog.
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector<HTMLElement>('[data-coachmark="add-widget"] input')
+                              ?.focus(),
+                          );
+                        }}
+                        focus={focus}
+                      />
+                    </NavigateContext>
+                  )}
+                  {editMode && (editing || catalogOpen) && sidePanel()}
+                </div>
+                {!onPanel && section && (
+                  <SectionView
+                    key={section.id}
+                    section={section.id}
+                    label={section.label}
+                    groups={section.groups}
+                    page={route.page}
+                    compact={compact}
+                    onNavigate={go}
+                    onClose={() => go({ section: "panel" })}
+                  />
+                )}
+              </main>
+            </div>
             <StatusBar
               context={context}
               coreAddress={coreAddress}
