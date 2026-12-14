@@ -4,8 +4,8 @@
 // instance name is only in the accessible names, so the visible labels stay short.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionsMenu } from "./components/ActionsMenu.tsx";
-import { ActionButton, CopyButton } from "./components/action.tsx";
+import { ActionsMenu } from "../../components/ActionsMenu.tsx";
+import { ActionButton, CopyButton } from "../../components/action.tsx";
 
 export interface Instance {
   id: string;

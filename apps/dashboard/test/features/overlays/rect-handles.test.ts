@@ -3,7 +3,12 @@
 // canvas, inside the viewport, with `resize`, `lockAspect`, `min`, Shift and snapping.
 import type { Field } from "@hypedesk/overlay-runtime";
 import { expect, test } from "vitest";
-import { handlesFor, moveRect, nudgeRect, resizeRect } from "../src/rect-handles.ts";
+import {
+  handlesFor,
+  moveRect,
+  nudgeRect,
+  resizeRect,
+} from "../../../src/features/overlays/rect-math.ts";
 
 type RectField = Extract<Field, { type: "rect" }>;
 const field = (over: Partial<RectField> = {}): RectField => ({

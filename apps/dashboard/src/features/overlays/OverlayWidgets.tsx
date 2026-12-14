@@ -10,22 +10,23 @@ import { resolveFieldData } from "@hypedesk/overlay-runtime";
 import { Skeleton } from "@hypedesk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActionButton } from "../../components/action.tsx";
+import { CoreError, coreError, sendJson } from "../../lib/messages.ts";
+import { guardLeave, navigate, parsePath, usePathname } from "../../lib/routes.ts";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
-import { ActionButton } from "./components/action.tsx";
 import { useDraft } from "./draft.ts";
-import { CoreError, coreError, sendJson } from "./lib/messages.ts";
-import { guardLeave, navigate, parsePath, usePathname } from "./lib/routes.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
-import { InstanceRow } from "./OverlayInstanceRow.tsx";
-import type { Canvas } from "./PreviewFrame.tsx";
-import { RectHandles, rectFields } from "./RectHandles.tsx";
 import {
   type AlertTest,
   alertTests,
   changedValues,
   type MediaOption,
   WidgetFieldsForm,
-} from "./WidgetFieldsForm.tsx";
+} from "./OverlayFieldsForm.tsx";
+import { InstanceRow } from "./OverlayInstanceRow.tsx";
+import type { Canvas } from "./PreviewFrame.tsx";
+import { RectHandles, rectFields } from "./RectHandles.tsx";
+import "./overlays.css";
 
 interface Instance {
   id: string;

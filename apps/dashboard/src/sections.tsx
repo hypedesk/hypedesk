@@ -4,15 +4,15 @@
 // Moving a page between sections is an edit of this list.
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
-import { AlertSettings } from "./AlertSettings.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { GearIcon, Icon } from "./components/icons.tsx";
+import { AlertSettings } from "./features/overlays/AlertSettings.tsx";
+import { OverlayWidgets } from "./features/overlays/OverlayWidgets.tsx";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import type { SectionId } from "./lib/routes.ts";
 import type { ThemeController } from "./lib/themes.ts";
 import type { ViewerMode } from "./lib/viewer-metrics.ts";
 import { ObsBrowserSources, ObsSettings } from "./ObsSettings.tsx";
-import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { RecordSessionSettings } from "./RecordSession.tsx";
 import type { SettingsGroup } from "./SectionView.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
