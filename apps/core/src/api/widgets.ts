@@ -14,6 +14,7 @@ import {
 } from "../widgets/index.ts";
 import type { PreviewSessions } from "../widgets/server.ts";
 import { TestAlert, testEvent } from "./alerts.ts";
+import { errorBody, parseBody } from "./http.ts";
 import { listMedia } from "./media.ts";
 
 const Data = z.record(z.string(), z.unknown());
@@ -87,30 +88,26 @@ export function widgetRoutes(
     assets: listMedia(w.dir).map(({ path, type }) => ({ path, type })),
     instances: widgets.instances(w.manifest.id).map(instance),
   });
-  const parse = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
 
   return (
     new Hono()
       .onError((error, c) => {
         if (error instanceof WidgetError || error instanceof WidgetFileError)
           return c.json(
-            {
-              error: error.code,
+            errorBody(error.code, {
               ...(error instanceof WidgetError && error.issues.length
                 ? { issues: error.issues }
                 : {}),
               ...(error instanceof WidgetFileError && error.path ? { path: error.path } : {}),
-            },
+            }),
             STATUS[error.code],
           );
         throw error;
       })
       .get("/", (c) => c.json(widgets.list().map(widget)))
       .post("/", async (c) => {
-        const body = await parse(c.req.raw, Install);
-        if (!body.success)
-          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        const body = await parseBody(c, Install, "invalid_request");
+        if (body.error) return body.error;
         const b = body.data;
         const files =
           "path" in b
@@ -132,27 +129,25 @@ export function widgetRoutes(
       })
       .get("/:id/data", (c) => {
         const w = widgets.get(c.req.param("id"));
-        return w ? c.json(w.data) : c.json({ error: "unknown_widget" }, 404);
+        return w ? c.json(w.data) : c.json(errorBody("unknown_widget"), 404);
       })
       .put("/:id/data", async (c) => {
-        const body = await parse(c.req.raw, Data);
-        if (!body.success) return c.json({ error: "invalid_request" }, 400);
+        const body = await parseBody(c, Data, "invalid_request");
+        if (body.error) return body.error;
         widgets.setData(c.req.param("id"), body.data);
         return c.body(null, 204);
       })
       .post("/:id/instances", async (c) => {
-        const body = await parse(c.req.raw, NewInstance);
-        if (!body.success)
-          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        const body = await parseBody(c, NewInstance, "invalid_request");
+        if (body.error) return body.error;
         return c.json(
           instance(widgets.addInstance(c.req.param("id"), body.data.name, body.data.data)),
           201,
         );
       })
       .put("/instances/:iid", async (c) => {
-        const body = await parse(c.req.raw, InstancePatch);
-        if (!body.success)
-          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        const body = await parseBody(c, InstancePatch, "invalid_request");
+        if (body.error) return body.error;
         return c.json(instance(widgets.updateInstance(c.req.param("iid"), body.data)));
       })
       .delete("/instances/:iid", (c) => {
@@ -160,11 +155,12 @@ export function widgetRoutes(
         return c.body(null, 204);
       })
       .post("/instances/:iid/button", async (c) => {
-        const body = await parse(c.req.raw, Button);
+        const body = await parseBody(c, Button, "invalid_request");
         const i = widgets.instance(c.req.param("iid"));
-        if (!i) return c.json({ error: "unknown_instance" }, 404);
-        const f = body.success ? widgets.get(i.widgetId)?.fields[body.data.field] : undefined;
-        if (!body.success || f?.type !== "button") return c.json({ error: "invalid_request" }, 400);
+        if (!i) return c.json(errorBody("unknown_instance"), 404);
+        if (body.error) return body.error;
+        const f = widgets.get(i.widgetId)?.fields[body.data.field];
+        if (f?.type !== "button") return c.json(errorBody("invalid_request"), 400);
         button(i.id, body.data.field, f.value);
         return c.body(null, 204);
       })
@@ -172,33 +168,32 @@ export function widgetRoutes(
       .post("/instances/:iid/preview", (c) => {
         const iid = c.req.param("iid");
         const token = preview?.open(iid);
-        if (!token) return c.json({ error: "unknown_instance" }, 404);
+        if (!token) return c.json(errorBody("unknown_instance"), 404);
         return c.json({ token, url: `${origin}/w/${iid}/?preview=${token}` }, 201);
       })
       .delete("/instances/:iid/preview/:token", (c) =>
         preview?.close(c.req.param("iid"), c.req.param("token"))
           ? c.body(null, 204)
-          : c.json({ error: "unknown_preview" }, 404),
+          : c.json(errorBody("unknown_preview"), 404),
       )
       // The editor's draft (#411): only that session's page sees it, until Save.
       .put("/instances/:iid/preview/:token", async (c) => {
-        const body = await parse(c.req.raw, z.object({ data: Data }));
-        if (!body.success)
-          return c.json({ error: "invalid_request", issues: body.error.issues }, 400);
+        const body = await parseBody(c, z.object({ data: Data }), "invalid_request");
+        if (body.error) return body.error;
         return preview?.draft(c.req.param("iid"), c.req.param("token"), body.data.data)
           ? c.body(null, 204)
-          : c.json({ error: "unknown_preview" }, 404);
+          : c.json(errorBody("unknown_preview"), 404);
       })
       .post("/instances/:iid/preview/:token/test", async (c) => {
-        const body = await parse(c.req.raw, TestAlert);
-        if (!body.success) return c.json({ error: "invalid_test", issues: body.error.issues }, 400);
+        const body = await parseBody(c, TestAlert, "invalid_test");
+        if (body.error) return body.error;
         const event = testEvent(body.data);
         const sent = preview?.test(c.req.param("iid"), c.req.param("token"), {
           id: `test|${event.id}`,
           event,
           test: true,
         });
-        return sent ? c.body(null, 204) : c.json({ error: "unknown_preview" }, 404);
+        return sent ? c.body(null, 204) : c.json(errorBody("unknown_preview"), 404);
       })
   );
 }

@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type Db, settings } from "../db/index.ts";
 import { CAPTURE_KEY, RECORD_KEY } from "../db/keys.ts";
+import { parseBody } from "./http.ts";
 
 const Body = z
   .object({ enabled: z.boolean().optional(), recording: z.boolean().optional() })
@@ -27,8 +28,8 @@ export function captureRoutes(db: Db, { dir, onRecording }: CaptureRouteOptions 
       }),
     )
     .put("/", async (c) => {
-      const parsed = Body.safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
+      const parsed = await parseBody(c, Body, "invalid_request");
+      if (parsed.error) return parsed.error;
       const { enabled, recording: on } = parsed.data;
       if (enabled !== undefined) await store.set(CAPTURE_KEY, enabled);
       // Applied after every write, not only on a change: two quick toggles can't leave them apart.

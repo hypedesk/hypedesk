@@ -27,6 +27,7 @@ import { captureRoutes } from "./captures.ts";
 import { configRoutes } from "./config.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { goalRoutes } from "./goals.ts";
+import { errorBody } from "./http.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { mediaRoutes } from "./media.ts";
 import { onboardingRoutes } from "./onboarding.ts";
@@ -184,16 +185,16 @@ export async function startApi({
   // browsers send Origin on cross-origin writes and on every WebSocket handshake.
   app.use("*", async (c, next) => {
     const host = c.req.header("host") ?? "";
-    if (!LOOPBACK_NAMES.has(hostname(host))) return c.json({ error: "forbidden_host" }, 403);
+    if (!LOOPBACK_NAMES.has(hostname(host))) return c.json(errorBody("forbidden_host"), 403);
     const origin = c.req.header("origin");
     if (origin !== undefined && origin !== `http://${host}` && !allowedOrigins.includes(origin))
-      return c.json({ error: "forbidden_origin" }, 403);
+      return c.json(errorBody("forbidden_origin"), 403);
     // Forces a CORS preflight (never answered) for any cross-site write.
     if (
       !["GET", "HEAD"].includes(c.req.method) &&
       !c.req.header("content-type")?.startsWith("application/json")
     )
-      return c.json({ error: "json_required" }, 415);
+      return c.json(errorBody("json_required"), 415);
     await next();
   });
 
@@ -222,7 +223,7 @@ export async function startApi({
       // local, and a custom header no cross-site form or simple fetch can send.
       const peer = getConnInfo(c).remote.address ?? "";
       if (c.req.header("x-hypedesk") !== "1" || !/^(127\.|::1$|::ffff:127\.)/.test(peer))
-        return c.json({ error: "forbidden" }, 403);
+        return c.json(errorBody("forbidden"), 403);
       // After the answer is flushed: stopping closes every connection, this one included.
       (c.env as HttpBindings).outgoing.once("finish", shutdown);
       return c.body(null, 202);
