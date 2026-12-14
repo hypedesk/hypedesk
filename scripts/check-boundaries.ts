@@ -4,6 +4,9 @@
 //   `@hypedesk/<name>` exports);
 // - MIT packages never depend on AGPL code (apps/*, shared, ui), in imports or package.json;
 // - apps/desktop never depends on apps/core (they talk over HTTP);
+// - dashboard layers (docs/ARCHITECTURE.md): `features/X` never imports `features/Y`,
+//   `components` imports neither `features` nor `app`, `lib` imports none of `components`,
+//   `features`, `app`; and `apps/dashboard/src/` holds no files besides its entry points;
 // - file paths built from `import.meta.url` / `import.meta.dirname` / `__dirname` with relative
 //   literals never leave the package either.
 // A line that must cross on purpose carries `// boundary-ok: <reason>`.
@@ -38,6 +41,26 @@ export const stripComments = (text: string) =>
   text.replace(TOKENS, (match, string?: string) => string ?? match.replace(/[^\n]/g, " "));
 const DESKTOP = "apps/desktop";
 const CORE = "@hypedesk/core";
+const DASHBOARD_SRC = "apps/dashboard/src/";
+const DASHBOARD_ROOT_FILES = ["main.tsx", "index.ts", "vite-env.d.ts"];
+// `app`, `components`, `lib`, `features/<name>`, or `root` for the entry points.
+const layerOf = (path: string) => {
+  const parts = path.slice(DASHBOARD_SRC.length).split("/");
+  if (parts.length === 1) return "root";
+  return parts[0] === "features" ? `features/${parts[1]}` : (parts[0] as string);
+};
+const FORBIDDEN: Record<string, (to: string) => boolean> = {
+  components: (to) => to === "app" || to.startsWith("features/"),
+  lib: (to) => to === "app" || to === "components" || to.startsWith("features/"),
+};
+// The layer rule broken by an import from `from` to `to`, if any.
+const layerError = (from: string, to: string) => {
+  if (!from.startsWith(DASHBOARD_SRC) || !to.startsWith(DASHBOARD_SRC)) return undefined;
+  const [a, b] = [layerOf(from), layerOf(to)];
+  const crossFeature = a.startsWith("features/") && b.startsWith("features/") && a !== b;
+  if (crossFeature || FORBIDDEN[a]?.(b)) return `dashboard layer ${a} must not import ${b}`;
+  return undefined;
+};
 
 // Root folders that are not packages but follow the same import rules. `e2e/` is the cross-app
 // integration area: it may import any workspace package, but only by name.
@@ -68,6 +91,14 @@ export function checkBoundaries(
   }
 
   for (const path of paths) {
+    const name = path.startsWith(DASHBOARD_SRC) ? path.slice(DASHBOARD_SRC.length) : undefined;
+    if (name && !name.includes("/") && !DASHBOARD_ROOT_FILES.includes(name))
+      errors.push(
+        `${path}: no new files in ${DASHBOARD_SRC}; move it into app, features, components or lib`,
+      );
+  }
+
+  for (const path of paths) {
     const pkg = SOURCE.test(path) ? pkgs.find((p) => path.startsWith(`${p.dir}/`)) : undefined;
     if (!pkg) continue;
     const raw = read(path);
@@ -81,8 +112,9 @@ export function checkBoundaries(
       else if (!MARKER_WITH_REASON.test(marked))
         errors.push(`${path}:${line}: "${MARKER}" needs a reason: "${MARKER}: <why>"`);
     };
+    const resolve = (rel: string) => posix.normalize(posix.join(posix.dirname(path), rel));
     const leaves = (rel: string) => {
-      const target = posix.normalize(posix.join(posix.dirname(path), rel));
+      const target = resolve(rel);
       return target !== pkg.dir && !target.startsWith(`${pkg.dir}/`);
     };
 
@@ -91,6 +123,8 @@ export function checkBoundaries(
       if (spec.startsWith(".")) {
         if (leaves(spec))
           report(m.index, `"${spec}" leaves ${pkg.dir}; import it through its package name`);
+        const layer = layerError(path, resolve(spec));
+        if (layer) report(m.index, `"${spec}": ${layer}`);
       } else if (pkg.license === "MIT" && isAgpl(pkgName(spec))) {
         report(m.index, `MIT package ${pkg.name} imports AGPL "${spec}"`);
       } else if (pkg.dir === DESKTOP && pkgName(spec) === CORE) {

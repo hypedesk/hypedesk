@@ -156,6 +156,59 @@ describe("checkBoundaries", () => {
     ]);
   });
 
+  const D = "apps/dashboard/src";
+  it("passes imports that follow the dashboard layers", () => {
+    expect(
+      check({
+        [`${D}/main.tsx`]: `import { App } from "./app/App.tsx";`,
+        [`${D}/app/App.tsx`]: `import "../features/panel/Panel.tsx";\nimport "../components/icons.tsx";\nimport "../lib/i18n.ts";`,
+        [`${D}/features/panel/Panel.tsx`]: `import "./grid.ts";\nimport "../../components/action.tsx";\nimport "../../lib/routes.ts";`,
+        [`${D}/components/action.tsx`]: `import "../lib/i18n.ts";\nimport "./icons.tsx";`,
+        [`${D}/lib/i18n.ts`]: `import "./locales/en.json";`,
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["features/a", `${D}/features/a/x.ts`, `import "../b/y.ts";`, "../b/y.ts", "features/b"],
+    [
+      "components",
+      `${D}/components/x.tsx`,
+      `import "../features/a/y.ts";`,
+      "../features/a/y.ts",
+      "features/a",
+    ],
+    ["components", `${D}/components/x.tsx`, `import "../app/App.tsx";`, "../app/App.tsx", "app"],
+    ["lib", `${D}/lib/x.ts`, `import "../components/y.tsx";`, "../components/y.tsx", "components"],
+    ["lib", `${D}/lib/x.ts`, `import "../features/a/y.ts";`, "../features/a/y.ts", "features/a"],
+    ["lib", `${D}/lib/x.ts`, `import "../app/App.tsx";`, "../app/App.tsx", "app"],
+  ])("fails when dashboard layer %s imports a forbidden layer", (from, path, code, spec, to) => {
+    expect(check({ [path]: code })).toEqual([
+      `${path}:1: "${spec}": dashboard layer ${from} must not import ${to}`,
+    ]);
+  });
+
+  it("allows a dashboard layer crossing marked boundary-ok with a reason", () => {
+    expect(
+      check({ [`${D}/lib/x.ts`]: `import "../app/App.tsx"; // boundary-ok: test reason` }),
+    ).toEqual([]);
+  });
+
+  it("fails on files in the dashboard src root other than its entry points", () => {
+    expect(
+      check({
+        [`${D}/main.tsx`]: "",
+        [`${D}/index.ts`]: "",
+        [`${D}/vite-env.d.ts`]: "",
+        [`${D}/helpers.ts`]: "",
+        [`${D}/app.css`]: "",
+      }),
+    ).toEqual([
+      `${D}/helpers.ts: no new files in ${D}/; move it into app, features, components or lib`,
+      `${D}/app.css: no new files in ${D}/; move it into app, features, components or lib`,
+    ]);
+  });
+
   it("ignores files outside any package", () => {
     expect(check({ "scripts/demo.ts": `import "../apps/core/src/index.ts";` })).toEqual([]);
   });

@@ -41,6 +41,8 @@ src/
 - `components/` imports only `lib/`.
 - `lib/` imports nothing else from `src/`.
 - No barrel `index.ts` per folder: import the file directly.
+- The `src/` root holds only `main.tsx`, `index.ts` and `vite-env.d.ts`.
+- `scripts/check-boundaries.ts` enforces these rules in `bun run lint`. A line that must cross on purpose carries `// boundary-ok: <reason>`.
 
 ### Where does a new file go?
 
