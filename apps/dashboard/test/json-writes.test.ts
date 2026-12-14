@@ -18,17 +18,20 @@ const METHOD = new RegExp(
     .join("|"),
 );
 const TYPE = /\bmethod\s*:\s*(string\b|['"`]GET['"`])/;
+/** The JSON header sits in the branch taken only when there is a body (#445). */
+const BODY_ONLY = /\bbody\s*===\s*undefined[\s\S]*application\/json/;
 
 /** The 1-based lines of `source` that set a method without a JSON content-type nearby. */
 function jsonlessWrites(source: string): number[] {
   const lines = source.split("\n");
-  return lines.flatMap((line, i) =>
-    METHOD.test(line) &&
-    !TYPE.test(line) &&
-    !lines.slice(Math.max(0, i - 3), i + 7).some((l) => l.includes("application/json"))
+  return lines.flatMap((line, i) => {
+    const near = lines.slice(Math.max(0, i - 3), i + 7).join("\n");
+    return METHOD.test(line) &&
+      !TYPE.test(line) &&
+      (!near.includes("application/json") || BODY_ONLY.test(near))
       ? [i + 1]
-      : [],
-  );
+      : [];
+  });
 }
 
 test("the scan catches the ways a write is spelled", () => {
@@ -40,6 +43,8 @@ test("the scan catches the ways a write is spelled", () => {
     `fetch(u, { method })`,
     `fetch(u, {\n  method,\n  body,\n})`,
     `fetch(u, { ...init })`,
+    // #445: the JSON header only when there is a body, so a bodiless DELETE is refused.
+    `fetch(u, {\n  method,\n  ...(body === undefined\n    ? {}\n    : { headers: { "content-type": "application/json" }, body }),\n})`,
   ];
   for (const src of bad) expect(jsonlessWrites(src), src).not.toEqual([]);
   const good = [

@@ -36,6 +36,10 @@ beforeEach(() => {
       const path = new URL(url, "http://127.0.0.1").pathname;
       const method = init?.method ?? "GET";
       requests.push({ method, path, body: init?.body && JSON.parse(String(init.body)) });
+      // The core's CSRF guard (#274): any non-GET without a JSON content-type is refused (#445).
+      const type = new Headers(init?.headers).get("content-type");
+      if (method !== "GET" && !type?.startsWith("application/json"))
+        return Response.json({ error: "json_required" }, { status: 415 });
       if (path === "/api/goals/nope") return Response.json({ error: "x" }, { status: 404 });
       if (method === "DELETE") return new Response(null, { status: 204 });
       return Response.json({}, { status: method === "POST" ? 201 : 200 });
@@ -177,6 +181,8 @@ test("toggles and deletes a goal from its actions menu", async () => {
     ["PATCH", "/api/goals/g2", { active: true }],
     ["DELETE", "/api/goals/g2", undefined],
   ]);
+  // Every action succeeded: no button shows an error (#445).
+  expect(document.querySelector(".hd-action-error")).toBeNull();
 });
 
 test("Delete asks first; cancelling sends nothing and says nothing", async () => {
