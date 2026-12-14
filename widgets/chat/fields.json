@@ -1,4 +1,12 @@
 {
+  "box": {
+    "type": "rect",
+    "label": "Chat column",
+    "group": "Layout",
+    "value": { "x": 0, "y": 0, "width": 100, "height": 100 },
+    "resize": "both",
+    "min": { "width": 10, "height": 10 }
+  },
   "showTwitch": { "type": "checkbox", "label": "Show Twitch", "value": true, "group": "Platforms" },
   "showKick": { "type": "checkbox", "label": "Show Kick", "value": true, "group": "Platforms" },
   "showTiktok": { "type": "checkbox", "label": "Show TikTok", "value": true, "group": "Platforms" },

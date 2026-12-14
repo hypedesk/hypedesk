@@ -1,4 +1,11 @@
 {
+  "box": {
+    "type": "rect",
+    "label": "Goals",
+    "group": "Layout",
+    "value": { "x": 0, "y": 0, "width": 100, "height": 100 },
+    "min": { "width": 10, "height": 5 }
+  },
   "goalIds": {
     "type": "text",
     "label": "Goal ids, comma-separated (empty = all active goals)",

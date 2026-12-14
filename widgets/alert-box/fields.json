@@ -1,4 +1,11 @@
 {
+  "box": {
+    "type": "rect",
+    "label": "Alert box",
+    "group": "Layout",
+    "value": { "x": 0, "y": 0, "width": 100, "height": 100, "anchor": "center" },
+    "min": { "width": 5, "height": 5 }
+  },
   "widgetDuration": {
     "type": "number",
     "label": "Longest time an alert may hold the queue (seconds)",

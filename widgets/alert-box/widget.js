@@ -285,8 +285,20 @@ function show(alert) {
   c.timers.push(setTimeout(() => end(c), seconds ? Math.min(seconds * 1000, cap) : cap));
 }
 
+// The `box` field (a rect in percent of the page) places the widget. The overlay editor draws its
+// handles from the same value, so the element uses it as-is.
+function place(el, box) {
+  if (!box) return;
+  el.style.left = `${box.x}%`;
+  el.style.top = `${box.y}%`;
+  el.style.width = `${box.width}%`;
+  el.style.height = `${box.height}%`;
+  if (box.anchor) el.dataset.anchor = box.anchor;
+}
+
 function apply(fieldData) {
   cfg = fieldData;
+  place(root, cfg.box);
   loadFonts();
   root.style.setProperty("--text-color", cfg.textColor);
   root.style.setProperty("--highlight-color", cfg.highlightColor);

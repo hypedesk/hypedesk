@@ -5,9 +5,14 @@ body {
   margin: 0;
   background: transparent;
 }
+/* The chat column fills the `box` field (widget.js sets it; these values are its default). */
 #chat {
+  position: absolute;
+  left: 0%;
+  top: 0%;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
-  height: 100vh;
   margin: 0;
   padding: 8px;
   list-style: none;

@@ -4,7 +4,19 @@ let cfg = {};
 let goals = [];
 const root = document.getElementById("goals");
 
+// The `box` field (a rect in percent of the page) places the widget. The overlay editor draws its
+// handles from the same value, so the element uses it as-is.
+function place(el, box) {
+  if (!box) return;
+  el.style.left = `${box.x}%`;
+  el.style.top = `${box.y}%`;
+  el.style.width = `${box.width}%`;
+  el.style.height = `${box.height}%`;
+  if (box.anchor) el.dataset.anchor = box.anchor;
+}
+
 function render() {
+  place(root, cfg.box);
   const lang = document.documentElement.lang.slice(0, 2) || "en";
   const number = new Intl.NumberFormat(lang);
   const ids = String(cfg.goalIds ?? "")
