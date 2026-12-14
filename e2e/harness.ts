@@ -7,9 +7,10 @@
 //                                         that kind, with `data` deep-merged into its `data`.
 //   GET  /requests                        every request the core sent to the fake Streamer.bot.
 //   GET  /ready                           200 once both sources are connected.
-//   PUT  /update/release { available }    a fresh updater; with `available`, the fake GitHub has
-//                                         a newer release. Starts without one, so specs that
-//                                         don't test updates see no banner.
+//   PUT  /update/release { available,     a fresh updater; with `available`, the fake GitHub has
+//          check? }                       a newer release. Starts without one, so specs that
+//                                         don't test updates see no banner. `check: false` leaves
+//                                         the fresh updater unchecked (Check for updates, #452).
 //   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
 //   GET  /update/launches                 every installer the updater started, with its args.
 //   GET  /shutdowns                       how many times POST /api/shutdown reached the core.
@@ -262,11 +263,12 @@ const update = new Hono().all("*", (c) =>
   }),
 );
 fake.put("/update/release", async (c) => {
-  available = (await c.req.json()).available;
+  const body = await c.req.json();
+  available = body.available;
   goodSignature = true;
   launches.length = 0;
   updater = newUpdater();
-  await updater.check();
+  if (body.check !== false) await updater.check();
   return c.json(updater.state());
 });
 fake.put("/update/signature", async (c) => {

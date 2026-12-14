@@ -3,7 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { signRelease } from "../../scripts/sign-release.ts";
 import { startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";
@@ -412,5 +412,91 @@ describe("a marker that cannot be deleted (#291)", () => {
       expect((await (await u.routes.request("/")).json()) as object).not.toHaveProperty("failed");
       expect(existsSync(file)).toBe(false);
     }
+  });
+});
+
+describe("checking for updates (#452)", () => {
+  const github = (status = 200) =>
+    vi.fn(async () => (status === 200 ? Response.json([]) : new Response("{}", { status })));
+  const make = (http: ReturnType<typeof github>) =>
+    createUpdater({
+      current: "0.1.0-alpha.1",
+      publicKey: "unused",
+      fetch: http as unknown as typeof fetch,
+      write: async () => "",
+      launch: vi.fn(),
+      stop: vi.fn(),
+    });
+  const read = async (u: ReturnType<typeof make>, path = "/", method = "GET") =>
+    (await u.routes.request(path, { method })).json() as Promise<Record<string, unknown>>;
+
+  afterEach(() => vi.useRealTimers());
+
+  test("GET reports when the last check ran and that it worked", async () => {
+    const u = make(github());
+    expect(await read(u)).not.toHaveProperty("checkedAt");
+    await u.check();
+    const body = await read(u);
+    expect(body.checkedAt).toEqual(expect.any(Number));
+    expect(body).not.toHaveProperty("checkError");
+  });
+
+  test.each([
+    [403, "update.rateLimited"],
+    [429, "update.rateLimited"],
+    [500, "update.checkFailed"],
+  ])("a check GitHub answers %i reports %s", async (status, code) => {
+    const u = make(github(status));
+    await u.check();
+    expect(await read(u)).toMatchObject({ status: "none", checkError: { code } });
+  });
+
+  test("a network error reports update.checkFailed; the next good check clears it", async () => {
+    let fail = true;
+    const http = vi.fn(async () => {
+      if (fail) throw new TypeError("fetch failed");
+      return Response.json([]);
+    });
+    const u = make(http as unknown as ReturnType<typeof github>);
+    await u.check();
+    expect(await read(u)).toMatchObject({ checkError: { code: "update.checkFailed" } });
+    fail = false;
+    await u.check();
+    expect(await read(u)).not.toHaveProperty("checkError");
+  });
+
+  test("POST /check checks now and answers the new state", async () => {
+    const http = github();
+    const u = make(http);
+    const body = await read(u, "/check", "POST");
+    expect(http).toHaveBeenCalledOnce();
+    expect(body).toMatchObject({ status: "none", current: "0.1.0-alpha.1" });
+    expect(body.checkedAt).toEqual(expect.any(Number));
+  });
+
+  test("POST /check asks GitHub at most once a minute (60 unauthenticated calls an hour)", async () => {
+    vi.useFakeTimers();
+    const http = github();
+    const u = make(http);
+    await Promise.all([read(u, "/check", "POST"), read(u, "/check", "POST")]);
+    await read(u, "/check", "POST");
+    expect(http).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(60_000);
+    await read(u, "/check", "POST");
+    expect(http).toHaveBeenCalledTimes(2);
+  });
+
+  test("start checks at once, then every hour", async () => {
+    vi.useFakeTimers();
+    const http = github();
+    const stop = make(http).start();
+    expect(http).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(59 * 60_000);
+    expect(http).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(http).toHaveBeenCalledTimes(2);
+    stop();
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(http).toHaveBeenCalledTimes(2);
   });
 });

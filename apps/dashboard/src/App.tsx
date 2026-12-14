@@ -44,6 +44,7 @@ import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
 import { activeTheme, type ThemeController } from "./themes.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
+import { useUpdateAvailable } from "./UpdatesPage.tsx";
 import { readViewerMode, saveViewerMode } from "./viewer-metrics.ts";
 import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
@@ -203,6 +204,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const onPanel = route.section === "panel";
   const awayEvents = useAwayEvents(host.onEvent, !onPanel);
   const section = sections.find((s) => s.id === route.section);
+  const updateAvailable = useUpdateAvailable();
+  // The Updates page shows the banner itself (#452).
+  const onUpdates = route.section === "settings" && route.page === "about";
   // Leaving Panel ends edit mode (Done: the changes are already saved) and closes the catalog.
   useEffect(() => {
     if (onPanel) return;
@@ -445,14 +449,15 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                 />
               )}
             </div>
-            {context === "desktop" && <UpdateBanner />}
+            {context === "desktop" && !onUpdates && <UpdateBanner />}
             <div className="hd-body">
               {!compact && (
                 <Rail
                   sections={sections}
                   current={route.section}
-                  onNavigate={(id) => go({ section: id })}
+                  onNavigate={go}
                   awayEvents={awayEvents}
+                  updateAvailable={updateAvailable}
                 />
               )}
               <main className="hd-main">
@@ -510,8 +515,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               <Rail
                 sections={sections}
                 current={route.section}
-                onNavigate={(id) => go({ section: id })}
+                onNavigate={go}
                 awayEvents={awayEvents}
+                updateAvailable={updateAvailable}
                 bottom
               />
             )}

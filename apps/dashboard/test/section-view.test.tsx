@@ -41,7 +41,7 @@ test("a grouped menu of links, one page at a time with one h1, starting on Langu
   expect(pages).toEqual([
     ["/settings/language", "/settings/viewers", "/settings/setup"],
     ["/settings/theme"],
-    ["/settings/shortcuts", "/settings/recordSession", "/settings/server"],
+    ["/settings/shortcuts", "/settings/recordSession", "/settings/server", "/settings/about"],
   ]);
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Language");

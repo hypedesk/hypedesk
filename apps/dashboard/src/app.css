@@ -173,6 +173,18 @@ a:focus-visible {
   text-align: center;
 }
 
+/* An update waits (#452): a dot on Settings; "update available" is in the link's name. */
+.hd-rail-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-bg-panel);
+}
+
 /* Dock and phone (#439): the rail as a bottom icon bar, below the status bar. Five equal targets
    of at least 44 px; short labels while they fit, icons only below that (the name stays). */
 .hd-bottombar {

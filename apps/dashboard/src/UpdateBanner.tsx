@@ -34,7 +34,10 @@ type UpdateState = Failed &
     | ({ status: "error"; error: Message } & Offer)
   );
 
-const RECHECK_MS = 30 * 60 * 1000;
+/** How often the dashboard re-reads the core's update state. */
+export const RECHECK_MS = 30 * 60 * 1000;
+/** Dispatched on window after Check for updates (#452): every reader re-reads the state now. */
+export const UPDATE_CHECKED = "hypedesk:update-checked";
 // Module-level so it is stable: `poll` depends on it.
 const reloadPage = () => location.reload();
 
@@ -65,12 +68,15 @@ export function UpdateBanner({
   fetch: http = fetch,
   reload = reloadPage,
   pollMs = 2000,
+  inline = false,
 }: {
   base?: string;
   fetch?: typeof fetch;
   reload?: () => void;
   /** How often to poll while an install runs. */
   pollMs?: number;
+  /** On the Updates page (#452): the offer stays, so no Later. */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const [state, setState] = useState<UpdateState | null>(null);
@@ -109,6 +115,11 @@ export function UpdateBanner({
   }, [base, http, reload]);
 
   useEffect(() => void poll(), [poll]);
+  useEffect(() => {
+    const again = () => void poll();
+    addEventListener(UPDATE_CHECKED, again);
+    return () => removeEventListener(UPDATE_CHECKED, again);
+  }, [poll]);
   useEffect(() => {
     const id = setInterval(() => void poll(), installing || failure ? pollMs : RECHECK_MS);
     return () => clearInterval(id);
@@ -252,9 +263,11 @@ export function UpdateBanner({
               >
                 {t("update.install")}
               </button>
-              <button type="button" className="hd-button" onClick={() => setHidden(true)}>
-                {t("update.later")}
-              </button>
+              {!inline && (
+                <button type="button" className="hd-button" onClick={() => setHidden(true)}>
+                  {t("update.later")}
+                </button>
+              )}
             </span>
           </>
         )}
