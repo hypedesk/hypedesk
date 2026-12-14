@@ -9,6 +9,9 @@ export class CoreError extends Error {
   constructor(
     readonly code: string,
     readonly params?: Message["params"],
+    /** The HTTP status and parsed body of the failed response, when there was one. */
+    readonly status?: number,
+    readonly body: Record<string, unknown> = {},
   ) {
     super(code);
     this.name = "CoreError";
@@ -17,14 +20,33 @@ export class CoreError extends Error {
 
 /** The CoreError of a failed response. */
 export async function coreError(res: Response): Promise<CoreError> {
-  const body = (await res.json().catch(() => ({}))) as {
-    error?: unknown;
-    params?: Message["params"];
-  };
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   return new CoreError(
     typeof body.error === "string" ? body.error : `HTTP ${res.status}`,
-    body.params,
+    body.params as Message["params"],
+    res.status,
+    body,
   );
+}
+
+/**
+ * A request to the core: its JSON, `undefined` on an empty body, a CoreError when not ok. Every
+ * write sends the JSON content-type, with or without a body: the core refuses others (#274, #445).
+ */
+export async function sendJson<T = unknown>(
+  url: string,
+  method = "GET",
+  body?: unknown,
+  { fetch: http = fetch, headers }: { fetch?: typeof fetch; headers?: Record<string, string> } = {},
+): Promise<T> {
+  const res = await http(url, {
+    method,
+    ...(method !== "GET" && { headers: { "content-type": "application/json", ...headers } }),
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  if (!res.ok) throw await coreError(res);
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** The translated text of a message. A `cause` param is another code, filled with the same params. */

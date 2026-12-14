@@ -8,7 +8,7 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
-import { coreError } from "../../messages.ts";
+import { sendJson } from "../../messages.ts";
 import { NavigateContext } from "../../routes.ts";
 import { eventText } from "../activity-feed/index.tsx";
 import "./alert-queue.css";
@@ -17,13 +17,7 @@ const none: Store<AlertState | undefined> = { get: () => undefined, subscribe: (
 /** The core's queue state; the dashboard provides `CoreHost.alerts`. */
 export const AlertsContext = createContext(none);
 
-async function api(path: string) {
-  const res = await fetch(`/api/alerts${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-  });
-  if (!res.ok) throw await coreError(res);
-}
+const api = (path: string) => sendJson<void>(`/api/alerts${path}`, "POST");
 
 function AlertLine({ alert: { event: e } }: { alert: Alert }) {
   const { t } = useTranslation();

@@ -25,6 +25,7 @@ import {
 import { ThemeSettings } from "./ThemeSettings.tsx";
 import type { ThemeController } from "./themes.ts";
 import "./onboarding.css";
+import { sendJson } from "./messages.ts";
 import type { PresetId } from "./presets.ts";
 
 const STEPS = [
@@ -66,11 +67,7 @@ export interface OnboardingProps {
 
 /** Marks onboarding done in the core's settings; a failure only means it shows again next launch. */
 export const markOnboardingDone = (base: string, http: typeof fetch) =>
-  http(`${base}/api/onboarding`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ done: true }),
-  }).catch(() => undefined);
+  sendJson(`${base}/api/onboarding`, "PUT", { done: true }, { fetch: http }).catch(() => undefined);
 
 /** A miniature of a layout's desktop arrangement; the chat group is highlighted, as in the mockup. */
 export function LayoutThumb({ layout }: { layout: Layout | null }) {
@@ -153,18 +150,12 @@ export function Onboarding({
   useEffect(() => heading.current?.focus(), [step]);
 
   const put = async (path: string, body: unknown) => {
-    try {
-      const res = await http(`${base}/api/${path}`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      setFailed(!res.ok);
-      return res.ok;
-    } catch {
-      setFailed(true);
-      return false;
-    }
+    const ok = await sendJson(`${base}/api/${path}`, "PUT", body, { fetch: http }).then(
+      () => true,
+      () => false,
+    );
+    setFailed(!ok);
+    return ok;
   };
 
   // Runs from the submit button's onAction; false (nothing typed or the save failed) is a failure.

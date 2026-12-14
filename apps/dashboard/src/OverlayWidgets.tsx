@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
 import { useDraft } from "./draft.ts";
-import { coreError } from "./messages.ts";
+import { CoreError, coreError, sendJson } from "./messages.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
@@ -193,15 +193,6 @@ function InstanceEditor({
   );
 }
 
-class HttpError extends Error {
-  constructor(
-    readonly code: string,
-    readonly issues?: { file?: string; field?: string; message: string }[],
-  ) {
-    super(code);
-  }
-}
-
 export function OverlayWidgets({
   base = location.origin,
   fetch: http = fetch,
@@ -226,21 +217,8 @@ export function OverlayWidgets({
   const [names, setNames] = useState<Record<string, string>>({});
 
   const call = useCallback(
-    async (method: string, path: string, body?: unknown) => {
-      const res = await http(`${base}/api/${path}`, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as {
-          error?: string;
-          issues?: HttpError["issues"];
-        };
-        throw new HttpError(err.error ?? `http_${res.status}`, err.issues);
-      }
-      return res.status === 204 ? undefined : res.json();
-    },
+    <T,>(method: string, path: string, body?: unknown) =>
+      sendJson<T>(`${base}/api/${path}`, method, body, { fetch: http }),
     [base, http],
   );
 
@@ -294,8 +272,8 @@ export function OverlayWidgets({
     const end = (t: string) =>
       // Background: an unused session ends on its own shortly after its socket closes.
       call("DELETE", `widgets/instances/${editing}/preview/${t}`).catch(() => {});
-    call("POST", `widgets/instances/${editing}/preview`).then(
-      (s: { token: string; url: string }) => {
+    call<{ token: string; url: string }>("POST", `widgets/instances/${editing}/preview`).then(
+      (s) => {
         if (closed) return void end(s.token);
         token = s.token;
         setSession(s);
@@ -326,12 +304,15 @@ export function OverlayWidgets({
       };
       setPreview({ payload, manifest });
     } catch (e) {
-      const issues = e instanceof HttpError ? e.issues : undefined;
+      const issues =
+        e instanceof CoreError
+          ? (e.body.issues as { file?: string; field?: string; message: string }[] | undefined)
+          : undefined;
       setInstallIssues(
         issues?.length
           ? issues.map((i) => `${i.file ?? ""}${i.field ? ` (${i.field})` : ""}: ${i.message}`)
           : [
-              t(`overlayWidgets.errors.${e instanceof HttpError ? e.code : "x"}`, {
+              t(`overlayWidgets.errors.${e instanceof CoreError ? e.code : "x"}`, {
                 defaultValue: t("action.failed"),
               }),
             ],

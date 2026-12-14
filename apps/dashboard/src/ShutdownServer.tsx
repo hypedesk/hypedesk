@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
+import { sendJson } from "./messages.ts";
 
 interface Props {
   base?: string;
@@ -15,11 +16,10 @@ export function ShutdownServer({ base = location.origin, fetch: http = fetch }: 
   const [step, setStep] = useState<"idle" | "confirm" | "stopped">("idle");
   const shutdown = async () => {
     // X-HypeDesk: the core's CSRF check for this route.
-    const res = await http(`${base}/api/shutdown`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-hypedesk": "1" },
+    await sendJson(`${base}/api/shutdown`, "POST", undefined, {
+      fetch: http,
+      headers: { "x-hypedesk": "1" },
     });
-    if (!res.ok) throw new Error(String(res.status));
     setStep("stopped");
   };
   return (

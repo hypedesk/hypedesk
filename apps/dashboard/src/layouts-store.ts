@@ -3,6 +3,7 @@
 // then go to the core. Without a core they last for this session only; a failed write is retried.
 import type { Message, Store } from "@hypedesk/widget-sdk";
 import { LAYOUT_SCHEMA_URL, type Layout } from "@hypedesk/widget-sdk/layout";
+import { sendJson } from "./messages.ts";
 
 export interface LayoutsState {
   ready: boolean;
@@ -74,18 +75,8 @@ export function createLayoutStore({
   };
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  const call = async (path: string, method = "GET", body?: unknown) => {
-    const res = await http(`${base}/api/layouts${path}`, {
-      method,
-      headers: { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!res.ok)
-      throw Object.assign(new Error(`${method} /api/layouts${path}: ${res.status}`), {
-        status: res.status,
-      });
-    return res;
-  };
+  const call = (path: string, method = "GET", body?: unknown) =>
+    sendJson(`${base}/api/layouts${path}`, method, body, { fetch: http });
   // One write at a time, in order: a new layout is stored before it is activated. A failed write
   // is retried with backoff and holds the queue, so later edits wait and are sent after it. A write
   // the core refuses (a 4xx other than 408/429, e.g. invalid_layout) is permanent: it is dropped.
@@ -146,7 +137,7 @@ export function createLayoutStore({
     async load() {
       if (!base) return;
       try {
-        const list = (await (await call("")).json()) as {
+        const list = (await call("")) as {
           active: string | null;
           layouts: { id: string }[];
         };
@@ -159,7 +150,7 @@ export function createLayoutStore({
         }
         const entries = await Promise.all(
           list.layouts.map(async ({ id }) => {
-            const layout = (await (await call(`/${encodeURIComponent(id)}`)).json()) as Layout;
+            const layout = (await call(`/${encodeURIComponent(id)}`)) as Layout;
             return [id, layout] as const;
           }),
         );

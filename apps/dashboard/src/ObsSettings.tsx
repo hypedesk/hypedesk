@@ -8,6 +8,7 @@ import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyButton } from "./action.tsx";
+import { sendJson } from "./messages.ts";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
 
@@ -82,17 +83,14 @@ export function ObsSettings({
   useEffect(() => void load().catch(() => {}), [load]);
 
   const call = async (method: string, path: string, body?: unknown) => {
-    try {
-      const res = await http(`${base}/api/${path}`, {
-        method,
-        headers: { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      await load();
-      return res.ok;
-    } catch {
-      return false;
-    }
+    const ok = await sendJson(`${base}/api/${path}`, method, body, { fetch: http }).then(
+      () => true,
+      () => false,
+    );
+    return load().then(
+      () => ok,
+      () => false,
+    );
   };
 
   // The buttons run the actions (ActionButton shows pending, done or the error); Enter still submits.
@@ -106,12 +104,16 @@ export function ObsSettings({
   const test = async () => {
     setResult("testing");
     try {
-      const res = await http(`${base}/api/golive/obs/test`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(url.trim() ? { url: url.trim() } : {}),
-      });
-      setResult(res.ok ? (await res.json()).result : "unreachable");
+      const body = url.trim() ? { url: url.trim() } : {};
+      const res = await sendJson<{ result: TestResult }>(
+        `${base}/api/golive/obs/test`,
+        "POST",
+        body,
+        {
+          fetch: http,
+        },
+      );
+      setResult(res.result);
     } catch {
       setResult("unreachable");
     }
