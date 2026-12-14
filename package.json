@@ -20,8 +20,8 @@
     "format": "biome format --write .",
     "gen:schemas": "bun scripts/gen-schemas.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude apps/dashboard/test/dock.test.ts",
-    "test:dock": "vitest run apps/dashboard/test/dock.test.ts",
+    "test": "vitest run --exclude apps/dashboard/test/app/dock.test.ts",
+    "test:dock": "vitest run apps/dashboard/test/app/dock.test.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

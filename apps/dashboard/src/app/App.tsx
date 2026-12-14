@@ -2,18 +2,16 @@
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { useAwayEvents } from "./activity-badge.ts";
-import { Coachmarks } from "./Coachmarks.tsx";
-import { WidgetObsUrls } from "./features/connections/ObsSettings.tsx";
-import { AddWidgetPanel } from "./features/panel/AddWidgetPanel.tsx";
-import { Dashboard, type DashboardHandle } from "./features/panel/Dashboard.tsx";
-import { EditBar } from "./features/panel/EditBar.tsx";
-import { emptyHistory, record, redo, undo } from "./features/panel/history.ts";
+import { WidgetObsUrls } from "../features/connections/ObsSettings.tsx";
+import { AddWidgetPanel } from "../features/panel/AddWidgetPanel.tsx";
+import { Dashboard, type DashboardHandle } from "../features/panel/Dashboard.tsx";
+import { EditBar } from "../features/panel/EditBar.tsx";
+import { emptyHistory, record, redo, undo } from "../features/panel/history.ts";
 import {
   LayoutManager,
   LayoutSwitcher,
   useLayouts,
-} from "./features/panel/layouts/LayoutManager.tsx";
+} from "../features/panel/layouts/LayoutManager.tsx";
 import {
   addInstance,
   contextLayout,
@@ -21,25 +19,25 @@ import {
   placedInstances,
   resolveContext,
   unplacedInstances,
-} from "./features/panel/layouts/layout.ts";
-import { gaming } from "./features/panel/layouts/presets.ts";
+} from "../features/panel/layouts/layout.ts";
+import { gaming } from "../features/panel/layouts/presets.ts";
 import {
   createLayoutStore,
   type LayoutStore,
   sortedLayouts,
-} from "./features/panel/layouts/store.ts";
-import { sideOfKey } from "./features/panel/panel-moves.ts";
-import { registry } from "./features/panel/registry.ts";
-import { SettingsForm } from "./features/panel/WidgetSettingsForm.tsx";
-import { AlertsContext } from "./features/panel/widgets/alert-queue/index.tsx";
-import { useChatStore } from "./features/panel/widgets/chat/store.ts";
-import { GoalsContext } from "./features/panel/widgets/goals/index.tsx";
-import { UpdateBanner } from "./features/updates/UpdateBanner.tsx";
-import { useUpdateAvailable } from "./features/updates/UpdatesPage.tsx";
-import type { CoreHost } from "./lib/core-host.ts";
-import { widgetName } from "./lib/i18n.ts";
-import { errorText } from "./lib/messages.ts";
-import { type Moderation, moderationBlock } from "./lib/moderation.ts";
+} from "../features/panel/layouts/store.ts";
+import { sideOfKey } from "../features/panel/panel-moves.ts";
+import { registry } from "../features/panel/registry.ts";
+import { SettingsForm } from "../features/panel/WidgetSettingsForm.tsx";
+import { AlertsContext } from "../features/panel/widgets/alert-queue/index.tsx";
+import { useChatStore } from "../features/panel/widgets/chat/store.ts";
+import { GoalsContext } from "../features/panel/widgets/goals/index.tsx";
+import { UpdateBanner } from "../features/updates/UpdateBanner.tsx";
+import { useUpdateAvailable } from "../features/updates/UpdatesPage.tsx";
+import type { CoreHost } from "../lib/core-host.ts";
+import { widgetName } from "../lib/i18n.ts";
+import { errorText } from "../lib/messages.ts";
+import { type Moderation, moderationBlock } from "../lib/moderation.ts";
 import {
   hrefOf,
   NavigateContext,
@@ -49,16 +47,19 @@ import {
   SECTION_IDS,
   type SectionId,
   usePathname,
-} from "./lib/routes.ts";
-import { activeTheme, type ThemeController } from "./lib/themes.ts";
-import { readViewerMode, saveViewerMode } from "./lib/viewer-metrics.ts";
-import { Onboarding } from "./Onboarding.tsx";
+} from "../lib/routes.ts";
+import { activeTheme, type ThemeController } from "../lib/themes.ts";
+import { readViewerMode, saveViewerMode } from "../lib/viewer-metrics.ts";
+import { useAwayEvents } from "./activity-badge.ts";
+import { Coachmarks } from "./onboarding/Coachmarks.tsx";
+import { Onboarding } from "./onboarding/Onboarding.tsx";
 import { Rail } from "./Rail.tsx";
 import { SectionView } from "./SectionView.tsx";
-import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
+import { StatusBar } from "./StatusBar.tsx";
 import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
+import { TopBar } from "./TopBar.tsx";
 
 /** What the timeout shortcut gives, in seconds. */
 const SHORTCUT_TIMEOUT = 600;

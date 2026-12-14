@@ -7,9 +7,9 @@
 // Updates page (#452).
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../components/icons.tsx";
+import { hrefOf, type Route, type SectionId } from "../lib/routes.ts";
 import { badgeText } from "./activity-badge.ts";
-import { Icon } from "./components/icons.tsx";
-import { hrefOf, type Route, type SectionId } from "./lib/routes.ts";
 import { onLinkClick } from "./SectionView.tsx";
 import type { Section } from "./sections.tsx";
 

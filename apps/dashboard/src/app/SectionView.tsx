@@ -4,8 +4,8 @@
 // page take turns (drill-down, #350). The page is in the URL, so the menu entries are links.
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { hrefOf, type Route, type SectionId } from "./lib/routes.ts";
-import "./settings.css";
+import { hrefOf, type Route, type SectionId } from "../lib/routes.ts";
+import "./section.css";
 
 export interface SettingsPage {
   /** The page's URL segment: `/<section>/<id>`. */

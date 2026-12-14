@@ -4,7 +4,7 @@ import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { App } from "../../../../src/App.tsx";
+import { App } from "../../../../src/app/App.tsx";
 import { gaming } from "../../../../src/features/panel/layouts/presets.ts";
 import { createLayoutStore } from "../../../../src/features/panel/layouts/store.ts";
 import { fakeCore } from "../../../support/fake-core.ts";

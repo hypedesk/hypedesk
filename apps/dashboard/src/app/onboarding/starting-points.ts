@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Onboarding wizard logic (#49, BRIEF §5): starting points, the widget checklist applied to a
 // preset, and the platforms → startup sources mapping (#161).
-import { addInstance, type Layout, type LayoutNode } from "./features/panel/layouts/layout.ts";
-import { PRESETS, type PresetId } from "./features/panel/layouts/presets.ts";
+import { addInstance, type Layout, type LayoutNode } from "../../features/panel/layouts/layout.ts";
+import { PRESETS, type PresetId } from "../../features/panel/layouts/presets.ts";
 
 export type StartingPointId = "streamer" | "moderator" | "dock" | "mobile" | "blank";
 

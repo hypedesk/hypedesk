@@ -57,7 +57,7 @@ test("the scan catches the ways a write is spelled", () => {
 });
 
 test("every dashboard request with a method sends a JSON content-type", () => {
-  const src = new URL("../src/", import.meta.url);
+  const src = new URL("../../src/", import.meta.url);
   const missing = readdirSync(src, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.tsx?$/.test(file))
     .flatMap((file) =>

@@ -4,14 +4,14 @@
 // updates, and the indicator on Settings in the rail and the bottom bar.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { Rail } from "../../../src/app/Rail.tsx";
+import { appSections } from "../../../src/app/sections.tsx";
 import {
   UpdatesPage as Page,
   useUpdateAvailable,
 } from "../../../src/features/updates/UpdatesPage.tsx";
 import { UpdateProvider } from "../../../src/features/updates/update-state.tsx";
 import { i18n } from "../../../src/lib/i18n.ts";
-import { Rail } from "../../../src/Rail.tsx";
-import { appSections } from "../../../src/sections.tsx";
 import { fakeThemes } from "../../support/fake-themes.ts";
 
 const BASE = "http://127.0.0.1:4848";

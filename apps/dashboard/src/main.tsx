@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from "react-dom/client";
-import { App } from "./App.tsx";
+import { App } from "./app/App.tsx";
 import { gaming } from "./features/panel/layouts/presets.ts";
 import { createLayoutStore } from "./features/panel/layouts/store.ts";
 import { registry } from "./features/panel/registry.ts";
@@ -12,7 +12,7 @@ import { createThemes } from "./lib/themes.ts";
 import "./lib/fonts.ts";
 import "@hypedesk/ui/ui.css";
 import "./components/base.css";
-import "./app.css";
+import "./app/shell.css";
 
 // The core serves the dashboard (and Vite proxies /api in dev), so the core is this origin.
 const host = createCoreHost({ base: location.origin });
