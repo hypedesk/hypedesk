@@ -82,7 +82,7 @@ export type Alert = {
   };
   /** Queued again from the history. */
   replay?: boolean;
-  /** A test alert from Settings (#281). */
+  /** A test alert fired from the app (#281), not a real event. */
   test?: boolean;
 };
 export type AlertConfig = {
@@ -268,7 +268,7 @@ export type AlertState = {
       };
       /** Queued again from the history. */
       replay?: boolean;
-      /** A test alert from Settings (#281). */
+      /** A test alert fired from the app (#281), not a real event. */
       test?: boolean;
     };
     /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
@@ -360,7 +360,7 @@ export type AlertState = {
     };
     /** Queued again from the history. */
     replay?: boolean;
-    /** A test alert from Settings (#281). */
+    /** A test alert fired from the app (#281), not a real event. */
     test?: boolean;
   }[];
   /** Played alerts of the session, newest first. */
@@ -446,7 +446,7 @@ export type AlertState = {
     };
     /** Queued again from the history. */
     replay?: boolean;
-    /** A test alert from Settings (#281). */
+    /** A test alert fired from the app (#281), not a real event. */
     test?: boolean;
   }[];
 };

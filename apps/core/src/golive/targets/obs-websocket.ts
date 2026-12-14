@@ -40,7 +40,7 @@ const isAuthError = (e: unknown) =>
 
 export type ObsTestResult = "connected" | "wrong_password" | "unreachable";
 
-/** Settings → "Test connection" (#180): identify, close, report. Never throws. */
+/** Connections → OBS → "Test connection" (#180): identify, close, report. Never throws. */
 export async function testObs(opts: ObsOptions): Promise<ObsTestResult> {
   try {
     (await connectObs(opts)).close();

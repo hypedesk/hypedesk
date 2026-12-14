@@ -4,7 +4,7 @@
 
 HypeDesk le da a OBS un **dock** (el panel dentro de OBS), **overlay widgets** (chat, alertas, barra de info, metas) y **cualquier widget del panel por separado** (fuentes Browser Source para tu escena). Todas las sirve el core de HypeDesk, así que **el core tiene que estar corriendo** (abrí la app de HypeDesk) para que OBS las cargue. Si OBS arranca primero, hacé clic derecho en la fuente o el dock y elegí **Refresh** cuando HypeDesk esté abierto.
 
-Podés copiar las URLs del dock y del overlay desde **Configuración → OBS → Fuentes de navegador** en HypeDesk, y la de un widget desde sus ajustes (ver abajo).
+Podés copiar las URLs del dock y del overlay desde **Conexiones → OBS** (Fuentes de navegador) en HypeDesk, y la de un widget desde sus ajustes (ver abajo).
 
 | Página          | URL                                   | En OBS              |
 | --------------- | ------------------------------------- | ------------------- |
@@ -24,7 +24,7 @@ Los nombres de los menús de OBS quedan en inglés; si usás OBS en español, bu
 
 Todo lo que HypeDesk pone en el stream es un **overlay widget**, servido desde su propio origen, `http://127.0.0.1:4849`. HypeDesk trae cuatro oficiales: **Chat**, **Alert Box**, **Info bar** y **Goals**. Cada uno se puede agregar varias veces como **instancias**: cada instancia tiene su nombre, sus ajustes y su URL, por ejemplo "Alertas – horizontal" y "Alertas – vertical".
 
-1. En HypeDesk, **Configuración** → **Overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Ajustes de <nombre>** → **Guardar ajustes** la cambia.
+1. En HypeDesk, **Alertas y overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Editar** abre su editor, donde cambiás sus ajustes.
 2. **Copiar URL de <nombre>**. Es como `http://127.0.0.1:4849/w/<instancia>/`. Agregá `?lang=es` para los textos en español.
 3. En tu escena, **+** → **Browser** → pegá la URL. Dejá que la fuente cubra todo el lienzo y ubicá el widget en HypeDesk: **Editar** abre su editor, donde la caja de **Layout** (la caja de alertas, la columna del chat, la barra, los objetivos) se arrastra y se redimensiona sobre una vista previa. Las instancias creadas antes del editor ocupan toda la fuente, así que las fuentes que ajustaste en OBS se ven igual. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
 

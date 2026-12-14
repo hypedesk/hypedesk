@@ -8,7 +8,8 @@ documented in [`packages/overlay-runtime/README.md`](../packages/overlay-runtime
 ## Start from an official widget
 
 The official widgets in [`widgets/`](../widgets) are MIT and written as references: plain browser
-JavaScript, no build step. Copy one, change its `id`, and install the folder or a `.zip` of it.
+JavaScript, no build step. Copy one, change its `id`, and install the folder or a `.zip` of it from
+**Alerts & overlays → Overlay widgets** in HypeDesk.
 
 | Widget | Shows | Good example of |
 | --- | --- | --- |

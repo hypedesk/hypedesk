@@ -18,7 +18,7 @@ const ObsUrl = z.url({ protocol: /^wss?$/ }).max(500);
 export interface GoLiveRouteOptions {
   /** Reads the provider token from a local Streamlabs Desktop install into the keychain (#73). */
   loadTokenFromPc?: () => Promise<void>;
-  /** obs-websocket URL and connection test for Settings (#180). The password is never here. */
+  /** obs-websocket URL and connection test for Connections → OBS (#180). The password is never here. */
   obs?: ObsSettings;
 }
 
