@@ -37,6 +37,7 @@ import {
   openDb,
   SecretStore,
   settings,
+  updateRoutes,
 } from "@hypedesk/core/testing";
 import { Hono } from "hono";
 import type { WSContext } from "hono/ws";
@@ -263,7 +264,7 @@ const newUpdater = () =>
 let updater = newUpdater();
 // The update routes read no body or header: the path, query and method are enough.
 const update = new Hono().all("*", (c) =>
-  updater.routes.request(
+  updateRoutes(updater).request(
     (c.req.path.replace(/^\/api\/update/, "") || "/") + new URL(c.req.url).search,
     {
       method: c.req.method,

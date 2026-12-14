@@ -5,44 +5,36 @@ import type { AddressInfo } from "node:net";
 import { type HttpBindings, serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { createNodeWebSocket } from "@hono/node-ws";
-import {
-  AlertConfig,
-  type ConnectionStatus,
-  type DataSource,
-  type Message,
-  Platform,
-  StreamInfo,
-  type Unsubscribe,
-} from "@hypedesk/shared";
+import { AlertConfig, type DataSource, StreamInfo, type Unsubscribe } from "@hypedesk/shared";
 import { neutral, toCss } from "@hypedesk/theme-kit";
 import { Hono } from "hono";
-import { z } from "zod";
 import pkg from "../../package.json" with { type: "json" };
 import { createAlertQueue, DEFAULT_ALERT_CONFIG } from "../alerts/index.ts";
 import type { Bus } from "../bus/index.ts";
 import { type Db, settings } from "../db/index.ts";
 import { createGoals, type Goals } from "../goals/index.ts";
-import { errorBody } from "../messages.ts";
-import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
+import type { SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
-import { BRIDGE_PACK } from "../sources/streamerbot/bridge/pack.generated.ts";
-import { BRIDGE_ACTION } from "../sources/streamerbot/index.ts";
 import { createStreamInfo, type StreamInfoStore } from "../stream-info/index.ts";
-import { activeTheme, themeRoutes } from "../themes/index.ts";
+import { activeTheme } from "../themes/index.ts";
 import { createWidgets } from "../widgets/index.ts";
 import { startWidgetServer, type WidgetServer } from "../widgets/server.ts";
 import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
+import { configRoutes } from "./config.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
 import { goalRoutes } from "./goals.ts";
 import { layoutRoutes } from "./layouts.ts";
 import { mediaRoutes } from "./media.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
+import { type SourceEntry, sourceRoutes, sourceState } from "./sources.ts";
 import { streamInfoRoutes } from "./stream-info.ts";
+import { themeRoutes } from "./themes.ts";
 import { widgetRoutes } from "./widgets.ts";
+import { wsRoutes } from "./ws.ts";
 
 export interface ApiOptions {
   bus: Bus;
@@ -109,50 +101,6 @@ const hostname = (host: string) => {
   }
 };
 
-type Action = {
-  body: z.ZodType;
-  allowed: (s: DataSource, b: never) => boolean;
-  run: (s: DataSource, b: never) => Promise<void> | undefined;
-};
-const action = <S extends z.ZodType>(
-  body: S,
-  allowed: (s: DataSource, b: z.infer<S>) => boolean,
-  run: (s: DataSource, b: z.infer<S>) => Promise<void> | undefined,
-): Action => ({ body, allowed, run }) as Action;
-
-const reason = z.string().max(500).optional();
-const ACTIONS: Record<string, Action> = {
-  send: action(
-    z.object({ text: z.string().min(1).max(2000), replyToId: z.string().min(1).optional() }),
-    (s, b) =>
-      !!s.sendMessage && (b.replyToId ? s.capabilities.replyMessage : s.capabilities.sendMessage),
-    (s, b) => s.sendMessage?.(b.text, b.replyToId),
-  ),
-  delete: action(
-    z.object({ messageId: z.string().min(1) }),
-    (s) => !!s.deleteMessage && s.capabilities.deleteMessage,
-    (s, b) => s.deleteMessage?.(b.messageId),
-  ),
-  timeout: action(
-    z.object({ userId: z.string().min(1), seconds: z.number().int().positive(), reason }),
-    (s) => !!s.timeout && s.capabilities.timeout,
-    (s, b) => s.timeout?.(b.userId, b.seconds, b.reason),
-  ),
-  ban: action(
-    z.object({ userId: z.string().min(1), reason }),
-    (s) => !!s.ban && s.capabilities.ban,
-    (s, b) => s.ban?.(b.userId, b.reason),
-  ),
-};
-
-const SourceSelection = z.object({
-  read: z.string().min(1).nullable().optional(),
-  action: z.string().min(1).nullable().optional(),
-});
-const SecretName = z.enum(SECRET_NAMES);
-const SecretValue = z.object({ value: z.string().min(1) });
-const StartupSelection = z.object({ enabled: z.array(z.string().min(1)).max(50) });
-
 export async function startApi({
   bus,
   secrets,
@@ -173,23 +121,12 @@ export async function startApi({
   const startedAt = new Date().toISOString();
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
 
-  type SourceEntry = { source: DataSource; status: ConnectionStatus; detail?: Message };
   const sources = new Map<string, SourceEntry>();
-  const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
   const clients = new Set<(frame: string) => void>();
   const broadcast = (type: string, data: unknown) => {
     const frame = JSON.stringify({ type, data });
     for (const send of clients) send(frame);
   };
-  // Capabilities and their reasons change with the connection (e.g. Streamer.bot auth), so every
-  // status frame carries the current ones.
-  const sourceState = ({ source: s, status, detail }: SourceEntry) => ({
-    capabilities: s.capabilities,
-    ...(s.unsupported && Object.keys(s.unsupported).length ? { unsupported: s.unsupported } : {}),
-    ...(s.account ? { account: s.account } : {}),
-    status,
-    ...(detail ? { detail } : {}),
-  });
   const statusFrame = (id: string) => {
     const e = sources.get(id);
     return e && { sourceId: id, ...sourceState(e) };
@@ -261,28 +198,17 @@ export async function startApi({
     await next();
   });
 
-  const body = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
-
-  app.get(
+  app.route(
     "/api/ws",
-    upgradeWebSocket(() => {
-      let send: ((frame: string) => void) | undefined;
-      return {
-        onOpen: (_e, ws) => {
-          send = (frame) => ws.send(frame);
-          clients.add(send);
-          for (const id of sources.keys())
-            ws.send(JSON.stringify({ type: "status", data: statusFrame(id) }));
-          for (const f of session.frames()) ws.send(JSON.stringify({ ...f, replay: true }));
-          ws.send(JSON.stringify({ type: "alerts", data: alerts.state() }));
-          ws.send(JSON.stringify({ type: "streamInfo", data: streamInfo.state(), replay: true }));
-          ws.send(JSON.stringify({ type: "goals", data: goals.list(), replay: true }));
-        },
-        onClose: () => {
-          if (send) clients.delete(send);
-        },
-      };
+    wsRoutes({
+      upgradeWebSocket,
+      clients,
+      sourceIds: () => sources.keys(),
+      statusFrame,
+      session,
+      alerts,
+      streamInfo,
+      goals,
     }),
   );
 
@@ -303,133 +229,8 @@ export async function startApi({
       return c.body(null, 202);
     });
 
-  app.get("/api/sources", (c) =>
-    c.json(
-      [...sources.values()].map((e) => ({
-        id: e.source.id,
-        platform: e.source.platform,
-        kind: e.source.kind,
-        ...sourceState(e),
-      })),
-    ),
-  );
-
-  app.get("/api/detect", async (c) => c.json(await detect()));
-
-  app.post("/api/sources/:id/reconnect", async (c) => {
-    const entry = sources.get(c.req.param("id"));
-    if (!entry) return c.json({ error: "unknown_source" }, 404);
-    try {
-      await entry.source.disconnect();
-      await entry.source.connect();
-    } catch (error) {
-      return c.json(errorBody(error), 502);
-    }
-    return c.body(null, 204);
-  });
-
-  // HypeDesk Bridge action pack (#191, spike #3): the import string, the .sb file, and "Check again".
-  app.get("/api/streamerbot/bridge", (c) => c.text(BRIDGE_PACK));
-  app.get("/api/streamerbot/bridge.sb", (c) =>
-    c.body(BRIDGE_PACK, 200, {
-      "content-type": "application/octet-stream",
-      "content-disposition": 'attachment; filename="HypeDeskBridge.sb"',
-    }),
-  );
-  app.post("/api/streamerbot/bridge/check", async (c) => {
-    // Twitch and Kick are the platforms the pack serves (YouTube and donations never have it).
-    const list = [...sources.values()]
-      .map((e) => e.source)
-      .filter((s) => s.kind === "streamerbot" && ["twitch", "kick"].includes(s.platform));
-    for (const s of list) {
-      // A failed GetActions keeps the last known state; the source reports its own errors.
-      await s.refreshCapabilities?.().catch(() => undefined);
-      broadcast("status", statusFrame(s.id));
-    }
-    const installed = list.some((s) => s.capabilities.deleteMessage);
-    const status: Message = installed
-      ? { code: "streamerbot.bridgeInstalled", params: { action: BRIDGE_ACTION } }
-      : (list
-          .map((s) => s.unsupported?.deleteMessage)
-          .find((m) => m?.code === "streamerbot.noBridge") ?? {
-          code: "source.notConnected",
-          params: { service: "Streamer.bot" },
-        });
-    return c.json({ installed, status });
-  });
-
-  app.post("/api/actions/:platform/:action", async (c) => {
-    const act = ACTIONS[c.req.param("action")];
-    if (!act) return c.json({ error: "unknown_action" }, 404);
-    const platform = Platform.safeParse(c.req.param("platform"));
-    const parsed = await body(c.req.raw, act.body);
-    if (!platform.success) return c.json({ error: "invalid_platform" }, 400);
-    if (!parsed.success) return c.json({ error: "invalid_body", issues: parsed.error.issues }, 400);
-    const source = bus.actionSource(platform.data);
-    if (!source) return c.json({ error: "no_action_source" }, 404);
-    if (!act.allowed(source, parsed.data as never)) return c.json({ error: "unsupported" }, 501);
-    try {
-      await act.run(source, parsed.data as never);
-    } catch (error) {
-      return c.json(errorBody(error), 502);
-    }
-    return c.body(null, 204);
-  });
-
-  app.get("/api/config", async (c) => {
-    const status: Record<string, "set" | "not set"> = {};
-    for (const name of SECRET_NAMES) status[name] = await secrets.status(name);
-    return c.json({
-      sources: selection,
-      secrets: { persistent: secrets.persistent, status },
-      ...(startup ? { startup: { available: startup.available, enabled: startup.enabled() } } : {}),
-    });
-  });
-
-  app.put("/api/config/startup", async (c) => {
-    const parsed = await body(c.req.raw, StartupSelection);
-    if (!startup || !parsed.success) return c.json({ error: "invalid_request" }, 400);
-    if (parsed.data.enabled.some((id) => !startup.available.includes(id)))
-      return c.json({ error: "unknown_source" }, 400);
-    await startup.setEnabled(parsed.data.enabled);
-    return c.body(null, 204);
-  });
-
-  app.put("/api/config/sources/:platform", async (c) => {
-    const platform = Platform.safeParse(c.req.param("platform"));
-    const parsed = await body(c.req.raw, SourceSelection);
-    if (!platform.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
-    const p = platform.data;
-    const current = { ...selection[p] };
-    for (const key of ["read", "action"] as const) {
-      const value = parsed.data[key];
-      if (value === undefined) continue;
-      (key === "read" ? bus.setReadSource : bus.setActionSource)(p, value ?? undefined);
-      if (value === null) delete current[key];
-      else current[key] = value;
-    }
-    if (Object.keys(current).length) selection[p] = current;
-    else delete selection[p];
-    return c.body(null, 204);
-  });
-
-  // Write-only: no route ever returns a secret value.
-  app.put("/api/secrets/:name", async (c) => {
-    const name = SecretName.safeParse(c.req.param("name"));
-    const parsed = await body(c.req.raw, SecretValue);
-    if (!name.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
-    await secrets.set(name.data, parsed.data.value);
-    await startup?.secretChanged(name.data);
-    return c.body(null, 204);
-  });
-
-  app.delete("/api/secrets/:name", async (c) => {
-    const name = SecretName.safeParse(c.req.param("name"));
-    if (!name.success) return c.json({ error: "invalid_request" }, 400);
-    await secrets.delete(name.data);
-    await startup?.secretChanged(name.data);
-    return c.body(null, 204);
-  });
+  app.route("/api", sourceRoutes({ bus, sources, detect, broadcast, statusFrame }));
+  app.route("/api", configRoutes({ bus, secrets, startup }));
 
   // Per-widget OBS sources reload what changed (#262).
   if (db)

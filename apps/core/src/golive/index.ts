@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Wires the TikTok Go Live module (BRIEF §4): provider (#73) + targets (#75) → flow and routes (#76).
+
+import { goLiveRoutes } from "../api/golive.ts";
 import { MessageError } from "../messages.ts";
 import type { SecretStore } from "../secrets/index.ts";
-import { goLiveRoutes } from "./api.ts";
 import { createGoLiveFlow, type GoLivePreset, type GoLiveSettings } from "./flow/index.ts";
 import { createStreamlabsProvider, loadStreamlabsTokenFromPc } from "./streamlabs/index.ts";
 import { detectTargets, obsSettings } from "./targets/index.ts";

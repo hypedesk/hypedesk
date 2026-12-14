@@ -3,9 +3,9 @@
 // GET /copy, and only for the clipboard target (BRIEF §4: the explicit copy panel). Never the token.
 import { Hono } from "hono";
 import { z } from "zod";
+import type { GoLiveFlow } from "../golive/flow/index.ts";
+import type { ObsSettings } from "../golive/targets/index.ts";
 import { errorBody } from "../messages.ts";
-import type { GoLiveFlow } from "./flow/index.ts";
-import type { ObsSettings } from "./targets/index.ts";
 
 const Category = z.object({ id: z.string().max(100), name: z.string().min(1).max(200) });
 const Preset = z.object({ title: z.string().min(1).max(200), category: Category });
