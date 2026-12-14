@@ -17,7 +17,7 @@ describe("isWidgetFile", () => {
 
   it.each([
     "packages/theme-kit/src/neutral.ts",
-    "apps/dashboard/src/App.tsx",
+    "apps/dashboard/src/app/App.tsx",
     "apps/core/src/index.ts",
     "packages/widget-sdk/src/index.ts",
     "themes/neutral.json",

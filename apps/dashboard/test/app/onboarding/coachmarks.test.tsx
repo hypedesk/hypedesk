@@ -3,8 +3,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
-import "../src/lib/i18n.ts";
-import { Coachmarks } from "../src/Coachmarks.tsx";
+import "../../../src/lib/i18n.ts";
+import { Coachmarks } from "../../../src/app/onboarding/Coachmarks.tsx";
 
 const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));
 
@@ -68,7 +68,7 @@ test("Escape and Skip tour close it", async () => {
 test("the moderation stop finds the user card, before any user is selected", async () => {
   const { WidgetHostProvider, resolveSettings } = await import("@hypedesk/widget-sdk");
   const { fakeHost } = await import("@hypedesk/widget-sdk/testing");
-  const { userCard } = await import("../src/features/panel/widgets/user-card/index.tsx");
+  const { userCard } = await import("../../../src/features/panel/widgets/user-card/index.tsx");
   const Card = userCard.component;
   render(
     <WidgetHostProvider host={fakeHost().host}>

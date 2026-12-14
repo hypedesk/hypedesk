@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { validateLayout } from "@hypedesk/widget-sdk/layout";
 import { expect, test } from "vitest";
-import { pickWidgets, STARTING_POINTS, startupSelection, widgetsOf } from "../src/onboarding.ts";
+import {
+  pickWidgets,
+  STARTING_POINTS,
+  startupSelection,
+  widgetsOf,
+} from "../../../src/app/onboarding/starting-points.ts";
 
 test("every starting point is a valid layout, except Blank which has none", () => {
   expect(STARTING_POINTS.map((p) => p.id)).toEqual([

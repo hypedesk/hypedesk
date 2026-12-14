@@ -2,7 +2,7 @@
 // The keyboard shortcuts overlay (#68), opened with ? or Ctrl+/.
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useDismiss } from "./components/dismiss.ts";
+import { useDismiss } from "../components/dismiss.ts";
 import type { Shortcut } from "./shortcuts.ts";
 
 export function ShortcutHelp({

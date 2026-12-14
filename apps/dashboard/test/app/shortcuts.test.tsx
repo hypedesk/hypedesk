@@ -2,14 +2,14 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { App } from "../src/App.tsx";
-import { gaming } from "../src/features/panel/layouts/presets.ts";
-import { createLayoutStore } from "../src/features/panel/layouts/store.ts";
-import { useChatStore } from "../src/features/panel/widgets/chat/store.ts";
-import { comboOf, createShortcuts } from "../src/shortcuts.ts";
-import { message } from "./features/panel/widgets/chat/messages.ts";
-import { fakeCore } from "./support/fake-core.ts";
-import { fakeThemes } from "./support/fake-themes.ts";
+import { App } from "../../src/app/App.tsx";
+import { comboOf, createShortcuts } from "../../src/app/shortcuts.ts";
+import { gaming } from "../../src/features/panel/layouts/presets.ts";
+import { createLayoutStore } from "../../src/features/panel/layouts/store.ts";
+import { useChatStore } from "../../src/features/panel/widgets/chat/store.ts";
+import { message } from "../features/panel/widgets/chat/messages.ts";
+import { fakeCore } from "../support/fake-core.ts";
+import { fakeThemes } from "../support/fake-themes.ts";
 
 beforeEach(() => useChatStore.getState().clear());
 

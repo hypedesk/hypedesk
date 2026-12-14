@@ -3,7 +3,7 @@
 // Undo/redo of layout edits (#374), through the whole app.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { App } from "../../../src/App.tsx";
+import { App } from "../../../src/app/App.tsx";
 import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
 import { createLayoutStore } from "../../../src/features/panel/layouts/store.ts";
 import { fakeCore } from "../../support/fake-core.ts";

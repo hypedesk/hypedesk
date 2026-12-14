@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { App } from "../../src/App.tsx";
+import { App } from "../../src/app/App.tsx";
 import { ThemeSettings } from "../../src/features/settings/ThemeSettings.tsx";
 import { fakeCore } from "../support/fake-core.ts";
 import { fakeThemes } from "../support/fake-themes.ts";

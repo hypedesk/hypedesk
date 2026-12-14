@@ -4,11 +4,11 @@ import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import type { Layout } from "../src/features/panel/layouts/layout.ts";
-import { i18n } from "../src/lib/i18n.ts";
-import { Onboarding } from "../src/Onboarding.tsx";
-import { fakeThemes } from "./support/fake-themes.ts";
-import { settle } from "./support/helpers.ts";
+import { Onboarding } from "../../../src/app/onboarding/Onboarding.tsx";
+import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
+import { i18n } from "../../../src/lib/i18n.ts";
+import { fakeThemes } from "../../support/fake-themes.ts";
+import { settle } from "../../support/helpers.ts";
 
 function fakeApi(streamerbot = "auth_required") {
   const calls: { method: string; path: string; body?: unknown }[] = [];
@@ -208,8 +208,8 @@ test("Blank needs at least one widget", async () => {
 });
 
 test("the app opens the wizard on first launch only, and Settings runs it again", async () => {
-  const { App } = await import("../src/App.tsx");
-  const { fakeCore } = await import("./support/fake-core.ts");
+  const { App } = await import("../../../src/app/App.tsx");
+  const { fakeCore } = await import("../../support/fake-core.ts");
   const original = globalThis.fetch;
   let done = false;
   globalThis.fetch = (async (url: string) =>

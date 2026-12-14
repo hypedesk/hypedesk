@@ -4,7 +4,7 @@
 import { MESSAGES_EN as EN, MESSAGE_CODES } from "@hypedesk/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { App } from "../../src/App.tsx";
+import { App } from "../../src/app/App.tsx";
 import { i18n, initialLanguage } from "../../src/lib/i18n.ts";
 import en from "../../src/lib/locales/en.json";
 import es from "../../src/lib/locales/es.json";

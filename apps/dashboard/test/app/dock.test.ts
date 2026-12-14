@@ -7,13 +7,13 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { chromePath, openPage, type Page } from "./support/dock/chrome.ts";
+import { chromePath, openPage, type Page } from "../support/dock/chrome.ts";
 
 if (process.env.CI && !chromePath) throw new Error("Chrome is required on CI for the dock check");
 
 const W = 400;
 const H = 600;
-const root = join(import.meta.dirname, "..");
+const root = join(import.meta.dirname, "../..");
 
 /** What sticks out of the window or the dashboard, measured in the page. */
 const MEASURE = `(() => {
