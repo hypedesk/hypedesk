@@ -1,31 +1,4 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-html,
-body,
-#root {
-  margin: 0;
-  height: 100%;
-  background: var(--color-bg-app);
-  color: var(--color-text-primary);
-  font-family: var(--font-ui);
-  font-size: 13px;
-}
-
-/* Links use the theme accent, which reads at 4.5:1 on every background (#339). */
-a {
-  color: var(--color-accent);
-}
-
-a:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.hd-app {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
 /* Rail and the shown section, between the top bar and the status bar (BRIEF §6 v26). */
 .hd-body {
   flex: 1;
@@ -392,78 +365,6 @@ a:focus-visible {
   color: var(--color-text-secondary);
 }
 
-/* Every error (role="alert") looks like one: danger color plus a warning icon (#345). */
-.hd-error,
-.hd-action-error {
-  position: relative;
-  color: var(--color-danger);
-  padding-inline-start: 1.4em;
-}
-
-.hd-error::before,
-.hd-action-error::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 0.15em;
-  inline-size: 1.1em;
-  block-size: 1.1em;
-  background: currentColor;
-  mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2 1 21h22L12 2zm1 15h-2v2h2v-2zm0-8h-2v6h2V9z'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-.hd-error > :first-child {
-  margin-block-start: 0;
-}
-
-.hd-error > :last-child {
-  margin-block-end: 0;
-}
-
-.hd-form {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 2);
-}
-
-.hd-form-field {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 0.5);
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.hd-form-field legend {
-  padding: 0;
-  margin-bottom: calc(var(--spacing) * 0.5);
-}
-
-.hd-form-field > p {
-  margin: 0;
-}
-
-.hd-check {
-  flex-direction: row;
-  align-items: center;
-  display: flex;
-  gap: calc(var(--spacing) * 1);
-}
-
-.hd-form-field.hd-check {
-  flex-wrap: wrap;
-}
-
-.hd-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: calc(var(--spacing) * 1);
-}
-
 /* Top bar (#133), after docs/mockups/claude-design/Main.png. */
 .hd-topbar {
   min-height: 56px;
@@ -607,40 +508,6 @@ a:focus-visible {
 
 .hd-icon-button:focus-visible {
   outline: 2px solid var(--color-accent);
-}
-
-/* Dots: platform colors are accents only, always next to a name or a number (BRIEF §6). */
-.hd-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--color-text-secondary);
-}
-.hd-dot-twitch {
-  background: var(--color-platform-twitch);
-}
-.hd-dot-kick {
-  background: var(--color-platform-kick);
-}
-.hd-dot-tiktok {
-  background: var(--color-platform-tiktok);
-}
-.hd-dot-youtube {
-  background: var(--color-platform-youtube);
-}
-.hd-dot-connected {
-  background: var(--color-success);
-}
-.hd-dot-connecting,
-.hd-dot-reconnecting {
-  background: var(--color-warning);
-}
-.hd-dot-error {
-  background: var(--color-danger);
-}
-.hd-dot-live {
-  background: var(--color-danger);
 }
 
 /* In-app update banner (#227). */
@@ -856,23 +723,6 @@ button.hd-source:hover {
   .hd-undo-toast {
     animation: none;
   }
-}
-
-/* Overlay widgets in Settings → OBS (#313). */
-.hd-card {
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  padding: calc(var(--spacing) * 2);
-  margin-block: calc(var(--spacing) * 2);
-}
-
-.hd-card ul {
-  list-style: none;
-  padding: 0;
-}
-
-.hd-card code {
-  overflow-wrap: anywhere;
 }
 
 .hd-badge {

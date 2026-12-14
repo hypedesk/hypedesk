@@ -8,7 +8,7 @@ import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ActionButton, CopyButton } from "../../action.tsx";
+import { ActionButton, CopyButton } from "../../components/action.tsx";
 import { CoreError, errorText, messageText, sendJson } from "../../lib/messages.ts";
 import { hms } from "../../lib/viewer-metrics.ts";
 import "./go-live.css";

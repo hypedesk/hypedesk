@@ -11,7 +11,7 @@ import { Skeleton } from "@hypedesk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
-import { ActionButton } from "./action.tsx";
+import { ActionButton } from "./components/action.tsx";
 import { useDraft } from "./draft.ts";
 import { CoreError, coreError, sendJson } from "./lib/messages.ts";
 import { guardLeave, navigate, parsePath, usePathname } from "./lib/routes.ts";

@@ -7,7 +7,7 @@ import { type Alert, type AlertState, defineWidget, type Store } from "@hypedesk
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ActionButton } from "../../action.tsx";
+import { ActionButton } from "../../components/action.tsx";
 import { noStore } from "../../lib/core-host.ts";
 import { sendJson } from "../../lib/messages.ts";
 import { NavigateContext } from "../../lib/routes.ts";

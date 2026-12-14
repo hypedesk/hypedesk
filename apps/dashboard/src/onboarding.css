@@ -369,15 +369,6 @@
   background: var(--color-accent);
 }
 
-.hd-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Tour coachmarks over the real dashboard. */
 .hd-coachmark-target {
   position: relative;

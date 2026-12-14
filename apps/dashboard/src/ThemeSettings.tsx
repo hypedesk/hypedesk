@@ -4,7 +4,7 @@
 import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./action.tsx";
+import { ActionButton } from "./components/action.tsx";
 import { CoreError } from "./lib/messages.ts";
 import { activeTheme, type ThemeController } from "./lib/themes.ts";
 import "./themes.css";

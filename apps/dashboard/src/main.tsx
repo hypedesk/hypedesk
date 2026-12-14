@@ -10,6 +10,7 @@ import { UpdateProvider } from "./update-state.tsx";
 import { WidgetView } from "./WidgetView.tsx";
 import "./lib/fonts.ts";
 import "@hypedesk/ui/ui.css";
+import "./components/base.css";
 import "./app.css";
 
 // The core serves the dashboard (and Vite proxies /api in dev), so the core is this origin.

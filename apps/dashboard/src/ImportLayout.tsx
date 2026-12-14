@@ -10,7 +10,7 @@ import {
 } from "@hypedesk/widget-sdk/layout";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDismiss } from "./dismiss.ts";
+import { useDismiss } from "./components/dismiss.ts";
 import { ContextTabs, definedContexts, LayoutPreview } from "./Layouts.tsx";
 import { widgetName } from "./lib/i18n.ts";
 

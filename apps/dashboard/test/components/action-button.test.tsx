@@ -3,8 +3,8 @@
 // ActionButton (#269): every async action shows pending, then success or the translated error.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { ActionButton, CopyButton } from "../src/action.tsx";
-import { settle, stubClipboard } from "./support/helpers.ts";
+import { ActionButton, CopyButton } from "../../src/components/action.tsx";
+import { settle, stubClipboard } from "../support/helpers.ts";
 
 function deferred() {
   let resolve!: (v?: unknown) => void;

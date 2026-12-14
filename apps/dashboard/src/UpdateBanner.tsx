@@ -7,7 +7,7 @@
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { ActionButton } from "./action.tsx";
+import { ActionButton } from "./components/action.tsx";
 import { CoreError, messageText, sendJson } from "./lib/messages.ts";
 import { useUpdates } from "./update-state.tsx";
 

@@ -8,7 +8,7 @@ import { Skeleton } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton } from "./action.tsx";
+import { ActionButton } from "./components/action.tsx";
 import { messageText } from "./lib/messages.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { useUpdates } from "./update-state.tsx";

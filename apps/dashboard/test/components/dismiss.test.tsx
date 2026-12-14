@@ -6,17 +6,17 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { AddWidgetPanel } from "../src/AddWidgetPanel.tsx";
-import { App } from "../src/App.tsx";
-import { useDismiss } from "../src/dismiss.ts";
-import { createLayoutStore } from "../src/layouts-store.ts";
-import { Onboarding } from "../src/Onboarding.tsx";
-import { gaming } from "../src/presets.ts";
-import { SettingsForm } from "../src/SettingsForm.tsx";
-import { createShortcuts } from "../src/shortcuts.ts";
-import { fakeCore } from "./support/fake-core.ts";
-import { fakeThemes } from "./support/fake-themes.ts";
-import { settle } from "./support/helpers.ts";
+import { AddWidgetPanel } from "../../src/AddWidgetPanel.tsx";
+import { App } from "../../src/App.tsx";
+import { useDismiss } from "../../src/components/dismiss.ts";
+import { createLayoutStore } from "../../src/layouts-store.ts";
+import { Onboarding } from "../../src/Onboarding.tsx";
+import { gaming } from "../../src/presets.ts";
+import { SettingsForm } from "../../src/SettingsForm.tsx";
+import { createShortcuts } from "../../src/shortcuts.ts";
+import { fakeCore } from "../support/fake-core.ts";
+import { fakeThemes } from "../support/fake-themes.ts";
+import { settle } from "../support/helpers.ts";
 
 afterEach(() => history.replaceState(null, "", "/"));
 

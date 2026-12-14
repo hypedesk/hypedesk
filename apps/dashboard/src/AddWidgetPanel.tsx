@@ -3,8 +3,8 @@
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDismiss } from "./components/dismiss.ts";
 import { WIDGET_MIME } from "./Dashboard.tsx";
-import { useDismiss } from "./dismiss.ts";
 import "./lib/i18n.ts";
 
 export interface AddWidgetPanelProps {
