@@ -7,7 +7,7 @@ import {
   type SecretBackend,
   type SecretName,
   SecretStore,
-} from "../src/secrets/index.ts";
+} from "../../src/secrets/index.ts";
 
 const SECRET = "hunter2-very-secret";
 

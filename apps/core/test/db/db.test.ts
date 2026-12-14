@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
 import { afterEach, describe, expect, test } from "vitest";
-import { openDb, settings } from "../src/db/index.ts";
-import { SECRET_NAMES } from "../src/secrets/index.ts";
+import { openDb, settings } from "../../src/db/index.ts";
+import { SECRET_NAMES } from "../../src/secrets/index.ts";
 
 const dirs: string[] = [];
 const tempFile = () => {
@@ -99,7 +99,7 @@ describe("settings", () => {
 // CI runs vitest on Node; this runs the same code under Bun on each runner.
 test("works under Bun", () => {
   const file = tempFile();
-  const probe = join(import.meta.dirname, "fixtures", "db-probe.ts");
+  const probe = join(import.meta.dirname, "..", "fixtures", "db-probe.ts");
   const out = execFileSync("bun", [probe, file], { encoding: "utf8", timeout: 30_000 });
   expect(JSON.parse(out.trim())).toEqual({ runtime: "bun", value: { ok: true } });
 }, 60_000);
