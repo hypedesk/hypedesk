@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// Covers the HTTP route only; the probes themselves are tested in test/sources/detect.test.ts.
 import { expect, test } from "vitest";
 import { startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";

@@ -6,6 +6,7 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 
 - [`docs/BRIEF.md`](docs/BRIEF.md): product, architecture, phases and the **rules in §10**. It wins over anything else, including this file and the mockups.
 - [`docs/spikes.md`](docs/spikes.md): Phase 0 findings and the decisions for Phase 1 (runtime, layout, sources, TikTok rules, stream keys).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): where each file goes, the dashboard layers and their import rules, and where tests live.
 - [`docs/mockups/README.md`](docs/mockups/README.md): visual reference only. It is not a spec.
 
 ## Language
