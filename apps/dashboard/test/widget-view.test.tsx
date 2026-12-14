@@ -6,8 +6,8 @@ import { expect, test } from "vitest";
 import { z } from "zod";
 import type { Layout } from "../src/layout.ts";
 import { WidgetView } from "../src/WidgetView.tsx";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 
 const greeter = defineWidget({
   id: "community.greeter",

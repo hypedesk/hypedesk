@@ -14,7 +14,7 @@ import {
 import { useEffect, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { streamStart } from "../../viewer-metrics.ts";
+import { streamStart } from "../../lib/viewer-metrics.ts";
 import { UserBadges } from "../chat/Chat.tsx";
 import { useChatStore } from "../chat/store.ts";
 import "./active-viewers.css";

@@ -5,8 +5,8 @@ import type { AlertConfig } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AlertSettings } from "../src/AlertSettings.tsx";
-import { setLanguage } from "../src/i18n.ts";
-import { settle } from "./helpers.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
+import { settle } from "./support/helpers.ts";
 
 const CONFIG: AlertConfig = {
   types: { twitch: ["follow", "cheer"], kick: [], tiktok: ["follow"], youtube: [], donations: [] },

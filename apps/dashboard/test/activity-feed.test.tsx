@@ -8,10 +8,10 @@ import {
 } from "@hypedesk/widget-sdk";
 import { act, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import { SettingsForm } from "../src/SettingsForm.tsx";
 import { activityFeed, shows } from "../src/widgets/activity-feed/index.tsx";
-import { fakeCore } from "./fake-core.ts";
+import { fakeCore } from "./support/fake-core.ts";
 
 const user = (displayName: string, platform: StreamEvent["platform"] = "twitch") => ({
   platform,

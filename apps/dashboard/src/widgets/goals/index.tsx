@@ -17,8 +17,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionsMenu } from "../../ActionsMenu.tsx";
 import { ActionButton } from "../../action.tsx";
-import { noStore } from "../../core-host.ts";
-import { sendJson } from "../../messages.ts";
+import { noStore } from "../../lib/core-host.ts";
+import { sendJson } from "../../lib/messages.ts";
 import "./goals.css";
 
 /** The core's goals; the dashboard provides `CoreHost.goals`. */

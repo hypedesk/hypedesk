@@ -3,8 +3,8 @@
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { viewerMetrics } from "../src/widgets/viewer-metrics/index.tsx";
-import { fakeCore } from "./fake-core.ts";
+import { viewerMetrics } from "../../src/widgets/viewer-metrics/index.tsx";
+import { fakeCore } from "../support/fake-core.ts";
 
 afterEach(() => {
   vi.useRealTimers();

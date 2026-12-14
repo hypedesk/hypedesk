@@ -6,8 +6,8 @@ import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk"
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "./layout.ts";
+import { useViewerMetrics, type ViewerMode } from "./lib/viewer-metrics.ts";
 import { RecordingBadge } from "./RecordSession.tsx";
-import { useViewerMetrics, type ViewerMode } from "./viewer-metrics.ts";
 
 /** A stroked 24×24 SVG icon, shared with the group actions (#382). */
 export const Icon = ({ children, size = 16 }: { children: ReactNode; size?: number }) => (

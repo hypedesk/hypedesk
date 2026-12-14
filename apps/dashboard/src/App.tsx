@@ -5,10 +5,8 @@ import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { useAwayEvents } from "./activity-badge.ts";
 import { Coachmarks } from "./Coachmarks.tsx";
-import type { CoreHost } from "./core-host.ts";
 import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
 import { emptyHistory, record, redo, undo } from "./history.ts";
-import { widgetName } from "./i18n.ts";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import {
   addInstance,
@@ -19,13 +17,10 @@ import {
   unplacedInstances,
 } from "./layout.ts";
 import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
-import { errorText } from "./messages.ts";
-import { type Moderation, moderationBlock } from "./moderation.ts";
-import { WidgetObsUrls } from "./ObsSettings.tsx";
-import { Onboarding } from "./Onboarding.tsx";
-import { sideOfKey } from "./panel-moves.ts";
-import { gaming } from "./presets.ts";
-import { Rail } from "./Rail.tsx";
+import type { CoreHost } from "./lib/core-host.ts";
+import { widgetName } from "./lib/i18n.ts";
+import { errorText } from "./lib/messages.ts";
+import { type Moderation, moderationBlock } from "./lib/moderation.ts";
 import {
   hrefOf,
   NavigateContext,
@@ -35,17 +30,22 @@ import {
   SECTION_IDS,
   type SectionId,
   usePathname,
-} from "./routes.ts";
+} from "./lib/routes.ts";
+import { activeTheme, type ThemeController } from "./lib/themes.ts";
+import { readViewerMode, saveViewerMode } from "./lib/viewer-metrics.ts";
+import { WidgetObsUrls } from "./ObsSettings.tsx";
+import { Onboarding } from "./Onboarding.tsx";
+import { sideOfKey } from "./panel-moves.ts";
+import { gaming } from "./presets.ts";
+import { Rail } from "./Rail.tsx";
 import { SectionView } from "./SectionView.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
-import { activeTheme, type ThemeController } from "./themes.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { useUpdateAvailable } from "./UpdatesPage.tsx";
-import { readViewerMode, saveViewerMode } from "./viewer-metrics.ts";
 import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { AlertsContext, alertQueue } from "./widgets/alert-queue/index.tsx";

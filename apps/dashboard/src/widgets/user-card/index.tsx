@@ -8,8 +8,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "../../action.tsx";
-import { errorText } from "../../messages.ts";
-import { type Moderation, moderationBlock } from "../../moderation.ts";
+import { errorText } from "../../lib/messages.ts";
+import { type Moderation, moderationBlock } from "../../lib/moderation.ts";
 import { fragments } from "../chat/Chat.tsx";
 import {
   type ChatUser,

@@ -5,8 +5,8 @@ import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
 import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { CoreError } from "./messages.ts";
-import { activeTheme, type ThemeController } from "./themes.ts";
+import { CoreError } from "./lib/messages.ts";
+import { activeTheme, type ThemeController } from "./lib/themes.ts";
 import "./themes.css";
 
 const MAX_BYTES = 256 * 1024;

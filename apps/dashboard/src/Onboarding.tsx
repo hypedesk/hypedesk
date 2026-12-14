@@ -9,9 +9,10 @@ import { ActionButton } from "./action.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { trapFocus, useDismiss } from "./dismiss.ts";
-import { widgetName } from "./i18n.ts";
 import { LanguageSelect } from "./LanguageSelect.tsx";
 import type { Layout, LayoutNode } from "./layout.ts";
+import { widgetName } from "./lib/i18n.ts";
+import type { ThemeController } from "./lib/themes.ts";
 import {
   PLATFORM_SOURCES,
   pickWidgets,
@@ -23,9 +24,8 @@ import {
   widgetsOf,
 } from "./onboarding.ts";
 import { ThemeSettings } from "./ThemeSettings.tsx";
-import type { ThemeController } from "./themes.ts";
 import "./onboarding.css";
-import { sendJson } from "./messages.ts";
+import { sendJson } from "./lib/messages.ts";
 import type { PresetId } from "./presets.ts";
 
 const STEPS = [

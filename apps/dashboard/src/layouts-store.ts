@@ -3,7 +3,7 @@
 // then go to the core. Without a core they last for this session only; a failed write is retried.
 import type { Message, Store } from "@hypedesk/widget-sdk";
 import { LAYOUT_SCHEMA_URL, type Layout } from "@hypedesk/widget-sdk/layout";
-import { sendJson } from "./messages.ts";
+import { sendJson } from "./lib/messages.ts";
 
 export interface LayoutsState {
   ready: boolean;

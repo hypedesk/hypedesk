@@ -13,12 +13,12 @@ import { useTranslation } from "react-i18next";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { ActionButton } from "./action.tsx";
 import { useDraft } from "./draft.ts";
-import { CoreError, coreError, sendJson } from "./messages.ts";
+import { CoreError, coreError, sendJson } from "./lib/messages.ts";
+import { guardLeave, navigate, parsePath, usePathname } from "./lib/routes.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
 import { InstanceRow } from "./OverlayInstanceRow.tsx";
 import type { Canvas } from "./PreviewFrame.tsx";
 import { RectHandles, rectFields } from "./RectHandles.tsx";
-import { guardLeave, navigate, parsePath, usePathname } from "./routes.ts";
 import {
   type AlertTest,
   alertTests,

@@ -32,7 +32,6 @@ import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
 import { ActionsMenu } from "./ActionsMenu.tsx";
 import "./dashboard.css";
-import { i18n, widgetName } from "./i18n.ts";
 import {
   addInstance,
   type ContextName,
@@ -42,6 +41,7 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layout.ts";
+import { i18n, widgetName } from "./lib/i18n.ts";
 import { reorderTarget, SIDES, type Side, splitPanel, splitTarget } from "./panel-moves.ts";
 import { Icon } from "./Shell.tsx";
 import { useChatStore } from "./widgets/chat/store.ts";

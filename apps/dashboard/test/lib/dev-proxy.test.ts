@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from "vitest";
-import { proxiedOrigin } from "../src/dev-proxy.ts";
+import { proxiedOrigin } from "../../src/lib/dev-proxy.ts";
 
 const CORE = "http://127.0.0.1:4848";
 

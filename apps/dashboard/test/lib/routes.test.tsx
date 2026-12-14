@@ -10,7 +10,7 @@ import {
   parsePath,
   resolveRoute,
   usePathname,
-} from "../src/routes.ts";
+} from "../../src/lib/routes.ts";
 
 test.each([
   ["/", { section: "panel" }],

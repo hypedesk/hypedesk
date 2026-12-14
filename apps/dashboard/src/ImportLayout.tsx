@@ -11,8 +11,8 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDismiss } from "./dismiss.ts";
-import { widgetName } from "./i18n.ts";
 import { ContextTabs, definedContexts, LayoutPreview } from "./Layouts.tsx";
+import { widgetName } from "./lib/i18n.ts";
 
 type Registry = { get(id: string): AnyWidgetDefinition | undefined };
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, expect, test, vi } from "vitest";
-import { createCoreHost } from "../src/core-host.ts";
-import { CoreError } from "../src/messages.ts";
+import { createCoreHost } from "../../src/lib/core-host.ts";
+import { CoreError } from "../../src/lib/messages.ts";
 
 class FakeSocket {
   static all: FakeSocket[] = [];

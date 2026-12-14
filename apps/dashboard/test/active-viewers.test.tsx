@@ -8,7 +8,7 @@ import {
 } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import {
   activeViewers,
   activeViewersWidget,
@@ -16,7 +16,7 @@ import {
   type Viewer,
 } from "../src/widgets/active-viewers/index.tsx";
 import { useChatStore } from "../src/widgets/chat/store.ts";
-import { fakeCore } from "./fake-core.ts";
+import { fakeCore } from "./support/fake-core.ts";
 
 const MIN = 60_000;
 const user = (name: string, platform: StreamEvent["platform"] = "twitch") => ({

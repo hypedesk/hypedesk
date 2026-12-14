@@ -8,7 +8,7 @@ This file lists third-party software that HypeDesk distributes, with its license
 
 ### Fonts
 
-Self-hosted in the dashboard (`apps/dashboard/src/fonts.ts`), bundled from the Fontsource packages. No font CDN is used.
+Self-hosted in the dashboard (`apps/dashboard/src/lib/fonts.ts`), bundled from the Fontsource packages. No font CDN is used.
 
 | Font                                                         | Package                                                                                                        | License                                                  |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |

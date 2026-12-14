@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 const appsDir = join(import.meta.dirname, "../../apps");
 const apps = readdirSync(appsDir).filter((app) => {
   try {
-    return readdirSync(join(appsDir, app, "src/locales")).length > 0;
+    return readdirSync(join(appsDir, app, "src/lib/locales")).length > 0;
   } catch {
     return false;
   }
@@ -28,7 +28,7 @@ function flatten(value: unknown, prefix = "", out: Record<string, string> = {}) 
 }
 
 const load = (app: string, lng: string) =>
-  flatten(JSON.parse(readFileSync(join(appsDir, app, "src/locales", `${lng}.json`), "utf8")));
+  flatten(JSON.parse(readFileSync(join(appsDir, app, "src/lib/locales", `${lng}.json`), "utf8")));
 
 test("the dashboard has locales", () => {
   expect(apps).toEqual(expect.arrayContaining(["dashboard"]));
@@ -36,7 +36,7 @@ test("the dashboard has locales", () => {
 
 test.each(apps)("%s: every locale matches en.json keys and placeholders", (app) => {
   const en = load(app, "en");
-  for (const file of readdirSync(join(appsDir, app, "src/locales"))) {
+  for (const file of readdirSync(join(appsDir, app, "src/lib/locales"))) {
     expect(load(app, file.replace(/\.json$/, "")), `${app}/${file}`).toEqual(en);
   }
 });

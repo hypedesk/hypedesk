@@ -9,8 +9,8 @@ import { activityFeed } from "../src/widgets/activity-feed/index.tsx";
 import { chat } from "../src/widgets/chat/index.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
 import { topGifters } from "../src/widgets/top-gifters/index.tsx";
-import { fakeCore } from "./fake-core.ts";
-import { mockLayout } from "./helpers.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { mockLayout } from "./support/helpers.ts";
 import { message } from "./widgets/chat/messages.ts";
 
 // happy-dom has no layout: give the chat a viewport and every row a height (as in chat.test).

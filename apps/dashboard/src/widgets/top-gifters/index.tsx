@@ -14,7 +14,7 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { streamStart } from "../../viewer-metrics.ts";
+import { streamStart } from "../../lib/viewer-metrics.ts";
 import { service } from "../activity-feed/index.tsx";
 import "./top-gifters.css";
 

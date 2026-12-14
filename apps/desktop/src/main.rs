@@ -25,7 +25,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const START_TIMEOUT: Duration = Duration::from_secs(20);
 
 // Every string the app shows (#290): one table per language, same keys in each (a test checks).
-// Spanish follows the dashboard's wording (apps/dashboard/src/locales/es.json).
+// Spanish follows the dashboard's wording (apps/dashboard/src/lib/locales/es.json).
 const EN: &[(&str, &str)] = &[
     ("open", "Open HypeDesk"),
     ("status_checking", "Server: checking…"),

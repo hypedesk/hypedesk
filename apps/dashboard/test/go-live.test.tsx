@@ -4,7 +4,7 @@ import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../src/i18n.ts";
+import "../src/lib/i18n.ts";
 import { goLive } from "../src/widgets/go-live/index.tsx";
 
 const KEY = "live_0123456789abcdefSECRETKEY";

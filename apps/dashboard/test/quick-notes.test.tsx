@@ -3,7 +3,7 @@
 import { resolveSettings } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import { quickNotes } from "../src/widgets/quick-notes/index.tsx";
 
 beforeEach(() => {

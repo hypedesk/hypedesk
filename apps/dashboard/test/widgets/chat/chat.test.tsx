@@ -6,12 +6,12 @@ import events from "@hypedesk/shared/fixtures/chat-events.json";
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../../../src/i18n.ts";
+import { setLanguage } from "../../../src/lib/i18n.ts";
 import { SettingsForm } from "../../../src/SettingsForm.tsx";
 import { chat } from "../../../src/widgets/chat/index.ts";
 import { useChatStore } from "../../../src/widgets/chat/store.ts";
-import { fakeCore } from "../../fake-core.ts";
-import { mockLayout } from "../../helpers.ts";
+import { fakeCore } from "../../support/fake-core.ts";
+import { mockLayout } from "../../support/helpers.ts";
 import { message } from "./messages.ts";
 
 // happy-dom has no layout: give the list a 600 px viewport and every row 28 px.

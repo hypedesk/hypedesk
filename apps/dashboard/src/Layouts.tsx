@@ -9,9 +9,9 @@ import "./layouts.css";
 import { ActionButton } from "./action.tsx";
 import { useDismiss } from "./dismiss.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
-import { widgetName } from "./i18n.ts";
 import { contextLayout, type LayoutNode } from "./layout.ts";
 import { exportLayoutJson, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+import { widgetName } from "./lib/i18n.ts";
 import { presetOf, resetToPreset } from "./presets.ts";
 
 type Registry = { get(id: string): AnyWidgetDefinition | undefined };

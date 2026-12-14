@@ -7,7 +7,7 @@ import { type AnyWidgetDefinition, settingsJsonSchema } from "@hypedesk/widget-s
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDismiss } from "./dismiss.ts";
-import "./i18n.ts";
+import "./lib/i18n.ts";
 
 interface Prop {
   type?: string;

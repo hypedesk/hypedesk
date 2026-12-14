@@ -6,10 +6,10 @@
 import { type AnyWidgetDefinition, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CoreHost } from "./core-host.ts";
 import { WidgetInstance } from "./Dashboard.tsx";
 import type { Layout } from "./layout.ts";
-import type { ThemeController } from "./themes.ts";
+import type { CoreHost } from "./lib/core-host.ts";
+import type { ThemeController } from "./lib/themes.ts";
 import { AlertsContext } from "./widgets/alert-queue/index.tsx";
 import { GoalsContext } from "./widgets/goals/index.tsx";
 

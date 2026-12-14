@@ -7,8 +7,8 @@ import { z } from "zod";
 import { App } from "../src/App.tsx";
 import { createLayoutStore } from "../src/layouts-store.ts";
 import { gaming } from "../src/presets.ts";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();

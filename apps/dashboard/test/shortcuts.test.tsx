@@ -7,8 +7,8 @@ import { createLayoutStore } from "../src/layouts-store.ts";
 import { gaming } from "../src/presets.ts";
 import { comboOf, createShortcuts } from "../src/shortcuts.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 import { message } from "./widgets/chat/messages.ts";
 
 beforeEach(() => useChatStore.getState().clear());
