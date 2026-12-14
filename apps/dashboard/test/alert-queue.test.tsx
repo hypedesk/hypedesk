@@ -156,7 +156,7 @@ test("like milestones read as milestones", async () => {
   );
 });
 
-test("the settings live in Settings: a link opens Overlays → Alerts (#346)", async () => {
+test("the settings live elsewhere: a link opens Alerts & overlays → Alerts (#346, #440)", async () => {
   const open = vi.fn();
   const core = fakeCore();
   const Queue = alertQueue.component;
@@ -172,7 +172,7 @@ test("the settings live in Settings: a link opens Overlays → Alerts (#346)", a
   expect(document.querySelector("details")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Alert settings" }));
-  expect(open).toHaveBeenCalledWith({ section: "settings", page: "alerts" });
+  expect(open).toHaveBeenCalledWith({ section: "overlays", page: "alerts" });
 });
 
 test("no Settings to open (a standalone widget page): no link", async () => {

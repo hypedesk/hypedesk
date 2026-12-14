@@ -69,7 +69,7 @@ const icons: Record<SectionId, ReactNode> = {
   settings: <GearIcon size={20} />,
 };
 
-/** The five sections in rail order. Pages still in Settings move out in #440 and #441. */
+/** The five sections in rail order. */
 export function appSections(d: SectionDeps): Section[] {
   const { t } = d;
   const section = (id: SectionId, groups: SettingsGroup[] = []): Section => ({
@@ -80,9 +80,46 @@ export function appSections(d: SectionDeps): Section[] {
   });
   return [
     section("panel"),
-    section("overlays"),
-    section("stream"),
-    section("connections"),
+    // Alerts & overlays (#440): what renders on stream through OBS, and the alert settings.
+    section("overlays", [
+      {
+        label: t("sections.overlays"),
+        pages: [
+          { id: "widgets", label: t("overlayWidgets.title"), render: () => <OverlayWidgets /> },
+          { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
+        ],
+      },
+    ]),
+    section("stream", [
+      {
+        label: t("streamInfo.title"),
+        pages: [{ id: "info", label: t("streamInfo.title"), render: () => <StreamInfoSettings /> }],
+      },
+    ]),
+    section("connections", [
+      {
+        label: t("sectionNav.groups.chatEvents"),
+        pages: [
+          { id: "sources", label: t("sourceSettings.title"), render: () => <SourceSettings /> },
+          { id: "bridge-pack", label: t("bridgePack.title"), render: () => <BridgePack /> },
+        ],
+      },
+      {
+        label: t("sectionNav.groups.software"),
+        pages: [
+          {
+            id: "obs",
+            label: t("obsSettings.title"),
+            render: () => (
+              <>
+                <ObsSettings />
+                <ObsBrowserSources />
+              </>
+            ),
+          },
+        ],
+      },
+    ]),
     // Settings (#343): one page per option, grouped like the audit's tree.
     section("settings", [
       {
@@ -118,41 +155,6 @@ export function appSections(d: SectionDeps): Section[] {
               </>
             ),
           },
-        ],
-      },
-      {
-        label: t("settingsNav.groups.connections"),
-        pages: [
-          { id: "sources", label: t("sourceSettings.title"), render: () => <SourceSettings /> },
-          { id: "bridgePack", label: t("bridgePack.title"), render: () => <BridgePack /> },
-        ],
-      },
-      {
-        label: t("settingsNav.groups.obs"),
-        pages: [
-          { id: "obs", label: t("settingsNav.pages.obs"), render: () => <ObsSettings /> },
-          {
-            id: "browserSources",
-            label: t("obsSettings.browser.title"),
-            render: () => <ObsBrowserSources />,
-          },
-        ],
-      },
-      {
-        label: t("settingsNav.groups.overlays"),
-        pages: [
-          {
-            id: "overlayWidgets",
-            label: t("overlayWidgets.title"),
-            render: () => <OverlayWidgets />,
-          },
-          { id: "alerts", label: t("settingsNav.pages.alerts"), render: () => <AlertSettings /> },
-        ],
-      },
-      {
-        label: t("settingsNav.groups.stream"),
-        pages: [
-          { id: "streamInfo", label: t("streamInfo.title"), render: () => <StreamInfoSettings /> },
         ],
       },
       {

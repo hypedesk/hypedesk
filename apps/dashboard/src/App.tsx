@@ -153,7 +153,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // The status bar opens the Connection status panel, or focuses the one already there (#200).
   const [focus, setFocus] = useState<{ id: string }>();
   const openConnections = () => {
-    go({ section: "panel" });
+    if (!go({ section: "panel" })) return;
     const widgetId = "core.connection-status";
     let id = Object.keys(layout.widgets).find((k) => layout.widgets[k]?.widget === widgetId);
     if (!id) {
@@ -177,7 +177,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     },
     openShortcutHelp: () => setHelpOpen(true),
     rerunSetup: () => {
-      go({ section: "panel" });
+      if (!go({ section: "panel" })) return;
       setOnboarding(true);
     },
   });
@@ -214,14 +214,15 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       .catch(() => undefined);
   }, [context]);
 
+  // Leaving a section can be refused (the overlay editor's unsaved changes, #440).
   const toggleEdit = () => {
-    go({ section: "panel" });
+    if (!go({ section: "panel" })) return;
     setEditMode(!editMode);
     setCatalogOpen(false);
     setEditing(null);
   };
   const openCatalog = () => {
-    go({ section: "panel" });
+    if (!go({ section: "panel" })) return;
     setEditMode(true);
     setCatalogOpen(true);
     setEditing(null);

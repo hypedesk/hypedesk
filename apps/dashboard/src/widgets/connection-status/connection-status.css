@@ -1,4 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+.hd-connections-widget {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.hd-connections-widget > .hd-panel-message {
+  flex: 1;
+}
+
 .hd-connections {
   list-style: none;
   margin: 0;
@@ -8,8 +18,24 @@
   gap: calc(var(--spacing) * 1.5);
   font-size: 12px;
   overflow: auto;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   box-sizing: border-box;
+}
+
+/* Setup lives in Connections → Sources (issue 441). */
+.hd-connections-setup {
+  align-self: flex-start;
+  margin: 0 calc(var(--spacing) * 2.5) calc(var(--spacing) * 2);
+  background: none;
+  border: 0;
+  padding: 0;
+  min-block-size: 24px; /* WCAG 2.5.8 target size */
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
 }
 
 .hd-connection-row {

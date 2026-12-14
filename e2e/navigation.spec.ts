@@ -66,13 +66,10 @@ test("Settings covers the main area with a menu and one page", async ({ page }) 
   const view = page.getByRole("region", { name: "Settings" });
   const main = await page.locator(".hd-main").boundingBox();
   expect(await view.boundingBox()).toEqual(main);
-  await view.getByRole("link", { name: "OBS connection" }).click();
-  await expect(page).toHaveURL(/\/settings\/obs$/);
-  await expect(view.getByRole("heading", { level: 1 })).toHaveText("OBS connection");
+  await view.getByRole("link", { name: "Theme" }).click();
+  await expect(page).toHaveURL(/\/settings\/theme$/);
+  await expect(view.getByRole("heading", { level: 1 })).toHaveText("Theme");
   await expect(view.getByRole("heading", { level: 1 })).toBeFocused();
-  // Nothing inside sticks out sideways: long URLs wrap.
-  await view.getByRole("link", { name: "Browser sources" }).click();
-  expect(await view.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   // A section is a place, not a dialog: Escape stays.
   await page.keyboard.press("Escape");
   await expect(view).toBeVisible();
