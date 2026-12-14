@@ -30,9 +30,9 @@ export const GoalsContext = createContext(none);
 async function api(path: string, method: string, body?: unknown): Promise<void> {
   const res = await fetch(`/api/goals${path}`, {
     method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    // Always, even with no body (DELETE): the core refuses non-JSON writes (issues 274, 445).
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!res.ok) throw await coreError(res);
 }

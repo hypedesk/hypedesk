@@ -12,9 +12,8 @@ import "./alert-settings.css";
 async function api<T = void>(method: "GET" | "PUT", body?: unknown): Promise<T> {
   const res = await fetch("/api/alerts/config", {
     method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!res.ok) throw await coreError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
