@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Settings → Overlays → Alerts (#346): the alert queue's settings (types per platform, duration,
+// Alerts & overlays → Alerts (#346, #440): the alert queue's settings (types per platform, duration,
 // minimums). They live in the core, so every Alert queue widget and the OBS overlay share them.
 import { PlatformIcon, Skeleton } from "@hypedesk/ui";
 import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypedesk/widget-sdk";

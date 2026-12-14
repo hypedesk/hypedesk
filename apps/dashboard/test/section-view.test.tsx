@@ -29,15 +29,7 @@ test("a grouped menu of links, one page at a time with one h1, starting on Langu
   const groups = within(menu())
     .getAllByRole("list")
     .map((l) => document.getElementById(l.getAttribute("aria-labelledby") ?? "")?.textContent);
-  expect(groups).toEqual([
-    "General",
-    "Connections",
-    "OBS",
-    "Overlays",
-    "Stream",
-    "Appearance",
-    "Advanced",
-  ]);
+  expect(groups).toEqual(["General", "Connections", "OBS", "Stream", "Appearance", "Advanced"]);
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Language");
   expect(document.activeElement).toBe(heading);
@@ -133,10 +125,40 @@ test.each(["dock", "mobile"])(
   },
 );
 
-test("Overlays → Alerts holds the alert queue settings (#346)", () => {
-  const view = renderAt("/settings/alerts");
-  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
-  expect(within(view).getByRole("status", { name: "Loading…" })).toBeTruthy();
+const overlays = () => screen.getByRole("region", { name: "Alerts & overlays" });
+
+test("Alerts & overlays: Overlay widgets and Alerts (#440)", () => {
+  history.replaceState(null, "", "/overlays");
+  render(
+    <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+  );
+  const nav = within(overlays()).getByRole("navigation", { name: "Alerts & overlays" });
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href")),
+  ).toEqual(["/overlays/widgets", "/overlays/alerts"]);
+  expect(within(overlays()).getByRole("heading", { level: 1 }).textContent).toBe("Overlay widgets");
+  fireEvent.click(within(nav).getByRole("link", { name: "Alerts" }));
+  expect(location.pathname).toBe("/overlays/alerts");
+  // The alert queue settings (#346).
+  expect(within(overlays()).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
+  expect(within(overlays()).getByRole("status", { name: "Loading…" })).toBeTruthy();
+});
+
+test.each([
+  ["/settings/overlayWidgets?view=dock", "/overlays/widgets?view=dock", "Overlay widgets"],
+  ["/settings/alerts", "/overlays/alerts", "Alerts"],
+])("the old Settings link %s is replaced by %s", (from, to, heading) => {
+  history.replaceState(null, "", "/");
+  history.pushState(null, "", from);
+  const length = history.length;
+  render(
+    <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
+  );
+  expect(location.pathname + location.search).toBe(to);
+  expect(history.length).toBe(length);
+  expect(within(overlays()).getByRole("heading", { level: 1 }).textContent).toBe(heading);
 });
 
 const alertsLayout: Layout = {
@@ -160,14 +182,15 @@ async function openFromWidget() {
   await core.open();
   core.frame("alerts", { paused: false, queue: [], history: [] });
   fireEvent.click(screen.getByRole("button", { name: "Alert settings" }));
-  return screen.getByRole("region", { name: "Settings" });
+  return overlays();
 }
 
 test("the Alert queue widget's link opens the Alerts page (#346)", async () => {
   const view = await openFromWidget();
-  expect(location.pathname).toBe("/settings/alerts");
+  expect(location.pathname).toBe("/overlays/alerts");
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
-  expect(within(menu()).getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe(
+  const nav = within(view).getByRole("navigation", { name: "Alerts & overlays" });
+  expect(within(nav).getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe(
     "page",
   );
 });
@@ -176,5 +199,5 @@ test("dock: the widget's link goes straight to the Alerts page (#346)", async ()
   history.replaceState(null, "", "/?view=dock");
   const view = await openFromWidget();
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");
-  expect(within(view).getByRole("button", { name: "Back to Settings" })).toBeTruthy();
+  expect(within(view).getByRole("button", { name: "Back to Alerts & overlays" })).toBeTruthy();
 });

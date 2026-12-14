@@ -127,7 +127,7 @@ test("Settings → OBS: an instance URL, the editor's preview-only Test, Test li
   await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
   await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await expect(card.getByText(instance.url)).toBeVisible();
@@ -211,7 +211,7 @@ test("editor drafts reach only the preview until Save; Discard and leaving resto
   await expect(overlay.locator("#load")).toHaveText("loaded E2E widget Hello");
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
   await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
@@ -284,7 +284,7 @@ test("a rect field: the form's numbers and anchor are clamped on save and fill {
   if (!instance) throw new Error("no first instance");
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
   await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
@@ -324,7 +324,7 @@ test("rect handles over the preview: drag, resize and arrows are a draft the rea
   if (!instance) throw new Error("no first instance");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
   await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
@@ -420,7 +420,7 @@ test("the editor background: an OBS scene screenshot, retaken on Refresh (#415)"
   // Nothing listens on this port: OBS is "not connected".
   await request.put("/api/golive/obs", { data: { url: "ws://127.0.0.1:9/" } });
   await page.goto("/");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
   await page.getByRole("link", { name: "Overlay widgets" }).click();
   const card = page.getByRole("article", { name: "E2E widget" }).last();
   await card.getByRole("button", { name: "Edit E2E widget" }).click();
@@ -456,5 +456,61 @@ test("the editor background: an OBS scene screenshot, retaken on Refresh (#415)"
   await background.selectOption("");
   await expect(image).toHaveCount(0);
   await request.put("/api/golive/obs", { data: { url: null } });
+  await request.delete(`/api/widgets/${id}`);
+});
+
+test("the editor has its own URL: deep link, Back, and unsaved changes ask on Back and Ctrl+1 (#440)", async ({
+  page,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const { instances } = await install(request, id);
+  const instance = instances[0];
+  if (!instance) throw new Error("no first instance");
+
+  // A deep link opens it.
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  await page.goto(`/overlays/widgets/${instance.id}`);
+  await expect(editor).toBeVisible();
+
+  // Opened from the section, the editor pushes its URL; Back closes it.
+  await page.goto("/");
+  await page.getByRole("link", { name: "Alerts & overlays" }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  const edit = card.getByRole("button", { name: "Edit E2E widget" });
+  await edit.click();
+  await expect(editor).toBeVisible();
+  await expect(page).toHaveURL(`/overlays/widgets/${instance.id}`);
+  await page.goBack();
+  await expect(editor).toBeHidden();
+  await expect(page).toHaveURL("/overlays");
+  await edit.click();
+
+  // Unsaved changes: Back and a section switch ask first; dismissing keeps the editor and the draft.
+  await editor.getByLabel("Title").fill("Not saved");
+  await editor.getByRole("button", { name: "Back" }).focus();
+  const questions: string[] = [];
+  const answer = (accept: boolean) =>
+    page.once("dialog", (d) => {
+      questions.push(d.message());
+      void (accept ? d.accept() : d.dismiss());
+    });
+  answer(false);
+  // Not page.goBack(): a refused Back puts the URL back, so there is no navigation to wait for.
+  await page.evaluate(() => history.back());
+  await expect.poll(() => questions.length).toBe(1);
+  await expect(page).toHaveURL(`/overlays/widgets/${instance.id}`);
+  await expect(editor.getByLabel("Title")).toHaveValue("Not saved");
+  answer(false);
+  await page.keyboard.press("Control+1");
+  await expect.poll(() => questions.length).toBe(2);
+  await expect(editor).toBeVisible();
+  await expect(page).toHaveURL(`/overlays/widgets/${instance.id}`);
+  // Accepting leaves for Panel.
+  answer(true);
+  await page.keyboard.press("Control+1");
+  await expect(editor).toBeHidden();
+  await expect(page).toHaveURL("/");
+  expect(questions).toEqual(Array(3).fill("You have unsaved changes. Leave without saving?"));
   await request.delete(`/api/widgets/${id}`);
 });

@@ -7,6 +7,7 @@ import { DRAFT_DELAY_MS } from "../src/draft.ts";
 import { i18n } from "../src/i18n.ts";
 import { folderPayload, OverlayWidgets } from "../src/OverlayWidgets.tsx";
 import { fitScale } from "../src/PreviewFrame.tsx";
+import { navigate } from "../src/routes.ts";
 import { alertTests, changedValues } from "../src/WidgetFieldsForm.tsx";
 import { settle } from "./helpers.ts";
 
@@ -785,6 +786,71 @@ test("leaving with unsaved changes asks first: Back, Escape, another instance, t
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(ask).toHaveBeenCalledTimes(4);
   expect(unload()).toBe(false);
+});
+
+test("the editor has its own URL: Edit pushes it, Back closes it, leaving ends the session", async () => {
+  const api = fakeApi();
+  history.replaceState(null, "", "/overlays/widgets?view=dock");
+  mount(api);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  expect(location.pathname + location.search).toBe("/overlays/widgets/i1?view=dock");
+  expect(screen.getByRole("dialog", { name: "Alerts – horizontal" })).toBeTruthy();
+  // The browser's Back closes it.
+  act(() => history.back());
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(location.pathname).toBe("/overlays/widgets");
+  // Leaving the editor by any route (here another section) ends its preview session (#410).
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – vertical" }));
+  await settle();
+  act(() => void navigate({ section: "stream" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await settle();
+  expect(api.calls).toContainEqual({
+    method: "DELETE",
+    path: "/api/widgets/instances/i2/preview/tok-i2",
+    body: undefined,
+  });
+});
+
+test("a deep link opens the editor once the list loads; an unknown instance is replaced", async () => {
+  history.replaceState(null, "", "/overlays/widgets/i2");
+  const first = mount(fakeApi());
+  await settle();
+  expect(screen.getByRole("dialog", { name: "Alerts – vertical" })).toBeTruthy();
+  first.unmount();
+  history.replaceState(null, "", "/overlays/widgets/gone");
+  const length = history.length;
+  mount(fakeApi());
+  await settle();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(location.pathname).toBe("/overlays/widgets");
+  expect(history.length).toBe(length);
+});
+
+test("unsaved changes also ask on Back and on a section switch", async () => {
+  const ask = vi.fn(() => false);
+  vi.stubGlobal("confirm", ask);
+  history.replaceState(null, "", "/overlays/widgets");
+  mount(fakeApi());
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Alerts – horizontal" }));
+  await settle();
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Unsaved" } });
+  // A section switch (the rail, the bottom bar, Ctrl+1…5 all navigate()): "Cancel" stays.
+  act(() => void navigate({ section: "panel" }));
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(location.pathname).toBe("/overlays/widgets/i1");
+  // Back: "Cancel" puts the URL back and keeps the draft.
+  act(() => history.back());
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  expect(location.pathname).toBe("/overlays/widgets/i1");
+  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Unsaved");
+  // "OK" leaves.
+  ask.mockReturnValue(true);
+  act(() => void navigate({ section: "panel" }));
+  expect(location.pathname).toBe("/");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("a draft the preview did not get says so", async () => {

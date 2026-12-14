@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Settings → Overlays → Alerts (issue 346): the alert queue settings page. */
+/* Alerts & overlays → Alerts (issue 346, 440): the alert queue settings page. */
 .hd-alerts-settings {
   display: flex;
   flex-direction: column;
