@@ -4,37 +4,34 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { GoalInput, GoalPatch, type Goals } from "../goals/index.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 const Adjust = z.object({ by: z.number() });
 
 export function goalRoutes(goals: Goals) {
-  const json = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
-  const invalid = (issues: z.core.$ZodIssue[]) =>
-    Response.json({ error: "invalid_body", issues }, { status: 400 });
   const found = (g: unknown) =>
-    g ? Response.json(g) : Response.json({ error: "not_found" }, { status: 404 });
+    g ? Response.json(g) : Response.json(errorBody("not_found"), { status: 404 });
   return new Hono()
     .get("/", (c) => c.json(goals.list()))
     .post("/", async (c) => {
-      const p = await json(c.req.raw, GoalInput);
-      if (!p.success) return invalid(p.error.issues);
+      const p = await parseBody(c, GoalInput);
+      if (p.error) return p.error;
       return c.json(await goals.create(p.data), 201);
     })
     .patch("/:id", async (c) => {
-      const p = await json(c.req.raw, GoalPatch);
-      if (!p.success) return invalid(p.error.issues);
+      const p = await parseBody(c, GoalPatch);
+      if (p.error) return p.error;
       return found(await goals.update(c.req.param("id"), p.data));
     })
     .delete("/:id", async (c) =>
       (await goals.remove(c.req.param("id")))
         ? new Response(null, { status: 204 })
-        : c.json({ error: "not_found" }, 404),
+        : c.json(errorBody("not_found"), 404),
     )
     .post("/:id/reset", async (c) => found(await goals.reset(c.req.param("id"))))
     .post("/:id/adjust", async (c) => {
-      const p = await json(c.req.raw, Adjust);
-      if (!p.success) return invalid(p.error.issues);
+      const p = await parseBody(c, Adjust);
+      if (p.error) return p.error;
       return found(await goals.adjust(c.req.param("id"), p.data.by));
     });
 }

@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Bus } from "../bus/index.ts";
 import { SECRET_NAMES, type SecretStore } from "../secrets/index.ts";
 import type { SourceStartup } from "../sources/startup.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 const SourceSelection = z.object({
   read: z.string().min(1).nullable().optional(),
@@ -25,8 +26,6 @@ export interface ConfigRouteDeps {
 export function configRoutes({ bus, secrets, startup }: ConfigRouteDeps) {
   const app = new Hono();
   const selection: Partial<Record<Platform, { read?: string; action?: string }>> = {};
-  const body = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
 
   app.get("/config", async (c) => {
     const status: Record<string, "set" | "not set"> = {};
@@ -39,18 +38,20 @@ export function configRoutes({ bus, secrets, startup }: ConfigRouteDeps) {
   });
 
   app.put("/config/startup", async (c) => {
-    const parsed = await body(c.req.raw, StartupSelection);
-    if (!startup || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    if (!startup) return c.json(errorBody("invalid_request"), 400);
+    const parsed = await parseBody(c, StartupSelection, "invalid_request");
+    if (parsed.error) return parsed.error;
     if (parsed.data.enabled.some((id) => !startup.available.includes(id)))
-      return c.json({ error: "unknown_source" }, 400);
+      return c.json(errorBody("unknown_source"), 400);
     await startup.setEnabled(parsed.data.enabled);
     return c.body(null, 204);
   });
 
   app.put("/config/sources/:platform", async (c) => {
     const platform = Platform.safeParse(c.req.param("platform"));
-    const parsed = await body(c.req.raw, SourceSelection);
-    if (!platform.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    if (!platform.success) return c.json(errorBody("invalid_request"), 400);
+    const parsed = await parseBody(c, SourceSelection, "invalid_request");
+    if (parsed.error) return parsed.error;
     const p = platform.data;
     const current = { ...selection[p] };
     for (const key of ["read", "action"] as const) {
@@ -68,8 +69,9 @@ export function configRoutes({ bus, secrets, startup }: ConfigRouteDeps) {
   // Write-only: no route ever returns a secret value.
   app.put("/secrets/:name", async (c) => {
     const name = SecretName.safeParse(c.req.param("name"));
-    const parsed = await body(c.req.raw, SecretValue);
-    if (!name.success || !parsed.success) return c.json({ error: "invalid_request" }, 400);
+    if (!name.success) return c.json(errorBody("invalid_request"), 400);
+    const parsed = await parseBody(c, SecretValue, "invalid_request");
+    if (parsed.error) return parsed.error;
     await secrets.set(name.data, parsed.data.value);
     await startup?.secretChanged(name.data);
     return c.body(null, 204);
@@ -77,7 +79,7 @@ export function configRoutes({ bus, secrets, startup }: ConfigRouteDeps) {
 
   app.delete("/secrets/:name", async (c) => {
     const name = SecretName.safeParse(c.req.param("name"));
-    if (!name.success) return c.json({ error: "invalid_request" }, 400);
+    if (!name.success) return c.json(errorBody("invalid_request"), 400);
     await secrets.delete(name.data);
     await startup?.secretChanged(name.data);
     return c.body(null, 204);

@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { Db } from "../db/index.ts";
 import { themes as storedThemes } from "../db/themes.ts";
 import { BUILTIN, listThemes } from "../themes/index.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 export const MAX_THEME_BYTES = 256 * 1024;
 
@@ -66,18 +67,18 @@ export function themeRoutes(
         error: name === "TimeoutError" || name === "AbortError" ? "timeout" : "unreachable",
       };
     }
-    if (!res.ok) return { error: "http_status", status: res.status };
+    if (!res.ok) return errorBody("http_status", { status: res.status });
     const text = await readLimited(res, MAX_THEME_BYTES);
-    return text === null ? { error: "too_large" } : { text };
+    return text === null ? errorBody("too_large") : { text };
   };
 
   return new Hono()
     .get("/", async (c) => c.json(await listThemes(db)))
     .post("/", async (c) => {
       const result = validateTheme(await c.req.json().catch(() => undefined));
-      if (!result.ok) return c.json({ error: "invalid_theme", errors: result.errors }, 400);
+      if (!result.ok) return c.json(errorBody("invalid_theme", { errors: result.errors }), 400);
       const manifest = JSON.stringify(result.theme);
-      if (Buffer.byteLength(manifest) > MAX_THEME_BYTES) return c.json({ error: "too_large" }, 413);
+      if (Buffer.byteLength(manifest) > MAX_THEME_BYTES) return c.json(errorBody("too_large"), 413);
       const row = {
         id: slug(result.theme.name),
         version: createHash("sha256").update(manifest).digest("hex").slice(0, 12),
@@ -89,22 +90,22 @@ export function themeRoutes(
       return c.json({ id: row.id, version: row.version }, 201);
     })
     .put("/active", async (c) => {
-      const parsed = z
-        .object({ id: z.string().min(1).max(100) })
-        .safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
-      if (!(await exists(parsed.data.id))) return c.json({ error: "unknown_theme" }, 404);
+      const parsed = await parseBody(
+        c,
+        z.object({ id: z.string().min(1).max(100) }),
+        "invalid_request",
+      );
+      if (parsed.error) return parsed.error;
+      if (!(await exists(parsed.data.id))) return c.json(errorBody("unknown_theme"), 404);
       await store.setActive(parsed.data.id);
       onChange();
       return c.body(null, 204);
     })
     .post("/fetch", async (c) => {
-      const parsed = z
-        .object({ url: z.url().max(2048) })
-        .safeParse(await c.req.json().catch(() => undefined));
-      if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
+      const parsed = await parseBody(c, z.object({ url: z.url().max(2048) }), "invalid_request");
+      if (parsed.error) return parsed.error;
       if (new URL(parsed.data.url).protocol !== "https:")
-        return c.json({ error: "https_only" }, 400);
+        return c.json(errorBody("https_only"), 400);
       const result = await fetchTheme(parsed.data.url);
       return "text" in result ? c.json(result) : c.json(result, 502);
     });

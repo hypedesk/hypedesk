@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { GoLiveFlow } from "../golive/flow/index.ts";
 import type { ObsSettings } from "../golive/targets/index.ts";
-import { errorBody } from "../messages.ts";
+import { errorBody, parseBody } from "./http.ts";
 
 const Category = z.object({ id: z.string().max(100), name: z.string().min(1).max(200) });
 const Preset = z.object({ title: z.string().min(1).max(200), category: Category });
@@ -24,8 +24,6 @@ export interface GoLiveRouteOptions {
 
 export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveRouteOptions = {}) {
   const app = new Hono();
-  const json = async <S extends z.ZodType>(req: Request, schema: S) =>
-    schema.safeParse(await req.json().catch(() => undefined));
   const attempt = async (run: () => Promise<unknown>) => {
     try {
       await run();
@@ -48,35 +46,35 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
   });
   app.get("/preset", async (c) => c.json(await flow.preset()));
   app.put("/preset", async (c) => {
-    const p = await json(c.req.raw, Preset);
-    if (!p.success) return c.json({ error: "invalid_body" }, 400);
+    const p = await parseBody(c, Preset);
+    if (p.error) return p.error;
     return attempt(() => flow.savePreset(p.data));
   });
   app.post("/start", async (c) => {
-    const p = await json(c.req.raw, Start);
-    if (!p.success) return c.json({ error: "invalid_body" }, 400);
+    const p = await parseBody(c, Start);
+    if (p.error) return p.error;
     return attempt(() => flow.start(p.data));
   });
   app.post("/end", () => attempt(() => flow.end()));
   app.post("/token/load-from-pc", async (c) =>
-    loadTokenFromPc ? attempt(loadTokenFromPc) : c.json({ error: "unsupported" }, 501),
+    loadTokenFromPc ? attempt(loadTokenFromPc) : c.json(errorBody("unsupported"), 501),
   );
   app.get("/copy", (c) => {
     const copy = flow.copy();
     c.header("cache-control", "no-store");
-    return copy ? c.json(copy) : c.json({ error: "no_copy_panel" }, 404);
+    return copy ? c.json(copy) : c.json(errorBody("no_copy_panel"), 404);
   });
   if (obs) {
     app.get("/obs", async (c) => c.json({ url: await obs.url() }));
     app.put("/obs", async (c) => {
-      const p = await json(c.req.raw, z.object({ url: ObsUrl.nullable() }));
-      if (!p.success) return c.json({ error: "invalid_body" }, 400);
+      const p = await parseBody(c, z.object({ url: ObsUrl.nullable() }));
+      if (p.error) return p.error;
       await obs.setUrl(p.data.url);
       return c.body(null, 204);
     });
     app.post("/obs/test", async (c) => {
-      const p = await json(c.req.raw, z.object({ url: ObsUrl.optional() }));
-      if (!p.success) return c.json({ error: "invalid_body" }, 400);
+      const p = await parseBody(c, z.object({ url: ObsUrl.optional() }));
+      if (p.error) return p.error;
       return c.json({ result: await obs.test(p.data.url) });
     });
     // The overlay editor's preview background (#415). 502: OBS is off or refused, with the reason.
@@ -89,7 +87,7 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
     });
     app.get("/obs/screenshot", async (c) => {
       const scene = z.string().min(1).max(500).safeParse(c.req.query("scene"));
-      if (!scene.success) return c.json({ error: "invalid_body" }, 400);
+      if (!scene.success) return c.json(errorBody("invalid_body"), 400);
       c.header("cache-control", "no-store");
       try {
         return c.json({ image: await obs.screenshot(scene.data) });

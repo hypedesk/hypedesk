@@ -37,9 +37,3 @@ export const toMessage = (e: unknown): Message =>
   e instanceof MessageError
     ? e.msg
     : { code: "error.raw", params: { text: e instanceof Error ? e.message : String(e) } };
-
-/** API error body (BRIEF §4): `{ error: code, params? }`. */
-export const errorBody = (e: unknown) => {
-  const { code, params } = toMessage(e);
-  return params ? { error: code, params } : { error: code };
-};
