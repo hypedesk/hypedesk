@@ -4,7 +4,7 @@
 
 > Project brief for Claude Code. Place it at `docs/BRIEF.md` in the repo and have Claude Code read it before every phase.
 > Language: all code, docs, issues, commits and the default UI are in **English**. The UI ships with i18n from day 1 (English default, Spanish as the first translation).
-> Version 25 — December 12, 2026 (#408: overlay editor with live preview: a full-screen editor per widget instance, draft changes shown live in a preview before saving, editor tests that never reach the stream, a separate "Test live", and drag/resize handles for widgets that declare `rect` fields; v24, December 11, 2026, #312, #313: overlay widgets have instances, each with its own name, settings and URL, instead of canvas variants; the Alert Box has no per-canvas position; new field type `font-input`; v23, December 11, 2026, overlay widgets: one open standard for every OBS overlay, alerts included, following the custom widget model users know from StreamElements and Streamlabs, with our own API and runtime; replaces the `pack.json` alert templates of v22; long-term goal of no hard dependency on third-party tools; v22, December 9, 2026, #281: asset packs, local media for the alert overlay next to themes; v21, December 8, 2026, #244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
+> Version 26 — December 14, 2026 (#437: app navigation: a left rail with five sections, Panel, Alerts & overlays, Stream, Connections and Settings, each with its own URL; the Panel stays mounted and shows an activity badge while another section is open; a bottom icon bar in the OBS dock and on phones; Settings is only for the app itself, replacing the #343 decision of one Settings section for everything; v25, December 12, 2026, #408: overlay editor with live preview: a full-screen editor per widget instance, draft changes shown live in a preview before saving, editor tests that never reach the stream, a separate "Test live", and drag/resize handles for widgets that declare `rect` fields; v24, December 11, 2026, #312, #313: overlay widgets have instances, each with its own name, settings and URL, instead of canvas variants; the Alert Box has no per-canvas position; new field type `font-input`; v23, December 11, 2026, overlay widgets: one open standard for every OBS overlay, alerts included, following the custom widget model users know from StreamElements and Streamlabs, with our own API and runtime; replaces the `pack.json` alert templates of v22; long-term goal of no hard dependency on third-party tools; v22, December 9, 2026, #281: asset packs, local media for the alert overlay next to themes; v21, December 8, 2026, #244–#249: desktop architecture: the core is an independent headless service and every UI is a client; Tauri v2 desktop app (window + tray) moved forward from Phase 2; Windows code signing (SignPath) moved forward from Phase 3; monorepo boundary rules so packages can be split later; v20, December 7, 2026, #224: installable build for testers: per-user Inno Setup installer, GitHub pre-releases and a signed in-app updater; v19, #203: `StreamEventType` `'redemption'` and optional `StreamEvent.reward`, channel point redemptions; v18, #181: user-facing messages from the core are `Message` codes with parameters, translated by the UI: `DataSource.unsupported`, the status `detail` and API errors; v17: TikTok Go Live module moved to Phase 1, Streamlabs provider; spike #11; v16, #42: optional `DataSource.account`, the connected account; widget panel header slot and settings writer; v15, #30: optional `StreamEvent.service`, the payment service behind a `donation`; v14, #133: optional `ViewerStats.startedAt`, the stream start for the dashboard uptime; v13, #27: optional `DataSource.unsupported`, a readable reason per disabled capability; v12, #21: `MessageDeletion` by message or by user, `Capabilities.replyMessage`; v11: Phase 0 report proposals applied: event model, TikTok rules, secrets, onboarding, CodeQL policy; v10: Kick chat via Streamer.bot, spike #5; v9: dockview, spike #8).
 > Naming: product name **HypeDesk**; GitHub org `hypedesk`, main monorepo `hypedesk/hypedesk` (org profile and default community files in `hypedesk/.github`); npm scope `@hypedesk/*` (e.g. `@hypedesk/core`, `@hypedesk/widget-sdk`, `@hypedesk/theme-kit`); binary `hypedesk`.
 > Project contact: **hypedesk.gg@gmail.com** — use it in `SECURITY.md` (vulnerability reports), `CODE_OF_CONDUCT.md` (enforcement contact), the npm org and the GitHub org profile. Never use a personal email in the repo.
 
@@ -355,7 +355,7 @@ A context that is missing falls back to `desktop`, which is required. A widget i
 
 ### Onboarding tour (first launch)
 
-Full-screen wizard, skippable and re-runnable from Settings:
+Full-screen wizard, skippable and re-runnable from Settings → General:
 
 1. **Welcome** — what the app does, in one screen.
 2. **Platforms** — where you stream (Twitch, Kick, TikTok, YouTube).
@@ -457,7 +457,7 @@ my-widget/
 - A strict CSP per widget. Without the `network` permission, everything comes from the widget origin, plus `https:` images for avatars, emotes and gift images. With it, scripts, styles and fonts may also come from `https:` (CDNs, Google Fonts). The dashboard shows the permission when the widget is installed.
 - Import validates the manifest and the fields, the size and an allowlist of file types (HTML, CSS, JS, JSON, media, fonts), and blocks paths that leave the folder (zip-slip).
 - **Local only.** Installed widgets live in the user data dir (`%APPDATA%\HypeDesk\widgets\<id>\` on Windows). Widgets made with bought assets are never committed; the repo ships the official widgets and an example made of original MIT assets.
-- **Instances:** a widget can be added several times, e.g. "Alerts – horizontal" and "Alerts – vertical" with different media. Each instance has its own name, settings (`fields.json` values) and URL, copied from Settings → OBS: `http://127.0.0.1:4849/w/<id>/?lang=…`.
+- **Instances:** a widget can be added several times, e.g. "Alerts – horizontal" and "Alerts – vertical" with different media. Each instance has its own name, settings (`fields.json` values) and URL, copied from Alerts & overlays → Overlay widgets: `http://127.0.0.1:4849/w/<id>/?lang=…`.
 
 **Authoring rules** (followed by the official widgets, documented in `docs/widgets.md`): user text goes through `textContent`, never `innerHTML`; the background is transparent; alpha comes from WebM VP9, because OBS's CEF cannot blend against the game; the page survives a core restart (the runtime reconnects).
 
@@ -475,6 +475,59 @@ Overlay widgets are edited the way StreamElements and Streamlabs users expect: i
 - **MCP** (§7) proposes field changes as a draft in the open editor (or opens it); the user sees them in the preview and saves or discards, like every MCP configuration change.
 
 **Later:** an importer for widgets made for other services (a StreamElements or Streamlabs widget → our format, with their API calls rewritten to ours), the way those services import from each other (#314).
+
+### App navigation (v26)
+
+Overlays, alerts, stream info and connections are main features, not settings. The app is organized in **five sections** on a persistent **left rail** (icons and labels, like Discord, VS Code or Streamlabs Desktop), not a hamburger menu. This replaces the #343 decision of one full "Settings" section for everything: **Settings is only for the app itself** (how it looks and behaves, and fixing it).
+
+| Section | Route | Shortcut | Contains |
+|---|---|---|---|
+| **Panel** | `/` | Ctrl+1 | The stream dashboard: dockview layouts and widgets (§5), edit mode, the layout switcher. |
+| **Alerts & overlays** | `/overlays` | Ctrl+2 | Overlay widgets: install, instances, each instance's browser-source URLs; the overlay editor (`/overlays/widgets/<instanceId>`); the alert settings. |
+| **Stream** | `/stream` | Ctrl+3 | What the stream is: stream info (title and category, main platform) now; goals, polls and the like later. |
+| **Connections** | `/connections` | Ctrl+4 | What HypeDesk links to: sources per platform, Streamer.bot and its action pack, OBS (obs-websocket and the dock URL). |
+| **Settings** (pinned at the bottom) | `/settings` | Ctrl+5, Ctrl+, | The app only: language, viewer count display, initial setup, theme, shortcuts, session recording, the server. |
+
+**Rail.** On the left in the desktop context. Expanded (icon + label) or collapsed to icons (the label as tooltip and accessible name), toggled by the user and remembered per device. Settings sits at the bottom, apart from the feature sections. The top bar keeps the viewers, uptime and recording badge on every section, so the stream stays in sight; the layout switcher and Edit belong to Panel and show only there. The rail replaces the top bar's gear button. The status bar stays on every section.
+
+**OBS dock and phone.** In the `dock` and `mobile` contexts the rail becomes a **bottom icon bar** with the same five items in the same order: at least 44 px targets, short labels when they fit, icons only otherwise, never horizontal scroll.
+
+**Sections never interrupt the stream.** The core keeps running whatever the UI shows, and so does the dashboard: the Panel stays **mounted** (hidden and inert) while another section is shown, so chat, the feed and the alert queue keep their state and returning to Panel is instant, with the same tabs, scroll and selected message. Leaving Panel ends edit mode (Done: changes are already saved). While Panel is hidden, its rail item shows an **activity badge**: the number of interaction events (`StreamEvent`, not chat messages) since the user left, `99+` above 99, part of the item's accessible name and cleared on return.
+
+**Section pages.** The other sections use the Settings layout of #343 and #350: a grouped menu and one page at a time, a menu → page drill-down in the dock and on the phone. A section with one page shows it without the menu.
+
+**Routes.** Every section and page has a URL (`/<section>/<page>`), built on the History API with no router dependency, so deep links, reload, Back and Forward work. `?view=` and `?lang=` are kept across navigation. The core's SPA fallback already serves client routes; it never serves them for `/api` or `/overlay`. Unknown paths open Panel. Old Settings links redirect (history replace) to the new place: `/settings/<old page id>` and the in-app "Alert settings" link (#346) of the alert queue widget. The overlay editor's unsaved-changes guard also runs on a section switch and on Back.
+
+**Keyboard and accessibility.** Ctrl+1…5 open the sections in rail order (in a plain browser tab the browser may keep them; the desktop app and the OBS dock get them), and Ctrl+, opens Settings as before. The rail is a `<nav>` landmark of links with `aria-current="page"` on the current section; Tab reaches it, arrow keys, Home and End move between items, focus is always visible (the `accent` ring). A section is a place, not a dialog: Escape does not leave it.
+
+**Where today's Settings pages go:**
+
+| Today (Settings → group → page, page id) | v26 |
+|---|---|
+| General → Language (`language`) | Settings → General → Language |
+| General → Viewer count (`viewers`) | Settings → General → Viewer count |
+| General → Initial setup (`setup`) | Settings → General → Initial setup |
+| Connections → Sources (`sources`) | Connections → Sources |
+| Connections → Streamer.bot action pack (`bridgePack`) | Connections → Streamer.bot action pack |
+| OBS → OBS connection (`obs`) | Connections → OBS |
+| OBS → Browser sources (`browserSources`, the dock URL) | Connections → OBS (same page) |
+| Overlays → Overlay widgets (`overlayWidgets`) | Alerts & overlays → Overlay widgets |
+| Overlays → Alerts (`alerts`) | Alerts & overlays → Alerts |
+| Stream → Stream info (`streamInfo`) | Stream → Stream info |
+| Appearance → Theme (`theme`) | Settings → Appearance → Theme |
+| Advanced → Record session (`recordSession`) | Settings → Advanced → Record session |
+| Advanced → Keyboard shortcuts (`shortcuts`) | Settings → Advanced → Keyboard shortcuts |
+| Advanced → Server (`server`) | Settings → Advanced → Server |
+
+**Where new features go.** Ask in order; the first yes wins:
+
+1. Is it watched or used live, while streaming, next to chat? → a **dashboard widget** on the **Panel** (§5). Its setup, if any, goes to one of the sections below.
+2. Does it render on stream through an OBS Browser Source, or is it an alert output? → **Alerts & overlays** (e.g. TTS voices for alerts, sound alerts).
+3. Does it set what the stream is or what viewers can do in it? → **Stream** (e.g. polls, predictions, goals, timers, chat commands).
+4. Does it link HypeDesk to another program, device or account? → **Connections** (e.g. the MCP server and its token, Stream Deck, direct platform logins, webhooks).
+5. Would it matter even with no stream and no connection: how the app looks or behaves, or fixing it? → **Settings** (e.g. updates, diagnostics, logs, data folder).
+
+A feature can have a widget on the Panel and a page in one section (polls: run them live from a widget, prepare them under Stream). A sixth section is a BRIEF change.
 
 
 ---
@@ -551,6 +604,7 @@ Rules: configuration changes are applied as a **preview** first and the user con
 - [ ] Phase 2 widgets (alerts, stream info, polls, OBS, goals, active viewers).
 - [ ] Overlay widgets (§6): one open standard for every OBS overlay, isolated origin, runtime API, official Alert Box, Chat, Goals and info bar widgets; goals and stream info in the core. → #307–#313
 - [ ] Overlay editor (§6, v25): full-screen editor per instance with live preview, drafts, preview-only tests and "Test live", `rect` fields with drag/resize handles. → #416
+- [ ] App navigation (§6, v26): left rail with Panel, Alerts & overlays, Stream, Connections and Settings, section routes, dock/phone bottom bar, app-only Settings. → #443
 - [ ] Full MCP server (section 7) + `docs/mcp.md`.
 - [ ] Direct sources: Twitch (EventSub + Helix), Kick (Pusher chat + official API for actions), direct TikTok connector.
 - [ ] Mobile view over LAN with token/QR.
