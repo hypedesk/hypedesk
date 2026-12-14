@@ -486,17 +486,33 @@ describe("checking for updates (#452)", () => {
     expect(http).toHaveBeenCalledTimes(2);
   });
 
-  test("start checks at once, then every hour", async () => {
+  test("start checks once, then only when asked (#455)", async () => {
     vi.useFakeTimers();
     const http = github();
-    const stop = make(http).start();
+    make(http).start();
     expect(http).toHaveBeenCalledOnce();
-    await vi.advanceTimersByTimeAsync(59 * 60_000);
+    await vi.advanceTimersByTimeAsync(3 * 60 * 60_000);
     expect(http).toHaveBeenCalledOnce();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(http).toHaveBeenCalledTimes(2);
-    stop();
-    await vi.advanceTimersByTimeAsync(60 * 60_000);
-    expect(http).toHaveBeenCalledTimes(2);
+  });
+
+  test("GET ?wait=1 answers once the check at startup finished (#455)", async () => {
+    let answer = (_: Response) => {};
+    const http = vi.fn(() => new Promise<Response>((r) => (answer = r)));
+    const u = make(http as unknown as ReturnType<typeof github>);
+    u.start();
+    const waiting = read(u, "/?wait=1");
+    expect(await read(u)).not.toHaveProperty("checkedAt");
+    answer(Response.json([]));
+    expect((await waiting).checkedAt).toEqual(expect.any(Number));
+  });
+
+  test("GET ?wait=1 gives up after 15 s, and answers at once without a check at startup", async () => {
+    vi.useFakeTimers();
+    const u = make(vi.fn(() => new Promise<Response>(() => {})) as never);
+    expect(await read(u, "/?wait=1")).toMatchObject({ status: "none" });
+    u.start();
+    const waiting = read(u, "/?wait=1");
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await waiting).not.toHaveProperty("checkedAt");
   });
 });

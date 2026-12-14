@@ -139,7 +139,7 @@ export async function runDesktop({
   // SIGHUP: the console window was closed (Windows gives a few seconds to clean up).
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
     process.once(signal, () => quit(signal));
-  // Every hour (#452), and whenever the dashboard asks (POST /api/update/check).
+  // Now, and whenever the dashboard asks (#455): shown again from the tray, or Check for updates.
   updater?.start();
 
   console.log(`HypeDesk is running on ${url}. Open it in the HypeDesk app or a browser.`);
