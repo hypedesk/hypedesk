@@ -17,15 +17,12 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionsMenu } from "../../ActionsMenu.tsx";
 import { ActionButton } from "../../action.tsx";
+import { noStore } from "../../core-host.ts";
 import { sendJson } from "../../messages.ts";
 import "./goals.css";
 
-const none: Store<readonly Goal[] | undefined> = {
-  get: () => undefined,
-  subscribe: () => () => {},
-};
 /** The core's goals; the dashboard provides `CoreHost.goals`. */
-export const GoalsContext = createContext(none);
+export const GoalsContext = createContext<Store<readonly Goal[] | undefined>>(noStore);
 
 const api = (path: string, method: string, body?: unknown) =>
   sendJson<void>(`/api/goals${path}`, method, body);

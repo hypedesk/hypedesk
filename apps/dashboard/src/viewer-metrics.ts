@@ -14,6 +14,12 @@ export function streamStart(stats: readonly ViewerStats[]): number | undefined {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** HH:MM:SS of a duration in ms. */
+export const hms = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+};
+
 /** HH:MM:SS since `start`, ticking every second; null without a start. */
 function useUptime(start: number | undefined): string | null {
   const [now, setNow] = useState(Date.now);
@@ -23,9 +29,7 @@ function useUptime(start: number | undefined): string | null {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [start]);
-  if (start === undefined) return null;
-  const s = Math.max(0, Math.floor((now - start) / 1000));
-  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  return start === undefined ? null : hms(now - start);
 }
 
 /** Stats of each reporting platform in a fixed order, their total (null before any) and uptime. */

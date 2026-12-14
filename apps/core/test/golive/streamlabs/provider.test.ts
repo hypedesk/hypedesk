@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import {
-  createStreamlabsProvider,
-  mask,
-  StreamKeyError,
-} from "../../../src/golive/streamlabs/index.ts";
+import { createStreamlabsProvider, StreamKeyError } from "../../../src/golive/streamlabs/index.ts";
+import { mask } from "../../../src/log.ts";
 
 const TOKEN = "FAKE-token-ABCDEFGHIJKLMNOP";
 const BASE = "https://streamlabs.com/api/v5/slobs/tiktok";

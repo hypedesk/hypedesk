@@ -2,15 +2,20 @@
 // The HypeDesk Bridge action pack (#191, spike #3): generated from HypeDeskBridge.cs, checked against
 // a real Streamer.bot 1.0.7 export of the same action (fixtures/streamerbot/HypeDeskBridge.export.sb).
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
 import { BRIDGE_PACK } from "../../../src/sources/streamerbot/bridge/pack.generated.ts";
 import {
   BRIDGE_SOURCE_PATH,
   buildPack,
-  decodePack,
   encodePack,
 } from "../../../src/sources/streamerbot/bridge/pack.ts";
 import { BRIDGE_ACTION } from "../../../src/sources/streamerbot/index.ts";
+
+// base64("SBAE" + gzip(JSON)), the inverse of encodePack.
+// biome-ignore lint/suspicious/noExplicitAny: Streamer.bot export JSON is untyped
+const decodePack = (s: string): any =>
+  JSON.parse(gunzipSync(Buffer.from(s.trim(), "base64").subarray(4)).toString("utf8"));
 
 const source = readFileSync(BRIDGE_SOURCE_PATH, "utf8");
 const realExport = readFileSync(

@@ -12,7 +12,7 @@ type Level = "debug" | "info" | "warn" | "error";
 export type LogWrite = (level: Level, text: string) => void;
 
 /** First 4 characters plus the length, as everywhere else in the core. */
-export const mask = (s: string) => `${s.slice(0, 4)}…(${s.length} chars)`;
+export const mask = (s?: string | null) => (s ? `${s.slice(0, 4)}…(${s.length} chars)` : "<empty>");
 
 const known = new Set<string>();
 /** Called by the SecretStore for every value it reads or writes. Short values would mask noise. */

@@ -14,6 +14,7 @@ import type {
   StreamTarget,
   StreamTargetId,
 } from "@hypedesk/shared";
+import { mask } from "../../log.ts";
 import { MessageError, toMessage } from "../../messages.ts";
 
 export interface GoLiveSettings {
@@ -83,9 +84,6 @@ export const TARGETS: { id: StreamTargetId; label: string }[] = [
   { id: "obs-main", label: "OBS main output" },
   { id: "clipboard", label: "Copy server and key" },
 ];
-
-/** First 4 characters plus the length (AGENTS.md). */
-export const mask = (secret: string) => `${secret.slice(0, 4)}…(${secret.length} chars)`;
 
 const redact = (text: string, secrets: (string | undefined)[]) =>
   secrets.reduce<string>((t, s) => (s ? t.split(s).join(mask(s)) : t), text);

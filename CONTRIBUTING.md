@@ -105,7 +105,6 @@ Themes are JSON token files; no code is needed. See [`docs/theming.md`](docs/the
 Widgets only use theme tokens, never hardcoded colors ([BRIEF §6](docs/BRIEF.md#themes)), so every theme, including community ones, restyles them completely. `bun run lint` runs `scripts/check-colors.ts`, which CI enforces on widget code and styles:
 
 - `apps/dashboard/src/widgets/**`
-- `apps/overlays/src/**`
 - `packages/widget-sdk/examples/**`
 
 (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.css` and `.html` files). `packages/theme-kit` is out of scope because it defines the tokens.

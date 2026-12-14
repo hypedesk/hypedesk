@@ -5,16 +5,12 @@
 // base64-encoded in `byteCode`. https://docs.streamer.bot/guide/core/import-export
 // `bun run bridge-pack` (apps/core) writes pack.generated.ts; the core serves that string.
 import { fileURLToPath } from "node:url";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { BRIDGE_ACTION } from "../index.ts";
 
 export const BRIDGE_SOURCE_PATH = fileURLToPath(new URL("./HypeDeskBridge.cs", import.meta.url));
 
 const MAGIC = "SBAE";
-
-// biome-ignore lint/suspicious/noExplicitAny: Streamer.bot export JSON is untyped
-export const decodePack = (s: string): any =>
-  JSON.parse(gunzipSync(Buffer.from(s.trim(), "base64").subarray(MAGIC.length)).toString("utf8"));
 
 export const encodePack = (pack: unknown): string =>
   Buffer.concat([Buffer.from(MAGIC), gzipSync(JSON.stringify(pack))]).toString("base64");

@@ -158,7 +158,7 @@ test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
   });
   setup();
   expect(await screen.findByText(/Start your stream in Aitum Vertical "TikTok"/)).toBeTruthy();
-  expect(screen.getByText("01:05")).toBeTruthy();
+  expect(screen.getByText("00:01:05")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "End TikTok LIVE" }));
   await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /end"));
 });

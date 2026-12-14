@@ -3,7 +3,6 @@
 // and the one copy button, which says whether anything was copied.
 import { type ActionButtonProps, ActionButton as Base } from "@hypedesk/ui";
 import { useTranslation } from "react-i18next";
-import { copyText } from "./clipboard.ts";
 
 type Props = Omit<ActionButtonProps, "doneLabel" | "errorLabel"> &
   Partial<Pick<ActionButtonProps, "doneLabel" | "errorLabel">>;
@@ -32,7 +31,15 @@ export function CopyButton({
 }: Omit<Props, "onAction"> & { text: string | (() => Promise<string>); target?: string }) {
   const { t } = useTranslation();
   const onAction = async () => {
-    if (await copyText(typeof text === "string" ? text : await text())) return;
+    const value = typeof text === "string" ? text : await text();
+    // `navigator.clipboard` is undefined on a LAN http:// origin, and writeText may refuse.
+    if (
+      await navigator.clipboard?.writeText(value).then(
+        () => true,
+        () => false,
+      )
+    )
+      return;
     const el = target ? document.getElementById(target) : null;
     if (el) getSelection()?.selectAllChildren(el);
     throw new Error(el ? "selected" : "failed");
