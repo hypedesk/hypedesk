@@ -99,7 +99,9 @@ It opens the instance's read-only socket (`/w/<instanceId>/ws`) and reconnects w
 doubling to 10 s) when the core restarts, except on close code `4404` (instance deleted). In the
 overlay editor the page URL carries `?preview=<token>` (a preview session, #410): the runtime passes
 it to the socket, which then gets the stream data but no queue alerts, only the editor's "Test"
-alerts (`play` 0), and `resumeQueue()` sends nothing. Window events:
+alerts (`play` 0), and `resumeQueue()` sends nothing. The editor's unsaved changes reach only that
+page (#411): as `hypedesk:settings`, or as a reload with the draft filled in when a changed field is
+used in a `{{field}}` placeholder. Window events:
 
 - `onWidgetLoad` once, after the replay: `{ fieldData, channel, session, recents, messages, currency, instance }`.
   There is no `canvas`: each instance has its own URL and the user sizes it in OBS (#312, #313).

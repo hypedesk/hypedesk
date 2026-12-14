@@ -71,6 +71,12 @@ export function changedValues(base: FieldData, values: FieldData): Record<string
   );
 }
 
+/** What Save sends: a `rect` moved or sized past the edge comes back into the viewport. */
+export const clampValues = (fields: Fields, values: FieldData): FieldData =>
+  Object.fromEntries(
+    Object.entries(values).map(([k, v]) => [k, fields[k] ? clampValue(fields[k], v) : v]),
+  );
+
 const isMedia = (f: { type: string }) => f.type.endsWith("-input");
 const RECT_PARTS = ["x", "y", "width", "height"] as const;
 
@@ -274,26 +280,31 @@ function Input({
 
 export interface WidgetFieldsFormProps {
   fields: Fields;
-  /** The instance's effective values (defaults ← data.json ← instance settings). */
+  /** The values shown: the editor's draft (#411) over defaults ← data.json ← instance settings. */
   values: FieldData;
+  onChange(name: string, value: unknown): void;
+  /** Unsaved changes: Discard is enabled. */
+  dirty: boolean;
   media: MediaOption[];
-  /** Saves; rejects with the core's `issues` to show next to the form. */
-  onSave(values: FieldData): Promise<void>;
+  /** Saves the values; rejects with the core's `issues` to show next to the form. */
+  onSave(): Promise<void>;
+  /** Back to the saved values. */
+  onDiscard(): Promise<void>;
   onButton(field: string): Promise<unknown>;
-  onClose(): void;
 }
 
 export function WidgetFieldsForm({
   fields,
-  values: initial,
+  values,
+  onChange,
+  dirty,
   media,
   onSave,
+  onDiscard,
   onButton,
-  onClose,
 }: WidgetFieldsFormProps) {
   const { t } = useTranslation();
   const uid = useId();
-  const [values, setValues] = useState(initial);
   const [issues, setIssues] = useState<string[]>([]);
   const groups = new Map<string, [string, Field][]>();
   for (const entry of Object.entries(fields)) {
@@ -301,10 +312,7 @@ export function WidgetFieldsForm({
     const g = entry[1].group ?? "";
     groups.set(g, [...(groups.get(g) ?? []), entry]);
   }
-  // What Save sends: a `rect` moved or sized past the edge comes back into the viewport.
-  const clamped = Object.fromEntries(
-    Object.entries(values).map(([k, v]) => [k, fields[k] ? clampValue(fields[k], v) : v]),
-  );
+  const clamped = clampValues(fields, values);
   const errors = Object.entries(fields).flatMap(([name, f]) => {
     const e = checkValue(f, clamped[name]);
     return e ? [`${f.label ?? name}: ${e}`] : [];
@@ -314,8 +322,7 @@ export function WidgetFieldsForm({
   const save = async () => {
     if (errors.length) throw new Error("invalid");
     try {
-      await onSave(clamped);
-      setValues(clamped);
+      await onSave();
       setIssues([]);
     } catch (e) {
       const list = (e as { issues?: { field?: string; message: string }[] }).issues;
@@ -345,7 +352,7 @@ export function WidgetFieldsForm({
             field={f}
             value={values[name]}
             media={media}
-            onChange={(v) => setValues((old) => ({ ...old, [name]: v }))}
+            onChange={(v) => onChange(name, v)}
             onButton={() => onButton(name)}
           />
         </Box>
@@ -378,9 +385,15 @@ export function WidgetFieldsForm({
         <ActionButton type="submit" onAction={save} errorLabel={null}>
           {t("overlayWidgets.form.save")}
         </ActionButton>
-        <button type="button" className="hd-button" onClick={onClose}>
-          {t("overlayWidgets.form.close")}
-        </button>
+        <ActionButton
+          disabled={!dirty}
+          onAction={async () => {
+            await onDiscard();
+            setIssues([]);
+          }}
+        >
+          {t("overlayWidgets.form.discard")}
+        </ActionButton>
       </div>
     </form>
   );

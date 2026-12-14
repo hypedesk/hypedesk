@@ -1034,7 +1034,7 @@
     },
     "form": {
       "save": "Guardar ajustes",
-      "close": "Cerrar",
+      "discard": "Descartar cambios",
       "invalid": "Corregí estos ajustes:",
       "pickColor": "Elegir un color",
       "mediaPlaceholder": "assets/archivo.webm, library:archivo.webm o https://…",
@@ -1086,7 +1086,10 @@
       "refresh": "Actualizar",
       "shooting": "Tomando captura…",
       "obsOff": "Escenas de OBS no disponibles: {{reason}}",
-      "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?"
+      "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?",
+      "unsaved": "Tenés cambios sin guardar. ¿Salir sin guardar?",
+      "unsavedBadge": "Cambios sin guardar",
+      "draftFailed": "La vista previa no recibió tu último cambio. ¿El core está en marcha?"
     }
   },
   "goals": {
