@@ -314,6 +314,103 @@ test("a rect field: the form's numbers and anchor are clamped on save and fill {
   await request.delete(`/api/widgets/${id}`);
 });
 
+test("rect handles over the preview: drag, resize and arrows are a draft the real page follows; Discard reverts (#413)", async ({
+  page,
+  request,
+}) => {
+  const id = uid("e2e").toLowerCase();
+  const { instances } = await install(request, id);
+  const instance = instances[0];
+  if (!instance) throw new Error("no first instance");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Overlay widgets" }).click();
+  const card = page.getByRole("article", { name: "E2E widget" }).last();
+  await card.getByRole("button", { name: "Edit E2E widget" }).click();
+  const editor = page.getByRole("dialog", { name: "E2E widget" });
+  const inner = editor.frameLocator("iframe").locator("#box");
+  await expect(inner).toHaveCSS("left", "192px");
+  const handle = editor.getByRole("button", { name: "Box" });
+  const canvas = await editor.locator(".hd-preview-canvas").boundingBox();
+  if (!canvas) throw new Error("no canvas");
+  // The box sits over the widget's own element, through the canvas scale (once the draft is in).
+  const aligned = () =>
+    expect
+      .poll(async () => {
+        const [a, b] = [await handle.boundingBox(), await inner.boundingBox()];
+        return (["x", "y", "width", "height"] as const).every(
+          (k) => Math.abs((a?.[k] ?? 0) - (b?.[k] ?? -9)) < 1.5,
+        );
+      })
+      .toBe(true);
+  /** A percent input, to the pointer's precision. */
+  const near = (input: ReturnType<typeof editor.getByLabel>, n: number) =>
+    expect.poll(async () => Math.abs(Number(await input.inputValue()) - n)).toBeLessThan(0.3);
+  await aligned();
+
+  // Drag by 10 % × 10 % of the frame → x 20, y 20; the real page reloads with the draft.
+  const start = await handle.boundingBox();
+  if (!start) throw new Error("no box");
+  await page.mouse.move(start.x + 30, start.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 30 + canvas.width / 20, start.y + 30 + canvas.height / 20, {
+    steps: 4,
+  });
+  await page.mouse.move(start.x + 30 + canvas.width / 10, start.y + 30 + canvas.height / 10, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  // Selecting the box opened its group in the form.
+  const group = editor.getByRole("group", { name: "Box" });
+  await expect(group).toHaveAttribute("data-selected", "true");
+  await near(group.getByLabel("X (%)"), 20);
+  await near(group.getByLabel("Y (%)"), 20);
+  await aligned();
+
+  // The selected box has handles: the bottom-right one resizes to 30 % × 30 %.
+  const se = handle.locator('[data-handle="se"]');
+  const corner = await se.boundingBox();
+  if (!corner) throw new Error("no handle");
+  await page.mouse.move(corner.x + 5, corner.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 5 + canvas.width / 10, corner.y + 5 + canvas.height / 10, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await near(group.getByLabel("Width (%)"), 30);
+  await near(group.getByLabel("Height (%)"), 30);
+  await aligned();
+
+  // Arrows: 1 %, Shift 10 %.
+  await handle.focus();
+  const [x, y] = [
+    Number(await group.getByLabel("X (%)").inputValue()),
+    Number(await group.getByLabel("Y (%)").inputValue()),
+  ];
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(group.getByLabel("X (%)")).toHaveValue(String(Math.round((x - 1) * 100) / 100));
+  await expect(group.getByLabel("Y (%)")).toHaveValue(String(Math.round((y + 10) * 100) / 100));
+  await aligned();
+
+  // Nothing was saved; Discard brings the page back.
+  const saved = async () =>
+    (await (await request.get("/api/widgets")).json())
+      .find((w: { id: string }) => w.id === id)
+      .instances.find((i: { id: string }) => i.id === instance.id).data;
+  expect(await saved()).toEqual({});
+  await editor.getByRole("button", { name: "Discard changes" }).click();
+  await expect(inner).toHaveCSS("left", "192px");
+  await expect(inner).toHaveCSS("width", "384px");
+  await aligned();
+
+  // Hidden handles let the page through untouched.
+  await editor.getByRole("button", { name: "Handles" }).click();
+  await expect(handle).toHaveCount(0);
+  await request.delete(`/api/widgets/${id}`);
+});
+
 test("the editor background: an OBS scene screenshot, retaken on Refresh (#415)", async ({
   page,
   request,

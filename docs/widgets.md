@@ -58,8 +58,13 @@ canvas). Declare one for anything the user should place: an alert box, a chat co
   change; `min` is `{ width?, height? }` in percent.
 
 In the overlay editor the user drags and resizes the box over the preview; the settings form shows it
-as numbers and an anchor picker. Use the parts as placeholders, or `fieldData.box` (the object) in
-`widget.js` and on `hypedesk:settings`:
+as numbers and an anchor picker. Every `rect` field gets its own box there, named by its `label`. The
+handles follow the declaration: `resize: "width"` gives left and right handles only, `"height"` top
+and bottom, `"none"` none (the box still moves), and `lockAspect` gives corner handles that keep the
+ratio. Edges snap to the canvas edges and center; the arrow keys move the box by 1 % (Shift: 10 %).
+The editor draws the box from the value alone, so it lines up with your element only if the element
+uses the value as-is: position it like the example below. Use the parts as placeholders, or
+`fieldData.box` (the object) in `widget.js` and on `hypedesk:settings`:
 
 ```css
 #box {

@@ -1089,7 +1089,10 @@
       "previewFailed": "The preview could not start. Is the core running?",
       "unsaved": "You have unsaved changes. Leave without saving?",
       "unsavedBadge": "Unsaved changes",
-      "draftFailed": "The preview did not get your last change. Is the core running?"
+      "draftFailed": "The preview did not get your last change. Is the core running?",
+      "handles": "Handles",
+      "box": "movable box",
+      "boxHint": "Drag to move, or use the arrow keys (Shift for 10 %). Drag the corners or edges to resize; Shift keeps the proportions."
     }
   },
   "goals": {
