@@ -2,6 +2,8 @@
 
 # Contributing to HypeDesk
 
+Before adding files, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): where each kind of file goes and where its tests live.
+
 ## Developer Certificate of Origin (DCO)
 
 HypeDesk uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a CLA. By signing off a commit you certify that you wrote it, or otherwise have the right to submit it under the project's licenses.
