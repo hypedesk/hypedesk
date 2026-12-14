@@ -152,3 +152,79 @@ test("the official Info bar shows LIVE in the page language", async ({ page, req
   await expect(page.getByText("EN VIVO")).toBeVisible();
   await expect(page.getByText("Streamer", { exact: true })).toBeVisible();
 });
+
+// #414: each official widget places itself from its `box` rect field, so the editor's handles line
+// up with it on both canvases and a drag reaches the page live; a plain /w/<id>/ page without the
+// field looks as before (the default), and nothing about the URL changes.
+const OFFICIAL = [
+  { id: "alert-box", name: "Alert Box", label: "Alert box", element: "#alert", full: true },
+  { id: "chat", name: "Chat", label: "Chat column", element: "#chat", full: true },
+  { id: "info-bar", name: "Info bar", label: "Info bar", element: "#box", full: false },
+  { id: "goals", name: "Goals", label: "Goals", element: "#goals", full: true },
+];
+for (const w of OFFICIAL)
+  test(`the official ${w.name} sits in its box: plain page and editor handles (#414)`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // An instance saved before #414 (no `box`): the widget fills the page as it did.
+    const old = await addInstance(request, w.id, uid(`${w.name} old`));
+    expect(old.url).toMatch(/\/w\/[0-9a-f]+\/$/);
+    await page.goto(old.url);
+    const el = page.locator(w.element);
+    await expect(el).toHaveCSS("left", "0px");
+    await expect(el).toHaveCSS("width", "1280px");
+    // The bar keeps its own size at the top-left corner of an 8 % box.
+    expect(await el.evaluate((e) => Math.round(e.getBoundingClientRect().height))).toBe(
+      w.full ? 720 : 58,
+    );
+    if (!w.full) expect(await page.locator("#bar").boundingBox()).toMatchObject({ x: 0, y: 0 });
+
+    // A saved box places it, in percent of the page.
+    const box = { x: 10, y: 20, width: 50, height: 40 };
+    const placed = await addInstance(request, w.id, uid(`${w.name} placed`), { box });
+    await page.goto(placed.url);
+    await expect(el).toHaveCSS("left", "128px");
+    await expect(el).toHaveCSS("top", "144px");
+    await expect(el).toHaveCSS("width", "640px");
+    await expect(el).toHaveCSS("height", "288px");
+
+    // In the editor the handle box covers the element on 16:9 and 9:16, and a drag moves it live.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Overlay widgets" }).click();
+    const instanceName = (await (await request.get("/api/widgets")).json())
+      .find((x: { id: string }) => x.id === w.id)
+      .instances.find((i: { id: string }) => placed.url.includes(i.id)).name as string;
+    await page.getByRole("button", { name: `Edit ${instanceName}` }).click();
+    const editor = page.getByRole("dialog", { name: w.name });
+    const inner = editor.frameLocator("iframe").locator(w.element);
+    const handle = editor.getByRole("button", { name: w.label, exact: true });
+    const aligned = () =>
+      expect
+        .poll(async () => {
+          const [a, b] = [await handle.boundingBox(), await inner.boundingBox()];
+          return (["x", "y", "width", "height"] as const).every(
+            (k) => Math.abs((a?.[k] ?? 0) - (b?.[k] ?? -9)) < 1.5,
+          );
+        })
+        .toBe(true);
+    await aligned();
+    const start = await handle.boundingBox();
+    const canvas = await editor.locator(".hd-preview-canvas").boundingBox();
+    if (!start || !canvas) throw new Error("no box");
+    await page.mouse.move(start.x + 20, start.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 20 + canvas.width / 10, start.y + 20, { steps: 4 });
+    await page.mouse.up();
+    await expect(editor.getByRole("group", { name: w.label }).getByLabel("X (%)")).not.toHaveValue(
+      "10",
+    );
+    await aligned();
+    await editor.getByRole("button", { name: "9:16" }).click();
+    await aligned();
+    await editor.getByRole("button", { name: "Discard changes" }).click();
+    await aligned();
+  });

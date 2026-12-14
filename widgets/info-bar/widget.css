@@ -4,8 +4,34 @@ body {
   margin: 0;
   background: transparent;
 }
+/* The bar sits in the `box` field (widget.js sets it; these values are its default), at its anchor,
+   as wide as its content and never wider than the box. */
+#box {
+  position: absolute;
+  left: 0%;
+  top: 0%;
+  width: 100%;
+  height: 8%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+#box[data-anchor^="center"] {
+  align-items: center;
+}
+#box[data-anchor^="bottom"] {
+  align-items: flex-end;
+}
+#box[data-anchor$="center"] {
+  justify-content: center;
+}
+#box[data-anchor$="right"] {
+  justify-content: flex-end;
+}
 #bar {
   display: inline-flex;
+  max-width: 100%;
+  overflow: hidden;
   align-items: center;
   gap: 12px;
   padding: 6px 14px;

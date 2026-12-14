@@ -24,7 +24,7 @@ Everything HypeDesk puts on stream is an **overlay widget**, served from its own
 
 1. In HypeDesk, **Settings** → **Overlays** → **Overlay widgets**. Next to the widget, type an instance name and press **Add instance**. **Settings of <name>** → **Save settings** changes it.
 2. **Copy URL of <name>**. It looks like `http://127.0.0.1:4849/w/<instance>/`. Add `?lang=es` for Spanish texts.
-3. In your scene, **+** → **Browser** → paste the URL. Size and place the source in OBS: the widget fills it. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
+3. In your scene, **+** → **Browser** → paste the URL. Let the source cover the whole canvas and place the widget in HypeDesk: **Edit** opens its editor, where the **Layout** box (the alert box, the chat column, the bar, the goals) is dragged and resized over a preview. Instances made before the editor fill the source, so sources you sized in OBS keep their look. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
 
 Every instance shows the same alert at the same time, and settings changes show up live. The old `/overlay/chat` and `/overlay/alerts` URLs now send OBS to your first Chat or Alert Box instance, or explain how to move.
 
@@ -59,12 +59,12 @@ Change the widget's settings in HypeDesk, not in OBS: the source shows them and 
 
 The Browser Source's **Custom CSS** box is applied on top of the overlay. Useful selectors in the Chat widget:
 
-| Selector       | What it is                       |
-| -------------- | -------------------------------- |
-| `#chat`        | The message list (full height)   |
-| `#chat > li`   | One message                      |
-| `.name`        | The sender's name                |
-| `.emote`       | An emote image                   |
+| Selector     | What it is                        |
+| ------------ | --------------------------------- |
+| `#chat`      | The message list (its Layout box) |
+| `#chat > li` | One message                       |
+| `.name`      | The sender's name                 |
+| `.emote`     | An emote image                    |
 
 Examples:
 

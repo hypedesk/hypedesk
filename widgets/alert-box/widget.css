@@ -1,15 +1,37 @@
 /* SPDX-License-Identifier: MIT */
-/* The alert fills the browser source: size and place it in OBS. Transparent background.
-   --text-color, --highlight-color and --media-fit come from the fields (widget.js), so they
-   change live with the settings. */
+/* The browser source covers the canvas; the alert fills the `box` field (widget.js sets it, these
+   values are its default). Transparent background. --text-color, --highlight-color and
+   --media-fit come from the fields too, so they change live with the settings. */
 html,
-body,
-#alert {
+body {
   margin: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: transparent;
+}
+#alert {
+  position: absolute;
+  left: 0%;
+  top: 0%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* The box's anchor: where media smaller than the box sits, and how the text aligns. */
+  --anchor-x: center;
+  --anchor-y: center;
+}
+#alert[data-anchor$="left"] {
+  --anchor-x: left;
+}
+#alert[data-anchor$="right"] {
+  --anchor-x: right;
+}
+#alert[data-anchor^="top"] {
+  --anchor-y: top;
+}
+#alert[data-anchor^="bottom"] {
+  --anchor-y: bottom;
 }
 .alert {
   position: absolute;
@@ -21,13 +43,14 @@ body,
   width: 100%;
   height: 100%;
   object-fit: var(--media-fit, contain);
+  object-position: var(--anchor-x) var(--anchor-y);
 }
 .alert > .text {
   position: absolute;
   left: 4%;
   right: 4%;
   translate: 0 -50%;
-  text-align: center;
+  text-align: var(--anchor-x);
   line-height: 1.15;
   overflow-wrap: anywhere;
   font-family: var(--font-overlay, Inter, system-ui, sans-serif);

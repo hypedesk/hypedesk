@@ -12,7 +12,7 @@ JavaScript, no build step. Copy one, change its `id`, and install the folder or 
 
 | Widget | Shows | Good example of |
 | --- | --- | --- |
-| [`alert-box`](../widgets/alert-box) | The alert queue's current alert | Numbered variations as fields, media and sound, `{placeholders}` as text, `HypeDesk.resumeQueue()` |
+| [`alert-box`](../widgets/alert-box) | The alert queue's current alert | Numbered variations as fields, media and sound, `{placeholders}` as text, `HypeDesk.resumeQueue()`, a `rect` with an anchor |
 | [`chat`](../widgets/chat) | Multichat | The replayed chat in `onWidgetLoad`, deletions, settings that change live |
 | [`info-bar`](../widgets/info-bar) | Name, platforms, LIVE, game, a goal | Session data (`streamInfo`, `goals`) and `onSessionUpdate` |
 | [`goals`](../widgets/goals) | Goals with progress | `hypedesk:goals` |

@@ -75,8 +75,20 @@ function add(m) {
 
 // Settings can change live: re-apply without reloading. Messages of a platform you just
 // switched off are dropped (they come back with the next ones).
+// The `box` field (a rect in percent of the page) places the widget. The overlay editor draws its
+// handles from the same value, so the element uses it as-is.
+function place(el, box) {
+  if (!box) return;
+  el.style.left = `${box.x}%`;
+  el.style.top = `${box.y}%`;
+  el.style.width = `${box.width}%`;
+  el.style.height = `${box.height}%`;
+  if (box.anchor) el.dataset.anchor = box.anchor;
+}
+
 function applySettings(fieldData) {
   cfg = fieldData;
+  place(list, cfg.box);
   list.style.fontSize = Number(cfg.fontSize) > 0 ? `${cfg.fontSize}px` : "";
   for (const li of [...list.children]) if (!shown(li.dataset.platform)) li.remove();
   trim();

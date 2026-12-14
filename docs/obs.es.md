@@ -26,7 +26,7 @@ Todo lo que HypeDesk pone en el stream es un **overlay widget**, servido desde s
 
 1. En HypeDesk, **Configuración** → **Overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Ajustes de <nombre>** → **Guardar ajustes** la cambia.
 2. **Copiar URL de <nombre>**. Es como `http://127.0.0.1:4849/w/<instancia>/`. Agregá `?lang=es` para los textos en español.
-3. En tu escena, **+** → **Browser** → pegá la URL. El tamaño y la posición se eligen en OBS: el widget ocupa toda la fuente. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
+3. En tu escena, **+** → **Browser** → pegá la URL. Dejá que la fuente cubra todo el lienzo y ubicá el widget en HypeDesk: **Editar** abre su editor, donde la caja de **Layout** (la caja de alertas, la columna del chat, la barra, los objetivos) se arrastra y se redimensiona sobre una vista previa. Las instancias creadas antes del editor ocupan toda la fuente, así que las fuentes que ajustaste en OBS se ven igual. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
 
 Todas las instancias muestran la misma alerta al mismo tiempo, y los cambios de ajustes se ven en vivo. Las URLs viejas `/overlay/chat` y `/overlay/alerts` ahora llevan a OBS a tu primera instancia de Chat o Alert Box, o explican cómo pasarte.
 
@@ -61,12 +61,12 @@ Cambiá los ajustes del widget en HypeDesk, no en OBS: la fuente muestra esos aj
 
 El cuadro **Custom CSS** de la Browser Source se aplica encima del overlay. Selectores útiles en el widget Chat:
 
-| Selector       | Qué es                            |
-| -------------- | --------------------------------- |
-| `#chat`        | La lista de mensajes (alto total) |
-| `#chat > li`   | Un mensaje                        |
-| `.name`        | El nombre de quien escribe        |
-| `.emote`       | La imagen de un emote             |
+| Selector     | Qué es                                   |
+| ------------ | ---------------------------------------- |
+| `#chat`      | La lista de mensajes (su caja de Layout) |
+| `#chat > li` | Un mensaje                               |
+| `.name`      | El nombre de quien escribe               |
+| `.emote`     | La imagen de un emote                    |
 
 Ejemplos:
 

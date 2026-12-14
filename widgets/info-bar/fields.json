@@ -1,4 +1,12 @@
 {
+  "box": {
+    "type": "rect",
+    "label": "Info bar",
+    "group": "Layout",
+    "value": { "x": 0, "y": 0, "width": 100, "height": 8, "anchor": "top-left" },
+    "resize": "width",
+    "min": { "width": 10 }
+  },
   "name": {
     "type": "text",
     "label": "Channel name (empty = your account name)",
