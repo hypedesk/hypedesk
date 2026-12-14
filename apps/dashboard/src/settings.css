@@ -169,11 +169,9 @@
   padding-top: 0;
 }
 
-/* Dock and phone (#350): a full-screen sheet over the top and status bars, Close on top;
-   menu or page below it, full width (drill-down). */
+/* Dock and phone (#350, #439): the section covers the main area, like on desktop, so the top bar
+   and the bottom bar stay; Back to the menu on top, menu or page below it, full width. */
 .hd-settings[data-compact] {
-  position: fixed;
-  z-index: 80;
   flex-direction: column;
 }
 

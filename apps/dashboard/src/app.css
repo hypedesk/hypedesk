@@ -149,6 +149,76 @@ a:focus-visible {
   align-self: center;
 }
 
+.hd-rail-icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* Panel's activity badge (#439): events since the user left; its count is in the link's name. */
+.hd-rail-badge {
+  position: absolute;
+  top: -6px;
+  left: 12px;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Dock and phone (#439): the rail as a bottom icon bar, below the status bar. Five equal targets
+   of at least 44 px; short labels while they fit, icons only below that (the name stays). */
+.hd-bottombar {
+  flex-shrink: 0;
+  container-type: inline-size;
+  background: var(--color-bg-panel);
+  border-top: 1px solid var(--color-border-default);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.hd-bottombar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.hd-bottombar .hd-rail-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border-radius: 0;
+  font-size: 11px;
+}
+
+.hd-bottombar .hd-rail-item[aria-current="page"] {
+  box-shadow: inset 0 3px 0 var(--color-accent);
+}
+
+.hd-bottombar .hd-rail-label {
+  max-width: 100%;
+}
+
+@container (max-width: 359px) {
+  .hd-bottombar .hd-rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .hd-button {
   background: var(--color-bg-panel);
   color: var(--color-text-primary);

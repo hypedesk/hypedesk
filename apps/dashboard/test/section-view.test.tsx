@@ -119,20 +119,6 @@ test("dock: the menu drills down to a page and back, through the URL", () => {
   expect(menu()).toBeTruthy();
 });
 
-test.each(["dock", "mobile"])(
-  "%s: a sheet with Close on top that returns to Panel (#350)",
-  (view) => {
-    let region = renderAt(`/settings/streamInfo?view=${view}`);
-    fireEvent.click(within(region).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
-    expect(location.pathname + location.search).toBe(`/?view=${view}`);
-    // Until the bottom bar (#439), the top bar's gear opens Settings here.
-    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Settings" }));
-    region = screen.getByRole("region", { name: "Settings" });
-    expect(within(region).queryByRole("heading", { level: 1 })).toBeNull();
-  },
-);
-
 test("Overlays → Alerts holds the alert queue settings (#346)", () => {
   const view = renderAt("/settings/alerts");
   expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts");

@@ -32,7 +32,6 @@ export function SectionView({
   page,
   compact,
   onNavigate,
-  onClose,
 }: {
   section: SectionId;
   label: string;
@@ -42,8 +41,6 @@ export function SectionView({
   /** Dock and phone: menu → page drill-down instead of side by side. */
   compact: boolean;
   onNavigate(route: Route): void;
-  /** Dock and phone: back to Panel. */
-  onClose(): void;
 }) {
   const { t } = useTranslation();
   const pages = groups.flatMap((g) => g.pages);
@@ -76,7 +73,7 @@ export function SectionView({
 
   return (
     <section className="hd-settings" aria-label={label} data-compact={compact || undefined}>
-      {/* Dock and phone (#350): a full-screen sheet, Close always on top. */}
+      {/* Dock and phone (#350): Back to the menu on top; the bottom bar leaves the section (#439). */}
       {compact && (
         <div className="hd-settings-sheet-bar">
           {shown && !single ? (
@@ -91,9 +88,6 @@ export function SectionView({
           ) : (
             <span className="hd-settings-sheet-title">{label}</span>
           )}
-          <button type="button" className="hd-button" onClick={onClose}>
-            {t("close")}
-          </button>
         </div>
       )}
       {menu && pages.length > 0 && (

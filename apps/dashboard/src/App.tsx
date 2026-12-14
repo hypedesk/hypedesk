@@ -3,6 +3,7 @@ import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
+import { useAwayEvents } from "./activity-badge.ts";
 import { Coachmarks } from "./Coachmarks.tsx";
 import type { CoreHost } from "./core-host.ts";
 import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
@@ -191,6 +192,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     if (canonical !== pathname) navigate(route, { replace: true });
   }, [canonical, pathname]);
   const onPanel = route.section === "panel";
+  const awayEvents = useAwayEvents(host.onEvent, !onPanel);
   const section = sections.find((s) => s.id === route.section);
   // Leaving Panel ends edit mode (Done: the changes are already saved) and closes the catalog.
   useEffect(() => {
@@ -417,8 +419,6 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                   editMode={editMode}
                   onToggleEdit={toggleEdit}
                   viewerMode={viewerMode}
-                  // ponytail: dock and phone reach Settings here until the bottom bar (#439).
-                  onOpenSettings={compact ? () => go({ section: "settings" }) : undefined}
                 />
               </div>
               {editMode && (
@@ -442,6 +442,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                   sections={sections}
                   current={route.section}
                   onNavigate={(id) => go({ section: id })}
+                  awayEvents={awayEvents}
                 />
               )}
               <main className="hd-main">
@@ -482,7 +483,6 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
                     page={route.page}
                     compact={compact}
                     onNavigate={go}
-                    onClose={() => go({ section: "panel" })}
                   />
                 )}
               </main>
@@ -495,6 +495,16 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               saveMessage={state.saveMessage}
               onOpenConnections={openConnections}
             />
+            {/* Dock and phone: the rail is a bottom icon bar, below the status bar (#439). */}
+            {compact && (
+              <Rail
+                sections={sections}
+                current={route.section}
+                onNavigate={(id) => go({ section: id })}
+                awayEvents={awayEvents}
+                bottom
+              />
+            )}
             <div role="status" className="hd-shortcut-notice">
               {toast ? (
                 <span className="hd-undo-toast">

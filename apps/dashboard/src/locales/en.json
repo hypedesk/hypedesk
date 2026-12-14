@@ -1181,12 +1181,21 @@
     "overlays": "Alerts & overlays",
     "stream": "Stream",
     "connections": "Connections",
-    "settings": "Settings"
+    "settings": "Settings",
+    "short": {
+      "panel": "Panel",
+      "overlays": "Overlays",
+      "stream": "Stream",
+      "connections": "Connections",
+      "settings": "Settings"
+    }
   },
   "rail": {
     "label": "Sections",
     "collapse": "Collapse navigation",
-    "expand": "Expand navigation"
+    "expand": "Expand navigation",
+    "newEvents_one": "{{count}} new event",
+    "newEvents_other": "{{count}} new events"
   },
   "sectionNav": {
     "backToMenu": "Back to {{section}}",

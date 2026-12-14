@@ -12,10 +12,8 @@ for (const path of ["/", "/?view=dock"]) {
     const count = async () => (await (await request.get(`${FAKE}/shutdowns`)).json()) as number;
     const before = await count();
     await page.goto(path);
-    // The rail on desktop; the top bar's gear in the dock until its bottom bar (#439).
-    await page
-      .getByRole(path === "/" ? "link" : "button", { name: "Settings", exact: true })
-      .click();
+    // The rail on desktop; the bottom bar in the dock (#439).
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByRole("link", { name: "Server", exact: true }).click();
     await page.getByRole("button", { name: "Shut down server" }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
