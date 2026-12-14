@@ -34,6 +34,8 @@ export const MAX_STORE_VALUE = 64 * 1024;
 export const MAX_STORE_TOTAL = 1024 * 1024;
 /** WebSocket close code: the instance does not exist (any more); the runtime stops reconnecting. */
 export const CLOSE_UNKNOWN = 4404;
+/** WebSocket close code on shutdown (going away): the core comes back, so the runtime reconnects (#396). */
+export const CLOSE_GOING_AWAY = 1001;
 /** A preview session ends this long after it has no socket (or never got one): a page reload fits. */
 export const PREVIEW_TTL_MS = 30_000;
 
@@ -125,7 +127,8 @@ export async function startWidgetServer({
     /** The preview session's token: no queue alerts, no hold. */
     preview?: string;
     send: (frame: string) => void;
-    close: () => void;
+    /** `CLOSE_UNKNOWN` unless given: the instance or preview session is gone. */
+    close: (code?: number) => void;
   };
   const sockets = new Set<Socket>();
   const frame = (type: string, data?: unknown) =>
@@ -289,7 +292,7 @@ export async function startWidgetServer({
             instance: id,
             ...(preview === undefined ? {} : { preview }),
             send: (f) => ws.send(f),
-            close: () => ws.close(CLOSE_UNKNOWN),
+            close: (code = CLOSE_UNKNOWN) => ws.close(code),
           };
           sockets.add(socket);
         },
@@ -484,7 +487,7 @@ export async function startWidgetServer({
         for (const off of offs) off();
         for (const p of previews.values()) clearTimeout(p.timer);
         previews.clear();
-        for (const s of [...sockets]) s.close();
+        for (const s of [...sockets]) s.close(CLOSE_GOING_AWAY);
         sockets.clear();
         server.close(() => void saving.then(resolve));
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
