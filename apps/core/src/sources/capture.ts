@@ -10,12 +10,6 @@ import { join } from "node:path";
 import type { StreamEvent } from "@hypedesk/shared";
 import { messageText } from "../messages.ts";
 
-/** Settings key of the off-switch. Captures are on unless it is `false`. */
-export const CAPTURE_KEY = "captures.enabled";
-
-/** Settings key of the session recording (#264). Off unless it is `true`. */
-export const RECORD_KEY = "captures.session";
-
 /** `items` is what the frame normalized to, or undefined when no mapper knows the event. */
 export type Capture = ((
   sourceId: string,

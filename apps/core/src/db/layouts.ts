@@ -2,8 +2,7 @@
 // Named layouts (#40). `data` holds a layout already validated against layout.schema.json.
 import type { Layout } from "@hypedesk/widget-sdk/layout";
 import { type Db, settings } from "./index.ts";
-
-const ACTIVE = "layouts.active";
+import { ACTIVE_LAYOUT_KEY as ACTIVE } from "./keys.ts";
 
 export function layouts(db: Db) {
   return {

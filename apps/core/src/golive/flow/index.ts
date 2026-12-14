@@ -14,6 +14,7 @@ import type {
   StreamTarget,
   StreamTargetId,
 } from "@hypedesk/shared";
+import { GOLIVE_KEYS as K } from "../../db/keys.ts";
 import { mask } from "../../log.ts";
 import { MessageError, toMessage } from "../../messages.ts";
 
@@ -71,13 +72,6 @@ interface SavedSession {
 }
 
 export const OTHER: StreamCategory = { id: "", name: "Other" };
-const K = {
-  enabled: "golive.enabled",
-  preset: "golive.preset",
-  session: "golive.session",
-  lastTarget: "golive.lastTarget",
-};
-
 /** Listed without connecting to OBS, so starting HypeDesk before OBS still offers them all. */
 export const TARGETS: { id: StreamTargetId; label: string }[] = [
   { id: "aitum-vertical", label: "Aitum Vertical" },

@@ -3,6 +3,7 @@
 // main output, or the clipboard copy panel (#77). Used by the Go Live flow (#76).
 import { existsSync } from "node:fs";
 import type { StreamTarget, StreamTargetId } from "@hypedesk/shared";
+import { OBS_URL_KEY } from "../../db/keys.ts";
 import { MessageError, toMessage } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 import {
@@ -86,7 +87,7 @@ export function obsSettings({
   settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
   secrets: Pick<SecretStore, "get">;
 }) {
-  const url = async () => ((await settings.get("obs.url")) as string | null) ?? OBS_DEFAULT_URL;
+  const url = async () => ((await settings.get(OBS_URL_KEY)) as string | null) ?? OBS_DEFAULT_URL;
   /** One connection per call, closed after: nothing polls OBS (#415). */
   const once = async <T>(run: (obs: ObsClient) => Promise<T>) => {
     const obs = await connectObs({
@@ -103,7 +104,7 @@ export function obsSettings({
   return {
     url,
     /** null goes back to the default. */
-    setUrl: (value: string | null) => settings.set("obs.url", value),
+    setUrl: (value: string | null) => settings.set(OBS_URL_KEY, value),
     test: async (value?: string) =>
       testObs({
         ...opts,
