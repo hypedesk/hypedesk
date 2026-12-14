@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { validateTheme } from "@hypedesk/theme-kit";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type Db, settings } from "../db/index.ts";
-import { ACTIVE_KEY, BUILTIN, listThemes } from "../themes/index.ts";
+import type { Db } from "../db/index.ts";
+import { themes as storedThemes } from "../db/themes.ts";
+import { BUILTIN, listThemes } from "../themes/index.ts";
 
 export const MAX_THEME_BYTES = 256 * 1024;
 
@@ -50,15 +51,9 @@ export function themeRoutes(
   db: Db,
   { fetch: http = fetch, timeoutMs = 10_000, onChange = () => {} }: ThemeRoutesOptions = {},
 ) {
-  const store = settings(db);
+  const store = storedThemes(db);
 
-  const exists = async (id: string) =>
-    id in BUILTIN ||
-    !!(await db
-      .selectFrom("installed_themes")
-      .select("id")
-      .where("id", "=", id)
-      .executeTakeFirst());
+  const exists = async (id: string) => id in BUILTIN || (await store.has(id));
 
   const fetchTheme = async (url: string): Promise<{ text: string } | FetchError> => {
     let res: Response;
@@ -87,15 +82,8 @@ export function themeRoutes(
         id: slug(result.theme.name),
         version: createHash("sha256").update(manifest).digest("hex").slice(0, 12),
         manifest,
-        installed_at: Date.now(),
       };
-      await db
-        .insertInto("installed_themes")
-        .values(row)
-        .onConflict((oc) =>
-          oc.column("id").doUpdateSet({ version: row.version, manifest: row.manifest }),
-        )
-        .execute();
+      await store.put(row);
       // Installing a theme that is not the active one changes nothing on stream.
       if ((await listThemes(db)).active === row.id) onChange();
       return c.json({ id: row.id, version: row.version }, 201);
@@ -106,7 +94,7 @@ export function themeRoutes(
         .safeParse(await c.req.json().catch(() => undefined));
       if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
       if (!(await exists(parsed.data.id))) return c.json({ error: "unknown_theme" }, 404);
-      await store.set(ACTIVE_KEY, parsed.data.id);
+      await store.setActive(parsed.data.id);
       onChange();
       return c.body(null, 204);
     })

@@ -3,9 +3,9 @@
 // and stored in SQLite so the counts survive a restart. Every change hands the whole list to `onChange`.
 import { randomUUID } from "node:crypto";
 import { Goal, type GoalMetric, type StreamEvent } from "@hypedesk/shared";
-import { sql } from "kysely";
 import type { z } from "zod";
 import type { Bus } from "../bus/index.ts";
+import { goals as storedGoals } from "../db/goals.ts";
 import type { Db } from "../db/index.ts";
 
 /** A new goal: everything but the id; platforms, current and active have defaults. */
@@ -75,23 +75,17 @@ export async function createGoals({
   db?: Db;
   onChange?: (goals: Goal[]) => void;
 }): Promise<Goals> {
+  const store = db && storedGoals(db);
   const goals = new Map<string, Goal>();
-  for (const row of db
-    ? await db
-        .selectFrom("goals")
-        .select("data")
-        .orderBy("created_at")
-        .orderBy(sql`rowid`)
-        .execute()
-    : []) {
-    const g = Goal.safeParse(JSON.parse(row.data));
+  for (const data of store ? await store.list() : []) {
+    const g = Goal.safeParse(data);
     if (g.success) goals.set(g.data.id, g.data);
   }
 
   // One write at a time, in order, so a fast stream of likes can't store an older count last.
   let writes = Promise.resolve();
-  const write = (job: (db: Db) => Promise<unknown>) => {
-    const done = writes.then(() => db && job(db));
+  const write = (job: (store: ReturnType<typeof storedGoals>) => Promise<unknown>) => {
+    const done = writes.then(() => store && job(store));
     // Counting from the bus isn't awaited: log a failed write instead of rejecting later ones.
     writes = done.then(
       () => {},
@@ -99,14 +93,7 @@ export async function createGoals({
     );
     return done;
   };
-  const save = (g: Goal) =>
-    write((db) =>
-      db
-        .insertInto("goals")
-        .values({ id: g.id, data: JSON.stringify(g), created_at: Date.now() })
-        .onConflict((oc) => oc.column("id").doUpdateSet({ data: JSON.stringify(g) }))
-        .execute(),
-    );
+  const save = (g: Goal) => write((store) => store.put(g));
 
   const list = () => [...goals.values()];
   const changed = () => onChange(list());
@@ -144,7 +131,7 @@ export async function createGoals({
     async remove(id) {
       if (!goals.delete(id)) return false;
       changed();
-      await write((db) => db.deleteFrom("goals").where("id", "=", id).execute());
+      await write((store) => store.delete(id));
       return true;
     },
     async close() {

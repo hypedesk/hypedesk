@@ -12,6 +12,7 @@ import pkg from "../../package.json" with { type: "json" };
 import { createAlertQueue, DEFAULT_ALERT_CONFIG } from "../alerts/index.ts";
 import type { Bus } from "../bus/index.ts";
 import { type Db, settings } from "../db/index.ts";
+import { ALERTS_KEY, STREAM_INFO_KEY, WIDGETS_STORE_KEY } from "../db/keys.ts";
 import { createGoals, type Goals } from "../goals/index.ts";
 import type { SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
@@ -89,8 +90,6 @@ export interface ApiServer {
 }
 
 const HOST = "127.0.0.1";
-const ALERTS_KEY = "alerts.config";
-const STREAM_INFO_KEY = "streamInfo";
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost"]);
 
 const hostname = (host: string) => {
@@ -257,7 +256,6 @@ export async function startApi({
       onChange: (change) => widgetServer?.changed(change),
     });
   if (widgets && widgetOptions) {
-    const STORE_KEY = "widgets.store";
     widgetServer = await startWidgetServer({
       widgets,
       bus,
@@ -281,8 +279,8 @@ export async function startApi({
       }),
       release: (play) => alerts.release(play),
       store: db && {
-        load: () => settings(db).get(STORE_KEY),
-        save: (all) => settings(db).set(STORE_KEY, all),
+        load: () => settings(db).get(WIDGETS_STORE_KEY),
+        save: (all) => settings(db).set(WIDGETS_STORE_KEY, all),
       },
     });
     app.route(

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Installed themes and the active one (#41). Themes are data: validated, stored, never executed.
 import { highContrast, neutral, neutralLight, type Theme } from "@hypedesk/theme-kit";
-import { type Db, settings } from "../db/index.ts";
+import type { Db } from "../db/index.ts";
+import { themes as storedThemes } from "../db/themes.ts";
 
-export const ACTIVE_KEY = "theme.active";
 export const BUILTIN: Record<string, Theme> = {
   "builtin:neutral": neutral,
   "builtin:neutral-light": neutralLight,
@@ -11,18 +11,14 @@ export const BUILTIN: Record<string, Theme> = {
 };
 const DEFAULT_ID = "builtin:neutral";
 
-const installed = async (db: Db) =>
-  (await db.selectFrom("installed_themes").selectAll().orderBy("installed_at").execute()).map(
-    (row) => ({ id: row.id, official: false, theme: JSON.parse(row.manifest) as Theme }),
-  );
-
 /** Every theme, official first, and the active one's id (a missing one falls back to Neutral). */
 export async function listThemes(db: Db) {
+  const store = storedThemes(db);
   const themes = [
     ...Object.entries(BUILTIN).map(([id, theme]) => ({ id, official: true, theme })),
-    ...(await installed(db)),
+    ...(await store.list()).map((t) => ({ ...t, official: false })),
   ];
-  const stored = await settings(db).get(ACTIVE_KEY);
+  const stored = await store.active();
   const active = themes.some((t) => t.id === stored) ? (stored as string) : DEFAULT_ID;
   return { active, themes };
 }

@@ -7,6 +7,7 @@
 import type { DataSource, Unsubscribe } from "@hypedesk/shared";
 import type { Bus } from "../bus/index.ts";
 import type { settings } from "../db/index.ts";
+import { ENABLED_KEY } from "../db/keys.ts";
 import type { SecretName, SecretStore } from "../secrets/index.ts";
 import type { Capture } from "./capture.ts";
 import { type DetectionResult, detectSources } from "./detect/index.ts";
@@ -34,8 +35,6 @@ export const SOURCE_FACTORIES: SourceFactories = {
   "donations:streamerbot": streamerbot("donations"),
   "tiktok:tikfinity": { create: ({ capture }) => createTikfinitySource({ capture }) },
 };
-
-export const ENABLED_KEY = "sources.enabled";
 
 export interface SourceStartupOptions {
   bus: Bus;
