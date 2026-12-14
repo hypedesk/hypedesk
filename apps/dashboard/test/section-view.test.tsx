@@ -29,15 +29,7 @@ test("a grouped menu of links, one page at a time with one h1, starting on Langu
   const groups = within(menu())
     .getAllByRole("list")
     .map((l) => document.getElementById(l.getAttribute("aria-labelledby") ?? "")?.textContent);
-  expect(groups).toEqual([
-    "General",
-    "Connections",
-    "OBS",
-    "Overlays",
-    "Stream",
-    "Appearance",
-    "Advanced",
-  ]);
+  expect(groups).toEqual(["General", "Overlays", "Appearance", "Advanced"]);
   const heading = within(view).getByRole("heading", { level: 1 });
   expect(heading.textContent).toBe("Language");
   expect(document.activeElement).toBe(heading);
@@ -95,12 +87,12 @@ test("Keyboard shortcuts page opens the shortcut help", () => {
 });
 
 test("a section with no pages yet points to Settings", () => {
-  history.replaceState(null, "", "/stream");
+  history.replaceState(null, "", "/overlays");
   render(
     <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
   );
-  const view = screen.getByRole("region", { name: "Stream" });
-  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Stream");
+  const view = screen.getByRole("region", { name: "Alerts & overlays" });
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Alerts & overlays");
   expect(within(view).queryByRole("navigation")).toBeNull();
   fireEvent.click(within(view).getByRole("link", { name: "Open Settings" }));
   expect(location.pathname).toBe("/settings");
@@ -109,10 +101,10 @@ test("a section with no pages yet points to Settings", () => {
 test("dock: the menu drills down to a page and back, through the URL", () => {
   const view = renderAt("/settings?view=dock");
   expect(within(view).queryByRole("heading", { level: 1 })).toBeNull();
-  fireEvent.click(within(menu()).getByRole("link", { name: "Stream info" }));
-  expect(location.pathname + location.search).toBe("/settings/streamInfo?view=dock");
+  fireEvent.click(within(menu()).getByRole("link", { name: "Theme" }));
+  expect(location.pathname + location.search).toBe("/settings/theme?view=dock");
   expect(screen.queryByRole("navigation", { name: "Settings" })).toBeNull();
-  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Stream info");
+  expect(within(view).getByRole("heading", { level: 1 }).textContent).toBe("Theme");
   fireEvent.click(within(view).getByRole("button", { name: "Back to Settings" }));
   expect(location.pathname).toBe("/settings");
   expect(within(view).queryByRole("heading", { level: 1 })).toBeNull();
@@ -122,7 +114,7 @@ test("dock: the menu drills down to a page and back, through the URL", () => {
 test.each(["dock", "mobile"])(
   "%s: a sheet with Close on top that returns to Panel (#350)",
   (view) => {
-    let region = renderAt(`/settings/streamInfo?view=${view}`);
+    let region = renderAt(`/settings/theme?view=${view}`);
     fireEvent.click(within(region).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expect(location.pathname + location.search).toBe(`/?view=${view}`);

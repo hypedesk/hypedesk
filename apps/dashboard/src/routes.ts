@@ -36,6 +36,15 @@ export function hrefOf(route: Route, search: string): string {
   return query ? `${path}?${query}` : path;
 }
 
+/** Old Settings pages (page id) that moved to another section: their links redirect here. */
+const MOVED: Readonly<Record<string, Route>> = {
+  streamInfo: { section: "stream", page: "info" },
+  sources: { section: "connections", page: "sources" },
+  bridgePack: { section: "connections", page: "bridge-pack" },
+  obs: { section: "connections", page: "obs" },
+  browserSources: { section: "connections", page: "obs" },
+};
+
 /**
  * The route to show for a path, given each section's page ids: a page the section does not have is
  * dropped. The app replaces the URL when this differs from it (redirects go here too).
@@ -44,7 +53,9 @@ export function resolveRoute(
   pathname: string,
   pages: Readonly<Record<SectionId, readonly string[]>>,
 ): Route {
-  const route = parsePath(pathname);
+  let route = parsePath(pathname);
+  if (route.section === "settings" && route.page && Object.hasOwn(MOVED, route.page))
+    route = MOVED[route.page] as Route;
   if (route.page && !pages[route.section].includes(route.page)) return { section: route.section };
   return route;
 }

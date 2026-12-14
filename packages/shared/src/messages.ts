@@ -79,7 +79,7 @@ export type MessageCode = (typeof MESSAGE_CODES)[number];
 
 // English text of every code: the fallback for logs and API clients without i18n, and the
 // reference the dashboard and overlay locales are checked against.
-const SETTINGS = "Set it in HypeDesk settings.";
+const SETTINGS = "Set it in HypeDesk's Connections section.";
 
 export const MESSAGES_EN: Record<MessageCode, string> = {
   "source.notConnected": "Not connected to {{service}}.",
@@ -89,7 +89,7 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "source.connectionClosed": "{{service}} closed the connection.",
   "source.needsPassword": `{{service}} requires a WebSocket password. ${SETTINGS}`,
   "source.wrongPassword":
-    "{{service}} rejected the WebSocket password. Check it in HypeDesk settings.",
+    "{{service}} rejected the WebSocket password. Check it in HypeDesk's Connections section.",
   "connection.closed": "Closed ({{reason}}).",
   "connection.retrying": "Connection lost. Retrying in {{seconds}} s (attempt {{attempt}}).",
   "connection.retryingCause":
@@ -121,10 +121,10 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "golive.alreadyLive": "You are already live on TikTok: end that LIVE first.",
   "golive.sessionOpen": "A TikTok LIVE session is still open: end it first.",
   "golive.targetUnavailable":
-    "{{target}} is not available. Is OBS open and connected (Settings → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
+    "{{target}} is not available. Is OBS open and connected (Connections → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
   "golive.noTarget": "No place to stream to TikTok was found.",
   "golive.obsOffline":
-    "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Settings → OBS.",
+    "HypeDesk cannot connect to OBS at {{url}}. Open OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server, and check the URL and password in Connections → OBS.",
   "golive.noToken": "No Streamlabs token yet: load it from this PC first.",
   "golive.relog":
     "Your Streamlabs login expired: log in to Streamlabs again, then reload the token.",
