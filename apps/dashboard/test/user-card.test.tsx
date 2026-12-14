@@ -4,7 +4,7 @@ import { resolveSettings, type SourceState, WidgetHostProvider } from "@hypedesk
 import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
-import { CoreError } from "../src/messages.ts";
+import { CoreError } from "../src/lib/messages.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
 import { userCard } from "../src/widgets/user-card/index.tsx";
 import { message } from "./widgets/chat/messages.ts";

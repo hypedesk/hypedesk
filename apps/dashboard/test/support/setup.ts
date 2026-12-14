@@ -7,7 +7,7 @@ import { afterEach } from "vitest";
 if (typeof document !== "undefined") {
   // Testing Library only cleans up by itself with `globals: true`; unmount every root after each test.
   const { cleanup } = await import("@testing-library/react");
-  const { setLanguage } = await import("../src/i18n.ts");
+  const { setLanguage } = await import("../../src/lib/i18n.ts");
   // Unmount first, then reset the UI language so no mounted tree re-renders outside `act`.
   afterEach(() => {
     cleanup();

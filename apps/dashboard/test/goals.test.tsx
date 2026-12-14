@@ -3,10 +3,10 @@
 import type { Goal } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import { GoalsContext, goals } from "../src/widgets/goals/index.tsx";
-import { fakeCore } from "./fake-core.ts";
-import { settle } from "./helpers.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { settle } from "./support/helpers.ts";
 
 const FOLLOWS: Goal = {
   id: "g1",

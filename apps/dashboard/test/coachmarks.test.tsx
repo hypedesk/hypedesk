@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
-import "../src/i18n.ts";
+import "../src/lib/i18n.ts";
 import { Coachmarks } from "../src/Coachmarks.tsx";
 
 const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));

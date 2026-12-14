@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { ActionButton, CopyButton } from "../src/action.tsx";
-import { settle, stubClipboard } from "./helpers.ts";
+import { settle, stubClipboard } from "./support/helpers.ts";
 
 function deferred() {
   let resolve!: (v?: unknown) => void;

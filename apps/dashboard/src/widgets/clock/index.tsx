@@ -4,7 +4,7 @@ import { defineWidget, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { useViewerMetrics } from "../../viewer-metrics.ts";
+import { useViewerMetrics } from "../../lib/viewer-metrics.ts";
 import "./clock.css";
 
 const settingsSchema = z.object({

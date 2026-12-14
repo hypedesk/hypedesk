@@ -4,7 +4,7 @@ import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import { SettingsForm } from "../src/SettingsForm.tsx";
 
 const chat = defineWidget({

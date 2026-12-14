@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { chromePath, openPage, type Page } from "./dock/chrome.ts";
+import { chromePath, openPage, type Page } from "./support/dock/chrome.ts";
 
 if (process.env.CI && !chromePath) throw new Error("Chrome is required on CI for the dock check");
 
@@ -147,7 +147,7 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
   afterAll(() => server?.close());
 
   const open = async (query: string): Promise<Page> => {
-    const page = await openPage(`${base}test/dock/index.html?view=dock&${query}`, W, H);
+    const page = await openPage(`${base}test/support/dock/index.html?view=dock&${query}`, W, H);
     await page.eval(WAIT);
     return page;
   };
@@ -234,7 +234,11 @@ describe.skipIf(!chromePath)("dock at 400 × 600", () => {
 
   for (const lang of ["en", "es"]) {
     test(`${lang}: no horizontal overflow at 320 and 400 px, no panel cut off`, async () => {
-      const narrow = await openPage(`${base}test/dock/index.html?view=dock&lang=${lang}`, 320, H);
+      const narrow = await openPage(
+        `${base}test/support/dock/index.html?view=dock&lang=${lang}`,
+        320,
+        H,
+      );
       try {
         await narrow.eval(WAIT);
         await shot(narrow, `dock-320-${lang}`);

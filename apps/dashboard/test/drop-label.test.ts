@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { dropLabelKey } from "../src/Dashboard.tsx";
-import en from "../src/locales/en.json";
-import es from "../src/locales/es.json";
+import en from "../src/lib/locales/en.json";
+import es from "../src/lib/locales/es.json";
 
 test("each drop zone maps to its label", () => {
   expect(dropLabelKey("content", "left")).toBe("dropZone.left");

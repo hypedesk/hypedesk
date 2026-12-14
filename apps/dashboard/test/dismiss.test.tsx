@@ -14,9 +14,9 @@ import { Onboarding } from "../src/Onboarding.tsx";
 import { gaming } from "../src/presets.ts";
 import { SettingsForm } from "../src/SettingsForm.tsx";
 import { createShortcuts } from "../src/shortcuts.ts";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
-import { settle } from "./helpers.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
+import { settle } from "./support/helpers.ts";
 
 afterEach(() => history.replaceState(null, "", "/"));
 

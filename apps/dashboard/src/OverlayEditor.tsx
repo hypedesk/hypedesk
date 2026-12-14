@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { trapFocus, useDismiss } from "./dismiss.ts";
-import { errorText } from "./messages.ts";
+import { errorText } from "./lib/messages.ts";
 import { type Canvas, PreviewFrame } from "./PreviewFrame.tsx";
 
 const CANVASES: { canvas: Canvas; label: string }[] = [

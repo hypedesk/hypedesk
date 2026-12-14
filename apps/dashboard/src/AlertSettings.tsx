@@ -6,7 +6,7 @@ import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypede
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { sendJson } from "./messages.ts";
+import { sendJson } from "./lib/messages.ts";
 import "./alert-settings.css";
 
 const api = <T = void>(method: "GET" | "PUT", body?: unknown) =>

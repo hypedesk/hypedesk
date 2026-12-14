@@ -7,8 +7,8 @@ import type { StreamEvent } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 
 afterEach(() => {
   localStorage.clear();

@@ -7,8 +7,8 @@ import type { Layout } from "../src/layout.ts";
 import { createLayoutStore } from "../src/layouts-store.ts";
 import * as presets from "../src/presets.ts";
 import { useChatStore } from "../src/widgets/chat/store.ts";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 import { message } from "./widgets/chat/messages.ts";
 
 afterEach(() => {

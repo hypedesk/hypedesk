@@ -8,7 +8,7 @@
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { badgeText } from "./activity-badge.ts";
-import { hrefOf, type Route, type SectionId } from "./routes.ts";
+import { hrefOf, type Route, type SectionId } from "./lib/routes.ts";
 import { onLinkClick } from "./SectionView.tsx";
 import { Icon } from "./Shell.tsx";
 import type { Section } from "./sections.tsx";

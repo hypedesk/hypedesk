@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { WIDGET_MIME } from "./Dashboard.tsx";
 import { useDismiss } from "./dismiss.ts";
-import "./i18n.ts";
+import "./lib/i18n.ts";
 
 export interface AddWidgetPanelProps {
   widgets: AnyWidgetDefinition[];

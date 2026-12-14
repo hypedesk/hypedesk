@@ -11,7 +11,7 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { errorText, messageText } from "../../messages.ts";
+import { errorText, messageText } from "../../lib/messages.ts";
 import "./send-message.css";
 
 // Twitch and Kick cap chat messages at 500 characters.

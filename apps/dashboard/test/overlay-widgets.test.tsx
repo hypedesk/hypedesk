@@ -4,12 +4,12 @@ import type { Fields } from "@hypedesk/overlay-runtime";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { DRAFT_DELAY_MS } from "../src/draft.ts";
-import { i18n } from "../src/i18n.ts";
+import { i18n } from "../src/lib/i18n.ts";
+import { navigate } from "../src/lib/routes.ts";
 import { folderPayload, OverlayWidgets } from "../src/OverlayWidgets.tsx";
 import { fitScale } from "../src/PreviewFrame.tsx";
-import { navigate } from "../src/routes.ts";
 import { alertTests, changedValues } from "../src/WidgetFieldsForm.tsx";
-import { settle } from "./helpers.ts";
+import { settle } from "./support/helpers.ts";
 
 const fields: Fields = {
   title: { type: "text", label: "Title", value: "Hi" },

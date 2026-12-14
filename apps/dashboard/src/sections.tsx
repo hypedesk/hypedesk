@@ -7,19 +7,19 @@ import type { ReactNode } from "react";
 import { AlertSettings } from "./AlertSettings.tsx";
 import { BridgePack } from "./BridgePack.tsx";
 import { LanguageSelect } from "./LanguageSelect.tsx";
+import type { SectionId } from "./lib/routes.ts";
+import type { ThemeController } from "./lib/themes.ts";
+import type { ViewerMode } from "./lib/viewer-metrics.ts";
 import { ObsBrowserSources, ObsSettings } from "./ObsSettings.tsx";
 import { OverlayWidgets } from "./OverlayWidgets.tsx";
 import { RecordSessionSettings } from "./RecordSession.tsx";
-import type { SectionId } from "./routes.ts";
 import type { SettingsGroup } from "./SectionView.tsx";
 import { GearIcon, Icon } from "./Shell.tsx";
 import { ShutdownServer } from "./ShutdownServer.tsx";
 import { SourceSettings } from "./SourceSettings.tsx";
 import { StreamInfoSettings } from "./StreamInfoSettings.tsx";
 import { ThemeSettings } from "./ThemeSettings.tsx";
-import type { ThemeController } from "./themes.ts";
 import { UpdatesPage } from "./UpdatesPage.tsx";
-import type { ViewerMode } from "./viewer-metrics.ts";
 
 export interface Section {
   id: SectionId;

@@ -3,10 +3,10 @@
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
-import { CoreError } from "../src/messages.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
+import { CoreError } from "../src/lib/messages.ts";
 import { connectionStatus } from "../src/widgets/connection-status/index.tsx";
-import { fakeCore } from "./fake-core.ts";
+import { fakeCore } from "./support/fake-core.ts";
 
 const sources = [
   {

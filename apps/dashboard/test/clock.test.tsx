@@ -3,9 +3,9 @@
 import { resolveSettings, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { setLanguage } from "../src/i18n.ts";
+import { setLanguage } from "../src/lib/i18n.ts";
 import { clock, formatTime } from "../src/widgets/clock/index.tsx";
-import { fakeCore } from "./fake-core.ts";
+import { fakeCore } from "./support/fake-core.ts";
 
 afterEach(() => vi.useRealTimers());
 

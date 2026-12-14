@@ -4,8 +4,8 @@ import { type SourceState, WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import "../src/i18n.ts";
-import { CoreError } from "../src/messages.ts";
+import "../src/lib/i18n.ts";
+import { CoreError } from "../src/lib/messages.ts";
 import { sendMessage } from "../src/widgets/send-message/index.tsx";
 
 const source = (

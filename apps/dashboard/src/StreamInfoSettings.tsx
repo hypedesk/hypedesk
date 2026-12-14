@@ -6,7 +6,7 @@ import { Skeleton } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
-import { sendJson } from "./messages.ts";
+import { sendJson } from "./lib/messages.ts";
 
 const MAIN = ["twitch", "kick", "tiktok"] as const;
 type Main = (typeof MAIN)[number];

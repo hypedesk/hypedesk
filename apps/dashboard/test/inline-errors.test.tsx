@@ -11,7 +11,7 @@ import { OverlayWidgets } from "../src/OverlayWidgets.tsx";
 import { RecordSessionSettings } from "../src/RecordSession.tsx";
 import { SourceSettings } from "../src/SourceSettings.tsx";
 import { StreamInfoSettings } from "../src/StreamInfoSettings.tsx";
-import { settle } from "./helpers.ts";
+import { settle } from "./support/helpers.ts";
 
 const down = (async () => new Response(null, { status: 503 })) as typeof globalThis.fetch;
 const base = "http://127.0.0.1:4848";

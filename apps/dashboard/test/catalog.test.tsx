@@ -6,8 +6,8 @@ import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { AddWidgetPanel } from "../src/AddWidgetPanel.tsx";
 import { App } from "../src/App.tsx";
-import { fakeCore } from "./fake-core.ts";
-import { fakeThemes } from "./fake-themes.ts";
+import { fakeCore } from "./support/fake-core.ts";
+import { fakeThemes } from "./support/fake-themes.ts";
 
 const widget = (id: string, name: string, description: string, category: "chat" | "metrics") =>
   defineWidget({

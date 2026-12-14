@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A real ThemeController over a fake of the core's /api/themes routes (apps/core/src/themes).
 import { neutral, type Theme } from "@hypedesk/theme-kit";
-import { createThemes } from "../src/themes.ts";
+import { createThemes } from "../../src/lib/themes.ts";
 
 export function fakeThemes() {
   const installed = new Map<string, Theme>();

@@ -9,8 +9,8 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, CopyButton } from "../../action.tsx";
-import { CoreError, errorText, messageText, sendJson } from "../../messages.ts";
-import { hms } from "../../viewer-metrics.ts";
+import { CoreError, errorText, messageText, sendJson } from "../../lib/messages.ts";
+import { hms } from "../../lib/viewer-metrics.ts";
 import "./go-live.css";
 
 interface Category {

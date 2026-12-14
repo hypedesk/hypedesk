@@ -2,9 +2,9 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { i18n } from "../src/i18n.ts";
+import { i18n } from "../src/lib/i18n.ts";
 import { StreamInfoSettings } from "../src/StreamInfoSettings.tsx";
-import { settle } from "./helpers.ts";
+import { settle } from "./support/helpers.ts";
 
 function fakeApi({ failWrites = false } = {}) {
   const state = {

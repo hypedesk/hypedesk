@@ -2,12 +2,12 @@
 // Browser harness for the dock layout check (#159, #160): the real App over a fake core with every
 // chat platform connected, so headers and the send box show their widest content.
 import { createRoot } from "react-dom/client";
-import { App } from "../../src/App.tsx";
-import { createCoreHost } from "../../src/core-host.ts";
-import { type Language, setLanguage } from "../../src/i18n.ts";
-import { createThemes } from "../../src/themes.ts";
-import "../../src/fonts.ts";
-import "../../src/app.css";
+import { App } from "../../../src/App.tsx";
+import { createCoreHost } from "../../../src/lib/core-host.ts";
+import { type Language, setLanguage } from "../../../src/lib/i18n.ts";
+import { createThemes } from "../../../src/lib/themes.ts";
+import "../../../src/lib/fonts.ts";
+import "../../../src/app.css";
 
 const send = { sendMessage: true };
 const sources = ["twitch", "kick", "tiktok", "youtube"].map((platform) => ({

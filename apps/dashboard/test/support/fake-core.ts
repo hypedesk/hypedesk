@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A real CoreHost over a fake WebSocket: tests push frames the way the core would.
 import { act } from "@testing-library/react";
-import { createCoreHost } from "../src/core-host.ts";
+import { createCoreHost } from "../../src/lib/core-host.ts";
 
 export function fakeCore(sources: unknown[] = []) {
   let socket: {

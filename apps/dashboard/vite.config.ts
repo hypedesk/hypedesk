@@ -2,7 +2,7 @@
 import type { IncomingMessage } from "node:http";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { proxiedOrigin } from "./src/dev-proxy.ts";
+import { proxiedOrigin } from "./src/lib/dev-proxy.ts";
 
 const CORE = "http://127.0.0.1:4848";
 

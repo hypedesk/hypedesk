@@ -8,9 +8,9 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../action.tsx";
-import { noStore } from "../../core-host.ts";
-import { sendJson } from "../../messages.ts";
-import { NavigateContext } from "../../routes.ts";
+import { noStore } from "../../lib/core-host.ts";
+import { sendJson } from "../../lib/messages.ts";
+import { NavigateContext } from "../../lib/routes.ts";
 import { eventText } from "../activity-feed/index.tsx";
 import "./alert-queue.css";
 

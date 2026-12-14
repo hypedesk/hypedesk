@@ -2,9 +2,9 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../src/i18n.ts";
+import "../src/lib/i18n.ts";
 import { ShutdownServer } from "../src/ShutdownServer.tsx";
-import { settle } from "./helpers.ts";
+import { settle } from "./support/helpers.ts";
 
 afterEach(cleanup);
 

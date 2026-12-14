@@ -2,10 +2,10 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../src/i18n.ts";
+import "../src/lib/i18n.ts";
 import { UpdateBanner as Banner } from "../src/UpdateBanner.tsx";
 import { UpdateProvider } from "../src/update-state.tsx";
-import { settle } from "./helpers.ts";
+import { settle } from "./support/helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
 const NOTES = "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2";

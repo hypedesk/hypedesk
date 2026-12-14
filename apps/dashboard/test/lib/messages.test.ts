@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from "vitest";
-import { i18n } from "../src/i18n.ts";
-import { CoreError, errorText, messageText, sendJson } from "../src/messages.ts";
+import { i18n } from "../../src/lib/i18n.ts";
+import { CoreError, errorText, messageText, sendJson } from "../../src/lib/messages.ts";
 
 const t = i18n.getFixedT("en");
 
