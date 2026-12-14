@@ -22,10 +22,6 @@ import {
 
 export { aitumVerticalTarget, connectObs, obsMainTarget };
 
-/** For logs and PR text: the first 4 characters and the length, never the whole secret. */
-export const mask = (secret?: string) =>
-  secret ? `${secret.slice(0, 4)}…(${secret.length})` : "<empty>";
-
 /**
  * Nothing is pushed: the copy panel (#77) shows `StreamSession.server`/`key` and the user pastes them
  * (Aitum Multistream, other apps). It cannot tell whether that stream is live.

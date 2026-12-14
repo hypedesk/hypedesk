@@ -13,6 +13,7 @@ import type {
   StreamSession,
   StreamStartInput,
 } from "@hypedesk/shared";
+import { mask } from "../../log.ts";
 import { MessageError } from "../../messages.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 
@@ -20,9 +21,6 @@ export { loadStreamlabsTokenFromPc } from "./token-pc.ts";
 
 export const STREAMLABS_TIKTOK_API = "https://streamlabs.com/api/v5/slobs/tiktok";
 const TIMEOUT_MS = 15_000;
-
-/** First 4 characters plus the length (AGENTS.md). */
-export const mask = (s?: string | null) => (s ? `${s.slice(0, 4)}…(${s.length} chars)` : "<empty>");
 
 /** Thrown by the provider; `access` tells the UI what to show. The message never holds a secret. */
 export class StreamKeyError extends MessageError {
