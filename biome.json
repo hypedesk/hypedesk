@@ -6,7 +6,7 @@
   "linter": { "rules": { "preset": "recommended" } },
   "overrides": [
     {
-      "includes": ["apps/core/**", "!apps/core/src/adapters/**"],
+      "includes": ["apps/core/**"],
       "linter": {
         "rules": {
           "style": {
@@ -14,7 +14,7 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "Bun": "Core must stay Node-compatible: use node:* APIs, or put Bun.* behind apps/core/src/adapters/."
+                  "Bun": "Core must stay Node-compatible: use node:* APIs."
                 }
               }
             }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { highContrast, neutral, neutralLight } from "@hypedesk/theme-kit";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { startApi } from "../src/api/index.ts";
-import { createBus } from "../src/bus/index.ts";
-import { type Db, openDb, settings } from "../src/db/index.ts";
-import { type SecretBackend, SecretStore } from "../src/secrets/index.ts";
-import { MAX_THEME_BYTES, themeRoutes } from "../src/themes/index.ts";
+import { startApi } from "../../src/api/index.ts";
+import { createBus } from "../../src/bus/index.ts";
+import { type Db, openDb, settings } from "../../src/db/index.ts";
+import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
+import { MAX_THEME_BYTES, themeRoutes } from "../../src/themes/index.ts";
 
 const night = {
   name: "Night Stream!",
