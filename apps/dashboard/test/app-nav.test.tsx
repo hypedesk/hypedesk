@@ -2,6 +2,8 @@
 // @vitest-environment happy-dom
 // App navigation (BRIEF §6 v26, #438): the left rail, section routes, and a Panel that stays
 // mounted while another section shows.
+
+import type { StreamEvent } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
@@ -13,11 +15,11 @@ afterEach(() => {
   history.replaceState(null, "", "/");
 });
 
+let core: ReturnType<typeof fakeCore>;
 function setup(url = "/") {
   history.replaceState(null, "", url);
-  render(
-    <App host={fakeCore([]).host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />,
-  );
+  core = fakeCore([]);
+  render(<App host={core.host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />);
   return screen.queryByRole("navigation", { name: "Sections" }) as HTMLElement;
 }
 const items = (rail: HTMLElement) => within(rail).getAllByRole("link");
@@ -146,7 +148,96 @@ test("the rail collapses to icons, keeps the labels as names and tooltips, and r
   expect(rail.hasAttribute("data-collapsed")).toBe(true);
 });
 
-test("dock and phone have no rail yet (#439)", () => {
-  setup("/?view=dock");
-  expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+test.each(["dock", "mobile"])(
+  "%s: the rail is a bottom bar below the status bar, same items, Left/Right move (#439)",
+  (view) => {
+    const bar = setup(`/stream?view=${view}`);
+    expect(bar.classList.contains("hd-bottombar")).toBe(true);
+    expect(items(bar).map((a) => a.getAttribute("href"))).toEqual([
+      `/?view=${view}`,
+      `/overlays?view=${view}`,
+      `/stream?view=${view}`,
+      `/connections?view=${view}`,
+      `/settings?view=${view}`,
+    ]);
+    expect(within(bar).queryByRole("button")).toBeNull();
+    // Below the status bar, at the bottom of the window.
+    const status = screen.getByRole("contentinfo");
+    expect(status.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The gear and the sheet's Close are gone: the bar reaches every section.
+    expect(
+      within(screen.getByRole("banner")).queryByRole("button", { name: "Settings" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    const links = items(bar);
+    expect(links.map((a) => a.tabIndex)).toEqual([-1, -1, 0, -1, -1]);
+    (links[2] as HTMLElement).focus();
+    fireEvent.keyDown(links[2] as HTMLElement, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(links[3]);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(links[1]);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "End" });
+    expect(document.activeElement).toBe(links[4]);
+    fireEvent.click(links[0] as HTMLElement);
+    expect(location.pathname + location.search).toBe(`/?view=${view}`);
+    expect(panel().hidden).toBe(false);
+  },
+);
+
+let n = 0;
+const event = (): StreamEvent => ({
+  id: `twitch:${++n}`,
+  platform: "twitch",
+  sourceId: "twitch:streamerbot",
+  type: "follow",
+  timestamp: 1,
+});
+const chatMessage = () => ({
+  id: `twitch:m${++n}`,
+  platform: "twitch",
+  sourceId: "twitch:streamerbot",
+  user: { id: "1", login: "a", displayName: "A", badges: [], roles: {} },
+  text: "hi",
+  parts: [{ type: "text", text: "hi" }],
+  timestamp: 1,
+});
+const panelLink = (nav: HTMLElement) => items(nav)[0] as HTMLElement;
+const badge = (nav: HTMLElement) => panelLink(nav).querySelector(".hd-rail-badge");
+
+test("Panel badge: counts events (not chat, not replays) while away, 99+, clears on return", async () => {
+  const rail = setup();
+  await core.open();
+  core.frame("event", event());
+  expect(badge(rail)).toBeNull();
+  fireEvent.click(within(rail).getByRole("link", { name: "Stream" }));
+  core.frame("message", chatMessage());
+  core.frame("event", event(), true);
+  expect(badge(rail)).toBeNull();
+  core.frame("event", event());
+  core.frame("event", event());
+  core.frame("event", event());
+  expect(badge(rail)?.textContent).toBe("3");
+  expect(badge(rail)?.getAttribute("aria-hidden")).toBe("true");
+  expect(within(rail).getByRole("link", { name: "Panel, 3 new events" })).toBe(panelLink(rail));
+  // Not announced live: no live region around it.
+  expect(panelLink(rail).closest("[aria-live], [role=status], [role=log]")).toBeNull();
+  for (let i = 0; i < 97; i++) core.frame("event", event());
+  expect(badge(rail)?.textContent).toBe("99+");
+  expect(panelLink(rail).getAttribute("aria-label")).toBe("Panel, 100 new events");
+  fireEvent.click(panelLink(rail));
+  expect(badge(rail)).toBeNull();
+  expect(within(rail).getByRole("link", { name: "Panel" })).toBe(panelLink(rail));
+  // Counting starts again from zero on the next visit.
+  fireEvent.keyDown(window, { key: "5", code: "Digit5", ctrlKey: true });
+  core.frame("event", event());
+  expect(badge(rail)?.textContent).toBe("1");
+  expect(within(rail).getByRole("link", { name: "Panel, 1 new event" })).toBeTruthy();
+});
+
+test("dock: the bottom bar shows the Panel badge too", async () => {
+  const bar = setup("/settings?view=dock");
+  await core.open();
+  core.frame("event", event());
+  expect(badge(bar)?.textContent).toBe("1");
 });

@@ -95,3 +95,44 @@ test("side panels keep their width next to the rail at 1280", async ({ page }) =
   const dashboard = await grid.boundingBox();
   expect(dashboard?.width).toBeGreaterThanOrEqual(1280 - (rail?.width ?? 0) - 360 - 1);
 });
+
+test("OBS dock: the bottom bar switches sections, and Panel's badge counts what arrived (#439)", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 400, height: 700 });
+  await page.goto("/?view=dock");
+  const bar = page.getByRole("navigation", { name: "Sections" });
+  await expect(bar).toBeVisible();
+  // At the bottom of the window, below the status bar.
+  const status = await page.getByRole("contentinfo").boundingBox();
+  const box = await bar.boundingBox();
+  expect(box && status && box.y >= status.y + status.height - 1).toBe(true);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(700, 0);
+
+  await bar.getByRole("link", { name: "Stream" }).click();
+  await expect(page).toHaveURL(/\/stream\?view=dock$/);
+  await expect(page.getByRole("region", { name: "Stream" })).toBeVisible();
+  await emit(request, "streamerbot", "Twitch.Follow.json", { id: uid("nav-follow") });
+  await expect(bar.getByRole("link", { name: "Panel, 1 new event" })).toBeVisible();
+  // The follow also queued an alert on the shared core: clear it for the specs that test alerts.
+  for (const step of ["clear", "skip"])
+    expect((await request.post(`/api/alerts/${step}`, { data: {} })).ok()).toBe(true);
+  await expect
+    .poll(async () => (await (await request.get("/api/alerts")).json()).current ?? null)
+    .toBeNull();
+
+  await bar.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings\?view=dock$/);
+  await bar.getByRole("link", { name: "Panel, 1 new event" }).click();
+  await expect(page).toHaveURL(/\/\?view=dock$/);
+  await expect(bar.getByRole("link", { name: "Panel", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // No horizontal scroll down to 320 px.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/settings?view=dock");
+  await expect(bar).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

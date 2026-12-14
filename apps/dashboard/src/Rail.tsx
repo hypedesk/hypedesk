@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The left navigation rail (BRIEF §6 v26, #438): the five sections as links, Settings pinned at the
 // bottom. Expanded (icon + label) or collapsed to icons, remembered per device. One tab stop: the
-// current item; Up/Down, Home and End move between items.
+// current item; Up/Down, Home and End move between items. In the dock and on a phone it is a bottom
+// icon bar with the same items (#439), where Left/Right move. The Panel item carries the activity
+// badge while another section shows.
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { badgeText } from "./activity-badge.ts";
 import { hrefOf, type SectionId } from "./routes.ts";
 import { onLinkClick } from "./SectionView.tsx";
 import { Icon } from "./Shell.tsx";
@@ -26,16 +29,16 @@ function saveCollapsed(collapsed: boolean) {
   }
 }
 
-const MOVES: Record<string, (i: number, n: number) => number> = {
-  ArrowDown: (i, n) => (i + 1) % n,
-  ArrowUp: (i, n) => (i - 1 + n) % n,
-  Home: () => 0,
-  End: (_, n) => n - 1,
-};
+type Move = (i: number, n: number) => number;
+const next: Move = (i, n) => (i + 1) % n;
+const previous: Move = (i, n) => (i - 1 + n) % n;
+const ENDS: Record<string, Move> = { Home: () => 0, End: (_, n) => n - 1 };
+const RAIL_MOVES = { ...ENDS, ArrowDown: next, ArrowUp: previous };
+const BAR_MOVES = { ...ENDS, ArrowRight: next, ArrowLeft: previous };
 
-/** Arrow keys, Home and End move focus between the rail's items (roving focus). */
-function onRailKey(e: KeyboardEvent<HTMLElement>) {
-  const move = MOVES[e.key];
+/** Arrow keys, Home and End move focus between the items (roving focus). */
+function onNavKey(e: KeyboardEvent<HTMLElement>, moves: Record<string, Move>) {
+  const move = moves[e.key];
   if (!move || e.altKey || e.ctrlKey || e.metaKey) return;
   const items = [...e.currentTarget.querySelectorAll<HTMLElement>(".hd-rail-item")];
   const i = items.indexOf(e.target as HTMLElement);
@@ -48,35 +51,69 @@ export function Rail({
   sections,
   current,
   onNavigate,
+  awayEvents = 0,
+  bottom = false,
 }: {
   sections: Section[];
   current: SectionId;
   onNavigate(section: SectionId): void;
+  /** Events since the user left Panel, for its badge; shown only while away. */
+  awayEvents?: number;
+  /** Dock and phone: a bottom icon bar instead of the left rail. */
+  bottom?: boolean;
 }) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const item = (s: Section) => (
-    <li key={s.id}>
-      <a
-        className="hd-rail-item"
-        href={hrefOf({ section: s.id }, location.search)}
-        aria-current={s.id === current ? "page" : undefined}
-        tabIndex={s.id === current ? 0 : -1}
-        title={collapsed ? s.label : undefined}
-        onClick={(e) => onLinkClick(e, () => onNavigate(s.id))}
+  const item = (s: Section) => {
+    const count = s.id === "panel" && current !== "panel" ? awayEvents : 0;
+    // The count is part of the name, not announced live (BRIEF §6 v26).
+    // The bottom bar shows a short label; the name stays the full one (it contains the short one).
+    const name = count
+      ? `${s.label}, ${t("rail.newEvents", { count })}`
+      : bottom
+        ? s.label
+        : undefined;
+    return (
+      <li key={s.id}>
+        <a
+          className="hd-rail-item"
+          href={hrefOf({ section: s.id }, location.search)}
+          aria-current={s.id === current ? "page" : undefined}
+          aria-label={name}
+          tabIndex={s.id === current ? 0 : -1}
+          title={collapsed || bottom ? (name ?? s.label) : undefined}
+          onClick={(e) => onLinkClick(e, () => onNavigate(s.id))}
+        >
+          <span className="hd-rail-icon">
+            {s.icon}
+            {count > 0 && (
+              <span className="hd-rail-badge" aria-hidden="true">
+                {badgeText(count)}
+              </span>
+            )}
+          </span>
+          <span className="hd-rail-label">{bottom ? t(`sections.short.${s.id}`) : s.label}</span>
+        </a>
+      </li>
+    );
+  };
+  if (bottom)
+    return (
+      <nav
+        className="hd-bottombar"
+        aria-label={t("rail.label")}
+        onKeyDown={(e) => onNavKey(e, BAR_MOVES)}
       >
-        {s.icon}
-        <span className="hd-rail-label">{s.label}</span>
-      </a>
-    </li>
-  );
+        <ul className="hd-bottombar-list">{sections.map(item)}</ul>
+      </nav>
+    );
   const toggle = collapsed ? t("rail.expand") : t("rail.collapse");
   return (
     <nav
       className="hd-rail"
       aria-label={t("rail.label")}
       data-collapsed={collapsed || undefined}
-      onKeyDown={onRailKey}
+      onKeyDown={(e) => onNavKey(e, RAIL_MOVES)}
     >
       <ul className="hd-rail-list">{sections.filter((s) => s.id !== "settings").map(item)}</ul>
       <ul className="hd-rail-list hd-rail-bottom">

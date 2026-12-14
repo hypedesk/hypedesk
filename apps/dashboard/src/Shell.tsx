@@ -55,8 +55,6 @@ export interface TopBarProps {
   panel: boolean;
   editMode: boolean;
   onToggleEdit(): void;
-  /** Dock and phone, until the bottom bar (#439): the way to Settings. The rail has it elsewhere. */
-  onOpenSettings?(): void;
   /** Viewer count per platform or one total (#218); default per platform. */
   viewerMode?: ViewerMode;
 }
@@ -135,17 +133,6 @@ export function TopBar(props: TopBarProps) {
           >
             <PencilIcon />
             {!compact && editLabel}
-          </button>
-        )}
-        {props.onOpenSettings && (
-          <button
-            type="button"
-            className="hd-icon-button"
-            aria-label={t("settings")}
-            title={t("settings")}
-            onClick={props.onOpenSettings}
-          >
-            <GearIcon />
           </button>
         )}
       </div>
