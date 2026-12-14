@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRoot } from "react-dom/client";
-import { App, registry } from "./App.tsx";
+import { App } from "./App.tsx";
+import { gaming } from "./features/panel/layouts/presets.ts";
+import { createLayoutStore } from "./features/panel/layouts/store.ts";
+import { registry } from "./features/panel/registry.ts";
+import { WidgetView } from "./features/panel/WidgetView.tsx";
 import { UpdateProvider } from "./features/updates/update-state.tsx";
-import { createLayoutStore } from "./layouts-store.ts";
 import { createCoreHost } from "./lib/core-host.ts";
 import { i18n, languages } from "./lib/i18n.ts";
 import { createThemes } from "./lib/themes.ts";
-import { gaming } from "./presets.ts";
-import { WidgetView } from "./WidgetView.tsx";
 import "./lib/fonts.ts";
 import "@hypedesk/ui/ui.css";
 import "./components/base.css";

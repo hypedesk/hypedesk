@@ -6,8 +6,8 @@ import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
+import { connectionStatus } from "../src/features/panel/widgets/connection-status/index.tsx";
 import { NavigateContext, type Route } from "../src/lib/routes.ts";
-import { connectionStatus } from "../src/widgets/connection-status/index.tsx";
 import { fakeCore } from "./support/fake-core.ts";
 import { fakeThemes } from "./support/fake-themes.ts";
 

@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "exports": {
     ".": "./src/index.ts",
-    "./presets": "./src/presets.ts"
+    "./presets": "./src/features/panel/layouts/presets.ts"
   },
   "scripts": {
     "dev": "vite",

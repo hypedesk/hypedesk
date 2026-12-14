@@ -3,13 +3,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import { createLayoutStore } from "../src/layouts-store.ts";
-import { gaming } from "../src/presets.ts";
+import { gaming } from "../src/features/panel/layouts/presets.ts";
+import { createLayoutStore } from "../src/features/panel/layouts/store.ts";
+import { useChatStore } from "../src/features/panel/widgets/chat/store.ts";
 import { comboOf, createShortcuts } from "../src/shortcuts.ts";
-import { useChatStore } from "../src/widgets/chat/store.ts";
+import { message } from "./features/panel/widgets/chat/messages.ts";
 import { fakeCore } from "./support/fake-core.ts";
 import { fakeThemes } from "./support/fake-themes.ts";
-import { message } from "./widgets/chat/messages.ts";
 
 beforeEach(() => useChatStore.getState().clear());
 

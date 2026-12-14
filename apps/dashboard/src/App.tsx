@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createWidgetRegistry, WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { useAwayEvents } from "./activity-badge.ts";
 import { Coachmarks } from "./Coachmarks.tsx";
-import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
 import { WidgetObsUrls } from "./features/connections/ObsSettings.tsx";
-import { UpdateBanner } from "./features/updates/UpdateBanner.tsx";
-import { useUpdateAvailable } from "./features/updates/UpdatesPage.tsx";
-import { emptyHistory, record, redo, undo } from "./history.ts";
-import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
+import { AddWidgetPanel } from "./features/panel/AddWidgetPanel.tsx";
+import { Dashboard, type DashboardHandle } from "./features/panel/Dashboard.tsx";
+import { EditBar } from "./features/panel/EditBar.tsx";
+import { emptyHistory, record, redo, undo } from "./features/panel/history.ts";
+import {
+  LayoutManager,
+  LayoutSwitcher,
+  useLayouts,
+} from "./features/panel/layouts/LayoutManager.tsx";
 import {
   addInstance,
   contextLayout,
@@ -18,8 +21,21 @@ import {
   placedInstances,
   resolveContext,
   unplacedInstances,
-} from "./layout.ts";
-import { createLayoutStore, type LayoutStore, sortedLayouts } from "./layouts-store.ts";
+} from "./features/panel/layouts/layout.ts";
+import { gaming } from "./features/panel/layouts/presets.ts";
+import {
+  createLayoutStore,
+  type LayoutStore,
+  sortedLayouts,
+} from "./features/panel/layouts/store.ts";
+import { sideOfKey } from "./features/panel/panel-moves.ts";
+import { registry } from "./features/panel/registry.ts";
+import { SettingsForm } from "./features/panel/WidgetSettingsForm.tsx";
+import { AlertsContext } from "./features/panel/widgets/alert-queue/index.tsx";
+import { useChatStore } from "./features/panel/widgets/chat/store.ts";
+import { GoalsContext } from "./features/panel/widgets/goals/index.tsx";
+import { UpdateBanner } from "./features/updates/UpdateBanner.tsx";
+import { useUpdateAvailable } from "./features/updates/UpdatesPage.tsx";
 import type { CoreHost } from "./lib/core-host.ts";
 import { widgetName } from "./lib/i18n.ts";
 import { errorText } from "./lib/messages.ts";
@@ -37,29 +53,12 @@ import {
 import { activeTheme, type ThemeController } from "./lib/themes.ts";
 import { readViewerMode, saveViewerMode } from "./lib/viewer-metrics.ts";
 import { Onboarding } from "./Onboarding.tsx";
-import { sideOfKey } from "./panel-moves.ts";
-import { gaming } from "./presets.ts";
 import { Rail } from "./Rail.tsx";
 import { SectionView } from "./SectionView.tsx";
-import { SettingsForm } from "./SettingsForm.tsx";
-import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
+import { StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
-import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
-import { activityFeed } from "./widgets/activity-feed/index.tsx";
-import { AlertsContext, alertQueue } from "./widgets/alert-queue/index.tsx";
-import { chat } from "./widgets/chat/index.ts";
-import { useChatStore } from "./widgets/chat/store.ts";
-import { clock } from "./widgets/clock/index.tsx";
-import { connectionStatus } from "./widgets/connection-status/index.tsx";
-import { goLive } from "./widgets/go-live/index.tsx";
-import { GoalsContext, goals } from "./widgets/goals/index.tsx";
-import { quickNotes } from "./widgets/quick-notes/index.tsx";
-import { sendMessage } from "./widgets/send-message/index.tsx";
-import { topGifters } from "./widgets/top-gifters/index.tsx";
-import { userCard } from "./widgets/user-card/index.tsx";
-import { viewerMetrics } from "./widgets/viewer-metrics/index.tsx";
 
 /** What the timeout shortcut gives, in seconds. */
 const SHORTCUT_TIMEOUT = 600;
@@ -68,22 +67,6 @@ const NOTICE_MS = 5000;
 /** How long the "Removed X · Undo" and "Added X · Undo" toasts stay, in ms (#374, #379): long
  * enough to reach their button. */
 const UNDO_TOAST_MS = 10000;
-
-// Built-in widgets register here as they land (#42–#48); until then panels show a placeholder.
-export const registry = createWidgetRegistry();
-registry.register(activityFeed);
-registry.register(chat);
-registry.register(sendMessage);
-registry.register(topGifters);
-registry.register(connectionStatus);
-registry.register(viewerMetrics);
-registry.register(goLive);
-registry.register(userCard);
-registry.register(activeViewersWidget);
-registry.register(quickNotes);
-registry.register(clock);
-registry.register(alertQueue);
-registry.register(goals);
 
 export interface AppProps {
   widgets?: typeof registry;
