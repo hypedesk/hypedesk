@@ -2,9 +2,13 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { i18n } from "../src/lib/i18n.ts";
-import { ObsBrowserSources, ObsSettings, WidgetObsUrls } from "../src/ObsSettings.tsx";
-import { settle } from "./support/helpers.ts";
+import {
+  ObsBrowserSources,
+  ObsSettings,
+  WidgetObsUrls,
+} from "../../../src/features/connections/ObsSettings.tsx";
+import { i18n } from "../../../src/lib/i18n.ts";
+import { settle } from "../../support/helpers.ts";
 
 function fakeApi(result = "connected") {
   const state = {

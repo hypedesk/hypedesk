@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The UI language picker (#37), shared by Settings and the first step of the onboarding wizard.
 import { useTranslation } from "react-i18next";
-import { type Language, languages, setLanguage } from "./lib/i18n.ts";
+import { type Language, languages, setLanguage } from "../../lib/i18n.ts";
 
 export function LanguageSelect() {
   const { t, i18n } = useTranslation();

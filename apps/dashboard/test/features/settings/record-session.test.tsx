@@ -2,9 +2,12 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import "../src/lib/i18n.ts";
-import { RecordingBadge, RecordSessionSettings } from "../src/RecordSession.tsx";
-import { settle, stubClipboard } from "./support/helpers.ts";
+import "../../../src/lib/i18n.ts";
+import {
+  RecordingBadge,
+  RecordSessionSettings,
+} from "../../../src/features/settings/RecordSession.tsx";
+import { settle, stubClipboard } from "../../support/helpers.ts";
 
 function fakeApi() {
   const state = { recording: false, puts: [] as unknown[] };

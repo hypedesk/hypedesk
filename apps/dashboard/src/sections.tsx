@@ -4,22 +4,22 @@
 // Moving a page between sections is an edit of this list.
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
-import { BridgePack } from "./BridgePack.tsx";
 import { GearIcon, Icon } from "./components/icons.tsx";
+import { BridgePack } from "./features/connections/BridgePack.tsx";
+import { ObsBrowserSources, ObsSettings } from "./features/connections/ObsSettings.tsx";
+import { SourceSettings } from "./features/connections/SourceSettings.tsx";
 import { AlertSettings } from "./features/overlays/AlertSettings.tsx";
 import { OverlayWidgets } from "./features/overlays/OverlayWidgets.tsx";
-import { LanguageSelect } from "./LanguageSelect.tsx";
+import { LanguageSelect } from "./features/settings/LanguageSelect.tsx";
+import { RecordSessionSettings } from "./features/settings/RecordSession.tsx";
+import { ShutdownServer } from "./features/settings/ShutdownServer.tsx";
+import { ThemeSettings } from "./features/settings/ThemeSettings.tsx";
+import { StreamInfoSettings } from "./features/stream/StreamInfoSettings.tsx";
+import { UpdatesPage } from "./features/updates/UpdatesPage.tsx";
 import type { SectionId } from "./lib/routes.ts";
 import type { ThemeController } from "./lib/themes.ts";
 import type { ViewerMode } from "./lib/viewer-metrics.ts";
-import { ObsBrowserSources, ObsSettings } from "./ObsSettings.tsx";
-import { RecordSessionSettings } from "./RecordSession.tsx";
 import type { SettingsGroup } from "./SectionView.tsx";
-import { ShutdownServer } from "./ShutdownServer.tsx";
-import { SourceSettings } from "./SourceSettings.tsx";
-import { StreamInfoSettings } from "./StreamInfoSettings.tsx";
-import { ThemeSettings } from "./ThemeSettings.tsx";
-import { UpdatesPage } from "./UpdatesPage.tsx";
 
 export interface Section {
   id: SectionId;

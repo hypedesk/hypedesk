@@ -6,6 +6,9 @@ import { AddWidgetPanel } from "./AddWidgetPanel.tsx";
 import { useAwayEvents } from "./activity-badge.ts";
 import { Coachmarks } from "./Coachmarks.tsx";
 import { Dashboard, type DashboardHandle } from "./Dashboard.tsx";
+import { WidgetObsUrls } from "./features/connections/ObsSettings.tsx";
+import { UpdateBanner } from "./features/updates/UpdateBanner.tsx";
+import { useUpdateAvailable } from "./features/updates/UpdatesPage.tsx";
 import { emptyHistory, record, redo, undo } from "./history.ts";
 import { LayoutManager, LayoutSwitcher, useLayouts } from "./Layouts.tsx";
 import {
@@ -33,7 +36,6 @@ import {
 } from "./lib/routes.ts";
 import { activeTheme, type ThemeController } from "./lib/themes.ts";
 import { readViewerMode, saveViewerMode } from "./lib/viewer-metrics.ts";
-import { WidgetObsUrls } from "./ObsSettings.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { sideOfKey } from "./panel-moves.ts";
 import { gaming } from "./presets.ts";
@@ -44,8 +46,6 @@ import { EditBar, StatusBar, TopBar } from "./Shell.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { appSections } from "./sections.tsx";
 import { comboOf, createShortcuts } from "./shortcuts.ts";
-import { UpdateBanner } from "./UpdateBanner.tsx";
-import { useUpdateAvailable } from "./UpdatesPage.tsx";
 import { activeViewersWidget } from "./widgets/active-viewers/index.tsx";
 import { activityFeed } from "./widgets/activity-feed/index.tsx";
 import { AlertsContext, alertQueue } from "./widgets/alert-queue/index.tsx";

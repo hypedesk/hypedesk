@@ -15,7 +15,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { CoreError, sendJson } from "./lib/messages.ts";
+import { CoreError, sendJson } from "../../lib/messages.ts";
 
 export interface Offer {
   current: string;
