@@ -43,14 +43,10 @@
   "settingsNav": {
     "groups": {
       "general": "General",
-      "connections": "Conexiones",
-      "obs": "OBS",
-      "stream": "Stream",
       "appearance": "Apariencia",
       "advanced": "Avanzado"
     },
     "pages": {
-      "obs": "Conexión con OBS",
       "theme": "Tema",
       "alerts": "Alertas"
     },
@@ -373,6 +369,7 @@
     "sources": "Fuentes",
     "name": "{{platform}} ({{kind}})",
     "empty": "No hay fuentes configuradas",
+    "setup": "Configurar fuentes",
     "reconnect": "Reconectar {{name}}",
     "reconnectFailed": "Falló la reconexión: {{message}}",
     "unavailable_one": "{{count}} acción no disponible",
@@ -580,8 +577,8 @@
       "unreachable": "No se puede conectar con {{service}} en {{url}}.",
       "closed": "{{service}} cerró la conexión ({{code}}).",
       "connectionClosed": "{{service}} cerró la conexión.",
-      "needsPassword": "{{service}} pide una contraseña de WebSocket. Configurala en los ajustes de HypeDesk.",
-      "wrongPassword": "{{service}} rechazó la contraseña de WebSocket. Revisala en los ajustes de HypeDesk."
+      "needsPassword": "{{service}} pide una contraseña de WebSocket. Configurala en la sección Conexiones de HypeDesk.",
+      "wrongPassword": "{{service}} rechazó la contraseña de WebSocket. Revisala en la sección Conexiones de HypeDesk."
     },
     "connection": {
       "closed": "Cerrada ({{reason}}).",
@@ -616,14 +613,14 @@
       "disabled": "TikTok Go Live no está activado.",
       "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
       "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
-      "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Configuración → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
+      "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Conexiones → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
       "noTarget": "No se encontró dónde transmitir a TikTok.",
       "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
       "relog": "Tu sesión de Streamlabs venció: volvé a iniciar sesión en Streamlabs y recargá el token.",
       "notApproved": "Esta cuenta de TikTok no está aprobada para LIVE con Streamlabs.",
       "banned": "Esta cuenta de TikTok tiene prohibido hacer LIVE.",
       "noStreamlabsLogin": "No se encontró una sesión de Streamlabs en esta PC: abrí Streamlabs Desktop, iniciá sesión con TikTok y probá de nuevo.",
-      "obsOffline": "HypeDesk no se puede conectar con OBS en {{url}}. Abrí OBS, activá Herramientas → Ajustes del servidor WebSocket → Habilitar servidor WebSocket, y revisá la URL y la contraseña en Configuración → OBS."
+      "obsOffline": "HypeDesk no se puede conectar con OBS en {{url}}. Abrí OBS, activá Herramientas → Ajustes del servidor WebSocket → Habilitar servidor WebSocket, y revisá la URL y la contraseña en Conexiones → OBS."
     },
     "streamlabs": {
       "unreachable": "No se puede conectar con Streamlabs.",
@@ -707,8 +704,8 @@
         "auth_required": "Encontrado · requiere contraseña",
         "not_found": "No encontrado"
       },
-      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Configuración",
-      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Configuración",
+      "summary_one": "{{count}} fuente encontrada · podés terminarlo después en Conexiones",
+      "summary_other": "{{count}} fuentes encontradas · podés terminarlo después en Conexiones",
       "streamerbot": {
         "name": "Streamer.bot",
         "covers": "Twitch, Kick, YouTube y donaciones",
@@ -1190,6 +1187,10 @@
   "sectionNav": {
     "backToMenu": "Volver a {{section}}",
     "empty": "Aún no hay nada aquí: estas opciones se están mudando desde Configuración. Mientras tanto, están en Configuración.",
-    "openSettings": "Abrir Configuración"
+    "openSettings": "Abrir Configuración",
+    "groups": {
+      "chatEvents": "Chat y eventos",
+      "software": "Software de transmisión"
+    }
   }
 }

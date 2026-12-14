@@ -43,8 +43,13 @@ export function hrefOf(route: Route, search: string): string {
   return query ? `${path}?${query}` : path;
 }
 
-/** Settings pages that moved to another section (BRIEF §6 v26): old page id → new route. */
-const MOVED: Record<string, Route> = {
+/** Old Settings pages (page id) that moved to another section: their links redirect here. */
+const MOVED: Readonly<Record<string, Route>> = {
+  streamInfo: { section: "stream", page: "info" },
+  sources: { section: "connections", page: "sources" },
+  bridgePack: { section: "connections", page: "bridge-pack" },
+  obs: { section: "connections", page: "obs" },
+  browserSources: { section: "connections", page: "obs" },
   overlayWidgets: { section: "overlays", page: "widgets" },
   alerts: { section: "overlays", page: "alerts" },
 };
@@ -57,9 +62,9 @@ export function resolveRoute(
   pathname: string,
   pages: Readonly<Record<SectionId, readonly string[]>>,
 ): Route {
-  const route = parsePath(pathname);
+  let route = parsePath(pathname);
   if (route.section === "settings" && route.page && Object.hasOwn(MOVED, route.page))
-    return MOVED[route.page] as Route;
+    route = MOVED[route.page] as Route;
   if (route.page && !pages[route.section].includes(route.page)) return { section: route.section };
   return route;
 }
@@ -121,4 +126,4 @@ export const usePathname = () => useSyncExternalStore(subscribe, () => location.
  * Opens a route from inside a widget, e.g. the alert queue's "Alert settings" link (#346). Absent
  * outside the app (a widget page in OBS has nowhere to go).
  */
-export const NavigateContext = createContext<((route: Route) => boolean) | undefined>(undefined);
+export const NavigateContext = createContext<((route: Route) => void) | undefined>(undefined);

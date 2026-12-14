@@ -81,7 +81,7 @@ export async function detectTargets(opts: DetectOptions): Promise<DetectedTarget
   return Object.assign(targets, { why });
 }
 
-/** Settings → OBS (#180): the URL lives in settings (`obs.url`), the password in the keychain. */
+/** Connections → OBS (#180): the URL lives in settings (`obs.url`), the password in the keychain. */
 export function obsSettings({
   settings,
   secrets,

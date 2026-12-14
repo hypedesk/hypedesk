@@ -87,6 +87,22 @@ test.each([
   expect(resolveRoute(path, pages)).toEqual(route);
 });
 
+test.each([
+  ["/settings/streamInfo", { section: "stream", page: "info" }],
+  ["/settings/sources", { section: "connections", page: "sources" }],
+  ["/settings/bridgePack", { section: "connections", page: "bridge-pack" }],
+  ["/settings/obs", { section: "connections", page: "obs" }],
+  ["/settings/browserSources", { section: "connections", page: "obs" }],
+])("an old Settings page %s redirects to its new place (#441)", (path, route) => {
+  expect(
+    resolveRoute(path, {
+      ...pages,
+      stream: ["info"],
+      connections: ["sources", "bridge-pack", "obs"],
+    }),
+  ).toEqual(route);
+});
+
 afterEach(() => vi.unstubAllGlobals());
 
 /** Every path the app rendered. */
