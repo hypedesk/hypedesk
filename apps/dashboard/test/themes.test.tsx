@@ -187,8 +187,8 @@ test("the status bar shows the active theme's name", async () => {
 
 test("Settings → Appearance → Theme holds the theme picker", async () => {
   render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-  fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("link", { name: "Theme" }));
   expect(screen.getByRole("heading", { level: 1, name: "Theme" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Export current theme" })).toBeTruthy();
 });

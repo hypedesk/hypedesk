@@ -41,8 +41,6 @@
   "cancel": "Cancelar",
   "settings": "Configuración",
   "settingsNav": {
-    "back": "Volver al panel",
-    "allSettings": "Toda la configuración",
     "groups": {
       "general": "General",
       "connections": "Conexiones",
@@ -906,10 +904,11 @@
       "timeout": "Silenciar al usuario seleccionado (10 min)",
       "ban": "Banear al usuario seleccionado (pulsar dos veces)",
       "help": "Mostrar los atajos de teclado",
-      "close": "Cerrar la ventana o la configuración, o salir de un campo",
+      "close": "Cerrar la ventana, o salir de un campo",
       "movePanel": "Mover el widget activo (modo edición)",
       "undo": "Deshacer el último cambio del diseño",
-      "redo": "Rehacer el cambio del diseño"
+      "redo": "Rehacer el cambio del diseño",
+      "openSection": "Abrir una sección (orden del menú lateral)"
     },
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
@@ -1176,5 +1175,22 @@
     "hint": "Arrastrá una pestaña para moverla · Soltala en un borde para dividir · Shift+arrastrar para hacerla flotante",
     "discard": "Descartar",
     "discardTitle": "Deshacer todos los cambios desde que empezaste a editar y salir del modo edición"
+  },
+  "sections": {
+    "panel": "Panel",
+    "overlays": "Alertas y overlays",
+    "stream": "Stream",
+    "connections": "Conexiones",
+    "settings": "Configuración"
+  },
+  "rail": {
+    "label": "Secciones",
+    "collapse": "Contraer navegación",
+    "expand": "Expandir navegación"
+  },
+  "sectionNav": {
+    "backToMenu": "Volver a {{section}}",
+    "empty": "Aún no hay nada aquí: estas opciones se están mudando desde Configuración. Mientras tanto, están en Configuración.",
+    "openSettings": "Abrir Configuración"
   }
 }

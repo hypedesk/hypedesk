@@ -41,8 +41,6 @@
   "cancel": "Cancel",
   "settings": "Settings",
   "settingsNav": {
-    "back": "Back to dashboard",
-    "allSettings": "All settings",
     "groups": {
       "general": "General",
       "connections": "Connections",
@@ -906,10 +904,11 @@
       "timeout": "Time out the selected user (10 min)",
       "ban": "Ban the selected user (press twice)",
       "help": "Show keyboard shortcuts",
-      "close": "Close the overlay or settings, or leave a field",
+      "close": "Close the overlay, or leave a field",
       "movePanel": "Move the active widget (edit mode)",
       "undo": "Undo the last layout change",
-      "redo": "Redo the layout change"
+      "redo": "Redo the layout change",
+      "openSection": "Open a section (rail order)"
     },
     "noMessage": "Select a message in the chat first.",
     "noMessageBox": "Add the Send message widget to use this shortcut.",
@@ -1176,5 +1175,22 @@
     "hint": "Drag a tab to move it · Drop on an edge to split · Shift+drag to float",
     "discard": "Discard",
     "discardTitle": "Undo every change since you started editing, and leave edit mode"
+  },
+  "sections": {
+    "panel": "Panel",
+    "overlays": "Alerts & overlays",
+    "stream": "Stream",
+    "connections": "Connections",
+    "settings": "Settings"
+  },
+  "rail": {
+    "label": "Sections",
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation"
+  },
+  "sectionNav": {
+    "backToMenu": "Back to {{section}}",
+    "empty": "Nothing here yet: these options are moving here from Settings. Until then, find them in Settings.",
+    "openSettings": "Open Settings"
   }
 }

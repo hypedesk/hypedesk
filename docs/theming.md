@@ -98,7 +98,7 @@ Overlays also use the `platform.*` colors. The chat overlay currently renders wi
 
 ## Step by step
 
-1. **Export.** Open Settings (gear icon) → *Appearance*, select *Neutral* (or another official theme), and click *Export current theme*. You get `theme-neutral.json`.
+1. **Export.** Open Settings (bottom of the left rail) → *Appearance*, select *Neutral* (or another official theme), and click *Export current theme*. You get `theme-neutral.json`.
 2. **Edit.** Change `name` first, so your import does not replace anything you care about. Then edit the tokens you want and delete the ones you don't: they fall back to Neutral.
 3. **Import with preview.** In *Appearance*, drop the `.json` on the import area, click *Paste* to read it from the clipboard, or use *From URL* (`https://` only, up to 256 KB). A valid theme is **previewed live** on the whole app before anything is saved.
 4. **Apply or discard.** *Apply* installs the theme and makes it active. *Discard* returns to the active theme. Re-import the file after each edit; same `name` updates the installed copy.

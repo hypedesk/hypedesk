@@ -1,10 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Settings (#343): a full section over the dashboard, a grouped menu on the left, one page. */
-
-/* The dashboard stays mounted (widgets keep their state) but hidden while Settings is open. */
-.hd-main[data-settings] > :not(.hd-settings) {
-  visibility: hidden;
-}
+/* Sections (#343, BRIEF §6 v26): a grouped menu on the left, one page, over the hidden Panel. */
 
 .hd-settings {
   position: absolute;
@@ -49,6 +44,7 @@
 
 .hd-settings-item {
   display: block;
+  text-decoration: none;
   width: 100%;
   min-height: 28px;
   box-sizing: border-box;

@@ -68,7 +68,7 @@ Los eventos (chat, regalos, likes, follows, compartidos, espectadores) solo lleg
    - **No encontrado:** la app no está abierta o su servidor está apagado. Arreglalo con los pasos de arriba y hacé clic en **Buscar de nuevo**.
 5. Elegí un layout inicial, los widgets, su distribución y un tema, y después **Abrir mi panel**.
 
-Todo esto se puede cambiar después en **Configuración** (ícono de engranaje) → Conexiones → Fuentes, o repitiendo el asistente desde Configuración → General → Configuración inicial.
+Todo esto se puede cambiar después en **Configuración** (abajo en la barra lateral izquierda) → Conexiones → Fuentes, o repitiendo el asistente desde Configuración → General → Configuración inicial.
 
 ## 4. Dock y overlay de OBS
 

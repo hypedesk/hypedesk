@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// App chrome (#133): top bar (viewers, uptime, layout, edit, settings) and status bar (sources,
+// App chrome (#133): top bar (viewers, uptime, recording; layout and edit on Panel) and status bar (sources,
 // core address, theme). Data comes from the same host hooks widgets use.
 import { PlatformIcon } from "@hypedesk/ui";
 import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk";
@@ -40,8 +40,8 @@ const PencilIcon = () => (
   </Icon>
 );
 
-const GearIcon = () => (
-  <Icon>
+export const GearIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
     <circle cx="12" cy="12" r="3" />
     <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
   </Icon>
@@ -51,10 +51,12 @@ export interface TopBarProps {
   context: ContextName;
   /** The layout switcher (#40). */
   layoutSwitcher: ReactNode;
+  /** Panel only (BRIEF §6 v26): the layout switcher and Edit show there. */
+  panel: boolean;
   editMode: boolean;
   onToggleEdit(): void;
-  settingsOpen: boolean;
-  onToggleSettings(): void;
+  /** Dock and phone, until the bottom bar (#439): the way to Settings. The rail has it elsewhere. */
+  onOpenSettings?(): void;
   /** Viewer count per platform or one total (#218); default per platform. */
   viewerMode?: ViewerMode;
 }
@@ -120,29 +122,32 @@ export function TopBar(props: TopBarProps) {
       <div className="hd-spacer" />
       {/* One block, so a narrow dock wraps it whole onto a second row (#159). */}
       <div className="hd-topbar-actions">
-        {props.layoutSwitcher}
-        <button
-          type="button"
-          className="hd-button hd-button-primary"
-          aria-pressed={props.editMode}
-          data-coachmark="edit"
-          aria-label={editLabel}
-          title={editLabel}
-          onClick={props.onToggleEdit}
-        >
-          <PencilIcon />
-          {!compact && editLabel}
-        </button>
-        <button
-          type="button"
-          className="hd-icon-button"
-          aria-label={t("settings")}
-          title={t("settings")}
-          aria-pressed={props.settingsOpen}
-          onClick={props.onToggleSettings}
-        >
-          <GearIcon />
-        </button>
+        {props.panel && props.layoutSwitcher}
+        {props.panel && (
+          <button
+            type="button"
+            className="hd-button hd-button-primary"
+            aria-pressed={props.editMode}
+            data-coachmark="edit"
+            aria-label={editLabel}
+            title={editLabel}
+            onClick={props.onToggleEdit}
+          >
+            <PencilIcon />
+            {!compact && editLabel}
+          </button>
+        )}
+        {props.onOpenSettings && (
+          <button
+            type="button"
+            className="hd-icon-button"
+            aria-label={t("settings")}
+            title={t("settings")}
+            onClick={props.onOpenSettings}
+          >
+            <GearIcon />
+          </button>
+        )}
       </div>
     </header>
   );

@@ -12,6 +12,8 @@ if (typeof document !== "undefined") {
   afterEach(() => {
     cleanup();
     void setLanguage("en");
+    // Sections live in the URL (#438): every test starts on Panel.
+    history.replaceState(null, "", "/");
   });
   // No network in tests: a component left on its default `fetch` (Settings → Sources inside <App>)
   // gets a request that never settles instead of a real one to happy-dom's localhost:3000.

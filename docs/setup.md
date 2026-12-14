@@ -68,7 +68,7 @@ Events (chat, gifts, likes, follows, shares, viewers) only arrive while you are 
    - **Not found:** the app isn't running or its server is off. Fix it with the steps above and click **Scan again**.
 5. Pick a starting layout, the widgets, their arrangement and a theme, then **Open my dashboard**.
 
-You can change all of this later in **Settings** (gear icon) → Connections → Sources, or run the wizard again from Settings → General → Initial setup.
+You can change all of this later in **Settings** (bottom of the left rail) → Connections → Sources, or run the wizard again from Settings → General → Initial setup.
 
 ## 4. OBS dock and overlay
 

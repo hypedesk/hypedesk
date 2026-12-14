@@ -26,11 +26,127 @@ a:focus-visible {
   height: 100%;
 }
 
-.hd-main {
-  position: relative;
+/* Rail and the shown section, between the top bar and the status bar (BRIEF §6 v26). */
+.hd-body {
   flex: 1;
   min-height: 0;
   display: flex;
+}
+
+.hd-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+/* Panel: hidden (and inert) while another section shows, never unmounted. It keeps its box
+   (visibility, not display: none), so dockview, scroll positions and virtual lists stay as they
+   were; the section covers it. */
+.hd-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.hd-panel[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+.hd-rail {
+  flex-shrink: 0;
+  width: 200px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  padding: calc(var(--spacing) * 1);
+  background: var(--color-bg-panel);
+  border-right: 1px solid var(--color-border-default);
+  overflow-y: auto;
+}
+
+.hd-rail[data-collapsed] {
+  width: 56px;
+}
+
+.hd-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+}
+
+/* Settings sits at the bottom, apart from the feature sections. */
+.hd-rail-bottom {
+  margin-top: auto;
+  padding-top: calc(var(--spacing) * 1);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.hd-rail-item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 calc(var(--spacing) * 1.25);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hd-rail-item svg {
+  flex-shrink: 0;
+}
+
+.hd-rail-item:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.hd-rail-item[aria-current="page"] {
+  background: var(--color-bg-panel-header);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.hd-rail-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.hd-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed: the label stays the link's accessible name, and its tooltip. */
+.hd-rail[data-collapsed] .hd-rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hd-rail[data-collapsed] .hd-rail-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.hd-rail-toggle {
+  align-self: flex-end;
+}
+
+.hd-rail[data-collapsed] .hd-rail-toggle {
+  align-self: center;
 }
 
 .hd-button {
@@ -52,7 +168,7 @@ a:focus-visible {
   outline: 2px solid var(--color-accent);
 }
 
-.hd-main > .hd-dashboard {
+.hd-panel > .hd-dashboard {
   flex: 1;
   min-width: 0;
 }
