@@ -5,8 +5,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { App } from "../src/App.tsx";
-import type { Layout } from "../src/layout.ts";
-import { createLayoutStore } from "../src/layouts-store.ts";
+import type { Layout } from "../src/features/panel/layouts/layout.ts";
+import { createLayoutStore } from "../src/features/panel/layouts/store.ts";
 import { fakeCore } from "./support/fake-core.ts";
 import { fakeThemes } from "./support/fake-themes.ts";
 

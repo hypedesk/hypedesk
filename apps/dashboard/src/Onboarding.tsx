@@ -7,11 +7,11 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useStat
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./components/action.tsx";
 import { trapFocus, useDismiss } from "./components/dismiss.ts";
-import { Dashboard } from "./Dashboard.tsx";
 import { BridgePack } from "./features/connections/BridgePack.tsx";
+import { Dashboard } from "./features/panel/Dashboard.tsx";
+import type { Layout, LayoutNode } from "./features/panel/layouts/layout.ts";
 import { LanguageSelect } from "./features/settings/LanguageSelect.tsx";
 import { ThemeSettings } from "./features/settings/ThemeSettings.tsx";
-import type { Layout, LayoutNode } from "./layout.ts";
 import { widgetName } from "./lib/i18n.ts";
 import type { ThemeController } from "./lib/themes.ts";
 import {
@@ -25,8 +25,8 @@ import {
   widgetsOf,
 } from "./onboarding.ts";
 import "./onboarding.css";
+import type { PresetId } from "./features/panel/layouts/presets.ts";
 import { sendJson } from "./lib/messages.ts";
-import type { PresetId } from "./presets.ts";
 
 const STEPS = [
   "welcome",

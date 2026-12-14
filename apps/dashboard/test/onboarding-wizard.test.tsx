@@ -4,7 +4,7 @@ import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
-import type { Layout } from "../src/layout.ts";
+import type { Layout } from "../src/features/panel/layouts/layout.ts";
 import { i18n } from "../src/lib/i18n.ts";
 import { Onboarding } from "../src/Onboarding.tsx";
 import { fakeThemes } from "./support/fake-themes.ts";
