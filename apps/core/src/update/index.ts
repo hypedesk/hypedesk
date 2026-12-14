@@ -12,8 +12,8 @@ import { verifyRelease } from "./signature.ts";
 
 const RELEASES_URL = "https://api.github.com/repos/hypedesk/hypedesk/releases?per_page=30";
 const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"];
-/** How often the running core checks (#452): it lives in the tray for days. */
-export const UPDATE_CHECK_MS = 60 * 60 * 1000;
+/** How long GET ?wait=1 waits for the check at startup (#455). */
+export const FIRST_CHECK_WAIT_MS = 15_000;
 /** A check by hand reuses one this recent: GitHub allows 60 unauthenticated calls an hour. */
 const MIN_CHECK_MS = 60 * 1000;
 
@@ -226,6 +226,7 @@ export function createUpdater({
   let checkError: Message | undefined;
   let lastAttempt = Number.NEGATIVE_INFINITY;
   let running: Promise<void> | undefined;
+  let first: Promise<void> | undefined;
 
   async function check() {
     if (state.status === "downloading") return;
@@ -258,12 +259,21 @@ export function createUpdater({
     return running ?? Promise.resolve();
   };
 
-  /** Checks now and every UPDATE_CHECK_MS; returns the stop. */
+  /** The check at startup (#455). Later ones come from the dashboard: shown again, or by hand. */
   const start = () => {
-    void check();
-    const id = setInterval(() => void check(), UPDATE_CHECK_MS);
-    id.unref?.();
-    return () => clearInterval(id);
+    first = checkNow();
+  };
+
+  /** Waits for the check at startup, at most FIRST_CHECK_WAIT_MS. */
+  const firstCheck = async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      first,
+      new Promise((r) => {
+        timer = setTimeout(r, FIRST_CHECK_WAIT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
   };
 
   const report = () => ({
@@ -302,7 +312,11 @@ export function createUpdater({
   }
 
   const routes = new Hono()
-    .get("/", (c) => c.json(report()))
+    .get("/", async (c) => {
+      // ?wait=1 (#455): the dashboard starts with the core, before its first check has answered.
+      if (c.req.query("wait") && first && checkedAt === undefined) await firstCheck();
+      return c.json(report());
+    })
     .post("/check", async (c) => {
       await checkNow();
       return c.json(report());

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // In-app update (#227, #274): the dashboard's Install goes through the core's real write guard to
 // the updater, which downloads from the harness's fake GitHub, verifies the signature and launches.
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { FAKE } from "./fake.ts";
 
-const release = (request: APIRequestContext, available: boolean, check = true) =>
+const release = (request: APIRequestContext, available: boolean, check: boolean | "start" = true) =>
   request.put(`${FAKE}/update/release`, { data: { available, check } });
 
 // The harness starts without a release, and every update spec puts that back: other specs never
@@ -89,3 +89,41 @@ for (const [view, width] of [
     await expect(page).toHaveURL(`/settings/about?view=${view}`);
     await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
   });
+
+// The core and the dashboard start together (#455): the page's one read waits for the core's
+// first check; showing the app again (from the tray) asks the core to check.
+const shown = (page: Page, view: string) =>
+  view === "desktop"
+    ? page.getByRole("region", { name: "HypeDesk update" })
+    : page.getByRole("link", { name: "Settings, update available" });
+
+for (const [view, width] of [
+  ["desktop", 1280],
+  ["dock", 400],
+  ["mobile", 390],
+] as const) {
+  test(`${view}: opened while the core's first check runs, the update shows (#455)`, async ({
+    page,
+    request,
+  }) => {
+    await release(request, true, "start");
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?view=${view}`);
+    await expect(shown(page, view)).toBeVisible();
+  });
+
+  test(`${view}: shown again from the tray, the app asks the core to check (#455)`, async ({
+    page,
+    request,
+  }) => {
+    await release(request, true, false);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?view=${view}`);
+    await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+    await expect(shown(page, view)).toHaveCount(0);
+    const check = page.waitForRequest((r) => r.url().endsWith("/api/update/check"));
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await check;
+    await expect(shown(page, view)).toBeVisible();
+  });
+}

@@ -10,50 +10,22 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { messageText } from "./messages.ts";
-import { RECHECK_MS, UPDATE_CHECKED, UpdateBanner } from "./UpdateBanner.tsx";
+import { UpdateBanner } from "./UpdateBanner.tsx";
+import { useUpdates } from "./update-state.tsx";
 
 const RELEASES = "https://github.com/hypedesk/hypedesk/releases";
 
-/** What GET /api/update and POST /api/update/check answer, as far as this page reads it. */
-interface Report {
-  status: "none" | "available" | "downloading" | "error";
-  current: string;
-  checkedAt?: number;
-  checkError?: Message;
+/** Whether the core offers an update (the dot on Settings). */
+export function useUpdateAvailable(): boolean {
+  const status = useUpdates().state?.status;
+  return status === "available" || status === "error";
 }
 
-/** Whether the core offers an update: polled, and re-read after Check for updates. */
-export function useUpdateAvailable(base = location.origin, http: typeof fetch = fetch): boolean {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    const read = () =>
-      http(`${base}/api/update`)
-        .then(async (res) => (res.ok ? ((await res.json()) as Report).status : "none"))
-        .then((status) => setAvailable(status === "available" || status === "error"))
-        // Background poll: the dot just keeps its last value until the core answers again.
-        .catch(() => undefined);
-    void read();
-    const id = setInterval(read, RECHECK_MS);
-    addEventListener(UPDATE_CHECKED, read);
-    return () => {
-      clearInterval(id);
-      removeEventListener(UPDATE_CHECKED, read);
-    };
-  }, [base, http]);
-  return available;
-}
-
-export function UpdatesPage({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function UpdatesPage() {
   const { t, i18n } = useTranslation();
   const [version, setVersion] = useState<string>();
   /** undefined while loading; null without an updater (dev, macOS: /api/update is 404). */
-  const [report, setReport] = useState<Report | null>();
+  const { state: report, down, check: checkNow, base, http } = useUpdates();
   const [failure, setFailure] = useState<Message>();
 
   useEffect(() => {
@@ -62,32 +34,20 @@ export function UpdatesPage({
       .then((h) => setVersion(h.version))
       // The update state below names the version too; without either the line just stays out.
       .catch(() => undefined);
-    http(`${base}/api/update`)
-      .then(async (res) => setReport(res.ok ? ((await res.json()) as Report) : null))
-      .catch(() => setFailure({ code: "update.checkFailed" }));
   }, [base, http]);
 
   const check = async () => {
     setFailure(undefined);
-    // The core refuses non-JSON writes (415 json_required, #274).
-    const res = await http(`${base}/api/update/check`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    }).catch(() => null);
-    if (!res?.ok) {
+    const next = await checkNow().catch(() => {
       setFailure({ code: "update.checkFailed" });
       throw new Error("update.checkFailed");
-    }
-    const next = (await res.json()) as Report;
-    setReport(next);
-    // The banner and the dot re-read the state now, not at their next poll.
-    dispatchEvent(new Event(UPDATE_CHECKED));
-    if (next.checkError) throw new Error(next.checkError.code);
+    });
+    if (next?.checkError) throw new Error(next.checkError.code);
   };
 
   const running = version ?? report?.current;
-  const error = failure ?? report?.checkError;
+  const error =
+    failure ?? report?.checkError ?? (down ? { code: "update.checkFailed" } : undefined);
   return (
     <div className="hd-updates">
       {running && (
@@ -95,7 +55,7 @@ export function UpdatesPage({
           <strong>{t("update.running", { version: running })}</strong>
         </p>
       )}
-      {report === undefined && !failure ? (
+      {report === undefined && !error ? (
         <Skeleton label={t("action.loading")} />
       ) : report === null ? (
         <p className="hd-muted">{t("update.unsupported")}</p>
@@ -122,7 +82,7 @@ export function UpdatesPage({
               {t("update.check")}
             </ActionButton>
           </div>
-          <UpdateBanner base={base} fetch={http} inline />
+          <UpdateBanner inline />
         </>
       )}
       <a href={RELEASES} target="_blank" rel="noreferrer">

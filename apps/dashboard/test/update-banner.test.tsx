@@ -3,7 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import "../src/i18n.ts";
-import { UpdateBanner } from "../src/UpdateBanner.tsx";
+import { UpdateBanner as Banner } from "../src/UpdateBanner.tsx";
+import { UpdateProvider } from "../src/update-state.tsx";
 import { settle } from "./helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
@@ -32,7 +33,15 @@ afterEach(() => {
 
 /** A core whose /api/update answers `state` (or fails while `down`). */
 function fakeCore(state: object | null) {
-  const core = { state, down: false, refuse: false, postDown: false, calls: [] as string[] };
+  const core = {
+    state,
+    /** What POST /check finds. */
+    check: state,
+    down: false,
+    refuse: false,
+    postDown: false,
+    calls: [] as string[],
+  };
   const fetch = async (url: string, init?: RequestInit) => {
     core.calls.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
     if (core.down) throw new TypeError("fetch failed");
@@ -44,12 +53,28 @@ function fakeCore(state: object | null) {
         return Response.json({ error: "json_required" }, { status: 415 });
       if (core.refuse) return Response.json({ error: "update.none" }, { status: 409 });
       if (url.endsWith("/dismiss")) return new Response(null, { status: 204 });
+      if (url.endsWith("/check")) {
+        core.state = core.check;
+        return Response.json(core.state);
+      }
       core.state = downloading("download");
       return new Response(null, { status: 202 });
     }
     return Response.json(core.state);
   };
   return { core, fetch: fetch as typeof globalThis.fetch };
+}
+/** The banner under the app's one update state (#455), reading `fetch`. */
+function UpdateBanner({
+  base,
+  fetch,
+  ...props
+}: { base: string; fetch: typeof globalThis.fetch } & Parameters<typeof Banner>[0]) {
+  return (
+    <UpdateProvider base={base} fetch={fetch}>
+      <Banner {...props} />
+    </UpdateProvider>
+  );
 }
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const dialog = () => screen.getByRole("dialog");
@@ -293,4 +318,35 @@ test("a failed setup shows its translated reason; Dismiss tells the core to forg
   await settle();
   expect(core.calls).toContain("POST /api/update/dismiss");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("reads the state once, waiting for the core's check at startup; no polling (#455)", async () => {
+  vi.useFakeTimers();
+  try {
+    const { core, fetch } = fakeCore(AVAILABLE);
+    const urls: string[] = [];
+    const spy = ((url: string, init?: RequestInit) => {
+      urls.push(url);
+      return fetch(url, init);
+    }) as typeof globalThis.fetch;
+    render(<UpdateBanner base={BASE} fetch={spy} />);
+    await tick(0);
+    expect(urls).toEqual([`${BASE}/api/update?wait=1`]);
+    expect(screen.getByRole("region", { name: "HypeDesk update" })).toBeTruthy();
+    await tick(3 * 60 * 60 * 1000);
+    expect(core.calls).toEqual(["GET /api/update"]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("showing the app again asks the core to check, and shows what it found (#455)", async () => {
+  const { core, fetch } = fakeCore({ status: "none", current: OFFER.current });
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  expect(screen.queryByRole("region", { name: "HypeDesk update" })).toBeNull();
+  core.check = AVAILABLE;
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByRole("region", { name: "HypeDesk update" })).toBeTruthy();
+  expect(core.calls).toContain("POST /api/update/check");
 });

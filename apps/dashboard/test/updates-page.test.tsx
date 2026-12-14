@@ -7,7 +7,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { i18n } from "../src/i18n.ts";
 import { Rail } from "../src/Rail.tsx";
 import { appSections } from "../src/sections.tsx";
-import { UpdatesPage, useUpdateAvailable } from "../src/UpdatesPage.tsx";
+import { UpdatesPage as Page, useUpdateAvailable } from "../src/UpdatesPage.tsx";
+import { UpdateProvider } from "../src/update-state.tsx";
 import { fakeThemes } from "./fake-themes.ts";
 
 const BASE = "http://127.0.0.1:4848";
@@ -42,6 +43,15 @@ function fakeCore(state: object | null, checked: object = state ?? {}) {
     return Response.json(state);
   });
   return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
+}
+
+/** The page under the app's one update state (#455), reading `fetch`. */
+function UpdatesPage({ base, fetch }: { base: string; fetch: typeof globalThis.fetch }) {
+  return (
+    <UpdateProvider base={base} fetch={fetch}>
+      <Page />
+    </UpdateProvider>
+  );
 }
 
 const page = (core: ReturnType<typeof fakeCore>) =>
@@ -107,19 +117,25 @@ test("without an updater (dev, macOS) it shows the version and where to get upda
   expect(screen.queryByRole("button", { name: "Check for updates" })).toBeNull();
 });
 
-test("useUpdateAvailable: true while the core offers an update, re-read after a check", async () => {
-  let state: object = { status: "none", current: OFFER.current };
-  const http = (async () => Response.json(state)) as unknown as typeof fetch;
-  render(<Probe http={http} />);
+test("useUpdateAvailable: the dot shares the page's state, updated by Check for updates (#455)", async () => {
+  const core = fakeCore(
+    { status: "none", current: OFFER.current },
+    { status: "available", ...OFFER },
+  );
+  render(
+    <UpdateProvider base={BASE} fetch={core.fetch}>
+      <Probe />
+      <Page />
+    </UpdateProvider>,
+  );
   expect(await screen.findByText("no")).toBeTruthy();
-  state = { status: "available", ...OFFER };
-  // What the page dispatches after Check for updates.
-  dispatchEvent(new Event("hypedesk:update-checked"));
+  fireEvent.click(await screen.findByRole("button", { name: "Check for updates" }));
   expect(await screen.findByText("yes")).toBeTruthy();
+  expect(core.calls.filter((c) => c === "GET /api/update")).toHaveLength(1);
 });
 
-function Probe({ http }: { http: typeof fetch }) {
-  return <span>{useUpdateAvailable(BASE, http) ? "yes" : "no"}</span>;
+function Probe() {
+  return <span>{useUpdateAvailable() ? "yes" : "no"}</span>;
 }
 
 const sections = () =>

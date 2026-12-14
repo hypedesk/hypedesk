@@ -6,6 +6,7 @@ import { i18n, languages } from "./i18n.ts";
 import { createLayoutStore } from "./layouts-store.ts";
 import { gaming } from "./presets.ts";
 import { createThemes } from "./themes.ts";
+import { UpdateProvider } from "./update-state.tsx";
 import { WidgetView } from "./WidgetView.tsx";
 import "./fonts.ts";
 import "./app.css";
@@ -45,6 +46,8 @@ if (root)
         themes={themes}
       />
     ) : (
-      <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
+      <UpdateProvider>
+        <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
+      </UpdateProvider>
     ),
   );

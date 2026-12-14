@@ -9,35 +9,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActionButton } from "./action.tsx";
 import { CoreError, coreError, messageText } from "./messages.ts";
+import { useUpdates } from "./update-state.tsx";
 
-interface Offer {
-  current: string;
-  version: string;
-  notesUrl: string;
-  notes: string;
-  size: number;
-}
-/** A setup that stopped before installing (#291): the core reads the marker setup leaves. */
-interface Failed {
-  failed?: { version: string; at: string; error: Message };
-}
-type UpdateState = Failed &
-  (
-    | { status: "none"; current: string }
-    | ({ status: "available" } & Offer)
-    | ({
-        status: "downloading";
-        step: "download" | "verify" | "launch";
-        received: number;
-        total: number;
-      } & Offer)
-    | ({ status: "error"; error: Message } & Offer)
-  );
-
-/** How often the dashboard re-reads the core's update state. */
-export const RECHECK_MS = 30 * 60 * 1000;
-/** Dispatched on window after Check for updates (#452): every reader re-reads the state now. */
-export const UPDATE_CHECKED = "hypedesk:update-checked";
 // Module-level so it is stable: `poll` depends on it.
 const reloadPage = () => location.reload();
 
@@ -64,14 +37,10 @@ const STEP_OF = { download: 0, verify: 1, launch: 2 } as const;
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 
 export function UpdateBanner({
-  base = location.origin,
-  fetch: http = fetch,
   reload = reloadPage,
   pollMs = 2000,
   inline = false,
 }: {
-  base?: string;
-  fetch?: typeof fetch;
   reload?: () => void;
   /** How often to poll while an install runs. */
   pollMs?: number;
@@ -79,7 +48,7 @@ export function UpdateBanner({
   inline?: boolean;
 }) {
   const { t } = useTranslation();
-  const [state, setState] = useState<UpdateState | null>(null);
+  const { state, setState, base, http } = useUpdates();
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -112,16 +81,13 @@ export function UpdateBanner({
         return s;
       });
     }
-  }, [base, http, reload]);
+  }, [base, http, reload, setState]);
 
-  useEffect(() => void poll(), [poll]);
+  // Only while an install runs or a failure shows (#455): otherwise the state is pushed by reads in
+  // update-state.tsx.
   useEffect(() => {
-    const again = () => void poll();
-    addEventListener(UPDATE_CHECKED, again);
-    return () => removeEventListener(UPDATE_CHECKED, again);
-  }, [poll]);
-  useEffect(() => {
-    const id = setInterval(() => void poll(), installing || failure ? pollMs : RECHECK_MS);
+    if (!installing && !failure) return;
+    const id = setInterval(() => void poll(), pollMs);
     return () => clearInterval(id);
   }, [poll, installing, failure, pollMs]);
   useEffect(() => {

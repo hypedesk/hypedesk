@@ -10,7 +10,9 @@
 //   PUT  /update/release { available,     a fresh updater; with `available`, the fake GitHub has
 //          check? }                       a newer release. Starts without one, so specs that
 //                                         don't test updates see no banner. `check: false` leaves
-//                                         the fresh updater unchecked (Check for updates, #452).
+//                                         the fresh updater unchecked (Check for updates, #452);
+//                                         `check: "start"` starts it like the app does, with a
+//                                         GitHub that answers 2 s later (#455).
 //   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
 //   GET  /update/launches                 every installer the updater started, with its args.
 //   GET  /shutdowns                       how many times POST /api/shutdown reached the core.
@@ -199,11 +201,13 @@ const signatures = {
 };
 let goodSignature = true;
 let available = false;
+let githubDelay = 0;
 const launches: { file: string; args: string[] }[] = [];
 const download = `https://github.com/hypedesk/hypedesk/releases/download/v${RELEASE}/HypeDesk-Setup-${RELEASE}.exe`;
 const github = async (url: string | URL | Request) => {
   const u = String(url instanceof Request ? url.url : url);
-  if (u.startsWith("https://api.github.com/"))
+  if (u.startsWith("https://api.github.com/")) {
+    await new Promise((r) => setTimeout(r, githubDelay));
     return Response.json(
       available
         ? [
@@ -228,6 +232,7 @@ const github = async (url: string | URL | Request) => {
           ]
         : [],
     );
+  }
   if (u === `${download}.sig`) return new Response(signatures[goodSignature ? "good" : "bad"]);
   if (u === download) {
     const size = INSTALLER.length / CHUNKS;
@@ -256,11 +261,14 @@ const newUpdater = () =>
     stop: () => {},
   });
 let updater = newUpdater();
-// The update routes read no body or header: the path and method are enough.
+// The update routes read no body or header: the path, query and method are enough.
 const update = new Hono().all("*", (c) =>
-  updater.routes.request(c.req.path.replace(/^\/api\/update/, "") || "/", {
-    method: c.req.method,
-  }),
+  updater.routes.request(
+    (c.req.path.replace(/^\/api\/update/, "") || "/") + new URL(c.req.url).search,
+    {
+      method: c.req.method,
+    },
+  ),
 );
 fake.put("/update/release", async (c) => {
   const body = await c.req.json();
@@ -268,7 +276,9 @@ fake.put("/update/release", async (c) => {
   goodSignature = true;
   launches.length = 0;
   updater = newUpdater();
-  if (body.check !== false) await updater.check();
+  githubDelay = body.check === "start" ? 2000 : 0;
+  if (body.check === "start") updater.start();
+  else if (body.check !== false) await updater.check();
   return c.json(updater.state());
 });
 fake.put("/update/signature", async (c) => {
