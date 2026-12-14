@@ -39,7 +39,11 @@ beforeEach(async () => {
   writeFileSync(join(root, "media", "notes.txt"), "secret notes");
   db = await openDb();
   bus = testBus();
-  api = await startApi({
+  api = await start();
+});
+/** The core on the same data; `widgetPort` 0 picks a free port. */
+const start = (widgetPort = 0) =>
+  startApi({
     bus,
     secrets: new SecretStore(none),
     port: 0,
@@ -48,11 +52,10 @@ beforeEach(async () => {
       dir: join(root, "widgets"),
       officialDir: join(root, "official"),
       mediaDir: join(root, "media"),
-      port: 0,
+      port: widgetPort,
       previewTtlMs: 300,
     },
   });
-});
 afterEach(async () => {
   await api.close();
   await db.destroy();
@@ -827,5 +830,62 @@ describe("preview sessions (#410)", () => {
     expect((await live.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 7 } });
     expect((await p.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
     for (const c of [live, p]) c.ws.close();
+  });
+});
+
+describe("core restart (#396)", () => {
+  /** Stops the core and starts it again on the same widget port, as closing and opening the app does. */
+  const restart = async () => {
+    const port = api.widgetPort ?? 0;
+    await api.close();
+    api = await start(port);
+  };
+
+  test("shutdown closes widget sockets with 1001 (going away), not 4404 (instance gone)", async () => {
+    const { instances } = await install();
+    const c = connect(instances[0]?.id ?? "");
+    await c.next("load");
+    await restart();
+    expect(await c.closed).toBe(1001);
+  });
+
+  test("the page survives a core restart: the runtime reconnects and gets alerts", async () => {
+    const { instances } = await install();
+    const id = instances[0]?.id ?? "";
+    const window = new EventTarget();
+    const seen: string[] = [];
+    const waiters: (() => void)[] = [];
+    for (const type of ["onWidgetLoad", "onEventReceived", "onSessionUpdate"])
+      window.addEventListener(type, (e) => {
+        const detail = (e as CustomEvent).detail as { listener?: string };
+        seen.push(detail.listener ? `${type}:${detail.listener}` : type);
+        for (const f of waiters.splice(0)) f();
+      });
+    const until = async (what: string) => {
+      while (!seen.includes(what)) await new Promise<void>((r) => waiters.push(r));
+      seen.length = 0;
+    };
+    overlayRuntime.createRuntime({
+      window,
+      location: {
+        protocol: "http:",
+        host: `127.0.0.1:${api.widgetPort}`,
+        pathname: `/w/${id}/`,
+        reload: () => {},
+      },
+      WebSocket: WebSocket as never,
+      fetch,
+    });
+    await until("onWidgetLoad");
+    await restart();
+    // The reconnect's `load` ends in a session update; then a test alert reaches the page.
+    await until("onSessionUpdate");
+    await send(core("/api/alerts/test"), { type: "follow", platform: "twitch" });
+    await until("onEventReceived:hypedesk:alert");
+    // Deleting the instance closes with 4404, which stops the runtime for good.
+    await fetch(core(`/api/widgets/instances/${id}`), {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+    });
   });
 });
