@@ -2,6 +2,7 @@
 // The app's sections (BRIEF §6 v26, #438): what the rail lists and what each section's pages are.
 // A section's route is `/<id>`, its shortcut Ctrl+<position>, a page's route `/<id>/<page id>`.
 // Moving a page between sections is an edit of this list.
+import { FormField } from "@hypedesk/ui";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import {
@@ -114,17 +115,19 @@ export function appSections(d: SectionDeps): Section[] {
             id: "viewers",
             label: t("viewerMode.title"),
             render: () => (
-              <label className="hd-form-field">
-                {t("viewerMode.title")}
-                <select
-                  className="hd-input"
-                  value={d.viewerMode}
-                  onChange={(e) => d.setViewerMode(e.target.value as ViewerMode)}
-                >
-                  <option value="platforms">{t("viewerMode.platforms")}</option>
-                  <option value="unified">{t("viewerMode.unified")}</option>
-                </select>
-              </label>
+              <FormField label={t("viewerMode.title")}>
+                {(a11y) => (
+                  <select
+                    {...a11y}
+                    className="hd-input"
+                    value={d.viewerMode}
+                    onChange={(e) => d.setViewerMode(e.target.value as ViewerMode)}
+                  >
+                    <option value="platforms">{t("viewerMode.platforms")}</option>
+                    <option value="unified">{t("viewerMode.unified")}</option>
+                  </select>
+                )}
+              </FormField>
             ),
           },
           {

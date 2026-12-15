@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alerts & overlays → Alerts (#346, #440): the alert queue's settings (types per platform, duration,
 // minimums). They live in the core, so every Alert queue widget and the OBS overlay share them.
-import { ErrorText, PlatformIcon } from "@hypedesk/ui";
+import { ErrorText, FormField, PlatformIcon } from "@hypedesk/ui";
 import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,18 +31,20 @@ export function AlertSettings() {
       },
     });
   const number = (key: keyof Omit<AlertConfig, "types">, label: string, scale = 1) => (
-    <label className="hd-form-field">
-      {label}
-      <input
-        className="hd-input"
-        type="number"
-        min={0}
-        value={config[key] / scale}
-        onChange={(e) =>
-          setConfig({ ...config, [key]: Math.round(Number(e.target.value) * scale) })
-        }
-      />
-    </label>
+    <FormField label={label}>
+      {(a11y) => (
+        <input
+          {...a11y}
+          className="hd-input"
+          type="number"
+          min={0}
+          value={config[key] / scale}
+          onChange={(e) =>
+            setConfig({ ...config, [key]: Math.round(Number(e.target.value) * scale) })
+          }
+        />
+      )}
+    </FormField>
   );
   return (
     <div className="hd-alerts-settings">

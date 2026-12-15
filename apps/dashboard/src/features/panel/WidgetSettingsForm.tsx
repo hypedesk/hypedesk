@@ -3,7 +3,7 @@
 // ponytail: own minimal generator for the types settings use today (string, number/integer, boolean,
 // enum, array of enum, array of strings). Anything else (nested objects, unions, arrays of objects)
 // is listed as "not editable here"; reach for a JSON Schema forms library when a widget needs it.
-import { SidePanel } from "@hypedesk/ui";
+import { FormField, SidePanel } from "@hypedesk/ui";
 import { type AnyWidgetDefinition, settingsJsonSchema } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -104,133 +104,118 @@ export function SettingsForm({
   };
 
   const field = (key: string, p: Prop): ReactNode => {
-    const id = `${uid}-${key}`;
     const label = tr(`${key}.title`, p.title ?? key);
     const option = (o: string) => tr(`${key}.options.${o}`, o);
-    p = { ...p, description: p.description && tr(`${key}.description`, p.description) };
-    const error = errors[key];
-    const describedBy =
-      [p.description && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") ||
-      undefined;
-    const a11y = { id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy };
+    const hint = p.description && tr(`${key}.description`, p.description);
     const value = values[key];
     const kind = kinds[key];
-    let control: ReactNode;
+    const row = {
+      id: `${uid}-${key}`,
+      label,
+      hint,
+      error: errors[key],
+      inline: kind === "boolean",
+    };
     switch (kind) {
-      case "string":
-        control = (
-          <input
-            {...a11y}
-            className="hd-input"
-            value={String(value ?? "")}
-            onChange={(e) => set(key, e.target.value)}
-          />
-        );
-        break;
-      case "number":
-        control = (
-          <input
-            {...a11y}
-            type="number"
-            className="hd-input"
-            value={typeof value === "number" ? value : ""}
-            onChange={(e) => set(key, e.target.value === "" ? undefined : Number(e.target.value))}
-          />
-        );
-        break;
-      case "boolean":
-        control = (
-          <input
-            {...a11y}
-            type="checkbox"
-            checked={value === true}
-            onChange={(e) => set(key, e.target.checked)}
-          />
-        );
-        break;
-      case "enum":
-        control = (
-          <select
-            {...a11y}
-            className="hd-input"
-            value={String(value ?? "")}
-            onChange={(e) => set(key, e.target.value)}
-          >
-            {p.enum?.map((o) => (
-              <option key={o} value={o}>
-                {option(o)}
-              </option>
-            ))}
-          </select>
-        );
-        break;
-      case "string-list":
-        control = (
-          <textarea
-            {...a11y}
-            className="hd-input"
-            rows={3}
-            value={String(value ?? "")}
-            onChange={(e) => set(key, e.target.value)}
-          />
-        );
-        break;
       case "enum-list": {
         const selected = Array.isArray(value) ? (value as string[]) : [];
         const options = p.items?.enum ?? [];
         return (
-          <fieldset
-            key={key}
-            className="hd-form-field"
-            aria-invalid={a11y["aria-invalid"]}
-            aria-describedby={describedBy}
-          >
-            <legend>{label}</legend>
-            {options.map((o) => (
-              <label key={o} className="hd-check">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(o)}
-                  // Keeps the schema's option order.
-                  onChange={(e) =>
-                    set(
-                      key,
-                      options.filter((x) => (x === o ? e.target.checked : selected.includes(x))),
-                    )
-                  }
-                />
-                {option(o)}
-              </label>
-            ))}
-            {hint(id, p, error)}
-          </fieldset>
+          <FormField key={key} {...row} group>
+            {() =>
+              options.map((o) => (
+                <label key={o} className="hd-check">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(o)}
+                    // Keeps the schema's option order.
+                    onChange={(e) =>
+                      set(
+                        key,
+                        options.filter((x) => (x === o ? e.target.checked : selected.includes(x))),
+                      )
+                    }
+                  />
+                  {option(o)}
+                </label>
+              ))
+            }
+          </FormField>
         );
       }
-      default:
+      case null:
         return (
-          <div key={key} className="hd-form-field">
-            <p id={id} className="hd-muted" aria-describedby={describedBy}>
-              {t("notEditable", { field: label })}
-            </p>
-            {hint(id, p, error)}
-          </div>
+          <FormField key={key} {...row} label={undefined}>
+            {(a11y) => (
+              <p id={a11y.id} className="hd-muted" aria-describedby={a11y["aria-describedby"]}>
+                {t("notEditable", { field: label })}
+              </p>
+            )}
+          </FormField>
         );
     }
     return (
-      <div key={key} className={kind === "boolean" ? "hd-form-field hd-check" : "hd-form-field"}>
-        {kind === "boolean" ? (
-          <>
-            {control}
-            <label htmlFor={id}>{label}</label>
-          </>
-        ) : (
-          <>
-            <label htmlFor={id}>{label}</label>
-            {control}
-          </>
-        )}
-        {hint(id, p, error)}
-      </div>
+      <FormField key={key} {...row}>
+        {(a11y) => {
+          switch (kind) {
+            case "string":
+              return (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  value={String(value ?? "")}
+                  onChange={(e) => set(key, e.target.value)}
+                />
+              );
+            case "number":
+              return (
+                <input
+                  {...a11y}
+                  type="number"
+                  className="hd-input"
+                  value={typeof value === "number" ? value : ""}
+                  onChange={(e) =>
+                    set(key, e.target.value === "" ? undefined : Number(e.target.value))
+                  }
+                />
+              );
+            case "boolean":
+              return (
+                <input
+                  {...a11y}
+                  type="checkbox"
+                  checked={value === true}
+                  onChange={(e) => set(key, e.target.checked)}
+                />
+              );
+            case "enum":
+              return (
+                <select
+                  {...a11y}
+                  className="hd-input"
+                  value={String(value ?? "")}
+                  onChange={(e) => set(key, e.target.value)}
+                >
+                  {p.enum?.map((o) => (
+                    <option key={o} value={o}>
+                      {option(o)}
+                    </option>
+                  ))}
+                </select>
+              );
+            case "string-list":
+              return (
+                <textarea
+                  {...a11y}
+                  className="hd-input"
+                  rows={3}
+                  value={String(value ?? "")}
+                  onChange={(e) => set(key, e.target.value)}
+                />
+              );
+          }
+        }}
+      </FormField>
     );
   };
 
@@ -251,18 +236,3 @@ export function SettingsForm({
     </SidePanel>
   );
 }
-
-const hint = (id: string, p: Prop, error: string | undefined) => (
-  <>
-    {p.description && (
-      <small id={`${id}-hint`} className="hd-muted">
-        {p.description}
-      </small>
-    )}
-    {error && (
-      <small id={`${id}-error`} className="hd-error">
-        {error}
-      </small>
-    )}
-  </>
-);

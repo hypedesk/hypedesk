@@ -2,7 +2,7 @@
 // Settings → Stream info (#311): which platform's category is the game overlay widgets show, and a
 // manual game and title that win until cleared.
 
-import { ErrorText } from "@hypedesk/ui";
+import { ErrorText, FormField } from "@hypedesk/ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
@@ -69,21 +69,22 @@ export function StreamInfoSettings() {
             ))}
           </ul>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("streamInfo.main")}
-              <select
-                className="hd-input"
-                value={main}
-                onChange={(e) => setMain(e.target.value as Main)}
-              >
-                {MAIN.map((p) => (
-                  <option key={p} value={p}>
-                    {t(`platforms.${p}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="hd-muted">{t("streamInfo.mainHint")}</p>
+            <FormField label={t("streamInfo.main")} hint={t("streamInfo.mainHint")}>
+              {(a11y) => (
+                <select
+                  {...a11y}
+                  className="hd-input"
+                  value={main}
+                  onChange={(e) => setMain(e.target.value as Main)}
+                >
+                  {MAIN.map((p) => (
+                    <option key={p} value={p}>
+                      {t(`platforms.${p}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
             <ActionButton
               type="submit"
               onAction={() => call("PUT", "main", { platform: main })}
@@ -93,24 +94,28 @@ export function StreamInfoSettings() {
             </ActionButton>
           </form>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("streamInfo.game")}
-              <input
-                className="hd-input"
-                maxLength={200}
-                value={game}
-                onChange={(e) => setGame(e.target.value)}
-              />
-            </label>
-            <label className="hd-form-field">
-              {t("streamInfo.streamTitle")}
-              <input
-                className="hd-input"
-                maxLength={200}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
+            <FormField label={t("streamInfo.game")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  maxLength={200}
+                  value={game}
+                  onChange={(e) => setGame(e.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label={t("streamInfo.streamTitle")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  maxLength={200}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              )}
+            </FormField>
             <p className="hd-muted">{t("streamInfo.overrideHint")}</p>
             <div className="hd-field-row">
               <ActionButton

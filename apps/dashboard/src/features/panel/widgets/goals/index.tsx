@@ -3,7 +3,7 @@
 // pause/resume and delete over /api/goals. The OBS side is the Goals overlay widget (issue 312).
 // Light rows (issue 347): "New goal" in the widget header, row actions in a "⋯" menu, completed goals in
 // the success color.
-import { EmptyState, useStore } from "@hypedesk/ui";
+import { EmptyState, FormField, useStore } from "@hypedesk/ui";
 import {
   defineWidget,
   type Goal,
@@ -48,43 +48,49 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
   );
   const valid = d.title.trim() !== "" && d.target > 0 && (d.current ?? 0) >= 0;
   const number = (key: "target" | "current", min: number) => (
-    <label className="hd-form-field">
-      {t(`goals.${key}`)}
-      <input
-        className="hd-input"
-        type="number"
-        min={min}
-        value={d[key]}
-        onChange={(e) => setD({ ...d, [key]: Number(e.target.value) })}
-      />
-    </label>
+    <FormField label={t(`goals.${key}`)}>
+      {(a11y) => (
+        <input
+          {...a11y}
+          className="hd-input"
+          type="number"
+          min={min}
+          value={d[key]}
+          onChange={(e) => setD({ ...d, [key]: Number(e.target.value) })}
+        />
+      )}
+    </FormField>
   );
   return (
     <fieldset className="hd-goals-form">
       <legend>{goal ? t("goals.editTitle", { title: goal.title }) : t("goals.new")}</legend>
-      <label className="hd-form-field">
-        {t("goals.title")}
-        <input
-          className="hd-input"
-          maxLength={100}
-          value={d.title}
-          onChange={(e) => setD({ ...d, title: e.target.value })}
-        />
-      </label>
-      <label className="hd-form-field">
-        {t("goals.metric")}
-        <select
-          className="hd-input"
-          value={d.metric}
-          onChange={(e) => setD({ ...d, metric: e.target.value as GoalMetric })}
-        >
-          {goalMetricValues.map((m) => (
-            <option key={m} value={m}>
-              {t(`goals.metrics.${m}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FormField label={t("goals.title")}>
+        {(a11y) => (
+          <input
+            {...a11y}
+            className="hd-input"
+            maxLength={100}
+            value={d.title}
+            onChange={(e) => setD({ ...d, title: e.target.value })}
+          />
+        )}
+      </FormField>
+      <FormField label={t("goals.metric")}>
+        {(a11y) => (
+          <select
+            {...a11y}
+            className="hd-input"
+            value={d.metric}
+            onChange={(e) => setD({ ...d, metric: e.target.value as GoalMetric })}
+          >
+            {goalMetricValues.map((m) => (
+              <option key={m} value={m}>
+                {t(`goals.metrics.${m}`)}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
       <fieldset className="hd-goals-platforms">
         <legend>{t("goals.platformsHint")}</legend>
         {FORM_PLATFORMS.map((p) => (

@@ -6,6 +6,12 @@ export { trapFocus, useDismiss } from "./dismiss.ts";
 export { EmptyState } from "./EmptyState.tsx";
 export { ErrorList, ErrorText } from "./ErrorText.tsx";
 export { FeedList } from "./FeedList.tsx";
+export {
+  type FieldControlProps,
+  FormField,
+  type FormFieldProps,
+  useFieldA11y,
+} from "./FormField.tsx";
 export { formatMoney } from "./format.ts";
 export { type Readable, useNow, useStore } from "./hooks.ts";
 export { Modal, type ModalProps } from "./Modal.tsx";

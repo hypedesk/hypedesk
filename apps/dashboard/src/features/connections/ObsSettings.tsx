@@ -4,7 +4,7 @@
 // Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265),
 // and, for the widget settings panel, one widget instance's URLs (#262).
 
-import { ErrorText } from "@hypedesk/ui";
+import { ErrorText, FormField } from "@hypedesk/ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyableCode, CopyButton } from "../../components/action.tsx";
@@ -101,20 +101,21 @@ export function ObsSettings() {
       {loaded ? (
         <>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("obsSettings.password")}
-              <input
-                className="hd-input"
-                type="password"
-                autoComplete="off"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
+            <FormField label={t("obsSettings.password")} hint={t("obsSettings.passwordHint")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  type="password"
+                  autoComplete="off"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </FormField>
             <p>
               <strong>{isSet ? t("obsSettings.set") : t("obsSettings.notSet")}</strong>
             </p>
-            <p className="hd-muted">{t("obsSettings.passwordHint")}</p>
             <div className="hd-field-row">
               <ActionButton
                 type="submit"
@@ -134,18 +135,19 @@ export function ObsSettings() {
             </div>
           </form>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("obsSettings.url")}
-              <input
-                className="hd-input"
-                type="text"
-                inputMode="url"
-                placeholder="ws://127.0.0.1:4455"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-              />
-            </label>
-            <p className="hd-muted">{t("obsSettings.urlHint")}</p>
+            <FormField label={t("obsSettings.url")} hint={t("obsSettings.urlHint")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  type="text"
+                  inputMode="url"
+                  placeholder="ws://127.0.0.1:4455"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                />
+              )}
+            </FormField>
             <div className="hd-field-row">
               <ActionButton
                 type="submit"

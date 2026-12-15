@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → Record session (#264): a debug switch that keeps every raw source frame in the captures
 // folder, plus the top bar badge that stays visible while it is on, so nobody forgets it.
-import { ErrorText, StatusDot } from "@hypedesk/ui";
+import { ErrorText, FormField, StatusDot } from "@hypedesk/ui";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyableCode, CopyButton } from "../../components/action.tsx";
@@ -32,13 +32,16 @@ export function RecordSessionSettings() {
   const { recording, dir, failed, set } = useRecording();
   return (
     <section>
-      <label className="hd-form-field">
-        <span>
-          <input type="checkbox" checked={recording} onChange={(e) => void set(e.target.checked)} />{" "}
-          {t("recordSession.toggle")}
-        </span>
-      </label>
-      <p className="hd-muted">{t("recordSession.hint")}</p>
+      <FormField inline label={t("recordSession.toggle")} hint={t("recordSession.hint")}>
+        {(a11y) => (
+          <input
+            {...a11y}
+            type="checkbox"
+            checked={recording}
+            onChange={(e) => void set(e.target.checked)}
+          />
+        )}
+      </FormField>
       <p role="note">
         <strong>{t("recordSession.warning")}</strong>
       </p>
