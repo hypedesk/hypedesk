@@ -9,12 +9,8 @@ import type { DockviewGroupPanel } from "dockview-react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { AddWidgetPanel } from "../../../src/features/panel/AddWidgetPanel.tsx";
-import {
-  Dashboard,
-  type DashboardProps,
-  dropPlacement,
-  WIDGET_MIME,
-} from "../../../src/features/panel/Dashboard.tsx";
+import { Dashboard, type DashboardProps } from "../../../src/features/panel/Dashboard.tsx";
+import { dropPlacement, WIDGET_MIME } from "../../../src/features/panel/drop.ts";
 import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
 
 const chat = defineWidget({

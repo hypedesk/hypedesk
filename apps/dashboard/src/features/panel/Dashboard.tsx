@@ -5,14 +5,12 @@ import { resolveSettings } from "@hypedesk/widget-sdk";
 import {
   type AddPanelPositionOptions,
   type DockviewApi,
-  type DockviewGroupDropLocation,
   type DockviewGroupPanel,
   DockviewReact,
   type IDockviewHeaderActionsProps,
   type IDockviewPanel,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
-  type Position,
 } from "dockview-react";
 import {
   createContext,
@@ -30,10 +28,11 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
-import { ActionsMenu } from "../../components/ActionsMenu.tsx";
 import "./dashboard.css";
-import { CloseIcon, DotsIcon } from "../../components/icons.tsx";
+import { CloseIcon } from "../../components/icons.tsx";
 import { i18n, widgetName } from "../../lib/i18n.ts";
+import { dropLabelKey, dropPlacement, WIDGET_MIME } from "./drop.ts";
+import { GroupMenu } from "./GroupMenu.tsx";
 import {
   addInstance,
   type ContextName,
@@ -43,7 +42,7 @@ import {
   toDockview,
   unplacedInstances,
 } from "./layouts/layout.ts";
-import { reorderTarget, SIDES, type Side, splitPanel, splitTarget } from "./panel-moves.ts";
+import { reorderTarget, type Side, splitPanel } from "./panel-moves.ts";
 import { useChatStore } from "./widgets/chat/store.ts";
 
 export interface DashboardProps {
@@ -68,7 +67,7 @@ export interface DashboardHandle {
 }
 
 /** A keyboard move from the group menu or a shortcut (#381). */
-type Move =
+export type Move =
   | { kind: "split"; side: Side }
   | { kind: "tab"; by: -1 | 1 }
   | { kind: "group"; group: DockviewGroupPanel }
@@ -90,7 +89,7 @@ interface Shared {
 }
 // Panels and tabs render through dockview's portals; React context still reaches them.
 const SharedContext = createContext<Shared | null>(null);
-const useDashboard = () => {
+export const useDashboard = () => {
   const shared = useContext(SharedContext);
   if (!shared) throw new Error("Dashboard context missing");
   return shared;
@@ -209,7 +208,7 @@ function usePanelTitle(id: string) {
 }
 
 /** A group's name in the group menu: the titles of its tabs. */
-const groupTitle = (
+export const groupTitle = (
   props: Pick<DashboardProps, "layout" | "registry">,
   group: DockviewGroupPanel,
 ) => group.panels.map((p) => panelTitle(props, p.id)).join(", ");
@@ -228,90 +227,6 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
       )}
       <span className="hd-tab-title">{title}</span>
     </div>
-  );
-}
-
-/**
- * The group's actions menu (#382): settings, the moves of the Move menu (#381, the keyboard
- * alternative to dragging, WCAG 2.5.7), float, new window and remove, behind one "⋯" button so
- * narrow groups keep room for their tabs. It lists only moves that can happen from here.
- */
-function GroupMenu({
-  containerApi,
-  group,
-  panel,
-  title,
-}: {
-  containerApi: DockviewApi;
-  group: DockviewGroupPanel;
-  panel: IDockviewPanel;
-  title: string;
-}) {
-  const shared = useDashboard();
-  const { t } = useTranslation();
-  const others = containerApi.groups.filter((g) => g !== group);
-  const location = group.api.location.type;
-  return (
-    <ActionsMenu
-      id={`hd-group-menu-${group.id}`}
-      label={t("groupMenu.button", { title })}
-      icon={<DotsIcon />}
-      className="hd-group-menu"
-      triggerClassName="hd-tab-action"
-      fixed
-    >
-      {(close) => {
-        const button = (key: string, label: string, run: () => void, className = "") => (
-          <button
-            key={key}
-            type="button"
-            className={`hd-menu-item ${className}`.trim()}
-            onClick={() => {
-              close();
-              run();
-            }}
-          >
-            {label}
-          </button>
-        );
-        const item = (key: string, label: string, move: Move) =>
-          button(key, label, () => shared.move(panel, move));
-        const inGroup = [
-          reorderTarget(panel, -1) !== undefined &&
-            item("tab-left", t("move.tabLeft"), { kind: "tab", by: -1 }),
-          reorderTarget(panel, 1) !== undefined &&
-            item("tab-right", t("move.tabRight"), { kind: "tab", by: 1 }),
-          ...SIDES.filter((side) => splitTarget(containerApi, panel, side)).map((side) =>
-            item(`split-${side}`, t(`move.split.${side}`), { kind: "split", side }),
-          ),
-        ].filter(Boolean);
-        return (
-          <>
-            {shared.get().onOpenSettings &&
-              button("settings", t("groupMenu.settings"), () =>
-                shared.get().onOpenSettings?.(panel.id),
-              )}
-            {inGroup.length > 0 && (
-              <fieldset className="hd-move-groups">
-                <legend>{t("groupMenu.move")}</legend>
-                {inGroup}
-              </fieldset>
-            )}
-            {others.length > 0 && (
-              <fieldset className="hd-move-groups">
-                <legend>{t("move.toGroup")}</legend>
-                {others.map((g) =>
-                  item(`group-${g.id}`, groupTitle(shared.get(), g), { kind: "group", group: g }),
-                )}
-              </fieldset>
-            )}
-            {location !== "floating" && item("float", t("move.float"), { kind: "float" })}
-            {location !== "popout" && item("window", t("move.window"), { kind: "window" })}
-            {button("remove", t("groupMenu.remove"), () => panel.api.close(), "hd-danger")}
-          </>
-        );
-      }}
-    </ActionsMenu>
   );
 }
 
@@ -387,17 +302,6 @@ function useReducedMotion() {
 }
 /** The dockview theme; one stable object per motion preference, so dockview doesn't re-apply it. */
 export const dockTheme = (reduceMotion: boolean) => (reduceMotion ? themes.still : themes.smooth);
-/**
- * The label a drop overlay shows (#376), as an i18n key: a split side, or "add as tab" in the middle.
- * A drop on a tab has none: dndTabIndicator "line" draws a thin insertion line with no room for text.
- */
-export function dropLabelKey(
-  kind: DockviewGroupDropLocation,
-  position: "top" | "bottom" | "left" | "right" | "center",
-): string | null {
-  return kind === "tab" ? null : `dropZone.${position}`;
-}
-
 /** What an empty grid shows instead of a blank area (#385): every panel was removed. */
 function EmptyLayout() {
   const shared = useDashboard();
@@ -418,30 +322,6 @@ function EmptyLayout() {
       )}
     </div>
   );
-}
-
-/** The drag data type of a catalog card (#380): its value is the widget id. */
-export const WIDGET_MIME = "application/x-hypedesk-widget";
-
-const DIRECTION = { left: "left", right: "right", top: "above", bottom: "below" } as const;
-
-/**
- * Where a catalog card dropped at `position` opens (#380), as dockview's addPanel position: a side
- * of a group splits it, its middle or tab bar adds a tab (at `index` on the tab bar), and a side of
- * the layout's outer edge (no group) splits the whole layout. Undefined: dockview's default.
- */
-export function dropPlacement(drop: {
-  position: Position;
-  group?: DockviewGroupPanel;
-  index?: number;
-}): AddPanelPositionOptions | undefined {
-  const { position, group, index } = drop;
-  if (position === "center") {
-    if (!group) return undefined;
-    return index === undefined ? { referenceGroup: group } : { referenceGroup: group, index };
-  }
-  const direction = DIRECTION[position];
-  return group ? { referenceGroup: group, direction } : { direction };
 }
 
 /** How long a group just given a widget from the catalog flashes, in ms (#379). */

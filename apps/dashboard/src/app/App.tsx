@@ -7,20 +7,13 @@ import { WidgetObsUrls } from "../features/connections/ObsSettings.tsx";
 import { AddWidgetPanel } from "../features/panel/AddWidgetPanel.tsx";
 import { Dashboard, type DashboardHandle } from "../features/panel/Dashboard.tsx";
 import { EditBar } from "../features/panel/EditBar.tsx";
-import { emptyHistory, record, redo, undo } from "../features/panel/history.ts";
+import { redo, undo } from "../features/panel/history.ts";
 import {
   LayoutManager,
   LayoutSwitcher,
   useLayouts,
 } from "../features/panel/layouts/LayoutManager.tsx";
-import {
-  addInstance,
-  contextLayout,
-  type Layout,
-  placedInstances,
-  resolveContext,
-  unplacedInstances,
-} from "../features/panel/layouts/layout.ts";
+import { addInstance, resolveContext } from "../features/panel/layouts/layout.ts";
 import { gaming } from "../features/panel/layouts/presets.ts";
 import {
   createLayoutStore,
@@ -29,6 +22,7 @@ import {
 } from "../features/panel/layouts/store.ts";
 import { sideOfKey } from "../features/panel/panel-moves.ts";
 import { registry } from "../features/panel/registry.ts";
+import { usePanelEditing } from "../features/panel/use-panel-editing.ts";
 import { SettingsForm } from "../features/panel/WidgetSettingsForm.tsx";
 import { AlertsContext } from "../features/panel/widgets/alert-queue/index.tsx";
 import { useChatStore } from "../features/panel/widgets/chat/store.ts";
@@ -67,9 +61,6 @@ import { TopBar } from "./TopBar.tsx";
 const SHORTCUT_TIMEOUT = 600;
 /** How long a shortcut's notice stays, in ms. */
 const NOTICE_MS = 5000;
-/** How long the "Removed X · Undo" and "Added X · Undo" toasts stay, in ms (#374, #379): long
- * enough to reach their button. */
-const UNDO_TOAST_MS = 10000;
 
 export interface AppProps {
   widgets?: typeof registry;
@@ -89,45 +80,14 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const [editMode, setEditMode] = useState(false);
   const dashboard = useRef<DashboardHandle>(null);
   const [context] = useState(() => resolveContext(location.search, innerWidth));
-  // Undo/redo (#374): snapshots of the layout during one edit session of one layout.
-  const [history, setHistory] = useState(emptyHistory<Layout>);
-  /** The widget the last change added or removed, for the "Added/Removed X · Undo" toast. */
-  const [toast, setToast] = useState<{ kind: "added" | "removed"; name: string }>();
-  /** The layout when the edit session started, which Discard restores (#375). */
-  const [base, setBase] = useState<Layout>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new session per edit mode and layout.
-  useEffect(() => {
-    setHistory(emptyHistory());
-    setToast(undefined);
-    setBase(editMode ? layout : undefined);
-  }, [editMode, state.active]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(undefined), UNDO_TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  const nameOf = (widgetId: string) => widgetName(widgetId, widgets.get(widgetId)?.name);
-  const setLayout = (next: Layout) => {
-    // An instance just added from the catalog is unplaced until dockview opens it: that second
-    // save completes the same step, so it records nothing and keeps the "Added" toast.
-    if (editMode && unplacedInstances(layout).length === 0) {
-      setHistory((h) => record(h, layout));
-      // The instances this context shows (the key only names the slot placedInstances reads).
-      const shown = (l: Layout) => placedInstances({ desktop: contextLayout(l, context) });
-      const after = shown(next);
-      const gone = [...shown(layout)].find((id) => !after.has(id));
-      const widgetId = gone && layout.widgets[gone]?.widget;
-      setToast(widgetId ? { kind: "removed", name: nameOf(widgetId) } : undefined);
-    }
-    store.save(state.active, next);
-  };
-  const step = (move: typeof undo) => {
-    const r = move(history, layout);
-    if (!r) return;
-    setHistory(r.history);
-    setToast(undefined);
-    store.save(state.active, r.value);
-  };
+  const { history, toast, base, setLayout, step, toastAdded } = usePanelEditing({
+    layout,
+    active: state.active,
+    editMode,
+    context,
+    widgets,
+    save: (next) => store.save(state.active, next),
+  });
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   // Before the rail, Settings remembered its page (#343), which may now live in another section:
   // the URL says the page now (#438), so the old key is dropped (#442).
@@ -375,7 +335,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
         widgets={widgets.list()}
         onAdd={(widgetId) => {
           setLayout(addInstance(layout, widgetId).layout);
-          setToast({ kind: "added", name: nameOf(widgetId) });
+          toastAdded(widgetId);
           setCatalogOpen(false);
         }}
         onClose={() => setCatalogOpen(false)}
