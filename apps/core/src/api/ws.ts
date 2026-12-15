@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // WebSocket stream of bus output (BRIEF §3, #22), mounted at /api/ws. A new client first gets the
-// source statuses, the session replay (#153), the alert queue, stream info and goals.
+// source statuses, the session replay (#153), the alert queue, stream info, goals and polls (#61).
 import type { createNodeWebSocket } from "@hono/node-ws";
 import { Hono } from "hono";
 import type { AlertQueue } from "../alerts/index.ts";
 import type { Goals } from "../goals/index.ts";
+import type { Polls } from "../polls/index.ts";
 import type { Session } from "../session/index.ts";
 import type { StreamInfoStore } from "../stream-info/index.ts";
 
@@ -17,6 +18,7 @@ export interface WsDeps {
   alerts: AlertQueue;
   streamInfo: StreamInfoStore;
   goals: Goals;
+  polls: Polls;
 }
 
 export function wsRoutes({
@@ -28,6 +30,7 @@ export function wsRoutes({
   alerts,
   streamInfo,
   goals,
+  polls,
 }: WsDeps) {
   return new Hono().get(
     "/",
@@ -43,6 +46,7 @@ export function wsRoutes({
           ws.send(JSON.stringify({ type: "alerts", data: alerts.state() }));
           ws.send(JSON.stringify({ type: "streamInfo", data: streamInfo.state(), replay: true }));
           ws.send(JSON.stringify({ type: "goals", data: goals.list(), replay: true }));
+          ws.send(JSON.stringify({ type: "polls", data: polls.state(), replay: true }));
         },
         onClose: () => {
           if (send) clients.delete(send);

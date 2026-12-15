@@ -1,0 +1,25 @@
+[
+  {
+    "kind": "prediction",
+    "platform": "twitch",
+    "id": "pred-1",
+    "title": "Do I beat the boss?",
+    "status": "ended",
+    "choices": [
+      {
+        "id": "o-1",
+        "title": "Yes",
+        "votes": 6,
+        "points": 3000
+      },
+      {
+        "id": "o-2",
+        "title": "No",
+        "votes": 3,
+        "points": 750
+      }
+    ],
+    "winnerId": "o-1",
+    "updatedAt": 1796149860000
+  }
+]

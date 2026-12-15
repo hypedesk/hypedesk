@@ -13,6 +13,8 @@ import {
   type Message,
   type MessageCode,
   type MessageDeletion,
+  type Poll,
+  type PollAction,
   type SourceAccount,
   type StreamEvent,
   type StreamInfoUpdate,
@@ -37,7 +39,7 @@ import {
 /** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
 export const BRIDGE_ACTION = "HypeDesk Bridge";
 /** The pack's `version` op (#60). Bump with HypeDeskBridge.cs, so an older import asks for a re-import. */
-export const BRIDGE_VERSION = 2;
+export const BRIDGE_VERSION = 3;
 
 type Socket = Pick<WebSocket, "send" | "close"> & {
   onopen: ((e: never) => void) | null;
@@ -95,6 +97,7 @@ const NO_YT_BRIDGE: Message = {
   params: { action: BRIDGE_ACTION },
 };
 const DONATIONS_ONLY: Message = { code: "streamerbot.donationsOnly" };
+const TWITCH_ONLY: Message = { code: "polls.twitchOnly" };
 
 /**
  * The connected account from a GetBroadcaster reply (https://docs.streamer.bot/api/websocket/requests).
@@ -131,6 +134,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     stats: listeners<[ViewerStats]>(),
     del: listeners<[MessageDeletion]>(),
     info: listeners<[StreamInfoUpdate]>(),
+    poll: listeners<[Poll]>(),
   };
 
   // Per-connection state.
@@ -193,6 +197,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     else if ("scope" in x) out.del.emit(x);
     else if ("fragments" in x) out.message.emit(x);
     else if ("type" in x) out.event.emit(x);
+    else if ("kind" in x) out.poll.emit(x);
     else out.info.emit(x);
   };
 
@@ -324,7 +329,11 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       // StatisticsUpdated carries concurrentViewers; Twitch and Kick aren't subscribed to stats yet.
       viewerCount: platform === "youtube" ? undefined : NOT_YET,
       updateStreamInfo: bridgeWhy ?? (bridgeCurrent ? undefined : BRIDGE_OUTDATED),
-      polls: NOT_YET,
+      // No Kick poll API or CPH method; YouTube is left out until tested (#61).
+      polls:
+        platform === "twitch"
+          ? (bridgeWhy ?? (bridgeCurrent ? undefined : BRIDGE_OUTDATED))
+          : TWITCH_ONLY,
       sendMessage: connected ? off(authed, NO_AUTH) : NOT_CONNECTED,
       replyMessage: bridgeWhy,
       deleteMessage: bridgeWhy,
@@ -432,6 +441,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     onStats: out.stats.on,
     onDelete: out.del.on,
     onStreamInfo: out.info.on,
+    onPoll: out.poll.on,
     async sendMessage(text, replyToId) {
       if (replyToId) {
         ensure("replyMessage");
@@ -467,5 +477,25 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       if (category !== undefined)
         await callBridge("updateStreamInfo", "setCategory", () => ({ hd_category: category }));
     },
+    // The pack ops are named like the actions. A refusal has no reason (the CPH calls return true/false
+    // or nothing): say what Twitch refuses for.
+    poll: (a: PollAction) =>
+      callBridge(
+        "polls",
+        a.op,
+        (): Record<string, string> =>
+          "title" in a
+            ? {
+                hd_title: a.title,
+                hd_choices: a.choices.join("\n"),
+                hd_duration: String(a.duration),
+                hd_points: String(("pointsPerVote" in a && a.pointsPerVote) || 0),
+              }
+            : { hd_pollId: a.id, ...("winningId" in a ? { hd_winningId: a.winningId } : {}) },
+      ).catch((e) => {
+        throw e instanceof MessageError && e.msg.code === "streamerbot.actionRefused"
+          ? new MessageError("polls.refused")
+          : e;
+      }),
   };
 }

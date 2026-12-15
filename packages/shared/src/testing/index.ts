@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   ChatMessage,
   MessageDeletion,
+  Poll,
   StreamEvent,
   StreamInfoUpdate,
   ViewerStats,
@@ -19,6 +20,7 @@ export const Unified = z.union([
   MessageDeletion,
   ViewerStats,
   StreamInfoUpdate,
+  Poll,
 ]);
 export type Unified = z.infer<typeof Unified>;
 /** A source normalizer: one upstream payload → zero, one or many unified items. */

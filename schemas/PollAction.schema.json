@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "pollCreate"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "choices": {
+          "minItems": 2,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 25
+          }
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 1800,
+          "description": "Seconds."
+        },
+        "pointsPerVote": {
+          "description": "Extra votes for Channel Points; 0 or absent = off.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "op",
+        "title",
+        "choices",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "pollTerminate",
+            "pollArchive"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "predictionCreate"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 45
+        },
+        "choices": {
+          "minItems": 2,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 25
+          }
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1800,
+          "description": "Prediction window, seconds."
+        }
+      },
+      "required": [
+        "op",
+        "title",
+        "choices",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "predictionLock",
+            "predictionCancel"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "op",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string",
+          "const": "predictionResolve"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "winningId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "op",
+        "id",
+        "winningId"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

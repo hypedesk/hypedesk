@@ -18,6 +18,12 @@ describe("incomplete", () => {
     expect(incomplete([cheer({ user: undefined })], {})).toBe(true);
     expect(incomplete([cheer({ user: { ...user, id: "undefined" } })], {})).toBe(true);
   });
+  it("flags a poll or prediction without its id or choices, still synthetic (#61)", () => {
+    const poll = { kind: "poll", id: "p1", choices: [{ id: "a" }] };
+    expect(incomplete([poll], {})).toBe(false);
+    expect(incomplete([{ ...poll, id: "" }], {})).toBe(true);
+    expect(incomplete([{ ...poll, choices: [] }], {})).toBe(true);
+  });
   it("accepts no actor when the payload says anonymous", () => {
     expect(incomplete([cheer({ user: undefined })], { data: { is_anonymous: true } })).toBe(false);
   });

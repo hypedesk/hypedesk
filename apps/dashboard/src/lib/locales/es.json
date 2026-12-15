@@ -594,7 +594,7 @@
     "streamerbot": {
       "noAuth": "Activá la autenticación de WebSocket en Streamer.bot (Servers/Clients → WebSocket Server) para enviar mensajes.",
       "noBridge": "Importá el paquete de acciones \"{{action}}\" en Streamer.bot para responder y moderar.",
-      "bridgeOutdated": "El paquete de acciones \"{{action}}\" está desactualizado: volvé a importarlo en Streamer.bot para cambiar el título y la categoría.",
+      "bridgeOutdated": "El paquete de acciones \"{{action}}\" está desactualizado: volvé a importarlo en Streamer.bot para cambiar la info del stream y hacer encuestas.",
       "bridgeInstalled": "El paquete de acciones \"{{action}}\" está instalado: responder y moderar están activos.",
       "noYoutubeBridge": "El paquete de acciones \"{{action}}\" todavía no soporta YouTube.",
       "donationsOnly": "Las donaciones solo llegan como eventos: no hay chat ni stream sobre el que actuar.",
@@ -665,6 +665,11 @@
       "setupFailed": "La actualización a {{version}} no se instaló. El motivo está en setup.log, en la carpeta logs de la carpeta de datos de HypeDesk.",
       "checkFailed": "No se pudo buscar actualizaciones. Revisá la conexión y probá de nuevo.",
       "rateLimited": "GitHub está limitando por ahora las búsquedas de actualizaciones desde esta red. Probá de nuevo en una hora."
+    },
+    "polls": {
+      "twitchOnly": "Las encuestas y predicciones funcionan solo en Twitch.",
+      "noSource": "Conectá Twitch con Streamer.bot para hacer encuestas y predicciones.",
+      "refused": "Twitch lo rechazó. Las encuestas y predicciones necesitan un canal Afiliado o Partner, y solo puede haber una de cada a la vez."
     }
   },
   "onboarding": {
@@ -1259,6 +1264,35 @@
     "groups": {
       "chatEvents": "Chat y eventos",
       "software": "Software de transmisión"
+    }
+  },
+  "pollsWidget": {
+    "poll": "Encuesta",
+    "prediction": "Predicción",
+    "question": "Pregunta",
+    "choices": "Opciones, una por línea",
+    "choicesHint": "De 2 a {{max}} opciones, de hasta {{chars}} caracteres cada una.",
+    "duration": "Duración (segundos)",
+    "window": "Tiempo para votar (segundos)",
+    "points": "Puntos del canal por voto extra (0 = no)",
+    "startPoll": "Iniciar encuesta",
+    "startPrediction": "Iniciar predicción",
+    "pollChoice_one": "{{title}} · {{count}} voto ({{percent}}%)",
+    "pollChoice_other": "{{title}} · {{count}} votos ({{percent}}%)",
+    "predictionChoice_one": "{{title}} · {{count}} voto · {{points}} puntos",
+    "predictionChoice_other": "{{title}} · {{count}} votos · {{points}} puntos",
+    "winner": "Ganadora",
+    "won": "Ganó {{title}}",
+    "endPoll": "Terminar encuesta",
+    "archive": "Archivar",
+    "lock": "Cerrar votación",
+    "cancel": "Cancelar y devolver",
+    "status": {
+      "active": "En curso",
+      "locked": "Cerrada",
+      "ended": "Terminada",
+      "canceled": "Cancelada",
+      "archived": "Archivada"
     }
   }
 }

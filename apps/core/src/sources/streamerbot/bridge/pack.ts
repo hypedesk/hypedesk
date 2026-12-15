@@ -20,8 +20,8 @@ export function buildPack(source: string) {
     meta: {
       name: BRIDGE_ACTION,
       author: "HypeDesk",
-      version: "0.2.0",
-      description: "Reply, moderation and stream info bridge for HypeDesk (DoAction).",
+      version: "0.3.0",
+      description: "Reply, moderation, stream info and polls bridge for HypeDesk (DoAction).",
       autoRunAction: null,
       minimumVersion: null,
     },

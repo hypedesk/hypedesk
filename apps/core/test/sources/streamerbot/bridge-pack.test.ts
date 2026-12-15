@@ -64,6 +64,23 @@ test("answers its version, matching the source's BRIDGE_VERSION (#60)", () => {
     expect(cs).toContain(`case "${op}":`);
 });
 
+test("has the Twitch poll and prediction ops, at version 3 (#61)", () => {
+  const cs = csharp(decodePack(BRIDGE_PACK));
+  expect(BRIDGE_VERSION).toBe(3);
+  for (const op of [
+    "pollCreate",
+    "pollTerminate",
+    "pollArchive",
+    "predictionCreate",
+    "predictionLock",
+    "predictionResolve",
+    "predictionCancel",
+  ]) {
+    expect(cs).toContain(`case "twitch:${op}":`);
+    expect(cs).not.toContain(`case "kick:${op}":`);
+  }
+});
+
 test("fixed ids, so re-importing overwrites the action instead of duplicating it", () => {
   const a = buildPack(source).data.actions[0];
   expect(a?.id).toBe("6879706e-6465-736b-0000-000000000001");

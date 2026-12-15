@@ -405,3 +405,59 @@ describe("stream info (#311)", () => {
     expect(normalize(env({ status: "", game: null }))).toEqual([]);
   });
 });
+
+// Synthetic fixtures (Twitch.Poll*.json, Twitch.Prediction*.json), shaped like @streamerbot/client's
+// twitch.types.ts (EventSub snake_case), until a live stream records them (#61).
+describe("polls and predictions (#61)", () => {
+  const fixtures = new Map(
+    loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url))).map((f) => [
+      f.name,
+      f.payload,
+    ]),
+  );
+  const one = (name: string) => normalize(fixtures.get(`Twitch.${name}.json`))[0];
+
+  it("maps a poll's choices, votes and end", () => {
+    expect(one("PollUpdated")).toEqual({
+      kind: "poll",
+      platform: "twitch",
+      id: "poll-1",
+      title: "Next game?",
+      status: "active",
+      choices: [
+        { id: "c-1", title: "Celeste", votes: 3, points: 1 },
+        { id: "c-2", title: "Hades", votes: 5, points: 0 },
+      ],
+      endsAt: Date.parse("2026-12-01T18:32:00Z"),
+      updatedAt: Date.parse("2026-12-01T18:31:00.000Z"),
+    });
+  });
+
+  it("ends, terminates and archives a poll", () => {
+    expect(one("PollCompleted")).toMatchObject({ status: "ended", winnerId: "c-2" });
+    expect(one("PollTerminated")).toMatchObject({ status: "ended" });
+    expect(one("PollArchived")).toMatchObject({ status: "archived" });
+  });
+
+  it("maps a prediction: users as votes, Channel Points as points", () => {
+    expect(one("PredictionUpdated")).toMatchObject({
+      kind: "prediction",
+      id: "pred-1",
+      status: "active",
+      choices: [
+        { id: "o-1", title: "Yes", votes: 4, points: 2000 },
+        { id: "o-2", title: "No", votes: 2, points: 500 },
+      ],
+      endsAt: Date.parse("2026-12-01T18:35:00Z"),
+    });
+    expect(one("PredictionLocked")).toMatchObject({ status: "locked" });
+    expect(one("PredictionCompleted")).toMatchObject({ status: "ended", winnerId: "o-1" });
+    expect(one("PredictionCanceled")).toMatchObject({ status: "canceled" });
+    expect(one("PredictionCanceled")).not.toHaveProperty("winnerId");
+  });
+
+  it("an end without data still names its kind, for the store to close the active one", () => {
+    const env = { event: { source: "Twitch", type: "PollTerminated" }, timeStamp: "x" };
+    expect(normalize(env)).toMatchObject([{ kind: "poll", id: "", status: "ended", choices: [] }]);
+  });
+});

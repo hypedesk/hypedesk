@@ -639,6 +639,95 @@ export type MessageFragment =
     };
 export const platformValues = ["twitch", "kick", "tiktok", "youtube", "donations"] as const;
 export type Platform = (typeof platformValues)[number];
+export type Poll = {
+  kind: "poll" | "prediction";
+  platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+  id: string;
+  title: string;
+  /** locked: a prediction that takes no more votes. ended: a poll that finished or was ended, a resolved prediction. archived: a poll removed from view. */
+  status: "active" | "locked" | "ended" | "canceled" | "archived";
+  choices: {
+    id: string;
+    title: string;
+    votes: number;
+    points: number;
+  }[];
+  winnerId?: string;
+  /** Unix ms when voting ends (a poll) or locks (a prediction). */
+  endsAt?: number;
+  /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+  updatedAt: number;
+};
+export type PollAction =
+  | {
+      op: "pollCreate";
+      title: string;
+      choices: string[];
+      /** Seconds. */
+      duration: number;
+      /** Extra votes for Channel Points; 0 or absent = off. */
+      pointsPerVote?: number;
+    }
+  | {
+      op: "pollTerminate" | "pollArchive";
+      id: string;
+    }
+  | {
+      op: "predictionCreate";
+      title: string;
+      choices: string[];
+      /** Prediction window, seconds. */
+      duration: number;
+    }
+  | {
+      op: "predictionLock" | "predictionCancel";
+      id: string;
+    }
+  | {
+      op: "predictionResolve";
+      id: string;
+      winningId: string;
+    };
+export type PollState = {
+  poll?: {
+    kind: "poll" | "prediction";
+    platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+    id: string;
+    title: string;
+    /** locked: a prediction that takes no more votes. ended: a poll that finished or was ended, a resolved prediction. archived: a poll removed from view. */
+    status: "active" | "locked" | "ended" | "canceled" | "archived";
+    choices: {
+      id: string;
+      title: string;
+      votes: number;
+      points: number;
+    }[];
+    winnerId?: string;
+    /** Unix ms when voting ends (a poll) or locks (a prediction). */
+    endsAt?: number;
+    /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+    updatedAt: number;
+  };
+  prediction?: {
+    kind: "poll" | "prediction";
+    platform: "twitch" | "kick" | "tiktok" | "youtube" | "donations";
+    id: string;
+    title: string;
+    /** locked: a prediction that takes no more votes. ended: a poll that finished or was ended, a resolved prediction. archived: a poll removed from view. */
+    status: "active" | "locked" | "ended" | "canceled" | "archived";
+    choices: {
+      id: string;
+      title: string;
+      votes: number;
+      points: number;
+    }[];
+    winnerId?: string;
+    /** Unix ms when voting ends (a poll) or locks (a prediction). */
+    endsAt?: number;
+    /** Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none). */
+    updatedAt: number;
+  };
+};
 export const sourceKindValues = ["streamerbot", "tikfinity", "direct"] as const;
 export type SourceKind = (typeof sourceKindValues)[number];
 export type StreamEvent = {

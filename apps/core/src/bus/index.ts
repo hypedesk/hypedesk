@@ -6,6 +6,7 @@ import type {
   DataSource,
   MessageDeletion,
   Platform,
+  Poll,
   StreamEvent,
   StreamInfoUpdate,
   Unsubscribe,
@@ -36,6 +37,8 @@ export interface Bus {
   onDelete(cb: DeletionListener): Unsubscribe;
   /** Category and title per platform (#311), from the read source. */
   onStreamInfo(cb: (i: StreamInfoUpdate) => void): Unsubscribe;
+  /** Polls and predictions (#61), from the read source. */
+  onPoll(cb: (p: Poll) => void): Unsubscribe;
 }
 
 /** Keys seen within a time window. Map insertion order = arrival order, so expiry pops the front. */
@@ -92,6 +95,7 @@ export function createBus({
     stats: listeners<[ViewerStats]>(),
     del: listeners<Parameters<DeletionListener>>(),
     info: listeners<[StreamInfoUpdate]>(),
+    poll: listeners<[Poll]>(),
   };
 
   const reads = (s: DataSource) => (read.get(s.platform) ?? s.id) === s.id;
@@ -150,6 +154,7 @@ export function createBus({
         s.onStats((st) => reads(s) && out.stats.emit(st)),
         s.onDelete?.((d) => onDelete(s, d)),
         s.onStreamInfo?.((i) => reads(s) && out.info.emit(i)),
+        s.onPoll?.((p) => reads(s) && out.poll.emit(p)),
       ];
       return () => {
         for (const off of offs) off?.();
@@ -169,5 +174,6 @@ export function createBus({
     onStats: out.stats.on,
     onDelete: out.del.on,
     onStreamInfo: out.info.on,
+    onPoll: out.poll.on,
   };
 }

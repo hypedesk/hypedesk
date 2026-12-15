@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Polls and predictions (#61): one section each, results over the form; the panel scrolls when short. */
+.hd-polls {
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: calc(var(--spacing) * 2);
+}
+
+.hd-polls-section + .hd-polls-section {
+  margin-top: calc(var(--spacing) * 3);
+}
+
+.hd-polls-section h3 {
+  margin: 0 0 var(--spacing);
+  font-size: inherit;
+}
+
+.hd-polls-title {
+  margin: 0 0 var(--spacing);
+}
+
+.hd-polls-choices {
+  list-style: none;
+  margin: 0 0 var(--spacing);
+  padding: 0;
+}
+
+.hd-polls-choices li {
+  margin-bottom: var(--spacing);
+}
+
+.hd-polls progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.hd-polls .hd-polls-winner progress {
+  accent-color: var(--color-success);
+}
+
+.hd-polls-form {
+  display: grid;
+  gap: var(--spacing);
+}
