@@ -5,7 +5,7 @@
 // editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
-import { ErrorList } from "@hypedesk/ui";
+import { ErrorList, FormField } from "@hypedesk/ui";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
@@ -351,24 +351,19 @@ export function WidgetFieldsForm({
   };
 
   const rows = (entries: [string, Field][]) =>
-    entries.map(([name, f]) => {
-      const id = `${uid}-${name}`;
-      // A `rect` is several inputs: a fieldset names them together.
-      const Box = f.type === "rect" ? "fieldset" : "div";
-      return (
-        <Box
-          key={name}
-          className="hd-form-field"
-          {...(f.type === "rect" && {
-            "data-selected": selected === name || undefined,
-            onFocus: () => onSelect?.(name),
-          })}
-        >
-          {f.type === "rect" ? (
-            <legend>{f.label}</legend>
-          ) : (
-            f.type !== "button" && <label htmlFor={id}>{f.label}</label>
-          )}
+    entries.map(([name, f]) => (
+      <FormField
+        key={name}
+        id={`${uid}-${name}`}
+        label={f.type === "button" ? undefined : f.label}
+        // A `rect` is several inputs: a fieldset names them together.
+        {...(f.type === "rect" && {
+          group: true,
+          "data-selected": selected === name || undefined,
+          onFocus: () => onSelect?.(name),
+        })}
+      >
+        {({ id }) => (
           <Input
             id={id}
             field={f}
@@ -377,9 +372,9 @@ export function WidgetFieldsForm({
             onChange={(v) => onChange(name, v)}
             onButton={() => onButton(name)}
           />
-        </Box>
-      );
-    });
+        )}
+      </FormField>
+    ));
 
   return (
     <form className="hd-widget-fields" onSubmit={(e) => e.preventDefault()}>

@@ -2,7 +2,7 @@
 // Go live on TikTok (#77): drives the core's Go Live flow (#76) through /api/golive. Hidden behind
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
-import { Modal, useNow } from "@hypedesk/ui";
+import { FormField, Modal, useNow } from "@hypedesk/ui";
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -365,15 +365,17 @@ function GoLive() {
         </ActionButton>
       )}
       <form className="hd-golive-form" onSubmit={submit}>
-        <label>
-          {t("go-live.title")}
-          <input
-            className="hd-input"
-            value={title}
-            maxLength={200}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
+        <FormField label={t("go-live.title")}>
+          {(a11y) => (
+            <input
+              {...a11y}
+              className="hd-input"
+              value={title}
+              maxLength={200}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          )}
+        </FormField>
         <div className="hd-golive-search">
           <input
             type="search"
@@ -395,35 +397,39 @@ function GoLive() {
           </ActionButton>
         </div>
         {noResults && <p className="hd-muted">{t("go-live.noCategories")}</p>}
-        <label>
-          {t("go-live.category")}
-          <select
-            className="hd-input"
-            value={category.id}
-            onChange={(e) => setCategory(options.find((c) => c.id === e.target.value) ?? OTHER)}
-          >
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.id ? c.name : t("go-live.other")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("go-live.targetLabel")}
-          <select
-            className="hd-input"
-            value={chosenTarget}
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            <option value="">{t("go-live.targetAuto")}</option>
-            {targets.map((o) => (
-              <option key={o.id} value={o.id}>
-                {targetLabel(o.id)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FormField label={t("go-live.category")}>
+          {(a11y) => (
+            <select
+              {...a11y}
+              className="hd-input"
+              value={category.id}
+              onChange={(e) => setCategory(options.find((c) => c.id === e.target.value) ?? OTHER)}
+            >
+              {options.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id ? c.name : t("go-live.other")}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+        <FormField label={t("go-live.targetLabel")}>
+          {(a11y) => (
+            <select
+              {...a11y}
+              className="hd-input"
+              value={chosenTarget}
+              onChange={(e) => setTarget(e.target.value)}
+            >
+              <option value="">{t("go-live.targetAuto")}</option>
+              {targets.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {targetLabel(o.id)}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
         <label className="hd-golive-save">
           <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
           {t("go-live.save")}
