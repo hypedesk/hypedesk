@@ -2,6 +2,7 @@
 // The dashboard's action buttons (#269): @hypedesk/ui's ActionButton with translated default labels,
 // and the one copy button, which says whether anything was copied.
 import { type ActionButtonProps, ActionButton as Base } from "@hypedesk/ui";
+import type { HTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 
 type Props = Omit<ActionButtonProps, "doneLabel" | "errorLabel"> &
@@ -53,5 +54,27 @@ export function CopyButton({
       {...props}
       onAction={onAction}
     />
+  );
+}
+
+/** A value in `<code id>` and its copy button, which selects that code when the clipboard fails. */
+export function CopyableCode({
+  id,
+  text,
+  code,
+  ...props
+}: Omit<Parameters<typeof CopyButton>[0], "text" | "target"> & {
+  id: string;
+  text: string;
+  /** Extra attributes for the `<code>`. */
+  code?: HTMLAttributes<HTMLElement>;
+}) {
+  return (
+    <>
+      <code id={id} {...code}>
+        {text}
+      </code>{" "}
+      <CopyButton text={text} target={id} {...props} />
+    </>
   );
 }

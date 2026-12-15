@@ -7,6 +7,7 @@ import {
   type WidgetProps,
 } from "@hypedesk/widget-sdk";
 import { useTranslation } from "react-i18next";
+import { ToggleChip } from "../../../../components/ToggleChip.tsx";
 import type { ChatSettings } from "./index.ts";
 
 export function ChatHeader({ settings, setSettings }: WidgetProps<ChatSettings>) {
@@ -26,17 +27,16 @@ export function ChatHeader({ settings, setSettings }: WidgetProps<ChatSettings>)
   return (
     <fieldset className="hd-chat-chips" aria-label={t("chat.settings.platforms.title")}>
       {shown.map((p) => (
-        <button
+        <ToggleChip
           key={p}
-          type="button"
           className="hd-chat-chip"
           aria-label={t(`platforms.${p}`)}
-          aria-pressed={settings.platforms.includes(p)}
+          pressed={settings.platforms.includes(p)}
           onClick={() => toggle(p)}
         >
           <span className={`hd-dot hd-dot-${p}`} aria-hidden="true" />
           {t(`chat.tags.${p}`)}
-        </button>
+        </ToggleChip>
       ))}
     </fieldset>
   );

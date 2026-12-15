@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import "./layouts.css";
 import { ActionButton } from "../../../components/action.tsx";
 import { useDismiss } from "../../../components/dismiss.ts";
+import { InlineRename } from "../../../components/InlineRename.tsx";
+import { LayersIcon } from "../../../components/icons.tsx";
 import { widgetName } from "../../../lib/i18n.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
 import { contextLayout, type LayoutNode } from "./layout.ts";
@@ -32,18 +34,7 @@ export function LayoutSwitcher(props: { store: LayoutStore; compact: boolean; on
     >
       {props.compact ? (
         // Narrow contexts (#159): an icon; the invisible native select on top opens the menu.
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <path d="M12 3l9 5-9 5-9-5z" />
-          <path d="M3 13l9 5 9-5" />
-        </svg>
+        <LayersIcon />
       ) : (
         <span className="hd-muted">{t("layout")}</span>
       )}
@@ -248,20 +239,12 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                 </button>
                 <div className="hd-layouts-row-text">
                   {renaming === id ? (
-                    <input
-                      className="hd-input"
-                      aria-label={t("layoutNameField")}
-                      defaultValue={name}
+                    <InlineRename
+                      label={t("layoutNameField")}
+                      value={name}
                       maxLength={64}
-                      // biome-ignore lint/a11y/noAutofocus: rename starts from an explicit action.
-                      autoFocus
-                      onBlur={(e) => rename(id, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") rename(id, e.currentTarget.value);
-                        if (e.key !== "Escape") return;
-                        e.preventDefault(); // cancels the rename, not the manager
-                        setRenaming(null);
-                      }}
+                      onSave={(value) => rename(id, value)}
+                      onCancel={() => setRenaming(null)}
                     />
                   ) : (
                     <div className="hd-layouts-row-title">

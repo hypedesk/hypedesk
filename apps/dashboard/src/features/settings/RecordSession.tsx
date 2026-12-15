@@ -3,7 +3,7 @@
 // folder, plus the top bar badge that stays visible while it is on, so nobody forgets it.
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CopyButton } from "../../components/action.tsx";
+import { CopyableCode, CopyButton } from "../../components/action.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
 interface Props {
@@ -48,21 +48,6 @@ function useRecording({ base = location.origin, fetch: http = fetch }: Props) {
   return { ...state, failed, set };
 }
 
-/** `target`: the id of the element showing the path, selected when the clipboard is missing. */
-function CopyPath({ dir, target }: { dir: string; target?: string }) {
-  const { t } = useTranslation();
-  return (
-    <CopyButton
-      text={dir}
-      target={target}
-      aria-label={t("recordSession.copy")}
-      title={t("recordSession.copy")}
-    >
-      {t("recordSession.copyShort")}
-    </CopyButton>
-  );
-}
-
 export function RecordSessionSettings(props: Props) {
   const { t } = useTranslation();
   const { recording, dir, failed, set } = useRecording(props);
@@ -80,8 +65,15 @@ export function RecordSessionSettings(props: Props) {
       </p>
       {dir && (
         <p className="hd-muted">
-          {t("recordSession.folder")} <code id="hd-record-dir">{dir}</code>{" "}
-          <CopyPath dir={dir} target="hd-record-dir" />
+          {t("recordSession.folder")}{" "}
+          <CopyableCode
+            id="hd-record-dir"
+            text={dir}
+            aria-label={t("recordSession.copy")}
+            title={t("recordSession.copy")}
+          >
+            {t("recordSession.copyShort")}
+          </CopyableCode>
         </p>
       )}
       {failed && (
@@ -108,7 +100,11 @@ export function RecordingBadge(props: Props) {
         <span className="hd-dot hd-dot-live" />
         {t("recordSession.badge")}
       </span>
-      {dir && <CopyPath dir={dir} />}
+      {dir && (
+        <CopyButton text={dir} aria-label={t("recordSession.copy")} title={t("recordSession.copy")}>
+          {t("recordSession.copyShort")}
+        </CopyButton>
+      )}
     </span>
   );
 }
