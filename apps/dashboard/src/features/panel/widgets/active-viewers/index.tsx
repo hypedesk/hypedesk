@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Active viewers (#63): who was active in chat or events this session, most recent first.
 // Built from what is already on the bus; a user drops out after a few idle minutes.
-import { PlatformIcon } from "@hypedesk/ui";
+import { PlatformIcon, useNow } from "@hypedesk/ui";
 import {
   defineWidget,
   platformValues,
@@ -93,10 +93,7 @@ function ActiveViewers({ settings }: WidgetProps<Settings>) {
     render();
   }, [since, viewers]);
   // Refresh "last seen" and drop idle users.
-  useEffect(() => {
-    const id = setInterval(render, TICK_MS);
-    return () => clearInterval(id);
-  }, []);
+  useNow(TICK_MS);
 
   const now = Date.now();
   const rows = activeViewers(viewers.values(), settings, now);

@@ -11,6 +11,7 @@ import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
+import { useSourceLabel } from "../../../../lib/format.ts";
 import { errorText, messageText } from "../../../../lib/messages.ts";
 import { NavigateContext } from "../../../../lib/routes.ts";
 import "./connection-status.css";
@@ -19,10 +20,8 @@ function SourceRow({ source: s }: { source: SourceState }) {
   const { t } = useTranslation();
   const { reconnect } = useWidgetActions();
   const [failure, setFailure] = useState<string | null>(null);
-  const name = t("connections.name", {
-    platform: t(`platforms.${s.platform}`),
-    kind: t(`sourceKinds.${s.kind}`),
-  });
+  const label = useSourceLabel()(s);
+  const name = t("connections.name", label);
   const unsupported = Object.entries(s.unsupported ?? {});
 
   const onReconnect = async () => {
@@ -39,9 +38,9 @@ function SourceRow({ source: s }: { source: SourceState }) {
     <li className="hd-connection" aria-label={name}>
       <div className="hd-connection-row">
         <span className={`hd-dot hd-dot-${s.status}`} />
-        <span className="hd-connection-name">{t(`platforms.${s.platform}`)}</span>
+        <span className="hd-connection-name">{label.platform}</span>
         <span className="hd-muted">
-          {t(`sourceKinds.${s.kind}`)} · {t(`connectionStatus.${s.status}`)}
+          {label.kind} · {label.status}
         </span>
         <ActionButton
           className="hd-icon-button hd-connection-reconnect"

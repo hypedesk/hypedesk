@@ -4,6 +4,7 @@
 // (the core downloads and verifies the installer, starts it and stops; the page waits for the new
 // core to answer and reloads). The core only serves /api/update in the installed Windows build, so
 // anywhere else (dev, macOS) this renders nothing.
+import { storage } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -16,21 +17,8 @@ const reloadPage = () => location.reload();
 
 // ponytail: localStorage like the language (i18n.ts); a blocked store just skips the notice.
 const UPDATED_KEY = "hypedesk.updatedTo";
-const readUpdated = () => {
-  try {
-    return localStorage.getItem(UPDATED_KEY);
-  } catch {
-    return null;
-  }
-};
-const writeUpdated = (version: string | null) => {
-  try {
-    if (version) localStorage.setItem(UPDATED_KEY, version);
-    else localStorage.removeItem(UPDATED_KEY);
-  } catch {
-    // Blocked storage: no notice after the restart.
-  }
-};
+const readUpdated = () => storage.get(UPDATED_KEY);
+const writeUpdated = (version: string | null) => storage.set(UPDATED_KEY, version || null);
 
 const STEPS = ["download", "verify", "install", "restart"] as const;
 const STEP_OF = { download: 0, verify: 1, launch: 2 } as const;

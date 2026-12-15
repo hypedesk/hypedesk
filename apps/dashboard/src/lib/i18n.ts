@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // UI translations (#37): English is the default and the fallback; locales/en.json is the source of truth.
+import { storage } from "@hypedesk/ui";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 import { z } from "zod";
@@ -14,15 +15,6 @@ export type Language = keyof typeof languages;
 // ponytail: localStorage until settings persistence lands (#24).
 const STORAGE_KEY = "hypedesk.language";
 
-// Storage can be missing, blocked (private mode) or a stub (Node), so every access is guarded.
-const readStored = () => {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-};
-
 /** The stored choice, else the browser's (OS) language when it is Spanish, else English (#290). */
 export const initialLanguage = (stored: string | null | undefined, browser?: string): Language => {
   if (stored && stored in languages) return stored as Language;
@@ -32,7 +24,7 @@ export const initialLanguage = (stored: string | null | undefined, browser?: str
 export const i18n = i18next.createInstance();
 i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, es: { translation: es } },
-  lng: initialLanguage(readStored(), globalThis.navigator?.language),
+  lng: initialLanguage(storage.get(STORAGE_KEY), globalThis.navigator?.language),
   fallbackLng: "en",
   supportedLngs: Object.keys(languages),
   initAsync: false,
@@ -50,11 +42,7 @@ i18n.on("languageChanged", syncHtmlLang);
 
 export function setLanguage(lng: Language) {
   i18n.changeLanguage(lng);
-  try {
-    localStorage.setItem(STORAGE_KEY, lng);
-  } catch {
-    // The choice then lasts for this session only.
-  }
+  storage.set(STORAGE_KEY, lng);
 }
 
 /**

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Activity feed (#43): follows, subs, gifts, bits, raids, TikTok gifts/likes/shares, Kicks, Super
 // Chats, memberships, donations and channel point redemptions (issue 203) from every source in one list, newest first.
+import { formatMoney } from "@hypedesk/ui";
 import {
   defineWidget,
   platformValues,
@@ -89,16 +90,7 @@ export function service({ service: id }: StreamEvent): string | undefined {
 
 function amount(e: StreamEvent, lng: string): string {
   if (e.amount === undefined || !AMOUNT.has(e.type)) return "";
-  if (MONEY.has(e.type) && e.currency) {
-    try {
-      return new Intl.NumberFormat(lng, { style: "currency", currency: e.currency }).format(
-        e.amount,
-      );
-    } catch {
-      // Not an ISO 4217 code: number plus the code as given.
-      return `${new Intl.NumberFormat(lng).format(e.amount)} ${e.currency}`;
-    }
-  }
+  if (MONEY.has(e.type) && e.currency) return formatMoney(e.amount, e.currency, lng);
   return new Intl.NumberFormat(lng).format(e.amount);
 }
 

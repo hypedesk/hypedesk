@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useTimeFormat } from "../../../../lib/format.ts";
 import type { ChatSettings } from "./index.ts";
 import { type ChatRow, selectMessages, useChatFeed, useChatStore } from "./store.ts";
 import "./chat.css";
@@ -51,7 +52,7 @@ if (!customElements.get(REATTACH)) customElements.define(REATTACH, Reattach);
 
 export function Chat({ settings }: WidgetProps<ChatSettings>) {
   useChatFeed();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const all = useChatStore(selectMessages);
   const select = useChatStore((s) => s.selectMessage);
   const focusMessage = useChatStore((s) => s.focusMessage);
@@ -68,15 +69,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
   const accounts = useSourceStatus().flatMap((src) => (src.account ? [src.account.login] : []));
   const namesKey = highlightMentions ? [...accounts, ...mentionNames].join("\n").toLowerCase() : "";
   const names = useMemo(() => new Set(namesKey.split("\n").filter(Boolean)), [namesKey]);
-  const time = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }),
-    [i18n.language],
-  );
+  const time = useTimeFormat();
 
   const scroller = useRef<HTMLDivElement>(null);
   const [behind, setBehind] = useState(false);

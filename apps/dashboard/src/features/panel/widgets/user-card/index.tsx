@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "../../../../components/action.tsx";
+import { useTimeFormat } from "../../../../lib/format.ts";
 import { errorText } from "../../../../lib/messages.ts";
 import { type Moderation, moderationBlock } from "../../../../lib/moderation.ts";
 import { fragments } from "../chat/Chat.tsx";
@@ -100,11 +101,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
       unitDisplay: "short",
     }).format(s / size);
   };
-  const time = new Intl.DateTimeFormat(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+  const time = useTimeFormat();
   const roles = ROLES.filter((r) => user.roles[r]).map((r) => t(`user-card.roles.${r}`));
   const reasons = [...new Set(Object.values(off).filter(Boolean))];
 

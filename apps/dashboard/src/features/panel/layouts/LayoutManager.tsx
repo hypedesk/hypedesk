@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Named layouts (#40): the top bar switcher and the "My layouts" manager
 // (docs/mockups/claude-design/Layouts.png; its Community tab is #85).
+import { useStore } from "@hypedesk/ui";
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { CONTEXTS, type ContextName, type Layout } from "@hypedesk/widget-sdk/layout";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
 import { ActionButton } from "../../../components/action.tsx";
@@ -18,7 +19,7 @@ type Registry = { get(id: string): AnyWidgetDefinition | undefined };
 
 const MANAGE = "manage";
 
-export const useLayouts = (store: LayoutStore) => useSyncExternalStore(store.subscribe, store.get);
+export const useLayouts = useStore;
 
 /** The top bar's layout slot (#133). */
 export function LayoutSwitcher(props: { store: LayoutStore; compact: boolean; onManage(): void }) {
