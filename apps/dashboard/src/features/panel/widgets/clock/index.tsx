@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Clock (#65): local time, plus the stream uptime while live (from streamStart).
-import { useNow } from "@hypedesk/ui";
+import { StatusDot, useNow } from "@hypedesk/ui";
 import { defineWidget, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -46,7 +46,7 @@ function Clock({ settings }: WidgetProps<Settings>) {
       </time>
       {settings.uptime && uptime !== null && (
         <p className="hd-clock-uptime">
-          <span className="hd-dot hd-dot-live" />
+          <StatusDot live />
           <span>{t("uptime")}</span>
           <span className="hd-mono">{uptime}</span>
         </p>

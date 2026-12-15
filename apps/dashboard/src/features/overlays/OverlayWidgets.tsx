@@ -7,10 +7,11 @@
 // and that shows the unsaved draft (draft.ts, #411).
 import type { FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { resolveFieldData } from "@hypedesk/overlay-runtime";
-import { Skeleton } from "@hypedesk/ui";
+import { Badge, EmptyState, ErrorList, ErrorText } from "@hypedesk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { CoreError, coreError, sendJson } from "../../lib/messages.ts";
 import { guardLeave, navigate, parsePath, usePathname } from "../../lib/routes.ts";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
@@ -156,16 +157,8 @@ function InstanceEditor({
         )
       }
     >
-      {session === "failed" && (
-        <p role="alert" className="hd-error">
-          {t("overlayWidgets.editor.previewFailed")}
-        </p>
-      )}
-      {draft.error !== undefined && (
-        <p role="alert" className="hd-error">
-          {t("overlayWidgets.editor.draftFailed")}
-        </p>
-      )}
+      {session === "failed" && <ErrorText>{t("overlayWidgets.editor.previewFailed")}</ErrorText>}
+      {draft.error !== undefined && <ErrorText>{t("overlayWidgets.editor.draftFailed")}</ErrorText>}
       {tests.length > 0 && (
         <AlertTestPicker
           id={`editor-${i.id}`}
@@ -359,14 +352,7 @@ export function OverlayWidgets({
         </label>
       </div>
       {installIssues.length > 0 && (
-        <div role="alert" className="hd-error">
-          <p>{t("overlayWidgets.install.invalid")}</p>
-          <ul>
-            {installIssues.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </div>
+        <ErrorList title={t("overlayWidgets.install.invalid")} items={installIssues} />
       )}
       {preview && (
         <section className="hd-card" aria-label={t("overlayWidgets.install.previewTitle")}>
@@ -398,13 +384,9 @@ export function OverlayWidgets({
         </section>
       )}
 
-      {widgets === null && !failed && <Skeleton label={t("action.loading")} />}
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("overlayWidgets.loadFailed")}
-        </p>
-      )}
-      {widgets?.length === 0 && <p className="hd-muted">{t("overlayWidgets.empty")}</p>}
+      {widgets === null && !failed && <Loading />}
+      {failed && <ErrorText>{t("overlayWidgets.loadFailed")}</ErrorText>}
+      {widgets?.length === 0 && <EmptyState>{t("overlayWidgets.empty")}</EmptyState>}
       {widgets?.map((w) => {
         const media: MediaOption[] = [
           ...w.assets.map((a) => ({ value: a.path, type: a.type })),
@@ -422,7 +404,7 @@ export function OverlayWidgets({
               <h2>
                 {w.name} <span className="hd-muted">v{w.version}</span>
               </h2>
-              {w.official && <span className="hd-badge">{t("overlayWidgets.official")}</span>}
+              {w.official && <Badge>{t("overlayWidgets.official")}</Badge>}
               <span className="hd-muted">
                 {t("overlayWidgets.author", { author: w.author })} ·{" "}
                 {t("overlayWidgets.license", { license: w.license })}

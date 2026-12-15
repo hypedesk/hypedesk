@@ -4,11 +4,12 @@
 // here (the banner, inline). The dock and the phone have no banner: a dot on Settings in the rail or
 // bottom bar (useUpdateAvailable) leads here.
 
-import { Skeleton } from "@hypedesk/ui";
+import { ErrorText } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { messageText } from "../../lib/messages.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { useUpdates } from "./update-state.tsx";
@@ -56,7 +57,7 @@ export function UpdatesPage() {
         </p>
       )}
       {report === undefined && !error ? (
-        <Skeleton label={t("action.loading")} />
+        <Loading />
       ) : report === null ? (
         <p className="hd-muted">{t("update.unsupported")}</p>
       ) : (
@@ -69,9 +70,7 @@ export function UpdatesPage() {
               : t("update.neverChecked")}
           </p>
           {error ? (
-            <p role="alert" className="hd-error">
-              {messageText(t, error)}
-            </p>
+            <ErrorText>{messageText(t, error)}</ErrorText>
           ) : (
             report?.status === "none" &&
             report.checkedAt && <p role="status">{t("update.upToDate")}</p>

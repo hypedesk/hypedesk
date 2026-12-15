@@ -2,13 +2,14 @@
 // Go live on TikTok (#77): drives the core's Go Live flow (#76) through /api/golive. Hidden behind
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
-import { Skeleton, useNow } from "@hypedesk/ui";
+import { Modal, useNow } from "@hypedesk/ui";
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, CopyButton } from "../../../../components/action.tsx";
+import { Loading } from "../../../../components/Loading.tsx";
 import { CoreError, errorText, messageText, sendJson } from "../../../../lib/messages.ts";
 import { hms } from "../../../../lib/viewer-metrics.ts";
 import "./go-live.css";
@@ -54,7 +55,7 @@ function CopyPanel() {
   );
   // The alert below shows a failure.
   useEffect(() => void fetchCopy().catch(() => {}), [fetchCopy]);
-  if (copy === undefined) return <Skeleton label={t("action.loading")} lines={2} />;
+  if (copy === undefined) return <Loading lines={2} />;
   if (!copy)
     return (
       <p role="alert">
@@ -133,22 +134,13 @@ function Unavailable({
     return () => root?.removeAttribute("inert");
   }, []);
   return createPortal(
-    <div className="hd-modal-backdrop">
-      <div
-        className="hd-modal hd-golive-unavailable"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="hd-golive-unavailable-text"
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault(); // handled: no other surface closes with it (issue 342)
-          onCancel();
-        }}
-      >
-        <p id="hd-golive-unavailable-text" className="hd-modal-body">
-          {t("messages.golive.targetUnavailable", { target })}
-        </p>
-        <footer className="hd-modal-footer">
+    <Modal
+      className="hd-golive-unavailable"
+      role="alertdialog"
+      aria-labelledby="hd-golive-unavailable-text"
+      onClose={onCancel}
+      footer={
+        <>
           <button type="button" className="hd-button" onClick={onCancel}>
             {t("go-live.cancel")}
           </button>
@@ -161,9 +153,13 @@ function Unavailable({
           >
             {t("go-live.copyInstead")}
           </ActionButton>
-        </footer>
-      </div>
-    </div>,
+        </>
+      }
+    >
+      <p id="hd-golive-unavailable-text" className="hd-modal-body">
+        {t("messages.golive.targetUnavailable", { target })}
+      </p>
+    </Modal>,
     document.body,
   );
 }
@@ -289,7 +285,7 @@ function GoLive() {
   if (!status)
     return (
       <div className="hd-golive">
-        {error == null && <Skeleton label={t("action.loading")} />}
+        {error == null && <Loading />}
         {alert}
       </div>
     );

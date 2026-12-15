@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Connection status (#47): every source with its state, readable detail, manual reconnect and the
 // reason for each disabled capability. Rows as the "Connections" panel of docs/mockups/claude-design/Main.png.
+import { EmptyState, ErrorText, StatusDot } from "@hypedesk/ui";
 import {
   defineWidget,
   type SourceState,
@@ -37,7 +38,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
   return (
     <li className="hd-connection" aria-label={name}>
       <div className="hd-connection-row">
-        <span className={`hd-dot hd-dot-${s.status}`} />
+        <StatusDot status={s.status} />
         <span className="hd-connection-name">{label.platform}</span>
         <span className="hd-muted">
           {label.kind} · {label.status}
@@ -67,9 +68,9 @@ function SourceRow({ source: s }: { source: SourceState }) {
       </div>
       {s.detail && <p className="hd-connection-detail hd-muted">{messageText(t, s.detail)}</p>}
       {failure && (
-        <p className="hd-connection-detail hd-error" role="alert">
+        <ErrorText className="hd-connection-detail">
           {t("connections.reconnectFailed", { message: failure })}
-        </p>
+        </ErrorText>
       )}
       {unsupported.length > 0 && (
         <details className="hd-connection-detail">
@@ -108,7 +109,7 @@ function ConnectionStatus() {
   return (
     <div className="hd-connections-widget">
       {sources.length === 0 ? (
-        <p className="hd-panel-message">{t("connections.empty")}</p>
+        <EmptyState className="hd-panel-message">{t("connections.empty")}</EmptyState>
       ) : (
         <ul className="hd-connections" aria-label={t("connections.sources")}>
           {sources.map((s) => (

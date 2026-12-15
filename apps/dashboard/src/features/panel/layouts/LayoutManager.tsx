@@ -7,8 +7,8 @@ import { CONTEXTS, type ContextName, type Layout } from "@hypedesk/widget-sdk/la
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
+import { useDismiss } from "@hypedesk/ui";
 import { ActionButton } from "../../../components/action.tsx";
-import { useDismiss } from "../../../components/dismiss.ts";
 import { widgetName } from "../../../lib/i18n.ts";
 import { ImportLayout } from "./ImportLayout.tsx";
 import { contextLayout, type LayoutNode } from "./layout.ts";

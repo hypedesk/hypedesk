@@ -3,7 +3,7 @@
 // pause/resume and delete over /api/goals. The OBS side is the Goals overlay widget (issue 312).
 // Light rows (issue 347): "New goal" in the widget header, row actions in a "⋯" menu, completed goals in
 // the success color.
-import { Skeleton, useStore } from "@hypedesk/ui";
+import { EmptyState, useStore } from "@hypedesk/ui";
 import {
   defineWidget,
   type Goal,
@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionsMenu } from "../../../../components/ActionsMenu.tsx";
 import { ActionButton } from "../../../../components/action.tsx";
+import { Loading } from "../../../../components/Loading.tsx";
 import { noStore } from "../../../../lib/core-host.ts";
 import { sendJson } from "../../../../lib/messages.ts";
 import "./goals.css";
@@ -188,7 +189,7 @@ function Goals() {
   const list = useStore(store);
   /** The goal being edited, "new" for the create form. */
   const [editing, setEditing] = useState<string>();
-  if (!list) return <Skeleton label={t("action.loading")} />;
+  if (!list) return <Loading />;
   const edited = list.find((g) => g.id === editing);
   return (
     <div className="hd-goals">
@@ -205,7 +206,7 @@ function Goals() {
           </button>
         </div>
       )}
-      {list.length === 0 && <p className="hd-muted">{t("goals.empty")}</p>}
+      {list.length === 0 && <EmptyState>{t("goals.empty")}</EmptyState>}
       <ul className="hd-goals-list">
         {list.map((g) => (
           <GoalItem key={g.id} goal={g} onEdit={() => setEditing(g.id)} />

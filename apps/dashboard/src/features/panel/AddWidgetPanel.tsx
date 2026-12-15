@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // "Add widget" side panel (BRIEF §5 "Layouts"): the registry's catalog, searchable and filtered by category.
+import { Badge, SidePanel } from "@hypedesk/ui";
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDismiss } from "../../components/dismiss.ts";
 import { WIDGET_MIME } from "./Dashboard.tsx";
 import "../../lib/i18n.ts";
 import "./panel.css";
@@ -26,8 +26,6 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
-  const headingId = useId();
-  useDismiss(onClose);
 
   const categories = [...new Set(widgets.map((w) => w.category))];
   const q = fold(query.trim());
@@ -50,21 +48,12 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
   );
 
   return (
-    <aside className="hd-side-panel" aria-labelledby={headingId} data-coachmark="add-widget">
-      <div className="hd-side-panel-header">
-        <h2 id={headingId}>{t("addWidget")}</h2>
-        {onClose && (
-          <button
-            type="button"
-            className="hd-icon-button"
-            aria-label={t("close")}
-            title={t("close")}
-            onClick={onClose}
-          >
-            ×
-          </button>
-        )}
-      </div>
+    <SidePanel
+      title={t("addWidget")}
+      onClose={onClose}
+      closeLabel={t("close")}
+      data-coachmark="add-widget"
+    >
       <input
         type="search"
         className="hd-input"
@@ -100,9 +89,7 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
                 <h3>{w.name}</h3>
                 <p className="hd-muted">{w.description}</p>
               </div>
-              <span className="hd-badge">
-                {w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}
-              </span>
+              <Badge>{w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}</Badge>
               <button
                 type="button"
                 className="hd-button hd-button-primary"
@@ -115,6 +102,6 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
           ))}
         </ul>
       )}
-    </aside>
+    </SidePanel>
   );
 }

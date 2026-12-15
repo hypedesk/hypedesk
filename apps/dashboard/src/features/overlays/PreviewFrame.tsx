@@ -3,9 +3,8 @@
 // iframe at the canvas' logical size (1920×1080 or 1080×1920), scaled to fit, over a checkerboard
 // or an image (an OBS scene screenshot, #415) that covers the canvas. `children` go over the page,
 // sized to the canvas frame (the handles of `rect` fields, #413).
-import { Skeleton } from "@hypedesk/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Loading } from "../../components/Loading.tsx";
 
 export type Canvas = "horizontal" | "vertical";
 
@@ -38,7 +37,6 @@ export function PreviewFrame({
   /** Drawn over the page, in the canvas frame. */
   children?: ReactNode;
 }) {
-  const { t } = useTranslation();
   const area = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   // Loaded per src: a new page (another session) shows the skeleton again.
@@ -82,7 +80,7 @@ export function PreviewFrame({
         {children}
         {!loaded && (
           <div className="hd-preview-loading">
-            <Skeleton label={t("action.loading")} />
+            <Loading />
           </div>
         )}
       </div>
