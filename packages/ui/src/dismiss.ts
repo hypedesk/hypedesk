@@ -39,7 +39,7 @@ export function useDismiss(onClose?: () => void, fallback?: () => HTMLElement | 
   }, [active]);
 }
 
-const FOCUSABLE =
+export const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /** A modal's `onKeyDown`: Tab and Shift+Tab wrap around inside it. */
