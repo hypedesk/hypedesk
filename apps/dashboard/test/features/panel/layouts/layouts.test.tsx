@@ -42,6 +42,9 @@ function setup() {
   return { store, mod };
 }
 
+/** The open row menu (an ActionsMenu: a disclosure of buttons, not role="menu"). */
+const openMenu = () => document.querySelector(".hd-menu") as HTMLElement;
+
 const switcher = () => screen.getByRole("combobox", { name: "Layout" }) as HTMLSelectElement;
 
 test("the top bar switches layouts, and Alt+n picks the n-th one", () => {
@@ -73,27 +76,27 @@ test("the manager lists layouts and renames, duplicates, exports and deletes the
 
   const menu = (name: string) => {
     fireEvent.click(within(list).getByRole("button", { name: `${name} actions` }));
-    return screen.getByRole("menu");
+    return openMenu();
   };
 
-  fireEvent.click(within(menu("Mod")).getByRole("menuitem", { name: "Rename" }));
+  fireEvent.click(within(menu("Mod")).getByRole("button", { name: "Rename" }));
   const input = within(list).getByRole("textbox", { name: "Layout name" });
   fireEvent.change(input, { target: { value: "Just Chatting" } });
   fireEvent.keyDown(input, { key: "Enter" });
   expect(store.get().layouts[mod]?.name).toBe("Just Chatting");
 
-  fireEvent.click(within(menu("Gaming")).getByRole("menuitem", { name: "Duplicate" }));
+  fireEvent.click(within(menu("Gaming")).getByRole("button", { name: "Duplicate" }));
   expect(Object.values(store.get().layouts).map((l) => l.name)).toContain("Gaming (copy)");
 
   const created = vi.fn((_: Blob) => "blob:x");
   URL.createObjectURL = created;
   URL.revokeObjectURL = () => {};
-  fireEvent.click(within(menu("Gaming")).getByRole("menuitem", { name: "Export JSON" }));
+  fireEvent.click(within(menu("Gaming")).getByRole("button", { name: "Export JSON" }));
   expect(created).toHaveBeenCalledOnce();
 
-  fireEvent.click(within(menu("Just Chatting")).getByRole("menuitem", { name: "Delete" }));
+  fireEvent.click(within(menu("Just Chatting")).getByRole("button", { name: "Delete" }));
   expect(store.get().layouts[mod]).toBeDefined();
-  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Delete" }));
+  fireEvent.click(within(openMenu()).getByRole("button", { name: "Delete" }));
   expect(store.get().layouts[mod]).toBeUndefined();
 
   fireEvent.click(screen.getByRole("button", { name: "Back to dashboard" }));
@@ -116,25 +119,25 @@ test("Reset to preset restores the preset's contexts and keeps widget settings (
   const list = openManager();
   const menu = (name: string) => {
     fireEvent.click(within(list).getByRole("button", { name: `${name} actions` }));
-    return screen.getByRole("menu");
+    return openMenu();
   };
 
   // Only layouts created from a preset offer it: "Mod" is a plain copy.
-  expect(within(menu("Mod")).queryByRole("menuitem", { name: "Reset to preset" })).toBeNull();
+  expect(within(menu("Mod")).queryByRole("button", { name: "Reset to preset" })).toBeNull();
   fireEvent.click(within(list).getByRole("button", { name: "Mod actions" }));
 
-  fireEvent.click(within(menu("Gaming")).getByRole("menuitem", { name: "Reset to preset" }));
+  fireEvent.click(within(menu("Gaming")).getByRole("button", { name: "Reset to preset" }));
   // The confirm row: nothing changes until it is confirmed.
-  const confirm = screen.getByRole("menu");
+  const confirm = openMenu();
   expect(within(confirm).getByText(/Reset "Gaming" to its preset\?/)).toBeTruthy();
   expect(store.get().layouts.gaming?.contexts.dock).toBeUndefined();
   await act(async () => {
-    fireEvent.click(within(confirm).getByRole("menuitem", { name: "Reset" }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Reset" }));
   });
   const reset = store.get().layouts.gaming;
   expect(reset?.contexts).toEqual(gaming.contexts);
   expect(reset?.widgets["feed-1"]?.settings).toEqual({ minAmount: 5 });
-  expect(within(screen.getByRole("menu")).getByText("Done ✓")).toBeTruthy();
+  expect(within(openMenu()).getByText("Done ✓")).toBeTruthy();
   expect(store.get().layouts[mod]).toEqual({ ...gaming, name: "Mod" });
 });
 
@@ -143,15 +146,11 @@ test("a failed Reset to preset says so (#383)", async () => {
   vi.spyOn(store, "commit").mockRejectedValue(new Error("refused"));
   const list = openManager();
   fireEvent.click(within(list).getByRole("button", { name: "Gaming actions" }));
-  fireEvent.click(
-    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset to preset" }),
-  );
+  fireEvent.click(within(openMenu()).getByRole("button", { name: "Reset to preset" }));
   await act(async () => {
-    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset" }));
+    fireEvent.click(within(openMenu()).getByRole("button", { name: "Reset" }));
   });
-  expect(
-    within(screen.getByRole("menu")).getByText("Something went wrong. Try again."),
-  ).toBeTruthy();
+  expect(within(openMenu()).getByText("Something went wrong. Try again.")).toBeTruthy();
 });
 
 test("a pending reset keeps its menu open when the disabled button drops focus (#383)", async () => {
@@ -160,17 +159,15 @@ test("a pending reset keeps its menu open when the disabled button drops focus (
   vi.spyOn(store, "commit").mockImplementation(() => new Promise<void>((r) => (land = r)));
   const list = openManager();
   fireEvent.click(within(list).getByRole("button", { name: "Gaming actions" }));
-  fireEvent.click(
-    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset to preset" }),
-  );
-  const button = within(screen.getByRole("menu")).getByRole("menuitem", { name: "Reset" });
+  fireEvent.click(within(openMenu()).getByRole("button", { name: "Reset to preset" }));
+  const button = within(openMenu()).getByRole("button", { name: "Reset" });
   fireEvent.click(button);
   // Browsers blur a focused button when it becomes disabled (pending).
   fireEvent.blur(button, { relatedTarget: null });
   await act(async () => land());
-  const menu = screen.getByRole("menu");
+  const menu = openMenu();
   expect(within(menu).getByText("Done ✓")).toBeTruthy();
-  expect(within(menu).getByRole("menuitem", { name: "Close" })).toBeTruthy();
+  expect(within(menu).getByRole("button", { name: "Close" })).toBeTruthy();
 });
 
 test("import shows validation errors, warnings and a preview, then stores the layout", async () => {

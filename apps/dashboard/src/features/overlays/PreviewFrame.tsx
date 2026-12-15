@@ -9,7 +9,7 @@ import { Loading } from "../../components/Loading.tsx";
 export type Canvas = "horizontal" | "vertical";
 
 /** Logical size of each canvas, in CSS pixels of the instance page. */
-export const CANVAS_SIZE: Record<Canvas, { width: number; height: number }> = {
+const CANVAS_SIZE: Record<Canvas, { width: number; height: number }> = {
   horizontal: { width: 1920, height: 1080 },
   vertical: { width: 1080, height: 1920 },
 };

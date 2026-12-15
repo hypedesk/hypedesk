@@ -33,7 +33,7 @@ const UNITS = [
 const ROLES = ["broadcaster", "mod", "vip", "subscriber"] as const;
 
 // English fallbacks; the settings form shows the `user-card.settings.*` translations (PR 147 convention).
-export const userCardSettings = z.object({
+const userCardSettings = z.object({
   recentMessages: z.number().int().min(1).max(200).meta({
     title: "Recent messages",
     description: "How many of the user's latest messages to show.",

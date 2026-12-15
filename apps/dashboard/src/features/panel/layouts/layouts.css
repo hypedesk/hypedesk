@@ -123,6 +123,10 @@
   color: var(--color-warning);
 }
 
+.hd-pv-group[data-highlight] {
+  background: var(--color-accent);
+}
+
 .hd-pv-group[style] {
   box-shadow: 0 0 0 1px var(--color-accent);
 }

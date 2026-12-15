@@ -328,44 +328,25 @@
   gap: calc(var(--spacing) * 1);
 }
 
-/* Layout miniature. */
-.hd-thumb {
-  display: flex;
+/* Layout miniature: the manager's LayoutPreview thumbnail, larger, with the chat in the accent. */
+.hd-onb-card .hd-pv-thumb,
+.hd-onb-preview .hd-pv-thumb {
+  width: auto;
   height: 90px;
   padding: 4px;
-  gap: 3px;
-  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
   background: var(--color-bg-panel-header);
 }
 
-.hd-thumb-split {
-  display: flex;
-  gap: 3px;
-  flex-basis: 0;
-  min-width: 0;
-  min-height: 0;
-}
-
-.hd-thumb > div {
-  flex: 1;
-}
-
-.hd-thumb-row {
-  flex-direction: row;
-}
-
-.hd-thumb-column {
-  flex-direction: column;
-}
-
-.hd-thumb-group {
-  flex-basis: 0;
+.hd-onb-card .hd-pv-group,
+.hd-onb-preview .hd-pv-group {
+  border: 0;
   border-radius: 2px;
   background: var(--color-border-default);
 }
 
-.hd-thumb-main {
+.hd-onb-card .hd-pv-group[data-highlight],
+.hd-onb-preview .hd-pv-group[data-highlight] {
   background: var(--color-accent);
 }
 

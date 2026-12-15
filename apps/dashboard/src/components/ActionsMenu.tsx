@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A "⋯" actions menu (#344, shared since issue 347): a disclosure of plain buttons (not role="menu"), so an
 // ActionButton inside keeps its live status next to it. Opening focuses the first item, arrow keys move,
-// Escape closes it and returns focus to the trigger, and it closes when focus leaves it.
+// Escape closes it and returns focus to the trigger, and it closes when focus leaves it. `ask(view)`
+// swaps the items for that view's `confirm` content (a confirm row) until the menu closes.
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -18,6 +19,7 @@ export function ActionsMenu({
   className,
   triggerClassName = "hd-icon-button",
   fixed = false,
+  confirm,
   children,
 }: {
   /** The menu element's id, unique on the page. */
@@ -34,20 +36,28 @@ export function ActionsMenu({
    * above. For triggers inside a clipped box (dockview groups hide their overflow, #381).
    */
   fixed?: boolean;
+  /** The confirm row for the view passed to `ask`, shown in place of the items. */
+  confirm?: (view: string, close: () => void) => ReactNode;
   /** The menu items (`.hd-menu-item`); `close` closes the menu and focuses the trigger. */
-  children: (close: () => void) => ReactNode;
+  children: (close: () => void, ask: (view: string) => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<string>();
   const [place, setPlace] = useState<CSSProperties>();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a confirm row (`asking`) takes the focus too.
   useEffect(() => {
     if (open) menu.current?.querySelector("button")?.focus();
-  }, [open]);
+  }, [open, asking]);
 
-  const close = () => {
+  const shut = () => {
     setOpen(false);
+    setAsking(undefined);
+  };
+  const close = () => {
+    shut();
     trigger.current?.focus();
   };
   const onMenuKey = (e: KeyboardEvent) => {
@@ -67,9 +77,14 @@ export function ActionsMenu({
     // biome-ignore lint/a11y/noStaticElementInteractions: closes the menu when focus leaves it.
     <div
       className={className ? `hd-actions-menu ${className}` : "hd-actions-menu"}
-      onBlur={(e) =>
-        open && !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)
-      }
+      onBlur={(e) => {
+        if (!open || e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        // A pending ActionButton is disabled, which drops its focus: the menu stays open, so its
+        // result shows, and takes the focus for Escape and outside clicks.
+        if ((e.target as Element).getAttribute("aria-busy") === "true")
+          return menu.current?.focus();
+        shut();
+      }}
     >
       <button
         ref={trigger}
@@ -80,15 +95,22 @@ export function ActionsMenu({
         aria-controls={id}
         onClick={() => {
           if (!open && fixed && trigger.current) setPlace(placeNextTo(trigger.current));
-          setOpen(!open);
+          open ? shut() : setOpen(true);
         }}
       >
         {icon}
       </button>
       {open && (
         // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between its buttons.
-        <div id={id} ref={menu} className="hd-menu" style={place} onKeyDown={onMenuKey}>
-          {children(close)}
+        <div
+          id={id}
+          ref={menu}
+          className="hd-menu"
+          style={place}
+          tabIndex={-1}
+          onKeyDown={onMenuKey}
+        >
+          {asking !== undefined && confirm ? confirm(asking, close) : children(close, setAsking)}
         </div>
       )}
     </div>
