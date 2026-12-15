@@ -10,8 +10,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { StreamTarget } from "@hypedesk/shared";
 import { MessageError } from "../../messages.ts";
+import type { ObsClient } from "../../obs/client.ts";
 import { lazyObs } from "./obs-main.ts";
-import type { ObsClient } from "./obs-websocket.ts";
 
 const VENDOR = "aitum-vertical-canvas";
 

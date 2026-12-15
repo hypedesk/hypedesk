@@ -103,7 +103,8 @@
       "clock": "Clock",
       "active-viewers": "Active viewers",
       "alert-queue": "Alert queue",
-      "goals": "Goals"
+      "goals": "Goals",
+      "obs": "OBS"
     }
   },
   "layout": "Layout",
@@ -881,6 +882,29 @@
       }
     }
   },
+  "obs": {
+    "label": "OBS",
+    "reconnect": "Reconnect OBS",
+    "notConnected": "Not connected to OBS. Check Connections → OBS.",
+    "streaming": "Streaming",
+    "notStreaming": "Not streaming",
+    "recording": "Recording",
+    "notRecording": "Not recording",
+    "scenes": "Scenes",
+    "stats": "OBS stats",
+    "cpu": "CPU",
+    "fps": "FPS",
+    "dropped": "Dropped frames (network)",
+    "skippedEncoding": "Skipped frames (encoding)",
+    "skippedRendering": "Skipped frames (rendering)",
+    "bitrate": "Bitrate",
+    "markerNote": "Marker note",
+    "markerNotePlaceholder": "Note (optional)",
+    "addMarker": "Add marker",
+    "markers": "Markers",
+    "timecode": "rec {{tc}}",
+    "chapter": "Chapter"
+  },
   "clock": {
     "label": "Clock",
     "settings": {
@@ -918,8 +942,10 @@
       "movePanel": "Move the active widget (edit mode)",
       "undo": "Undo the last layout change",
       "redo": "Redo the layout change",
-      "openSection": "Open a section (rail order)"
+      "openSection": "Open a section (rail order)",
+      "clipMarker": "Add a clip marker (OBS)"
     },
+    "markerAdded": "Clip marker added.",
     "noMessage": "Select a message in the chat first.",
     "noMessageBox": "Add the Send message widget to use this shortcut.",
     "disabled": "{{action}}: {{reason}}",

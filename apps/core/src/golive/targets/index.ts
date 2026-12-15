@@ -5,6 +5,13 @@ import { existsSync } from "node:fs";
 import type { StreamTarget, StreamTargetId } from "@hypedesk/shared";
 import { OBS_URL_KEY } from "../../db/keys.ts";
 import { MessageError, toMessage } from "../../messages.ts";
+import {
+  connectObs,
+  OBS_DEFAULT_URL,
+  type ObsClient,
+  type ObsOptions,
+  testObs,
+} from "../../obs/client.ts";
 import type { SecretStore } from "../../secrets/index.ts";
 import {
   aitumConfigPath,
@@ -13,13 +20,6 @@ import {
   findAitumTikTok,
 } from "./aitum-vertical.ts";
 import { obsMainTarget } from "./obs-main.ts";
-import {
-  connectObs,
-  OBS_DEFAULT_URL,
-  type ObsClient,
-  type ObsOptions,
-  testObs,
-} from "./obs-websocket.ts";
 
 export { aitumVerticalTarget, connectObs, obsMainTarget };
 
@@ -78,16 +78,23 @@ export async function detectTargets(opts: DetectOptions): Promise<DetectedTarget
   return Object.assign(targets, { why });
 }
 
+/** The obs-websocket URL from settings (`obs.url`), or the default. */
+export const obsUrl = async (settings: { get(key: string): Promise<unknown> }) =>
+  ((await settings.get(OBS_URL_KEY)) as string | null) ?? OBS_DEFAULT_URL;
+
 /** Connections → OBS (#180): the URL lives in settings (`obs.url`), the password in the keychain. */
 export function obsSettings({
   settings,
   secrets,
+  onUrlChange,
   ...opts
 }: Omit<ObsOptions, "url" | "password"> & {
   settings: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
   secrets: Pick<SecretStore, "get">;
+  /** The OBS connection (#62) reconnects to the new URL. */
+  onUrlChange?: () => void;
 }) {
-  const url = async () => ((await settings.get(OBS_URL_KEY)) as string | null) ?? OBS_DEFAULT_URL;
+  const url = () => obsUrl(settings);
   /** One connection per call, closed after: nothing polls OBS (#415). */
   const once = async <T>(run: (obs: ObsClient) => Promise<T>) => {
     const obs = await connectObs({
@@ -104,7 +111,10 @@ export function obsSettings({
   return {
     url,
     /** null goes back to the default. */
-    setUrl: (value: string | null) => settings.set(OBS_URL_KEY, value),
+    setUrl: async (value: string | null) => {
+      await settings.set(OBS_URL_KEY, value);
+      onUrlChange?.();
+    },
     test: async (value?: string) =>
       testObs({
         ...opts,

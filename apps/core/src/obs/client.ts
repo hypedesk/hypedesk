@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Minimal obs-websocket v5 client (#75, spike #12). Plain WebSocket, `node:*` only.
+// Minimal obs-websocket v5 client (#75, spike #12), shared by Go Live and the OBS widget (#62).
+// Plain WebSocket, `node:*` only.
 // Protocol: https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md
-// Ops: 0 Hello, 1 Identify, 2 Identified, 6 Request, 7 RequestResponse. Auth: ../../sources/protocol-auth.ts.
+// Ops: 0 Hello, 1 Identify, 2 Identified, 6 Request, 7 RequestResponse. Auth: ../sources/protocol-auth.ts.
 import { randomUUID } from "node:crypto";
-import { MessageError } from "../../messages.ts";
-import { challengeResponse } from "../../sources/protocol-auth.ts";
+import { MessageError } from "../messages.ts";
+import { challengeResponse } from "../sources/protocol-auth.ts";
 
 export const OBS_DEFAULT_URL = "ws://127.0.0.1:4455";
 
@@ -22,6 +23,8 @@ export interface ObsOptions {
   password?: string | null;
   WebSocket?: new (url: string, protocol: string) => Socket;
   timeoutMs?: number;
+  /** Called once if the connection drops after it was identified (not on `close()`). */
+  onClose?: (reason: string) => void;
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: protocol replies are untyped JSON
@@ -59,6 +62,8 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
   return new Promise((resolve, reject) => {
     const pending = new Map<string, { res: (d: Data) => void; rej: (e: Error) => void }>();
     let closed = false;
+    let identified = false;
+    let closedByUs = false;
     let ws: Socket;
     const fail = (e: Error) => {
       clearTimeout(timer);
@@ -84,6 +89,7 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
       );
       for (const p of pending.values()) p.rej(new MessageError("source.notConnected", OBS));
       pending.clear();
+      if (identified && !closedByUs) opts.onClose?.(e.reason || `code ${e.code}`);
     };
     ws.onmessage = (e) => {
       const { op, d } = JSON.parse(String(e.data));
@@ -103,11 +109,15 @@ export function connectObs(opts: ObsOptions = {}): Promise<ObsClient> {
         ws.send(JSON.stringify({ op: 1, d: identify }));
       } else if (op === 2) {
         clearTimeout(timer);
+        identified = true;
         resolve({
           get closed() {
             return closed;
           },
-          close: () => ws.close(),
+          close: () => {
+            closedByUs = true;
+            ws.close();
+          },
           request: (requestType, requestData) => {
             if (closed) return Promise.reject(new MessageError("source.notConnected", OBS));
             return new Promise((res, rej) => {

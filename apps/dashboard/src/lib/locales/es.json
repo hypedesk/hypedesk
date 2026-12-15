@@ -103,7 +103,8 @@
       "clock": "Reloj",
       "active-viewers": "Espectadores activos",
       "alert-queue": "Cola de alertas",
-      "goals": "Metas"
+      "goals": "Metas",
+      "obs": "OBS"
     }
   },
   "layout": "Diseño",
@@ -881,6 +882,29 @@
       }
     }
   },
+  "obs": {
+    "label": "OBS",
+    "reconnect": "Reconectar OBS",
+    "notConnected": "Sin conexión con OBS. Revisa Conexiones → OBS.",
+    "streaming": "Transmitiendo",
+    "notStreaming": "Sin transmitir",
+    "recording": "Grabando",
+    "notRecording": "Sin grabar",
+    "scenes": "Escenas",
+    "stats": "Estadísticas de OBS",
+    "cpu": "CPU",
+    "fps": "FPS",
+    "dropped": "Fotogramas perdidos (red)",
+    "skippedEncoding": "Fotogramas omitidos (codificación)",
+    "skippedRendering": "Fotogramas omitidos (renderizado)",
+    "bitrate": "Tasa de bits",
+    "markerNote": "Nota del marcador",
+    "markerNotePlaceholder": "Nota (opcional)",
+    "addMarker": "Añadir marcador",
+    "markers": "Marcadores",
+    "timecode": "grab. {{tc}}",
+    "chapter": "Capítulo"
+  },
   "clock": {
     "label": "Reloj",
     "settings": {
@@ -918,8 +942,10 @@
       "movePanel": "Mover el widget activo (modo edición)",
       "undo": "Deshacer el último cambio del diseño",
       "redo": "Rehacer el cambio del diseño",
-      "openSection": "Abrir una sección (orden del menú lateral)"
+      "openSection": "Abrir una sección (orden del menú lateral)",
+      "clipMarker": "Añadir un marcador de clip (OBS)"
     },
+    "markerAdded": "Marcador de clip añadido.",
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
     "disabled": "{{action}}: {{reason}}",

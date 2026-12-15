@@ -4,10 +4,13 @@ import { homedir } from "node:os";
 import { dirname, join, win32 } from "node:path";
 import type { Hono } from "hono";
 import { startApi } from "./api/index.ts";
+import { obsRoutes } from "./api/obs.ts";
 import { createBus } from "./bus/index.ts";
 import { openDb, settings } from "./db/index.ts";
 import { CAPTURE_KEY, RECORD_KEY } from "./db/keys.ts";
 import { createGoLive } from "./golive/index.ts";
+import { obsUrl } from "./golive/targets/index.ts";
+import { createObsControl } from "./obs/index.ts";
 import { SecretStore } from "./secrets/index.ts";
 import { createCapture } from "./sources/capture.ts";
 import { logDetection } from "./sources/detect/index.ts";
@@ -82,6 +85,8 @@ export async function main({
     capture,
     factories,
   });
+  // OBS as a connection (#62): kept open with backoff; a new URL or password reconnects it.
+  const obs = createObsControl({ url: () => obsUrl(settings(db)), secrets });
   // TikTok's category and title are the ones our Go Live module started with (#311).
   let api: Awaited<ReturnType<typeof startApi>> | undefined;
   const golive = await createGoLive({
@@ -94,6 +99,7 @@ export async function main({
         ...(category.name ? { category: category.name } : {}),
         updatedAt: Date.now(),
       }),
+    onObsUrl: () => void obs.reconnect(),
   });
   api = await startApi({
     bus,
@@ -101,7 +107,13 @@ export async function main({
     port,
     db,
     dashboardDir,
-    startup: sources,
+    startup: {
+      ...sources,
+      secretChanged: async (name) => {
+        await sources.secretChanged(name);
+        if (name === "obs.password") await obs.reconnect();
+      },
+    },
     capturesDir,
     // An in-memory database (tests) has no data folder to install widgets into.
     widgets:
@@ -119,15 +131,18 @@ export async function main({
       await sources.reconnect("youtube:streamerbot");
     },
     golive: golive.routes,
+    obs: obsRoutes(obs),
     update,
     shutdown: onShutdown,
   });
   console.log(`HypeDesk core on http://${api.address}:${api.port}`);
   if (api.widgetPort) console.log(`Overlay widgets on http://${api.address}:${api.widgetPort}`);
   void logDetection();
+  void obs.connect();
   void sources.start(api.addSource).catch((e) => console.error("Starting sources failed:", e));
   const stop = async () => {
     golive.flow.close();
+    await obs.disconnect();
     await sources.stop();
     await api.close();
     await db.destroy();
