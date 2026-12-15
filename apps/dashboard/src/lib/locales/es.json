@@ -104,7 +104,8 @@
       "active-viewers": "Espectadores activos",
       "alert-queue": "Cola de alertas",
       "goals": "Metas",
-      "obs": "OBS"
+      "obs": "OBS",
+      "stream-info": "Info del stream"
     }
   },
   "layout": "Diseño",
@@ -593,6 +594,7 @@
     "streamerbot": {
       "noAuth": "Activá la autenticación de WebSocket en Streamer.bot (Servers/Clients → WebSocket Server) para enviar mensajes.",
       "noBridge": "Importá el paquete de acciones \"{{action}}\" en Streamer.bot para responder y moderar.",
+      "bridgeOutdated": "El paquete de acciones \"{{action}}\" está desactualizado: volvé a importarlo en Streamer.bot para cambiar el título y la categoría.",
       "bridgeInstalled": "El paquete de acciones \"{{action}}\" está instalado: responder y moderar están activos.",
       "noYoutubeBridge": "El paquete de acciones \"{{action}}\" todavía no soporta YouTube.",
       "donationsOnly": "Las donaciones solo llegan como eventos: no hay chat ni stream sobre el que actuar.",
@@ -602,6 +604,10 @@
       "bridgeTimeout": "Sin respuesta de la acción \"{{action}}\". ¿Está importada y activada en Streamer.bot?",
       "actionRefused": "{{platform}} rechazó la acción {{op}}.",
       "unknownUser": "HypeDesk todavía no vio a este usuario en el chat."
+    },
+    "streaminfo": {
+      "noSource": "Ninguna fuente conectada puede cambiar la info del stream en {{platform}}.",
+      "rateLimited": "Esperá {{seconds}} s antes de aplicar la info del stream de nuevo."
     },
     "tikfinity": {
       "noSend": "TikFinity no tiene API para enviar chat, y TikTok ocultó los mensajes que su chatbot envió en las pruebas.",
@@ -1030,6 +1036,20 @@
     "clearOverride": "Borrar ajuste manual",
     "error": "No se pudo guardar. ¿Está corriendo el core?",
     "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?"
+  },
+  "streamInfoApply": {
+    "heading": "Título y categoría en las plataformas",
+    "overlayHeading": "Lo que muestran los overlays",
+    "applyTo": "Aplicar en",
+    "title": "Título",
+    "category": "Categoría",
+    "apply": "Aplicar",
+    "applied": "Actualizado en {{platforms}}.",
+    "failed": "{{platform}}: {{reason}}",
+    "someFailed": "No se aplicó en todas",
+    "cannot": "Esta plataforma no puede cambiar el título ni la categoría.",
+    "noPlatforms": "Conectá Twitch o Kick con Streamer.bot para cambiar el título y la categoría desde acá.",
+    "nothingYet": "Todavía no se conoce ningún título ni categoría."
   },
   "overlayWidgets": {
     "title": "Widgets de overlay",

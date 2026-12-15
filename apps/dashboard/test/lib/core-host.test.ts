@@ -253,6 +253,31 @@ test("reconnect posts to the core's manual reconnect for that source", async () 
   );
 });
 
+test("updateStreamInfo posts to apply and rejects with the first refused platform (#60)", async () => {
+  const calls: { url: string; body: unknown }[] = [];
+  const host = createCoreHost({
+    base: "http://x",
+    fetch: (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return Response.json({
+        results: [
+          { platform: "twitch", ok: true },
+          { platform: "kick", ok: false, error: { code: "streamerbot.bridgeOutdated" } },
+        ],
+      });
+    }) as never,
+    WebSocket: FakeSocket as never,
+  });
+  const body = { platforms: ["twitch", "kick"] as const, title: "t" };
+  await expect(
+    host.actions.updateStreamInfo({ ...body, platforms: [...body.platforms] }),
+  ).rejects.toThrow("streamerbot.bridgeOutdated");
+  expect(calls).toEqual([
+    { url: "http://x/api/stream-info/apply", body: { platforms: ["twitch", "kick"], title: "t" } },
+  ]);
+  host.close();
+});
+
 test("a failed action rejects with a CoreError carrying the code and params", async () => {
   const failing = createCoreHost({
     base: "http://x",
@@ -272,7 +297,7 @@ test("a failed action rejects with a CoreError carrying the code and params", as
   });
   await expect(
     failing.actions.updateStreamInfo({ platforms: ["kick"], title: "t" }),
-  ).rejects.toThrow("unsupported");
+  ).rejects.toThrow("streamerbot.actionRefused");
   const bare = createCoreHost({
     base: "http://x",
     fetch: (async () => new Response("oops", { status: 500 })) as never,

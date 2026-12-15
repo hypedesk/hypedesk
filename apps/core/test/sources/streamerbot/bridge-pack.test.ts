@@ -10,7 +10,7 @@ import {
   buildPack,
   encodePack,
 } from "../../../src/sources/streamerbot/bridge/pack.ts";
-import { BRIDGE_ACTION } from "../../../src/sources/streamerbot/index.ts";
+import { BRIDGE_ACTION, BRIDGE_VERSION } from "../../../src/sources/streamerbot/index.ts";
 
 // base64("SBAE" + gzip(JSON)), the inverse of encodePack.
 // biome-ignore lint/suspicious/noExplicitAny: Streamer.bot export JSON is untyped
@@ -44,7 +44,9 @@ test("the committed pack is up to date with HypeDeskBridge.cs (run `bun run brid
 test("matches a real Streamer.bot export of the action (pack.ts --check)", () => {
   const real = decodePack(realExport);
   const gen = decodePack(BRIDGE_PACK);
-  expect(csharp(gen)).toBe(csharp(real));
+  // The export is of pack 0.1.0; the C# has grown since (#60), so only the format is compared.
+  expect(csharp(real)).toContain("public class CPHInline");
+  expect(csharp(gen)).toContain("public class CPHInline");
   expect(keys(gen)).toEqual(keys(real));
   expect(keys(gen.data)).toEqual(keys(real.data));
   const [ra, ga] = [real.data.actions[0], gen.data.actions[0]];
@@ -53,6 +55,13 @@ test("matches a real Streamer.bot export of the action (pack.ts --check)", () =>
   expect(ga.subActions[0].type).toBe(ra.subActions[0].type);
   expect(ga.name).toBe(BRIDGE_ACTION);
   expect(ga.name).toBe(ra.name);
+});
+
+test("answers its version, matching the source's BRIDGE_VERSION (#60)", () => {
+  const cs = csharp(decodePack(BRIDGE_PACK));
+  expect(cs).toContain(`private const int Version = ${BRIDGE_VERSION};`);
+  for (const op of ["twitch:setTitle", "twitch:setCategory", "kick:setTitle", "kick:setCategory"])
+    expect(cs).toContain(`case "${op}":`);
 });
 
 test("fixed ids, so re-importing overwrites the action instead of duplicating it", () => {

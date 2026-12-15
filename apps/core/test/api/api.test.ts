@@ -283,6 +283,18 @@ describe("streamerbot bridge pack (#191)", () => {
     });
   });
 
+  test("check reports an outdated pack, so the user imports it again (#60)", async () => {
+    const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
+    Object.assign(fake.source, {
+      capabilities: caps({ updateStreamInfo: false }),
+      unsupported: { updateStreamInfo: outdated },
+    });
+    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
+      installed: false,
+      status: outdated,
+    });
+  });
+
   test("check sends a status frame with the new capabilities, without a reconnect", async () => {
     const ws = new WebSocket(`ws://127.0.0.1:${api.port}/api/ws`);
     const frames: { type: string; data: { capabilities?: Capabilities } }[] = [];

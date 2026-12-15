@@ -313,7 +313,7 @@ export async function startApi({
       },
     ),
   );
-  app.route("/api/stream-info", streamInfoRoutes(streamInfo));
+  app.route("/api/stream-info", streamInfoRoutes(streamInfo, bus));
   app.route("/api/goals", goalRoutes(goals));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));

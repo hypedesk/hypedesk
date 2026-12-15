@@ -11,6 +11,7 @@ import type {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BRIDGE_ACTION,
+  BRIDGE_VERSION,
   createStreamerbotSource,
   type StreamerbotOptions,
 } from "../../../src/sources/streamerbot/index.ts";
@@ -34,7 +35,9 @@ function setup(server: Partial<Server> = {}, opts: Partial<StreamerbotOptions> =
   const statuses: [ConnectionStatus, Message | undefined][] = [];
   source.onStatus((s, d) => statuses.push([s, d]));
   const ws = () => FakeWS.sockets.at(-1) as FakeWS;
-  const sent = (request: string) => ws().sent.filter((m) => m.request === request);
+  // The pack version check on connect (#60) is left out: tests name the calls they make.
+  const sent = (request: string) =>
+    ws().sent.filter((m) => m.request === request && m.args?.hd_op !== "version");
   return { source, statuses, ws, sent };
 }
 
@@ -405,6 +408,15 @@ describe("streamerbot source: kick", () => {
       { hd_op: "reply", hd_platform: "kick", hd_replyId: "k1" },
       { hd_op: "ban", hd_platform: "kick", hd_user: "kviewer21" },
     ]);
+    await source.updateStreamInfo?.({ title: "Kick run", category: "Just Chatting" });
+    expect(
+      sent("DoAction")
+        .slice(2)
+        .map((c) => c.args),
+    ).toMatchObject([
+      { hd_op: "setTitle", hd_platform: "kick", hd_title: "Kick run" },
+      { hd_op: "setCategory", hd_platform: "kick", hd_category: "Just Chatting" },
+    ]);
   });
 
   it("ignores a bridge result meant for another instance", async () => {
@@ -461,6 +473,37 @@ describe("streamerbot source: youtube", () => {
     expect(FakeWS.sockets).toHaveLength(1);
   });
 
+  it("updates the title and category through the bridge (#60)", async () => {
+    const { source, sent } = await connected();
+    expect(source.capabilities.updateStreamInfo).toBe(true);
+    await source.updateStreamInfo?.({ title: "New run", category: "Celeste" });
+    await source.updateStreamInfo?.({ category: "Hades" });
+    expect(sent("DoAction").map((c) => c.args)).toMatchObject([
+      { hd_op: "setTitle", hd_platform: "twitch", hd_title: "New run" },
+      { hd_op: "setCategory", hd_platform: "twitch", hd_category: "Celeste" },
+      { hd_op: "setCategory", hd_category: "Hades" },
+    ]);
+  });
+
+  it("an outdated pack keeps moderation but disables stream info, asking for a re-import (#60)", async () => {
+    const { source } = await connected({ bridgeVersion: 1 });
+    expect(source.capabilities).toMatchObject({ deleteMessage: true, updateStreamInfo: false });
+    expect(source.unsupported?.updateStreamInfo).toEqual({
+      code: "streamerbot.bridgeOutdated",
+      params: { action: "HypeDesk Bridge" },
+    });
+    await expect(source.updateStreamInfo?.({ title: "x" })).rejects.toThrow(/import it again/);
+    FakeWS.server.bridgeVersion = BRIDGE_VERSION;
+    await source.refreshCapabilities?.();
+    expect(source.capabilities.updateStreamInfo).toBe(true);
+  });
+
+  it("without the pack, stream info is disabled with the same reason as moderation (#60)", async () => {
+    const { source } = await connected({ bridge: false });
+    expect(source.capabilities.updateStreamInfo).toBe(false);
+    expect(source.unsupported?.updateStreamInfo?.code).toBe("streamerbot.noBridge");
+  });
+
   it("refreshCapabilities while disconnected changes nothing", async () => {
     const { source } = setup();
     await source.refreshCapabilities?.();
@@ -469,7 +512,13 @@ describe("streamerbot source: youtube", () => {
 
   it("disables bridge actions: the pack has no YouTube calls yet", async () => {
     const { source } = await connected({}, { platform: "youtube" });
-    for (const a of ["replyMessage", "deleteMessage", "timeout", "ban"] as const) {
+    for (const a of [
+      "replyMessage",
+      "deleteMessage",
+      "timeout",
+      "ban",
+      "updateStreamInfo",
+    ] as const) {
       expect(source.capabilities[a]).toBe(false);
       expect(source.unsupported?.[a]?.code).toBe("streamerbot.noYoutubeBridge");
     }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
+import { type SourceState, WidgetHostProvider } from "@hypedesk/widget-sdk";
+import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { StreamInfoSettings } from "../../../src/features/stream/StreamInfoSettings.tsx";
@@ -22,6 +24,10 @@ function fakeApi({ failWrites = false } = {}) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     state.calls.push({ method, path, body });
     if (method === "GET") return Response.json(state.info);
+    if (path.endsWith("/apply"))
+      return Response.json({
+        results: body.platforms.map((platform: string) => ({ platform, ok: true })),
+      });
     if (failWrites) return Response.json({ error: "invalid_body" }, { status: 400 });
     if (path.endsWith("/main")) state.info.mainPlatform = body.platform;
     if (path.endsWith("/override")) state.info.override = method === "PUT" ? body : undefined;
@@ -30,8 +36,24 @@ function fakeApi({ failWrites = false } = {}) {
   return { state, fetch: fetch as typeof globalThis.fetch };
 }
 
-const mount = (api: ReturnType<typeof fakeApi>) =>
-  render(<StreamInfoSettings />, withCore(api.fetch, "http://127.0.0.1:4848"));
+function mount(api: ReturnType<typeof fakeApi>) {
+  const fake = fakeHost();
+  fake.sources.set([
+    {
+      id: "twitch:streamerbot",
+      platform: "twitch",
+      kind: "streamerbot",
+      status: "connected",
+      capabilities: { updateStreamInfo: true },
+    } as SourceState,
+  ]);
+  return render(
+    <WidgetHostProvider host={fake.host}>
+      <StreamInfoSettings />
+    </WidgetHostProvider>,
+    withCore(api.fetch, "http://127.0.0.1:4848"),
+  );
+}
 
 afterEach(async () => {
   await i18n.changeLanguage("en");
@@ -88,4 +110,19 @@ test("a refused save shows the translated error", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Guardar ajuste manual" }));
   await settle();
   expect(screen.getByText("No se pudo guardar. ¿Está corriendo el core?")).toBeTruthy();
+});
+
+test("offers the same apply action as the Stream info widget (#60)", async () => {
+  const api = fakeApi();
+  mount(api);
+  await settle();
+  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Hades" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await settle();
+  expect(api.state.calls).toContainEqual({
+    method: "POST",
+    path: "/api/stream-info/apply",
+    body: { platforms: ["twitch"], category: "Hades" },
+  });
+  expect(screen.getByText("Updated on Twitch.")).toBeTruthy();
 });

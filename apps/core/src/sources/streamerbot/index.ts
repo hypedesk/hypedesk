@@ -36,6 +36,8 @@ import {
 
 /** Name of the imported action pack that replies and moderates (spike #3, spikes/streamerbot-actions). */
 export const BRIDGE_ACTION = "HypeDesk Bridge";
+/** The pack's `version` op (#60). Bump with HypeDeskBridge.cs, so an older import asks for a re-import. */
+export const BRIDGE_VERSION = 2;
 
 type Socket = Pick<WebSocket, "send" | "close"> & {
   onopen: ((e: never) => void) | null;
@@ -82,6 +84,10 @@ const SERVICE = { service: "Streamer.bot" };
 const NOT_CONNECTED: Message = { code: "source.notConnected", params: SERVICE };
 const NO_AUTH: Message = { code: "streamerbot.noAuth" };
 const NO_BRIDGE: Message = { code: "streamerbot.noBridge", params: { action: BRIDGE_ACTION } };
+const BRIDGE_OUTDATED: Message = {
+  code: "streamerbot.bridgeOutdated",
+  params: { action: BRIDGE_ACTION },
+};
 const NOT_YET: Message = { code: "source.notYet", params: SERVICE };
 // spikes/streamerbot-actions: YouTube CPH calls were left out untested (spike #3).
 const NO_YT_BRIDGE: Message = {
@@ -131,6 +137,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   let ws: Socket | undefined;
   let authed = false;
   let bridge = false;
+  /** Whether the imported pack is BRIDGE_VERSION or newer (a pack before #60 has no `version` op). */
+  let bridgeCurrent = false;
   let account: SourceAccount | undefined;
   let seq = 0;
   const pending = new Map<string, (frame: Frame) => void>();
@@ -219,6 +227,15 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   async function readBridge(sock: Socket) {
     const { actions = [] } = await ok(sock, { request: "GetActions" });
     bridge = actions.some((a: Frame) => a.name === BRIDGE_ACTION && a.enabled !== false);
+    // ponytail: a pack that never answers (e.g. it fails to compile) delays the connection by
+    // actionTimeoutMs once; it then counts as outdated, so a re-import is offered.
+    bridgeCurrent =
+      bridge &&
+      (platform === "twitch" || platform === "kick") &&
+      (await doBridge(sock, "version", {}).then(
+        (r) => r.ok === true && Number(r.version) >= BRIDGE_VERSION,
+        () => false,
+      ));
   }
 
   async function open(onClose: (reason?: string) => void) {
@@ -306,7 +323,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       readChat: undefined,
       // StatisticsUpdated carries concurrentViewers; Twitch and Kick aren't subscribed to stats yet.
       viewerCount: platform === "youtube" ? undefined : NOT_YET,
-      updateStreamInfo: NOT_YET,
+      updateStreamInfo: bridgeWhy ?? (bridgeCurrent ? undefined : BRIDGE_OUTDATED),
       polls: NOT_YET,
       sendMessage: connected ? off(authed, NO_AUTH) : NOT_CONNECTED,
       replyMessage: bridgeWhy,
@@ -340,9 +357,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     if (at > now) await new Promise<void>((r) => timers.setTimeout(r, at - now));
   };
 
-  async function callBridge(action: Action, op: string, args: () => Record<string, string>) {
-    const sock = ensure(action);
-    const extra = args();
+  /** Runs one bridge op on `sock` and resolves with its result broadcast. */
+  async function doBridge(sock: Socket, op: string, extra: Record<string, string>) {
     // Results are broadcast to every connection: the platform prefix keeps instances apart.
     const id = `${platform}-${Date.now()}-${++seq}`;
     const result = wait<Frame>(
@@ -359,7 +375,12 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       action: { name: BRIDGE_ACTION },
       args: { hd_id: id, hd_op: op, hd_platform: platform, hd_bot: "false", ...extra },
     });
-    const r = await result;
+    return result;
+  }
+
+  async function callBridge(action: Action, op: string, args: () => Record<string, string>) {
+    const sock = ensure(action);
+    const r = await doBridge(sock, op, args());
     // The CPH calls return only true/false: a refusal has no reason (spike #3).
     if (r.closed) throw new MessageError("source.connectionClosed", SERVICE);
     if (!r.ok)
@@ -440,5 +461,11 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       })),
     ban: (userId, reason) =>
       callBridge("ban", "ban", () => ({ hd_user: loginOf(userId), hd_reason: reason ?? "" })),
+    async updateStreamInfo({ title, category }) {
+      if (title !== undefined)
+        await callBridge("updateStreamInfo", "setTitle", () => ({ hd_title: title }));
+      if (category !== undefined)
+        await callBridge("updateStreamInfo", "setCategory", () => ({ hd_category: category }));
+    },
   };
 }

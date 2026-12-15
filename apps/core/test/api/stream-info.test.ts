@@ -1,21 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DataSource, StreamInfo, StreamInfoUpdate } from "@hypedesk/shared";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type ApiServer, startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";
 import { type Db, openDb } from "../../src/db/index.ts";
+import { MessageError } from "../../src/messages.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
 
+const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
 const none = { get: async () => null, set: async () => {}, delete: async () => false };
 let api: ApiServer;
 let db: Db;
 let push: (i: StreamInfoUpdate) => void;
+let setInfo: ReturnType<typeof vi.fn>;
 
 const start = async () => {
   const bus = createBus();
+  setInfo = vi.fn(async () => {});
   bus.addSource({
     id: "twitch:streamerbot",
     platform: "twitch",
+    capabilities: { updateStreamInfo: true },
+    updateStreamInfo: setInfo,
     onMessage: () => () => {},
     onEvent: () => () => {},
     onStats: () => () => {},
@@ -23,6 +29,16 @@ const start = async () => {
       push = cb;
       return () => {};
     },
+  } as unknown as DataSource);
+  bus.addSource({
+    id: "kick:streamerbot",
+    platform: "kick",
+    capabilities: { updateStreamInfo: false },
+    unsupported: { updateStreamInfo: outdated },
+    onMessage: () => () => {},
+    onEvent: () => () => {},
+    onStats: () => () => {},
+    onStreamInfo: () => () => {},
   } as unknown as DataSource);
   api = await startApi({ bus, secrets: new SecretStore(none), port: 0, db });
 };
@@ -103,4 +119,76 @@ test("rejects an invalid main platform or override", async () => {
     400,
   );
   expect((await send("/api/stream-info/override", "PUT", {})).status).toBe(400);
+});
+
+describe("apply title and category (#60)", () => {
+  const apply = (body: unknown) => send("/api/stream-info/apply", "POST", body);
+
+  test("applies to each chosen platform and answers per platform", async () => {
+    const res = await apply({
+      platforms: ["twitch", "kick", "youtube"],
+      title: " New run ",
+      category: "Celeste",
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      results: [
+        { platform: "twitch", ok: true },
+        { platform: "kick", ok: false, error: outdated },
+        {
+          platform: "youtube",
+          ok: false,
+          error: { code: "streaminfo.noSource", params: { platform: "youtube" } },
+        },
+      ],
+    });
+    expect(setInfo).toHaveBeenCalledExactlyOnceWith({ title: "New run", category: "Celeste" });
+    // The store follows a platform that took the change, without waiting for its event.
+    expect((await state()).platforms.twitch).toMatchObject({
+      title: "New run",
+      category: "Celeste",
+    });
+    expect((await state()).platforms.kick).toBeUndefined();
+  });
+
+  test("a source's error comes back as that platform's message", async () => {
+    setInfo.mockRejectedValueOnce(
+      new MessageError("streamerbot.actionRefused", { platform: "twitch", op: "setTitle" }),
+    );
+    expect(await (await apply({ platforms: ["twitch"], title: "x" })).json()).toEqual({
+      results: [
+        {
+          platform: "twitch",
+          ok: false,
+          error: {
+            code: "streamerbot.actionRefused",
+            params: { platform: "twitch", op: "setTitle" },
+          },
+        },
+      ],
+    });
+    expect((await state()).platforms.twitch).toBeUndefined();
+  });
+
+  test("only the given field changes", async () => {
+    push({ platform: "twitch", category: "Celeste", title: "Old", updatedAt: 1 });
+    await apply({ platforms: ["twitch"], category: "Hades" });
+    expect(setInfo).toHaveBeenCalledWith({ category: "Hades" });
+    expect((await state()).platforms.twitch).toMatchObject({ category: "Hades", title: "Old" });
+  });
+
+  test("is rate-limited", async () => {
+    expect((await apply({ platforms: ["twitch"], title: "a" })).status).toBe(200);
+    const res = await apply({ platforms: ["twitch"], title: "b" });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: "streaminfo.rateLimited" });
+    expect(setInfo).toHaveBeenCalledOnce();
+  });
+
+  test("needs a title or a category and at least one platform", async () => {
+    expect((await apply({ platforms: ["twitch"] })).status).toBe(400);
+    expect((await apply({ platforms: [], title: "x" })).status).toBe(400);
+    expect((await apply({ platforms: ["twitch"], title: "x".repeat(141) })).status).toBe(400);
+    expect(setInfo).not.toHaveBeenCalled();
+  });
 });
