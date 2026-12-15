@@ -12,7 +12,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
   line-height: 1.5;
 }
 .hd-notes::placeholder {

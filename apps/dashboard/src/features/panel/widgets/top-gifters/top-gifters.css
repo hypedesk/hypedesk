@@ -1,27 +1,27 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Top gifters (#48), as the "Top gifters this session" panel of docs/mockups/claude-design/Main.png. Tokens only. */
 .hd-top {
-  padding: 8px 10px;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 }
 .hd-top-board + .hd-top-board {
-  margin-top: 10px;
+  margin-top: calc(var(--spacing) * 2.5);
 }
 .hd-top-heading {
-  margin: 0 0 4px;
-  font-size: 11px;
+  margin: 0 0 calc(var(--spacing) * 1);
+  font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 .hd-top ol {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(var(--spacing) * 1.5);
 }
 .hd-top-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: calc(var(--spacing) * 2);
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 .hd-top-rank {
   width: 14px;
@@ -34,7 +34,7 @@
   overflow-wrap: anywhere;
 }
 .hd-top-platform {
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   color: var(--color-text-secondary);
 }
 .hd-top-value {

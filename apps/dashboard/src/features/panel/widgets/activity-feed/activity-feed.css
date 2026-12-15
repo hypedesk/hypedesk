@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Activity feed (#43), as the Activity panel of docs/mockups/claude-design/Main.png. Tokens only. */
 .hd-activity > .hd-feed-empty {
-  padding: 8px 10px;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
 }
 .hd-activity-row {
   display: flex;
-  gap: 10px;
+  gap: calc(var(--spacing) * 2.5);
   align-items: flex-start;
-  padding: 8px 10px;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
   border-bottom: 1px solid var(--color-bg-panel-header);
   /* Platform color is an accent only: the platform or service is always named too (BRIEF §6). */
   border-left: 3px solid var(--color-text-secondary);
@@ -33,17 +33,17 @@
   font-weight: 600;
 }
 .hd-activity-platform {
-  margin-left: 2px;
+  margin-left: calc(var(--spacing) * 0.5);
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 .hd-activity-text {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: calc(var(--spacing) * 0.5);
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 .hd-activity-amount {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   white-space: nowrap;
 }
 .hd-activity-amount.hd-money {

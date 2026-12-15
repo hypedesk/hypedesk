@@ -31,7 +31,7 @@
 
 .hd-side-panel h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--hd-font-scale, 1));
 }
 
 .hd-chips {
@@ -87,10 +87,10 @@
 
 .hd-catalog-item h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
 }
 
 .hd-catalog-item p {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }

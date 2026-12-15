@@ -28,7 +28,7 @@
 .hd-onb-eyebrow {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
@@ -81,7 +81,7 @@
   height: 20px;
   border-radius: 50%;
   border: 1px solid var(--color-border-default);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
 .hd-onb-num-on {
@@ -111,7 +111,7 @@
 .hd-onb-body h2 {
   width: fit-content; /* its focus ring hugs the text, not the whole column (#342) */
   margin: calc(var(--spacing) * 1) 0;
-  font-size: 22px;
+  font-size: calc(22px * var(--hd-font-scale, 1));
 }
 
 .hd-onb-leave {
@@ -134,7 +134,7 @@
 
 .hd-onb-lead {
   max-width: 60ch;
-  font-size: 15px;
+  font-size: calc(15px * var(--hd-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -216,7 +216,7 @@
 
 .hd-onb-section-head h3 {
   margin: 0;
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-text-secondary);
@@ -373,7 +373,7 @@
   display: flex;
   justify-content: space-between;
   margin: 0 0 calc(var(--spacing) * 1);
-  font-size: 14px;
+  font-size: calc(14px * var(--hd-font-scale, 1));
 }
 
 .hd-coachmark p {

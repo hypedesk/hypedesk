@@ -36,8 +36,9 @@
   width: 100%;
   box-sizing: border-box;
   display: flex;
-  gap: 8px;
-  padding: 5px 10px 5px 8px;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2.5) calc(var(--spacing) * 1.25)
+    calc(var(--spacing) * 2);
   border-left: 3px solid var(--hd-chat-accent);
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -68,11 +69,11 @@
 }
 
 .hd-chat-time {
-  width: 34px;
+  width: 3.4em; /* 34px at 10px, grows with --hd-font-scale */
   flex-shrink: 0;
-  padding-top: 2px;
+  padding-top: calc(var(--spacing) * 0.5);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--hd-font-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -80,23 +81,23 @@
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-  margin-top: 3px;
+  margin-top: calc(var(--spacing) * 0.75);
   color: var(--hd-chat-accent);
 }
 
 /* User badges: one line-height tall, inline so long names still wrap. */
 .hd-chat-ubadge {
   height: 1.2em;
-  margin-right: 3px;
+  margin-right: calc(var(--spacing) * 0.75);
   vertical-align: -0.2em;
 }
 .hd-chat-ubadge-text {
   display: inline-block;
   height: auto;
-  padding: 0 3px;
+  padding: 0 calc(var(--spacing) * 0.75);
   border: 1px solid var(--color-border-default);
   border-radius: 2px;
-  font-size: 10px;
+  font-size: calc(10px * var(--hd-font-scale, 1));
   line-height: 1.4;
   vertical-align: 0.1em;
   color: var(--color-text-secondary);
@@ -110,7 +111,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -125,11 +126,11 @@
 }
 
 .hd-chat-badge {
-  margin-left: 6px;
-  padding: 0 3px;
+  margin-left: calc(var(--spacing) * 1.5);
+  padding: 0 calc(var(--spacing) * 0.75);
   border: 1px solid var(--color-warning);
   border-radius: 2px;
-  font-size: 10px;
+  font-size: calc(10px * var(--hd-font-scale, 1));
   color: var(--color-warning);
 }
 
@@ -162,7 +163,7 @@
 /* Header chips: quick platform filter. Off chips are dimmed; aria-pressed carries the state. */
 .hd-chat-chips {
   display: flex;
-  gap: 4px;
+  gap: calc(var(--spacing) * 1);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -171,15 +172,15 @@
 .hd-chat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(var(--spacing) * 1);
   height: 20px;
-  padding: 0 6px;
+  padding: 0 calc(var(--spacing) * 1.5);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
   background: var(--color-bg-app);
   color: var(--color-text-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--hd-font-scale, 1));
   font-weight: 600;
   cursor: pointer;
 }

@@ -35,7 +35,7 @@
 .hd-settings-group-label {
   margin: 0 0 calc(var(--spacing) * 0.5);
   padding-inline: calc(var(--spacing) * 1.5);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -82,7 +82,7 @@
 
 .hd-settings-page h1 {
   margin: 0 0 calc(var(--spacing) * 3);
-  font-size: 20px;
+  font-size: calc(20px * var(--hd-font-scale, 1));
   font-weight: 600;
 }
 
@@ -136,12 +136,12 @@
 
 .hd-settings-body h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--hd-font-scale, 1));
 }
 
 .hd-settings-body h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
 }
 
 .hd-settings-body p {
@@ -205,7 +205,7 @@
 }
 
 .hd-settings[data-compact] .hd-settings-page h1 {
-  font-size: 17px;
+  font-size: calc(17px * var(--hd-font-scale, 1));
 }
 
 /* Settings → About / Updates (#452). */

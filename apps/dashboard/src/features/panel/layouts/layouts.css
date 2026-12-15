@@ -113,7 +113,7 @@
   background: var(--color-bg-panel-header);
   border: 1px solid var(--color-border-default);
   border-radius: 3px;
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 600;
   text-align: center;
 }
@@ -170,7 +170,7 @@
 
 .hd-layouts-list-header h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -224,7 +224,7 @@
 }
 
 .hd-layouts-row-text .hd-mono {
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
 .hd-layouts-row-title {
@@ -235,7 +235,7 @@
 
 .hd-layouts-row-title h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,7 +243,7 @@
 }
 
 .hd-active-badge {
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   color: var(--color-text-primary);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-control);
@@ -354,7 +354,7 @@
 .hd-modal-header h2 {
   flex: 1;
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--hd-font-scale, 1));
   font-weight: 600;
 }
 
@@ -402,27 +402,17 @@
   gap: calc(var(--spacing) * 2);
 }
 
-.hd-card {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 1);
-  padding: calc(var(--spacing) * 3);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-bg-app);
-}
-
 .hd-card h3,
 .hd-card h4 {
   margin: 0;
 }
 
 .hd-card h3 {
-  font-size: 15px;
+  font-size: calc(15px * var(--hd-font-scale, 1));
 }
 
 .hd-card h4 {
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
 }
 
 .hd-card-title {
@@ -432,13 +422,7 @@
 }
 
 .hd-card .hd-mono {
-  font-size: 11px;
-}
-
-.hd-card ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
 .hd-card-list li {
@@ -463,12 +447,12 @@
 
 .hd-ok {
   color: var(--color-success);
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 
 .hd-warning {
   color: var(--color-warning);
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 
 .hd-issues {
@@ -522,7 +506,7 @@
 
 .hd-layouts-preview-header h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--hd-font-scale, 1));
 }
 
 .hd-layouts .hd-button:disabled {

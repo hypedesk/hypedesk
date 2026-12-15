@@ -10,7 +10,7 @@
 
 .hd-themes h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--hd-font-scale, 1));
 }
 
 .hd-themes p {
@@ -109,7 +109,7 @@
 
 .hd-theme-card-tags {
   padding-right: calc(var(--spacing) * 2);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -177,7 +177,7 @@
   flex: 1;
   text-align: right;
   color: var(--color-success);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 400;
 }
 
@@ -186,7 +186,7 @@
   padding: calc(var(--spacing) * 3);
   max-height: 320px;
   overflow: auto;
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
   line-height: 1.6;
 }
 
