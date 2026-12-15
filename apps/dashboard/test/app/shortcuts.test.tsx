@@ -132,6 +132,17 @@ test("the help overlay lists every shortcut and none takes a browser essential",
   expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
 });
 
+test("the help overlay keeps focus inside (#475)", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "?", code: "Slash", shiftKey: true });
+  const close = screen.getByRole("button", { name: "Close" });
+  expect(document.activeElement).toBe(close);
+  // The × is its only control: Tab and Shift+Tab stay on it.
+  expect(fireEvent.keyDown(close, { key: "Tab" })).toBe(false);
+  expect(fireEvent.keyDown(close, { key: "Tab", shiftKey: true })).toBe(false);
+  expect(document.activeElement).toBe(close);
+});
+
 test("E toggles edit mode, A opens the catalog and Ctrl+, the settings", () => {
   setup();
   const bar = () => screen.queryByRole("group", { name: "Layout editing" });

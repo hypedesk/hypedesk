@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-// Escape and focus return for every overlay surface (#342).
+// Escape and focus return on the dashboard's overlay surfaces (#342); the hook is tested in packages/ui.
 import { createWidgetRegistry, defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
@@ -9,7 +9,6 @@ import { z } from "zod";
 import { App } from "../../src/app/App.tsx";
 import { Onboarding } from "../../src/app/onboarding/Onboarding.tsx";
 import { createShortcuts } from "../../src/app/shortcuts.ts";
-import { useDismiss } from "../../src/components/dismiss.ts";
 import { AddWidgetPanel } from "../../src/features/panel/AddWidgetPanel.tsx";
 import { gaming } from "../../src/features/panel/layouts/presets.ts";
 import { createLayoutStore } from "../../src/features/panel/layouts/store.ts";
@@ -42,52 +41,6 @@ const openFrom = () => {
   fireEvent.click(button);
   return button;
 };
-
-function Surface({ name, onClose }: { name: string; onClose(): void }) {
-  useDismiss(onClose);
-  return (
-    <div role="dialog" aria-label={name}>
-      <button type="button">{`Inside ${name}`}</button>
-    </div>
-  );
-}
-
-test("Escape closes only the innermost surface, and focus goes back to each opener", () => {
-  render(
-    <Opener
-      surface={(close) => (
-        <>
-          <Surface name="outer" onClose={close} />
-          <Opener surface={(closeInner) => <Surface name="inner" onClose={closeInner} />} />
-        </>
-      )}
-    />,
-  );
-  const outerOpener = openFrom();
-  const innerOpener = openFrom();
-  screen.getByRole("button", { name: "Inside inner" }).focus();
-  pressEscape();
-  expect(screen.queryByRole("dialog", { name: "inner" })).toBeNull();
-  expect(screen.getByRole("dialog", { name: "outer" })).toBeTruthy();
-  expect(document.activeElement).toBe(innerOpener);
-  pressEscape();
-  expect(screen.queryByRole("dialog", { name: "outer" })).toBeNull();
-  expect(document.activeElement).toBe(outerOpener);
-});
-
-const handled = vi.fn();
-/** A field that handles Escape itself, like the layout rename box. */
-function OwnEscape() {
-  useDismiss(handled);
-  return <input aria-label="field" onKeyDown={(e) => e.key === "Escape" && e.preventDefault()} />;
-}
-
-test("an Escape something inside already handled does not close the surface", () => {
-  render(<OwnEscape />);
-  screen.getByRole("textbox").focus();
-  pressEscape();
-  expect(handled).not.toHaveBeenCalled();
-});
 
 const chat = defineWidget({
   id: "test.chat",

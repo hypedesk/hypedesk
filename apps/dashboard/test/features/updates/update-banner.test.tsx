@@ -130,6 +130,22 @@ test("Install opens a dialog with the notes and the steps; Not now closes it", a
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("the install dialog moves focus inside and keeps it there (#475)", async () => {
+  const { fetch } = fakeCore(AVAILABLE);
+  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  const d = within(dialog());
+  const notes = d.getByRole("link", { name: "Full notes on GitHub" });
+  expect(document.activeElement).toBe(notes);
+  const notNow = d.getByRole("button", { name: "Not now" });
+  notNow.focus();
+  fireEvent.keyDown(notNow, { key: "Tab" });
+  expect(document.activeElement).toBe(notes);
+  fireEvent.keyDown(notes, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(notNow);
+});
+
 test("Install now shows the stepper; progress and steps advance; reload at the end", async () => {
   vi.useFakeTimers();
   try {
