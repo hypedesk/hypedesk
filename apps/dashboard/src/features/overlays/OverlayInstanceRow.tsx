@@ -2,10 +2,12 @@
 // One overlay-widget instance as a compact row (#344): its name (click to rename), its URL with a
 // copy button, "Edit" (the full-screen editor, #409) and a "⋯" actions menu (Rename, Remove). The
 // instance name is only in the accessible names, so the visible labels stay short.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionsMenu } from "../../components/ActionsMenu.tsx";
-import { ActionButton, CopyButton } from "../../components/action.tsx";
+import { ActionButton, CopyableCode } from "../../components/action.tsx";
+import { InlineRename } from "../../components/InlineRename.tsx";
+import { CopyIcon } from "../../components/icons.tsx";
 
 export interface Instance {
   id: string;
@@ -26,48 +28,24 @@ export function InstanceRow({
 }) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(i.name);
-  const save = useRef<HTMLButtonElement>(null);
-  const urlId = `hd-widget-url-${i.id}`;
   const menuId = `hd-widget-menu-${i.id}`;
 
-  const startRename = () => {
-    setName(i.name);
-    setRenaming(true);
-  };
+  const startRename = () => setRenaming(true);
   return (
     <div className="hd-instance-row">
       {renaming ? (
-        <span className="hd-instance-rename">
-          <input
-            className="hd-input"
-            aria-label={t("overlayWidgets.instanceName")}
-            value={name}
-            maxLength={100}
-            // biome-ignore lint/a11y/noAutofocus: rename starts from an explicit action.
-            autoFocus
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") save.current?.click();
-              if (e.key !== "Escape") return;
-              e.preventDefault(); // cancels the rename, not the settings view
-              setRenaming(false);
-            }}
-          />
-          <ActionButton
-            ref={save}
-            disabled={!name.trim()}
-            onAction={async () => {
-              if (name.trim() !== i.name) await onRename(name.trim());
-              setRenaming(false);
-            }}
-          >
-            {t("overlayWidgets.save")}
-          </ActionButton>
-          <button type="button" className="hd-button" onClick={() => setRenaming(false)}>
-            {t("overlayWidgets.install.cancel")}
-          </button>
-        </span>
+        <InlineRename
+          className="hd-instance-rename"
+          label={t("overlayWidgets.instanceName")}
+          value={i.name}
+          maxLength={100}
+          buttons={{ save: t("overlayWidgets.save"), cancel: t("overlayWidgets.install.cancel") }}
+          onSave={async (name) => {
+            if (name.trim() !== i.name) await onRename(name.trim());
+            setRenaming(false);
+          }}
+          onCancel={() => setRenaming(false)}
+        />
       ) : (
         <button
           type="button"
@@ -78,18 +56,16 @@ export function InstanceRow({
           {i.name}
         </button>
       )}
-      <code id={urlId} className="hd-instance-url" title={i.url}>
-        {i.url}
-      </code>
-      <CopyButton
+      <CopyableCode
+        id={`hd-widget-url-${i.id}`}
         text={i.url}
-        target={urlId}
+        code={{ className: "hd-instance-url", title: i.url }}
         className="hd-button hd-button-primary"
         aria-label={t("overlayWidgets.copyUrl", { name: i.name })}
       >
         <CopyIcon />
         {t("overlayWidgets.copyUrlShort")}
-      </CopyButton>
+      </CopyableCode>
       <button
         type="button"
         className="hd-button"
@@ -124,21 +100,5 @@ export function InstanceRow({
         )}
       </ActionsMenu>
     </div>
-  );
-}
-
-function CopyIcon() {
-  return (
-    <svg
-      className="hd-copy-icon"
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-    >
-      <rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" strokeWidth="2" />
-      <path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" strokeWidth="2" />
-    </svg>
   );
 }

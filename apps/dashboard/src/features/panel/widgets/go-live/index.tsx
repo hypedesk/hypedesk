@@ -8,7 +8,7 @@ import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ActionButton, CopyButton } from "../../../../components/action.tsx";
+import { ActionButton, CopyableCode, CopyButton } from "../../../../components/action.tsx";
 import { Loading } from "../../../../components/Loading.tsx";
 import { CoreError, errorText, messageText, sendJson } from "../../../../lib/messages.ts";
 import { hms } from "../../../../lib/viewer-metrics.ts";
@@ -69,10 +69,9 @@ function CopyPanel() {
     <dl className="hd-golive-copy">
       <dt>{t("go-live.server")}</dt>
       <dd>
-        <code id="hd-golive-server">{copy.server}</code>
-        <CopyButton text={copy.server} target="hd-golive-server">
+        <CopyableCode id="hd-golive-server" text={copy.server}>
           {t("go-live.copyServer")}
-        </CopyButton>
+        </CopyableCode>
       </dd>
       <dt>{t("go-live.key")}</dt>
       <dd>

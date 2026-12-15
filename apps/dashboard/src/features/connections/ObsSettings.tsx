@@ -7,7 +7,7 @@
 import { ErrorText } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionButton, CopyButton } from "../../components/action.tsx";
+import { ActionButton, CopyableCode, CopyButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
@@ -205,10 +205,10 @@ export function ObsBrowserSources({ base = location.origin }: { base?: string })
       <ul>
         {browserUrls(base).map(([key, url]) => (
           <li key={key}>
-            {t(`obsSettings.browser.${key}`)}: <code id={`hd-obs-url-${key}`}>{url}</code>{" "}
-            <CopyButton text={url} target={`hd-obs-url-${key}`}>
+            {t(`obsSettings.browser.${key}`)}:{" "}
+            <CopyableCode id={`hd-obs-url-${key}`} text={url}>
               {t(`obsSettings.browser.copy.${key}`)}
-            </CopyButton>
+            </CopyableCode>
           </li>
         ))}
       </ul>

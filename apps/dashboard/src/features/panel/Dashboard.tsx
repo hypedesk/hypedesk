@@ -32,7 +32,7 @@ import { useTranslation } from "react-i18next";
 import "dockview-react/dist/styles/dockview.css";
 import { ActionsMenu } from "../../components/ActionsMenu.tsx";
 import "./dashboard.css";
-import { Icon } from "../../components/icons.tsx";
+import { CloseIcon, DotsIcon } from "../../components/icons.tsx";
 import { i18n, widgetName } from "../../lib/i18n.ts";
 import {
   addInstance,
@@ -230,19 +230,6 @@ function WidgetTab({ api }: IDockviewPanelHeaderProps) {
     </div>
   );
 }
-
-const DotsIcon = () => (
-  <Icon>
-    <circle cx="5" cy="12" r="1" />
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="19" cy="12" r="1" />
-  </Icon>
-);
-const CloseIcon = () => (
-  <Icon size={14}>
-    <path d="M6 6l12 12M18 6L6 18" />
-  </Icon>
-);
 
 /**
  * The group's actions menu (#382): settings, the moves of the Move menu (#381, the keyboard

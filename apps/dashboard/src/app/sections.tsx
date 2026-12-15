@@ -4,7 +4,13 @@
 // Moving a page between sections is an edit of this list.
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
-import { GearIcon, Icon } from "../components/icons.tsx";
+import {
+  ConnectionsIcon,
+  GearIcon,
+  OverlaysIcon,
+  PanelIcon,
+  StreamIcon,
+} from "../components/icons.tsx";
 import { BridgePack } from "../features/connections/BridgePack.tsx";
 import { ObsBrowserSources, ObsSettings } from "../features/connections/ObsSettings.tsx";
 import { SourceSettings } from "../features/connections/SourceSettings.tsx";
@@ -40,33 +46,10 @@ export interface SectionDeps {
 }
 
 const icons: Record<SectionId, ReactNode> = {
-  panel: (
-    <Icon size={20}>
-      <rect x="3" y="3" width="7" height="9" rx="1" />
-      <rect x="14" y="3" width="7" height="5" rx="1" />
-      <rect x="14" y="12" width="7" height="9" rx="1" />
-      <rect x="3" y="16" width="7" height="5" rx="1" />
-    </Icon>
-  ),
-  overlays: (
-    <Icon size={20}>
-      <path d="M12 2L2 7l10 5 10-5-10-5z" />
-      <path d="M2 17l10 5 10-5" />
-      <path d="M2 12l10 5 10-5" />
-    </Icon>
-  ),
-  stream: (
-    <Icon size={20}>
-      <circle cx="12" cy="12" r="2" />
-      <path d="M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19.1 4.9a10 10 0 010 14.2M4.9 19.1a10 10 0 010-14.2" />
-    </Icon>
-  ),
-  connections: (
-    <Icon size={20}>
-      <path d="M12 22v-5M9 8V2M15 8V2" />
-      <path d="M18 8v5a4 4 0 01-4 4h-4a4 4 0 01-4-4V8z" />
-    </Icon>
-  ),
+  panel: <PanelIcon />,
+  overlays: <OverlaysIcon />,
+  stream: <StreamIcon />,
+  connections: <ConnectionsIcon />,
   settings: <GearIcon size={20} />,
 };
 

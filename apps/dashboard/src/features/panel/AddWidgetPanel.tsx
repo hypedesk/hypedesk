@@ -4,6 +4,7 @@ import { Badge, SidePanel } from "@hypedesk/ui";
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ToggleChip } from "../../components/ToggleChip.tsx";
 import { WIDGET_MIME } from "./Dashboard.tsx";
 import "../../lib/i18n.ts";
 import "./panel.css";
@@ -36,15 +37,9 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
   );
 
   const chip = (value: string | null, label: string) => (
-    <button
-      key={value ?? ""}
-      type="button"
-      className="hd-chip"
-      aria-pressed={category === value}
-      onClick={() => setCategory(value)}
-    >
+    <ToggleChip key={value ?? ""} pressed={category === value} onClick={() => setCategory(value)}>
       {label}
-    </button>
+    </ToggleChip>
   );
 
   return (

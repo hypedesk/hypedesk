@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "../../../../components/action.tsx";
+import { UserIcon } from "../../../../components/icons.tsx";
 import { useTimeFormat } from "../../../../lib/format.ts";
 import { errorText } from "../../../../lib/messages.ts";
 import { type Moderation, moderationBlock } from "../../../../lib/moderation.ts";
@@ -48,10 +49,7 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
   if (!user)
     return (
       <div className="hd-user-empty" data-coachmark="moderation">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-        </svg>
+        <UserIcon />
         <EmptyState>{t("user-card.empty")}</EmptyState>
       </div>
     );

@@ -12,6 +12,7 @@ import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
+import { ReconnectIcon } from "../../../../components/icons.tsx";
 import { useSourceLabel } from "../../../../lib/format.ts";
 import { errorText, messageText } from "../../../../lib/messages.ts";
 import { NavigateContext } from "../../../../lib/routes.ts";
@@ -50,20 +51,7 @@ function SourceRow({ source: s }: { source: SourceState }) {
           title={t("connections.reconnect", { name })}
           onAction={onReconnect}
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 12a9 9 0 11-2.6-6.4L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
+          <ReconnectIcon />
         </ActionButton>
       </div>
       {s.detail && <p className="hd-connection-detail hd-muted">{messageText(t, s.detail)}</p>}
