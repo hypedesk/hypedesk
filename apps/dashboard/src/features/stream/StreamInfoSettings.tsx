@@ -2,12 +2,14 @@
 // Settings → Stream info (#311): which platform's category is the game overlay widgets show, and a
 // manual game and title that win until cleared.
 
-import { ErrorText } from "@hypedesk/ui";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { ErrorText, FormField } from "@hypedesk/ui";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 
 const MAIN = ["twitch", "kick", "tiktok"] as const;
 type Main = (typeof MAIN)[number];
@@ -20,41 +22,24 @@ interface Info {
   platforms: Partial<Record<Main, { category?: string; title?: string }>>;
 }
 
-export function StreamInfoSettings({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function StreamInfoSettings() {
   const { t } = useTranslation();
-  const [info, setInfo] = useState<Info>();
+  const { base, fetch: http } = useCoreApi();
+  const { data: info, failed, reload } = useCoreResource<Info>("stream-info");
   const [main, setMain] = useState<Main>("twitch");
   const [game, setGame] = useState("");
   const [title, setTitle] = useState("");
-  const [failed, setFailed] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const res = await http(`${base}/api/stream-info`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const next = (await res.json()) as Info;
-      setInfo(next);
-      setMain(next.mainPlatform);
-      setGame(next.override?.game ?? "");
-      setTitle(next.override?.title ?? "");
-      setFailed(false);
-    } catch (error) {
-      setFailed(true);
-      throw error;
-    }
-  }, [base, http]);
-  // The alert below shows a failure.
-  useEffect(() => void load().catch(() => {}), [load]);
+  // Each (re)load resets the form to what the core has.
+  useEffect(() => {
+    if (!info) return;
+    setMain(info.mainPlatform);
+    setGame(info.override?.game ?? "");
+    setTitle(info.override?.title ?? "");
+  }, [info]);
 
   const call = async (method: string, path: string, body?: unknown) => {
     await sendJson(`${base}/api/stream-info/${path}`, method, body, { fetch: http });
-    await load();
+    await reload();
   };
   const noSubmit = (e: FormEvent) => e.preventDefault();
   const override = {
@@ -84,21 +69,22 @@ export function StreamInfoSettings({
             ))}
           </ul>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("streamInfo.main")}
-              <select
-                className="hd-input"
-                value={main}
-                onChange={(e) => setMain(e.target.value as Main)}
-              >
-                {MAIN.map((p) => (
-                  <option key={p} value={p}>
-                    {t(`platforms.${p}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="hd-muted">{t("streamInfo.mainHint")}</p>
+            <FormField label={t("streamInfo.main")} hint={t("streamInfo.mainHint")}>
+              {(a11y) => (
+                <select
+                  {...a11y}
+                  className="hd-input"
+                  value={main}
+                  onChange={(e) => setMain(e.target.value as Main)}
+                >
+                  {MAIN.map((p) => (
+                    <option key={p} value={p}>
+                      {t(`platforms.${p}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
             <ActionButton
               type="submit"
               onAction={() => call("PUT", "main", { platform: main })}
@@ -108,24 +94,28 @@ export function StreamInfoSettings({
             </ActionButton>
           </form>
           <form onSubmit={noSubmit}>
-            <label className="hd-form-field">
-              {t("streamInfo.game")}
-              <input
-                className="hd-input"
-                maxLength={200}
-                value={game}
-                onChange={(e) => setGame(e.target.value)}
-              />
-            </label>
-            <label className="hd-form-field">
-              {t("streamInfo.streamTitle")}
-              <input
-                className="hd-input"
-                maxLength={200}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
+            <FormField label={t("streamInfo.game")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  maxLength={200}
+                  value={game}
+                  onChange={(e) => setGame(e.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label={t("streamInfo.streamTitle")}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  className="hd-input"
+                  maxLength={200}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              )}
+            </FormField>
             <p className="hd-muted">{t("streamInfo.overrideHint")}</p>
             <div className="hd-field-row">
               <ActionButton

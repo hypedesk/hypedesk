@@ -7,18 +7,14 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyButton } from "../../components/action.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { messageText, sendJson } from "../../lib/messages.ts";
 
 type Check = { installed: boolean; status: Message };
 
-export function BridgePack({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function BridgePack() {
   const { t } = useTranslation();
+  const { base, fetch: http } = useCoreApi();
   const [check, setCheck] = useState<Check | null>(null);
   const [failed, setFailed] = useState(false);
   // Shared by the check on mount and "Check again", so two checks never overlap.

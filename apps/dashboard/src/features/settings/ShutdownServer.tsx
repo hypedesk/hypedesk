@@ -4,15 +4,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
-interface Props {
-  base?: string;
-  fetch?: typeof fetch;
-}
-
-export function ShutdownServer({ base = location.origin, fetch: http = fetch }: Props) {
+export function ShutdownServer() {
   const { t } = useTranslation();
+  const { base, fetch: http } = useCoreApi();
   const [step, setStep] = useState<"idle" | "confirm" | "stopped">("idle");
   const shutdown = async () => {
     // X-HypeDesk: the core's CSRF check for this route.

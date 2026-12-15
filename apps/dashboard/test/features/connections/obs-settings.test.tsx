@@ -8,7 +8,7 @@ import {
   WidgetObsUrls,
 } from "../../../src/features/connections/ObsSettings.tsx";
 import { i18n } from "../../../src/lib/i18n.ts";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 function fakeApi(result = "connected") {
   const state = {
@@ -35,7 +35,7 @@ function fakeApi(result = "connected") {
 }
 
 const mount = (api: ReturnType<typeof fakeApi>) =>
-  render(<ObsSettings base="http://127.0.0.1:4848" fetch={api.fetch} />);
+  render(<ObsSettings />, withCore(api.fetch, "http://127.0.0.1:4848"));
 
 test("saves the OBS password write-only, shows only set / not set, and clears it", async () => {
   const api = fakeApi();
@@ -115,7 +115,7 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
   const copied: string[] = [];
   stubClipboard({ writeText: async (text: string) => void copied.push(text) });
   // Opened from a phone on the LAN: OBS runs on the core's PC, so the URLs use loopback.
-  render(<ObsBrowserSources base="http://192.168.1.20:4848" />);
+  render(<ObsBrowserSources />, withCore(fetch, "http://192.168.1.20:4848"));
   // The chat and alert overlays are overlay widget instances now (#313), listed by OverlayWidgets.
   expect(screen.queryByText(/overlay\/(chat|alerts)/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
@@ -126,7 +126,7 @@ test("lists the OBS browser URLs on loopback and copies each one", async () => {
 
 test("without a clipboard (non-secure origin) it selects the URL and says so", async () => {
   stubClipboard(undefined);
-  render(<ObsBrowserSources base="http://127.0.0.1:4848" />);
+  render(<ObsBrowserSources />, withCore(fetch, "http://127.0.0.1:4848"));
   fireEvent.click(screen.getByRole("button", { name: "Copy dock URL" }));
   await settle();
   expect(screen.getByText(/Could not copy. The text is selected/)).toBeTruthy();
@@ -142,7 +142,7 @@ test("a failed save says so next to the button, and the button is busy meanwhile
           fail = () => r(new Response(null, { status: 500 }));
         })
       : api.fetch(url, init)) as typeof globalThis.fetch;
-  render(<ObsSettings base="http://127.0.0.1:4848" fetch={fetch} />);
+  render(<ObsSettings />, withCore(fetch, "http://127.0.0.1:4848"));
   await settle();
   const save = screen.getByRole("button", { name: "Save URL" }) as HTMLButtonElement;
   fireEvent.click(save);
@@ -161,7 +161,7 @@ test("a failed first load shows a skeleton, then the alert, which clears once a 
     down && (init?.method ?? "GET") === "GET"
       ? Promise.resolve(new Response(null, { status: 503 }))
       : api.fetch(url, init)) as typeof globalThis.fetch;
-  render(<ObsSettings base="http://127.0.0.1:4848" fetch={fetch} />);
+  render(<ObsSettings />, withCore(fetch, "http://127.0.0.1:4848"));
   expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
   await settle();
   expect(screen.getByRole("alert").textContent).toBe(i18n.t("obsSettings.error"));
@@ -175,7 +175,7 @@ test("a widget's OBS URLs, for the main and the vertical canvas, are copied on l
   await i18n.changeLanguage("en");
   const copied: string[] = [];
   stubClipboard({ writeText: async (text: string) => void copied.push(text) });
-  render(<WidgetObsUrls instanceId="chat-1" base="http://192.168.1.20:4848" />);
+  render(<WidgetObsUrls instanceId="chat-1" />, withCore(fetch, "http://192.168.1.20:4848"));
   const main = "http://127.0.0.1:4848/?widget=chat-1&transparent=1";
   expect(screen.getByText(main)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Copy URL for OBS" }));
@@ -187,7 +187,7 @@ test("a widget's OBS URLs, for the main and the vertical canvas, are copied on l
 
 test("a widget's OBS URL carries the UI language when it is not English (#262)", async () => {
   await i18n.changeLanguage("es");
-  render(<WidgetObsUrls instanceId="chat-1" base="http://127.0.0.1:4848" />);
+  render(<WidgetObsUrls instanceId="chat-1" />, withCore(fetch, "http://127.0.0.1:4848"));
   expect(
     screen.getByText("http://127.0.0.1:4848/?widget=chat-1&transparent=1&lang=es"),
   ).toBeTruthy();

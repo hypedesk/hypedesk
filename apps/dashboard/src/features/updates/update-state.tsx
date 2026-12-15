@@ -15,6 +15,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { CoreError, sendJson } from "../../lib/messages.ts";
 
 export interface Offer {
@@ -49,8 +50,6 @@ interface Updates {
   down: boolean;
   /** Asks the core to check now; throws when it does not answer. */
   check: () => Promise<UpdateState | null>;
-  base: string;
-  http: typeof fetch;
 }
 
 const Context = createContext<Updates | null>(null);
@@ -60,20 +59,11 @@ const OUTSIDE: Updates = {
   setState: () => {},
   down: false,
   check: async () => null,
-  base: "",
-  http: fetch,
 };
 export const useUpdates = () => useContext(Context) ?? OUTSIDE;
 
-export function UpdateProvider({
-  base = location.origin,
-  fetch: http = fetch,
-  children,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-  children: ReactNode;
-}) {
+export function UpdateProvider({ children }: { children: ReactNode }) {
+  const { base, fetch: http } = useCoreApi();
   const [state, setState] = useState<UpdateState | null>();
   const [down, setDown] = useState(false);
 
@@ -110,9 +100,6 @@ export function UpdateProvider({
     return () => document.removeEventListener("visibilitychange", shown);
   }, [check]);
 
-  const value = useMemo(
-    () => ({ state, setState, down, check, base, http }),
-    [state, down, check, base, http],
-  );
+  const value = useMemo(() => ({ state, setState, down, check }), [state, down, check]);
   return <Context value={value}>{children}</Context>;
 }

@@ -12,8 +12,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { CoreError, coreError, sendJson } from "../../lib/messages.ts";
 import { guardLeave, navigate, parsePath, usePathname } from "../../lib/routes.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 import { AlertTestPicker } from "./AlertTestPicker.tsx";
 import { useDraft } from "./draft.ts";
 import { type ObsScenes, OverlayEditor } from "./OverlayEditor.tsx";
@@ -187,17 +189,21 @@ function InstanceEditor({
   );
 }
 
-export function OverlayWidgets({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function OverlayWidgets() {
   const { t } = useTranslation();
-  const [widgets, setWidgets] = useState<Widget[] | null>(null);
-  const [library, setLibrary] = useState<MediaOption[]>([]);
-  const [failed, setFailed] = useState(false);
+  const { base, fetch: http } = useCoreApi();
+  const list = useCoreResource("widgets", (json) => {
+    if (!Array.isArray(json)) throw new Error("not a list");
+    return json as Widget[];
+  });
+  const { data: widgets, failed } = list;
+  // The media library (#312's GET /api/media). Without it the picker still takes typed paths.
+  const media = useCoreResource("media", (json) =>
+    (json as { path: string; type: string }[]).map(
+      (m): MediaOption => ({ value: `library:${m.path}`, type: m.type }),
+    ),
+  );
+  const library = media.data ?? [];
   // The open editor is in the URL (#440): a deep link opens it, Back closes it.
   const editing = parsePath(usePathname()).instance ?? null;
   /** Opens (or closes, with null) an editor; the editor's leave guard asks about unsaved changes. */
@@ -230,26 +236,10 @@ export function OverlayWidgets({
     };
   }, [base, http]);
 
-  const load = useCallback(async () => {
-    try {
-      const list = await call("GET", "widgets");
-      if (!Array.isArray(list)) throw new Error("not a list");
-      setWidgets(list as Widget[]);
-      setFailed(false);
-    } catch (e) {
-      setFailed(true);
-      throw e;
-    }
-    // The media library (#312's GET /api/media). Without it the picker still takes typed paths.
-    try {
-      const media = (await call("GET", "media")) as { path: string; type: string }[];
-      setLibrary(media.map((m) => ({ value: `library:${m.path}`, type: m.type })));
-    } catch {
-      setLibrary([]);
-    }
-  }, [call]);
-  // The alert below shows a failure.
-  useEffect(() => void load().catch(() => {}), [load]);
+  const load = async () => {
+    await list.reload();
+    await media.reload().catch(() => undefined); // The picker still takes typed paths.
+  };
   // A link to an instance that is not there (removed, or a typo) shows the list instead.
   const known =
     !editing || !widgets || widgets.some((w) => w.instances.some((i) => i.id === editing));
@@ -384,7 +374,7 @@ export function OverlayWidgets({
         </section>
       )}
 
-      {widgets === null && !failed && <Loading />}
+      {!widgets && !failed && <Loading />}
       {failed && <ErrorText>{t("overlayWidgets.loadFailed")}</ErrorText>}
       {widgets?.length === 0 && <EmptyState>{t("overlayWidgets.empty")}</EmptyState>}
       {widgets?.map((w) => {
