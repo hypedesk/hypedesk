@@ -112,15 +112,21 @@ export function sourceRoutes({ bus, sources, detect, broadcast, statusFrame }: S
       await s.refreshCapabilities?.().catch(() => undefined);
       broadcast("status", statusFrame(s.id));
     }
-    const installed = list.some((s) => s.capabilities.deleteMessage);
-    const status: Message = installed
-      ? { code: "streamerbot.bridgeInstalled", params: { action: BRIDGE_ACTION } }
-      : (list
-          .map((s) => s.unsupported?.deleteMessage)
-          .find((m) => m?.code === "streamerbot.noBridge") ?? {
-          code: "source.notConnected",
-          params: { service: "Streamer.bot" },
-        });
+    // A pack from before #60 still moderates, but its import must be redone for stream info.
+    const outdated = list
+      .map((s) => s.unsupported?.updateStreamInfo)
+      .find((m) => m?.code === "streamerbot.bridgeOutdated");
+    const installed = !outdated && list.some((s) => s.capabilities.deleteMessage);
+    const status: Message = outdated
+      ? outdated
+      : installed
+        ? { code: "streamerbot.bridgeInstalled", params: { action: BRIDGE_ACTION } }
+        : (list
+            .map((s) => s.unsupported?.deleteMessage)
+            .find((m) => m?.code === "streamerbot.noBridge") ?? {
+            code: "source.notConnected",
+            params: { service: "Streamer.bot" },
+          });
     return c.json({ installed, status });
   });
 

@@ -23,6 +23,7 @@ export const MESSAGE_CODES = [
   "streamerbot.noAuth",
   "streamerbot.noBridge", // {action}
   "streamerbot.bridgeInstalled", // {action}
+  "streamerbot.bridgeOutdated", // {action}
   "streamerbot.noYoutubeBridge", // {action}
   "streamerbot.donationsOnly",
   "streamerbot.noGreeting",
@@ -31,6 +32,9 @@ export const MESSAGE_CODES = [
   "streamerbot.bridgeTimeout", // {action}
   "streamerbot.actionRefused", // {platform, op}
   "streamerbot.unknownUser",
+  // Applying a title and category (#60)
+  "streaminfo.noSource", // {platform}
+  "streaminfo.rateLimited", // {seconds}
   // TikFinity / TikTok
   "tikfinity.noSend",
   "tikfinity.unreachable", // {url}
@@ -105,6 +109,8 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
     'Import the "{{action}}" action pack into Streamer.bot to reply and moderate.',
   "streamerbot.bridgeInstalled":
     'The "{{action}}" action pack is installed: reply and moderation are on.',
+  "streamerbot.bridgeOutdated":
+    'The "{{action}}" action pack is outdated: import it again into Streamer.bot to update the title and category.',
   "streamerbot.noYoutubeBridge": 'The "{{action}}" action pack has no YouTube support yet.',
   "streamerbot.donationsOnly":
     "Donations only arrive as events: there is no chat or stream to act on.",
@@ -115,6 +121,8 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
     'No answer from the "{{action}}" action. Is it imported and enabled in Streamer.bot?',
   "streamerbot.actionRefused": "{{platform}} refused the {{op}}.",
   "streamerbot.unknownUser": "HypeDesk has not seen this user in chat yet.",
+  "streaminfo.noSource": "No connected source can update the stream info on {{platform}}.",
+  "streaminfo.rateLimited": "Wait {{seconds}} s before applying the stream info again.",
   "tikfinity.noSend":
     "TikFinity has no API to send chat, and TikTok hid the messages its chatbot sent in testing.",
   "tikfinity.unreachable": "Cannot reach TikFinity at {{url}}. Is TikFinity Desktop running?",

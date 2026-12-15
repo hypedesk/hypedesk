@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → Stream info (#311): which platform's category is the game overlay widgets show, and a
-// manual game and title that win until cleared.
+// manual game and title that win until cleared. Setting the title and category on the platforms
+// themselves is the same form as the Stream info widget (#60).
 
 import { ErrorText, FormField } from "@hypedesk/ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
+import { StreamInfoApply } from "../../components/StreamInfoApply.tsx";
 import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
 import { useCoreResource } from "../../lib/use-core-resource.ts";
@@ -68,6 +70,10 @@ export function StreamInfoSettings() {
               </li>
             ))}
           </ul>
+          <h3>{t("streamInfoApply.heading")}</h3>
+          {/* `failed` shows a failed reload. */}
+          <StreamInfoApply onApplied={() => void reload().catch(() => {})} />
+          <h3>{t("streamInfoApply.overlayHeading")}</h3>
           <form onSubmit={noSubmit}>
             <FormField label={t("streamInfo.main")} hint={t("streamInfo.mainHint")}>
               {(a11y) => (

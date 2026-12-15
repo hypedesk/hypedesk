@@ -6,6 +6,7 @@ import type {
   ChatMessage,
   Delivery,
   Goal,
+  Message,
   MessageDeletion,
   SourceState,
   Store,
@@ -13,7 +14,7 @@ import type {
   ViewerStats,
   WidgetHost,
 } from "@hypedesk/widget-sdk";
-import { sendJson } from "./messages.ts";
+import { CoreError, sendJson } from "./messages.ts";
 
 /** A store with nothing in it, for contexts used outside the dashboard. */
 export const noStore: Store<undefined> = { get: () => undefined, subscribe: () => () => {} };
@@ -222,9 +223,16 @@ export function createCoreHost({
         post(`actions/${id.slice(0, id.indexOf(":"))}/delete`, { messageId: id }),
       timeout: ({ platform, ...body }) => post(`actions/${platform}/timeout`, body),
       ban: ({ platform, ...body }) => post(`actions/${platform}/ban`, body),
-      // ponytail: no core endpoint yet; lands with the Stream info widget (#60).
-      updateStreamInfo: async () => {
-        throw new Error("unsupported");
+      // Rejects when any platform refused; the Stream info widget (#60) shows each one instead.
+      updateStreamInfo: async (body) => {
+        const { results } = await sendJson<{ results: { ok: boolean; error?: Message }[] }>(
+          `${base}/api/stream-info/apply`,
+          "POST",
+          body,
+          { fetch: http },
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) throw new CoreError(failed.error?.code ?? "unsupported", failed.error?.params);
       },
       reconnect: (id) => post(`sources/${encodeURIComponent(id)}/reconnect`, {}),
     },

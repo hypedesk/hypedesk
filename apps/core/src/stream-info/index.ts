@@ -4,11 +4,14 @@
 // recent other platform's.
 import {
   MainPlatform,
+  type Message,
+  type Platform,
   type StreamInfo,
   type StreamInfoOverride,
   type StreamInfoUpdate,
 } from "@hypedesk/shared";
 import type { Bus } from "../bus/index.ts";
+import { toMessage } from "../messages.ts";
 
 export interface StreamInfoStore {
   state(): StreamInfo;
@@ -31,6 +34,42 @@ const resolve = (
   Object.values(platforms)
     .filter((p) => p?.[field])
     .sort((a, b) => (b?.updatedAt ?? 0) - (a?.updatedAt ?? 0))[0]?.[field];
+
+export type ApplyResult =
+  | { platform: Platform; ok: true }
+  | { platform: Platform; ok: false; error: Message };
+
+/**
+ * Sets the title and/or category on each platform through its action source (#60), and keeps the
+ * store in step with the platforms that took it. The REST route and the MCP tool (#57) share it.
+ */
+export function applyStreamInfo(
+  store: Pick<StreamInfoStore, "update">,
+  bus: Pick<Bus, "actionSource">,
+  { platforms, ...fields }: { platforms: Platform[]; title?: string; category?: string },
+): Promise<ApplyResult[]> {
+  return Promise.all(
+    platforms.map(async (platform): Promise<ApplyResult> => {
+      const source = bus.actionSource(platform);
+      if (!source?.updateStreamInfo || !source.capabilities.updateStreamInfo)
+        return {
+          platform,
+          ok: false,
+          error: source?.unsupported?.updateStreamInfo ?? {
+            code: "streaminfo.noSource",
+            params: { platform },
+          },
+        };
+      try {
+        await source.updateStreamInfo(fields);
+      } catch (e) {
+        return { platform, ok: false, error: toMessage(e) };
+      }
+      store.update({ platform, ...fields, updatedAt: Date.now() });
+      return { platform, ok: true };
+    }),
+  );
+}
 
 export function createStreamInfo({
   bus,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Shared fake Streamer.bot WebSocket server speaking the documented protocol
 // (https://docs.streamer.bot/api/websocket/guide/authentication, .../api/websocket/requests).
-import { BRIDGE_ACTION } from "../../../src/sources/streamerbot/index.ts";
+import { BRIDGE_ACTION, BRIDGE_VERSION } from "../../../src/sources/streamerbot/index.ts";
 
 export const PASSWORD = "hunter2-test";
 export const SALT = "c2FsdA==";
@@ -14,6 +14,8 @@ export interface Server {
   bridge: boolean;
   /** Result the bridge broadcasts for each DoAction. */
   bridgeResult: { ok: boolean; error?: string } | null;
+  /** Version the imported pack reports to the `version` op; 1 = a pack from before #60, which has no such op. */
+  bridgeVersion?: number;
   /** GetBroadcaster reply; null answers with an error. */
   broadcaster?: Frame | null;
   /** Subscribe fails when it names this event, like an older Streamer.bot would. */
@@ -96,7 +98,19 @@ export class FakeWS {
         break;
       case "DoAction":
         reply();
-        if (s.bridgeResult)
+        if (m.args.hd_op === "version" && s.bridgeResult) {
+          const v = s.bridgeVersion ?? BRIDGE_VERSION;
+          this.recv({
+            event: { source: "General", type: "Custom" },
+            data: {
+              hypedesk: "result",
+              id: m.args.hd_id,
+              ...(v < 2
+                ? { ok: false, error: `unsupported ${m.args.hd_platform}:version` }
+                : { ok: true, version: v }),
+            },
+          });
+        } else if (s.bridgeResult)
           this.recv({
             event: { source: "General", type: "Custom" },
             data: { hypedesk: "result", id: m.args.hd_id, ...s.bridgeResult },
