@@ -26,7 +26,9 @@ import {
 } from "./starting-points.ts";
 import "./onboarding.css";
 import type { PresetId } from "../../features/panel/layouts/presets.ts";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 
 const STEPS = [
   "welcome",
@@ -55,8 +57,6 @@ type Config = {
 export interface OnboardingProps {
   registry: ReturnType<typeof createWidgetRegistry>;
   themes: ThemeController;
-  base?: string;
-  fetch?: typeof fetch;
   /**
    * The layout built in the wizard; `null` only if nothing was picked. The flag is already stored.
    * `preset`: the starting point's preset, so the manager can reset the layout to it (#383).
@@ -93,22 +93,15 @@ export function LayoutThumb({ layout }: { layout: Layout | null }) {
   );
 }
 
-export function Onboarding({
-  registry,
-  themes,
-  base = location.origin,
-  fetch: http = fetch,
-  onFinish,
-  onSkip,
-}: OnboardingProps) {
+export function Onboarding({ registry, themes, onFinish, onSkip }: OnboardingProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
-  const [config, setConfig] = useState<Config | null>(null);
+  const { base, fetch: http } = useCoreApi();
+  const { data: config, failed, mutate } = useCoreResource<Config>("config");
   const [platforms, setPlatforms] = useState<StreamPlatform[] | null>(null);
   const [detected, setDetected] = useState<Detected | null>(null);
   const [scanning, setScanning] = useState(false);
   const [password, setPassword] = useState("");
-  const [failed, setFailed] = useState(false);
   const [start, setStart] = useState<StartingPointId>("streamer");
   const [selected, setSelected] = useState(() => widgetsOf(STARTING_POINTS[0]?.layout ?? null));
   const [arranged, setArranged] = useState<Layout | null>(null);
@@ -123,13 +116,9 @@ export function Onboarding({
   const draft = arranged ?? (picked && { ...picked, name });
   const id = STEPS[step] ?? "welcome";
 
-  const loadConfig = useCallback(async () => {
-    const res = await http(`${base}/api/config`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const next = (await res.json()) as Config;
-    setConfig(next);
-    setPlatforms((p) => p ?? platformsOf(next.startup?.enabled ?? []));
-  }, [base, http]);
+  useEffect(() => {
+    if (config) setPlatforms((p) => p ?? platformsOf(config.startup?.enabled ?? []));
+  }, [config]);
   const scan = useCallback(async () => {
     setScanning(true);
     try {
@@ -140,22 +129,13 @@ export function Onboarding({
     }
     setScanning(false);
   }, [base, http]);
-  useEffect(() => {
-    void loadConfig().catch(() => setFailed(true));
-    void scan();
-  }, [loadConfig, scan]);
+  useEffect(() => void scan(), [scan]);
   // Each step announces itself: focus moves to its heading.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes.
   useEffect(() => heading.current?.focus(), [step]);
 
-  const put = async (path: string, body: unknown) => {
-    const ok = await sendJson(`${base}/api/${path}`, "PUT", body, { fetch: http }).then(
-      () => true,
-      () => false,
-    );
-    setFailed(!ok);
-    return ok;
-  };
+  // Then re-reads the config; a failure of either shows the alert.
+  const put = (path: string, body: unknown) => mutate("PUT", path, body);
 
   // Runs from the submit button's onAction; false (nothing typed or the save failed) is a failure.
   const savePassword = async () => {
@@ -163,13 +143,6 @@ export function Onboarding({
       return false;
     setPassword("");
     void scan();
-    // Saved, but the status could not be re-read: say so (the alert) instead of showing stale state.
-    try {
-      await loadConfig();
-    } catch {
-      setFailed(true);
-      return false;
-    }
   };
 
   const finish = async () => {
@@ -332,7 +305,7 @@ export function Onboarding({
                       </form>
                     </li>
                     <li>
-                      <BridgePack base={base} fetch={http} />
+                      <BridgePack />
                     </li>
                   </ol>
                 ),

@@ -7,7 +7,7 @@ import {
   RecordingBadge,
   RecordSessionSettings,
 } from "../../../src/features/settings/RecordSession.tsx";
-import { settle, stubClipboard } from "../../support/helpers.ts";
+import { settle, stubClipboard, withCore } from "../../support/helpers.ts";
 
 function fakeApi() {
   const state = { recording: false, puts: [] as unknown[] };
@@ -29,9 +29,10 @@ test("the toggle records a session, warns about real people's data, and the badg
   stubClipboard({ writeText });
   render(
     <>
-      <RecordingBadge base="http://core" fetch={api.fetch} />
-      <RecordSessionSettings base="http://core" fetch={api.fetch} />
+      <RecordingBadge />
+      <RecordSessionSettings />
     </>,
+    withCore(api.fetch, "http://core"),
   );
   await settle();
   expect(screen.getByText(/chat messages and names of real people/)).toBeTruthy();
@@ -56,14 +57,14 @@ test("the toggle records a session, warns about real people's data, and the badg
 
 test("a failed load is shown, not swallowed", async () => {
   const fetch = (async () => new Response(null, { status: 500 })) as typeof globalThis.fetch;
-  render(<RecordSessionSettings base="http://core" fetch={fetch} />);
+  render(<RecordSessionSettings />, withCore(fetch, "http://core"));
   await settle();
   expect(screen.getByRole("alert")).toBeTruthy();
 });
 
 test("copying the folder without a clipboard selects the path and says so", async () => {
   stubClipboard(undefined as unknown as Clipboard);
-  render(<RecordSessionSettings base="http://core" fetch={fakeApi().fetch} />);
+  render(<RecordSessionSettings />, withCore(fakeApi().fetch, "http://core"));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Copy folder path" }));
   await settle();

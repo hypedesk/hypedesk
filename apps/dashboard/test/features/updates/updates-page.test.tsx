@@ -13,6 +13,7 @@ import {
 import { UpdateProvider } from "../../../src/features/updates/update-state.tsx";
 import { i18n } from "../../../src/lib/i18n.ts";
 import { fakeThemes } from "../../support/fake-themes.ts";
+import { withCore } from "../../support/helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
 const AT = Date.UTC(2026, 11, 14, 8, 30);
@@ -49,16 +50,16 @@ function fakeCore(state: object | null, checked: object = state ?? {}) {
 }
 
 /** The page under the app's one update state (#455), reading `fetch`. */
-function UpdatesPage({ base, fetch }: { base: string; fetch: typeof globalThis.fetch }) {
+function UpdatesPage() {
   return (
-    <UpdateProvider base={base} fetch={fetch}>
+    <UpdateProvider>
       <Page />
     </UpdateProvider>
   );
 }
 
 const page = (core: ReturnType<typeof fakeCore>) =>
-  render(<UpdatesPage base={BASE} fetch={core.fetch} />);
+  render(<UpdatesPage />, withCore(core.fetch, BASE));
 
 test("shows the running version, when the last check ran and that it is up to date", async () => {
   page(fakeCore({ status: "none", current: OFFER.current, checkedAt: AT }));
@@ -126,10 +127,11 @@ test("useUpdateAvailable: the dot shares the page's state, updated by Check for 
     { status: "available", ...OFFER },
   );
   render(
-    <UpdateProvider base={BASE} fetch={core.fetch}>
+    <UpdateProvider>
       <Probe />
       <Page />
     </UpdateProvider>,
+    withCore(core.fetch, BASE),
   );
   expect(await screen.findByText("no")).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "Check for updates" }));

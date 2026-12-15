@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { StreamInfoSettings } from "../../../src/features/stream/StreamInfoSettings.tsx";
 import { i18n } from "../../../src/lib/i18n.ts";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 function fakeApi({ failWrites = false } = {}) {
   const state = {
@@ -31,7 +31,7 @@ function fakeApi({ failWrites = false } = {}) {
 }
 
 const mount = (api: ReturnType<typeof fakeApi>) =>
-  render(<StreamInfoSettings base="http://127.0.0.1:4848" fetch={api.fetch} />);
+  render(<StreamInfoSettings />, withCore(api.fetch, "http://127.0.0.1:4848"));
 
 afterEach(async () => {
   await i18n.changeLanguage("en");

@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import "../../../src/lib/i18n.ts";
 import { SourceSettings } from "../../../src/features/connections/SourceSettings.tsx";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 function fakeApi() {
   const state = {
@@ -37,7 +37,7 @@ function fakeApi() {
 
 test("shows the password status, saves it write-only and toggles sources", async () => {
   const api = fakeApi();
-  render(<SourceSettings base="http://127.0.0.1:4848" fetch={api.fetch} />);
+  render(<SourceSettings />, withCore(api.fetch, "http://127.0.0.1:4848"));
   await settle();
   expect(screen.getByText("Not set")).toBeTruthy();
   const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import "../../../src/lib/i18n.ts";
 import { ShutdownServer } from "../../../src/features/settings/ShutdownServer.tsx";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 afterEach(cleanup);
 
@@ -12,7 +12,7 @@ const ok = () => vi.fn(async () => new Response(null, { status: 202 }));
 
 test("asks for confirmation, then shuts the core down with the CSRF header", async () => {
   const fetch = ok();
-  render(<ShutdownServer base="http://core" fetch={fetch as typeof globalThis.fetch} />);
+  render(<ShutdownServer />, withCore(fetch as typeof globalThis.fetch, "http://core"));
   fireEvent.click(screen.getByRole("button", { name: "Shut down server" }));
   expect(fetch).not.toHaveBeenCalled();
   expect(screen.getByText(/every window, dock and overlay loses the connection/)).toBeTruthy();
@@ -28,7 +28,7 @@ test("asks for confirmation, then shuts the core down with the CSRF header", asy
 
 test("cancel keeps the server running", () => {
   const fetch = ok();
-  render(<ShutdownServer base="http://core" fetch={fetch as typeof globalThis.fetch} />);
+  render(<ShutdownServer />, withCore(fetch as typeof globalThis.fetch, "http://core"));
   fireEvent.click(screen.getByRole("button", { name: "Shut down server" }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(fetch).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ test("cancel keeps the server running", () => {
 
 test("a refused shutdown shows the error", async () => {
   const fetch = vi.fn(async () => new Response(null, { status: 403 }));
-  render(<ShutdownServer base="http://core" fetch={fetch as typeof globalThis.fetch} />);
+  render(<ShutdownServer />, withCore(fetch as typeof globalThis.fetch, "http://core"));
   fireEvent.click(screen.getByRole("button", { name: "Shut down server" }));
   fireEvent.click(screen.getByRole("button", { name: "Shut down" }));
   await settle();

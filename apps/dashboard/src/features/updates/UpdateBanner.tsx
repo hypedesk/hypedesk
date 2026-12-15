@@ -9,6 +9,7 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { CoreError, messageText, sendJson } from "../../lib/messages.ts";
 import { useUpdates } from "./update-state.tsx";
 
@@ -36,7 +37,8 @@ export function UpdateBanner({
   inline?: boolean;
 }) {
   const { t } = useTranslation();
-  const { state, setState, base, http } = useUpdates();
+  const { state, setState } = useUpdates();
+  const { base, fetch: http } = useCoreApi();
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);

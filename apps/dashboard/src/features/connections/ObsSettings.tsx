@@ -5,11 +5,13 @@
 // and, for the widget settings panel, one widget instance's URLs (#262).
 
 import { ErrorText, FormField } from "@hypedesk/ui";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyableCode, CopyButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
+import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
 
@@ -20,14 +22,9 @@ const obsHost = (base: string) => `http://127.0.0.1:${new URL(base).port}`;
 const browserUrls = (base: string) => [["dock", `${obsHost(base)}/?view=dock`]] as const;
 
 /** One widget instance as a transparent Browser Source, on the main and the vertical canvas (#262). */
-export function WidgetObsUrls({
-  instanceId,
-  base = location.origin,
-}: {
-  instanceId: string;
-  base?: string;
-}) {
+export function WidgetObsUrls({ instanceId }: { instanceId: string }) {
   const { t, i18n } = useTranslation();
+  const { base } = useCoreApi();
   const params = new URLSearchParams({ widget: instanceId, transparent: "1" });
   if (i18n.language !== "en") params.set("lang", i18n.language);
   const url = `${obsHost(base)}/?${params}`;
@@ -47,48 +44,26 @@ export function WidgetObsUrls({
   );
 }
 
-export function ObsSettings({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function ObsSettings() {
   const { t } = useTranslation();
-  const [isSet, setIsSet] = useState(false);
+  const { base, fetch: http } = useCoreApi();
+  const config = useCoreResource<{ secrets: { status: Record<string, string> } }>("config");
+  const obs = useCoreResource<{ url: string }>("golive/obs");
+  const isSet = config.data?.secrets.status["obs.password"] === "set";
   const [password, setPassword] = useState("");
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<TestResult | "testing" | null>(null);
-  /** Whether the last read from the core failed; each reload (after every action) updates it. */
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  /** Whether the last read or write failed; each reload (after every action) updates it. */
+  const failed = config.failed || obs.failed;
+  const loaded = (config.data && obs.data) || failed;
+  useEffect(() => {
+    if (obs.data) setUrl(obs.data.url);
+  }, [obs.data]);
 
-  const load = useCallback(async () => {
-    try {
-      const [config, obs] = await Promise.all([
-        http(`${base}/api/config`),
-        http(`${base}/api/golive/obs`),
-      ]);
-      if (!config.ok || !obs.ok) throw new Error(`HTTP ${config.status}/${obs.status}`);
-      setIsSet((await config.json()).secrets.status["obs.password"] === "set");
-      setUrl((await obs.json()).url);
-      setFailed(false);
-    } catch (error) {
-      setFailed(true);
-      throw error;
-    } finally {
-      setLoaded(true);
-    }
-  }, [base, http]);
-  // The alert below shows a failure.
-  useEffect(() => void load().catch(() => {}), [load]);
-
+  // Every action reloads both.
   const call = async (method: string, path: string, body?: unknown) => {
-    const ok = await sendJson(`${base}/api/${path}`, method, body, { fetch: http }).then(
-      () => true,
-      () => false,
-    );
-    return load().then(
+    const ok = await config.mutate(method, path, body);
+    return obs.reload().then(
       () => ok,
       () => false,
     );
@@ -146,14 +121,14 @@ export function ObsSettings({
                 type="submit"
                 disabled={!password}
                 onAction={savePassword}
-                errorLabel={t("obsSettings.error")}
+                errorLabel={null}
               >
                 {t("obsSettings.savePassword")}
               </ActionButton>
               <ActionButton
                 disabled={!isSet}
                 onAction={() => call("DELETE", "secrets/obs.password")}
-                errorLabel={t("obsSettings.error")}
+                errorLabel={null}
               >
                 {t("obsSettings.clearPassword")}
               </ActionButton>
@@ -177,7 +152,7 @@ export function ObsSettings({
               <ActionButton
                 type="submit"
                 onAction={() => call("PUT", "golive/obs", { url: url.trim() || null })}
-                errorLabel={t("obsSettings.error")}
+                errorLabel={null}
               >
                 {t("obsSettings.saveUrl")}
               </ActionButton>
@@ -198,8 +173,9 @@ export function ObsSettings({
 }
 
 /** The URLs OBS can load as a Browser Source or Custom Browser Dock (#265). */
-export function ObsBrowserSources({ base = location.origin }: { base?: string }) {
+export function ObsBrowserSources() {
   const { t } = useTranslation();
+  const { base } = useCoreApi();
   return (
     <section aria-labelledby="hd-obs-browser-title">
       <h2 id="hd-obs-browser-title">{t("obsSettings.browser.title")}</h2>

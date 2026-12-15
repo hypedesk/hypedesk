@@ -8,7 +8,7 @@ import { Onboarding } from "../../../src/app/onboarding/Onboarding.tsx";
 import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
 import { i18n } from "../../../src/lib/i18n.ts";
 import { fakeThemes } from "../../support/fake-themes.ts";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 function fakeApi(streamerbot = "auth_required") {
   const calls: { method: string; path: string; body?: unknown }[] = [];
@@ -74,11 +74,10 @@ async function setup(streamerbot?: string) {
     <Onboarding
       registry={registry()}
       themes={fakeThemes().themes}
-      base="http://127.0.0.1:4848"
-      fetch={api.fetch}
       onFinish={onFinish}
       onSkip={onSkip}
     />,
+    withCore(api.fetch),
   );
   await settle();
   return { api, onFinish, onSkip };
@@ -249,11 +248,10 @@ test("a failed save of the sources keeps the wizard on Sources and says so", asy
     <Onboarding
       registry={registry()}
       themes={fakeThemes().themes}
-      base="http://127.0.0.1:4848"
-      fetch={fetch}
       onFinish={vi.fn()}
       onSkip={vi.fn()}
     />,
+    withCore(fetch),
   );
   await settle();
   await next(); // Welcome → Platforms

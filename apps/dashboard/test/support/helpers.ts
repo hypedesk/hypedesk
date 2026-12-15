@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Shared helpers for the dashboard DOM tests.
 import { act } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { onTestFinished, vi } from "vitest";
+import { CoreApiContext } from "../../src/lib/core-api.tsx";
+
+/** `render` options that put the component on a fake core: `render(<X />, withCore(fetch))`. */
+export const withCore = (fetch: typeof globalThis.fetch, base = "http://127.0.0.1:4848") => ({
+  wrapper: ({ children }: { children: ReactNode }) =>
+    createElement(CoreApiContext, { value: { base, fetch } }, children),
+});
 
 /** Let pending promises and timers flush inside `act`. */
 export const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));

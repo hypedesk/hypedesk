@@ -6,11 +6,12 @@
 
 import { ErrorText } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { messageText } from "../../lib/messages.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { useUpdates } from "./update-state.tsx";
 
@@ -24,18 +25,11 @@ export function useUpdateAvailable(): boolean {
 
 export function UpdatesPage() {
   const { t, i18n } = useTranslation();
-  const [version, setVersion] = useState<string>();
+  // The update state below names the version too; without either the line just stays out.
+  const version = useCoreResource<{ version?: string }>("health").data?.version;
   /** undefined while loading; null without an updater (dev, macOS: /api/update is 404). */
-  const { state: report, down, check: checkNow, base, http } = useUpdates();
+  const { state: report, down, check: checkNow } = useUpdates();
   const [failure, setFailure] = useState<Message>();
-
-  useEffect(() => {
-    http(`${base}/api/health`)
-      .then((res) => res.json() as Promise<{ version?: string }>)
-      .then((h) => setVersion(h.version))
-      // The update state below names the version too; without either the line just stays out.
-      .catch(() => undefined);
-  }, [base, http]);
 
   const check = async () => {
     setFailure(undefined);
