@@ -5,6 +5,7 @@
 // icon bar with the same items (#439), where Left/Right move. The Panel item carries the activity
 // badge while another section shows; Settings a dot while an update waits, and then leads to the
 // Updates page (#452).
+import { storage } from "@hypedesk/ui";
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../components/icons.tsx";
@@ -15,20 +16,8 @@ import type { Section } from "./sections.tsx";
 
 const COLLAPSED_KEY = "hypedesk.railCollapsed";
 
-function readCollapsed() {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-function saveCollapsed(collapsed: boolean) {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
-  } catch {
-    // Storage blocked: the choice lasts until reload.
-  }
-}
+const readCollapsed = () => storage.get(COLLAPSED_KEY) === "1";
+const saveCollapsed = (collapsed: boolean) => storage.set(COLLAPSED_KEY, collapsed ? "1" : "0");
 
 type Move = (i: number, n: number) => number;
 const next: Move = (i, n) => (i + 1) % n;

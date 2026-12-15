@@ -2,7 +2,8 @@
 // Settings → Appearance (#41): installed themes, import (drop, paste, URL) with live preview,
 // and export of the active theme.
 import { type Theme, toCssVariables, validateTheme } from "@hypedesk/theme-kit";
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useStore } from "@hypedesk/ui";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { CoreError } from "../../lib/messages.ts";
@@ -22,7 +23,7 @@ function download(name: string, text: string) {
 
 export function ThemeSettings({ themes }: { themes: ThemeController }) {
   const { t } = useTranslation();
-  const state = useSyncExternalStore(themes.subscribe, themes.get);
+  const state = useStore(themes);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState("");

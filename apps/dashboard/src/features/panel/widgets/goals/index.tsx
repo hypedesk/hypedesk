@@ -3,7 +3,7 @@
 // pause/resume and delete over /api/goals. The OBS side is the Goals overlay widget (issue 312).
 // Light rows (issue 347): "New goal" in the widget header, row actions in a "⋯" menu, completed goals in
 // the success color.
-import { EmptyState } from "@hypedesk/ui";
+import { EmptyState, useStore } from "@hypedesk/ui";
 import {
   defineWidget,
   type Goal,
@@ -12,7 +12,7 @@ import {
   platformValues,
   type Store,
 } from "@hypedesk/widget-sdk";
-import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionsMenu } from "../../../../components/ActionsMenu.tsx";
@@ -186,7 +186,7 @@ function GoalItem({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
 function Goals() {
   const { t } = useTranslation();
   const store = useContext(GoalsContext);
-  const list = useSyncExternalStore(store.subscribe, store.get);
+  const list = useStore(store);
   /** The goal being edited, "new" for the create form. */
   const [editing, setEditing] = useState<string>();
   if (!list) return <Loading />;

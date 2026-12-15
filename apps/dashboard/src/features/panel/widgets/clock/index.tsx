@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Clock (#65): local time, plus the stream uptime while live (from streamStart).
-import { StatusDot } from "@hypedesk/ui";
+import { StatusDot, useNow } from "@hypedesk/ui";
 import { defineWidget, type WidgetProps } from "@hypedesk/widget-sdk";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useViewerMetrics } from "../../../../lib/viewer-metrics.ts";
@@ -37,12 +36,8 @@ export function formatTime(
 function Clock({ settings }: WidgetProps<Settings>) {
   const { t, i18n } = useTranslation();
   const { uptime } = useViewerMetrics();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    // ponytail: ticks every second even without seconds shown; align to minutes if CPU matters.
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  // ponytail: ticks every second even without seconds shown; align to minutes if CPU matters.
+  const now = new Date(useNow());
 
   return (
     <section className="hd-clock" aria-label={t("clock.label")}>

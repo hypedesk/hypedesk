@@ -2,9 +2,9 @@
 // Alert queue (#59): the core's queue (now playing, up next, played) with pause, skip, clear and
 // replay. Its settings are a page of Alerts & overlays (issue 346, 440); the widget links there.
 // Media, sounds and texts per alert are the Alert Box overlay widget's fields (issue 312).
-import { EmptyState, PlatformIcon } from "@hypedesk/ui";
+import { EmptyState, PlatformIcon, useStore } from "@hypedesk/ui";
 import { type Alert, type AlertState, defineWidget, type Store } from "@hypedesk/widget-sdk";
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
@@ -42,7 +42,7 @@ function AlertLine({ alert: { event: e } }: { alert: Alert }) {
 function AlertQueue() {
   const { t } = useTranslation();
   const store = useContext(AlertsContext);
-  const state = useSyncExternalStore(store.subscribe, store.get);
+  const state = useStore(store);
   const navigate = useContext(NavigateContext);
   if (!state) return <Loading />;
   const upcoming = t("alert-queue.upcoming", { count: state.queue.length });

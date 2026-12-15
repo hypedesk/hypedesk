@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { storage, useStore } from "@hypedesk/ui";
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { WidgetObsUrls } from "../features/connections/ObsSettings.tsx";
 import { AddWidgetPanel } from "../features/panel/AddWidgetPanel.tsx";
@@ -130,11 +131,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // Before the rail, Settings remembered its page (#343), which may now live in another section:
   // the URL says the page now (#438), so the old key is dropped (#442).
   useEffect(() => {
-    try {
-      localStorage.removeItem("hypedesk.settingsPage");
-    } catch {
-      // Storage blocked: there is nothing stored to drop.
-    }
+    storage.set("hypedesk.settingsPage", null);
   }, []);
   // Sections (BRIEF §6 v26, #438): the URL says which one is shown.
   const pathname = usePathname();
@@ -198,7 +195,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     setCatalogOpen(false);
     setEditing(null);
   }, [onPanel]);
-  const themeName = activeTheme(useSyncExternalStore(themes.subscribe, themes.get)).theme.name;
+  const themeName = activeTheme(useStore(themes)).theme.name;
   // Onboarding (#49): the wizard on first launch (desktop only; a dock or phone is opened later),
   // then the tour over the real UI.
   const [onboarding, setOnboarding] = useState(false);

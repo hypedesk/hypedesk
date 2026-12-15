@@ -2,7 +2,7 @@
 // Go live on TikTok (#77): drives the core's Go Live flow (#76) through /api/golive. Hidden behind
 // "Enable" (unofficial API warning). The stream key is fetched only for the clipboard copy panel
 // and stays masked until "Show".
-import { Modal } from "@hypedesk/ui";
+import { Modal, useNow } from "@hypedesk/ui";
 import { defineWidget, type Message } from "@hypedesk/widget-sdk";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -91,11 +91,7 @@ function CopyPanel() {
 
 function Live({ session }: { session: NonNullable<Status["session"]> }) {
   const { t } = useTranslation();
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
   return (
     <div className="hd-golive-live">
       <p>

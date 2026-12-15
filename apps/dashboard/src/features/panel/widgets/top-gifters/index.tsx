@@ -2,7 +2,7 @@
 // Top gifters (#48): who gave the most this session, one leaderboard per platform and unit
 // (diamonds, bits, gifted subs, Kicks, gifted memberships, money per currency). Units and
 // currencies are never added together.
-import { FeedList } from "@hypedesk/ui";
+import { FeedList, formatMoney } from "@hypedesk/ui";
 import {
   defineWidget,
   type Platform,
@@ -93,15 +93,6 @@ export function leaderboards(events: StreamEvent[], s: Settings, since?: number)
     }));
 }
 
-function money(value: number, currency: string, lng: string): string {
-  try {
-    return new Intl.NumberFormat(lng, { style: "currency", currency }).format(value);
-  } catch {
-    // Not an ISO 4217 code: number plus the code as given.
-    return `${new Intl.NumberFormat(lng).format(value)} ${currency}`.trim();
-  }
-}
-
 function TopGifters({ settings }: { settings: Settings }) {
   const { t, i18n } = useTranslation();
   const uid = useId();
@@ -114,7 +105,7 @@ function TopGifters({ settings }: { settings: Settings }) {
 
   const value = (b: Leaderboard, total: number) =>
     b.currency !== undefined
-      ? money(total, b.currency, i18n.language)
+      ? formatMoney(total, b.currency, i18n.language)
       : t(`top-gifters.units.${b.type}`, { count: total });
 
   return (
