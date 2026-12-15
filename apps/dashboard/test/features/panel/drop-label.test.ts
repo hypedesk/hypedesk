@@ -2,7 +2,7 @@
 // Drop zone labels (#376): the overlay says what a drop will do.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { dropLabelKey } from "../../../src/features/panel/Dashboard.tsx";
+import { dropLabelKey } from "../../../src/features/panel/drop.ts";
 import en from "../../../src/lib/locales/en.json";
 import es from "../../../src/lib/locales/es.json";
 

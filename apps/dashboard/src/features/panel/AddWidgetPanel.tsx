@@ -5,7 +5,7 @@ import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ToggleChip } from "../../components/ToggleChip.tsx";
-import { WIDGET_MIME } from "./Dashboard.tsx";
+import { WIDGET_MIME } from "./drop.ts";
 import "../../lib/i18n.ts";
 import "./panel.css";
 
