@@ -31,7 +31,7 @@ import { UpdateBanner } from "../features/updates/UpdateBanner.tsx";
 import { useUpdateAvailable } from "../features/updates/UpdatesPage.tsx";
 import type { CoreHost } from "../lib/core-host.ts";
 import { widgetName } from "../lib/i18n.ts";
-import { errorText } from "../lib/messages.ts";
+import { errorText, sendJson } from "../lib/messages.ts";
 import { type Moderation, moderationBlock } from "../lib/moderation.ts";
 import {
   hrefOf,
@@ -279,6 +279,16 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     { id: "deleteMessage", keys: ["Delete"], run: () => moderate("deleteMessage") },
     { id: "timeout", keys: ["T"], run: () => moderate("timeout") },
     { id: "ban", keys: ["Shift+B"], run: () => moderate("ban") },
+    {
+      // OBS clip marker (#62): the OBS widget lists it.
+      id: "clipMarker",
+      keys: ["M"],
+      run: () =>
+        void sendJson("/api/obs/markers", "POST", {}).then(
+          () => setNotice(t("shortcuts.markerAdded")),
+          (e) => setNotice(errorText(t, e)),
+        ),
+    },
     { id: "help", keys: ["?", "Ctrl+/"], run: () => setHelpOpen(!helpOpen) },
     {
       id: "close",

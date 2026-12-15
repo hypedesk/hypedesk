@@ -12,13 +12,16 @@ export async function createGoLive({
   settings,
   secrets,
   onLive,
+  onObsUrl,
 }: {
   settings: GoLiveSettings;
   secrets: SecretStore;
   /** Title and category of each started LIVE (stream info, #311). */
   onLive?: (p: GoLivePreset) => void;
+  /** Connections → OBS saved a new URL. */
+  onObsUrl?: () => void;
 }) {
-  const obs = obsSettings({ settings, secrets });
+  const obs = obsSettings({ settings, secrets, onUrlChange: onObsUrl });
   const flow = await createGoLiveFlow({
     provider: createStreamlabsProvider({ secrets }),
     targets: async () => detectTargets({ secrets, url: await obs.url() }),

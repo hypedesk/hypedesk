@@ -59,6 +59,8 @@ export interface ApiOptions {
   onRecording?: (on: boolean) => Promise<void>;
   /** TikTok Go Live routes (#76), mounted at /api/golive. */
   golive?: Hono;
+  /** OBS widget routes (#62), mounted at /api/obs. */
+  obs?: Hono;
   /**
    * Overlay widgets (#308): installed into this folder and served from their own origin on
    * `widgetPort` (default 4849; 0 picks a free one). Not served without it.
@@ -113,6 +115,7 @@ export async function startApi({
   capturesDir,
   onRecording,
   golive,
+  obs,
   widgets: widgetOptions,
   update,
   shutdown,
@@ -315,6 +318,7 @@ export async function startApi({
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);
+  if (obs) app.route("/api/obs", obs);
   if (update) app.route("/api/update", update);
   if (widgetOptions?.mediaDir) app.route("/api/media", mediaRoutes(widgetOptions.mediaDir));
   app.route(

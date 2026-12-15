@@ -11,8 +11,8 @@ import {
   obsMainTarget,
   obsSettings,
 } from "../../src/golive/targets/index.ts";
-import { connectObs, OBS_DEFAULT_URL } from "../../src/golive/targets/obs-websocket.ts";
 import { toMessage } from "../../src/messages.ts";
+import { connectObs, OBS_DEFAULT_URL } from "../../src/obs/client.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
 
 const PASSWORD = "obs-pass";

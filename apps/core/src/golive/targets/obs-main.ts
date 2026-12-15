@@ -4,7 +4,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { StreamTarget } from "@hypedesk/shared";
 import { MessageError } from "../../messages.ts";
-import type { ObsClient } from "./obs-websocket.ts";
+import type { ObsClient } from "../../obs/client.ts";
 
 /** One connection per target, opened on first use and reopened if OBS dropped it. */
 export function lazyObs(connect: () => Promise<ObsClient>) {

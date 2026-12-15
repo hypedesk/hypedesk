@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* OBS (#62): status row, scene buttons, stats, clip markers. Tokens only. */
+.hd-obs {
+  height: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1.5);
+  font-size: calc(12px * var(--hd-font-scale, 1));
+  overflow: auto;
+}
+.hd-obs p {
+  margin: 0;
+}
+.hd-obs-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1.5);
+}
+.hd-obs-name {
+  font-weight: 600;
+}
+.hd-obs-on {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+.hd-obs-reconnect {
+  margin-inline-start: auto;
+}
+.hd-obs-scenes,
+.hd-obs-stats,
+.hd-obs-markers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hd-obs-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing);
+}
+.hd-obs-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+  font-variant-numeric: tabular-nums;
+}
+.hd-obs-marker {
+  display: flex;
+  gap: var(--spacing);
+}
+.hd-obs-marker .hd-input {
+  flex: 1;
+  min-width: 0;
+}
+.hd-obs-markers {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+}
+.hd-obs-markers li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1.5);
+}
