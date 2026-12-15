@@ -9,7 +9,7 @@ import { folderPayload, OverlayWidgets } from "../../../src/features/overlays/Ov
 import { fitScale } from "../../../src/features/overlays/PreviewFrame.tsx";
 import { i18n } from "../../../src/lib/i18n.ts";
 import { navigate } from "../../../src/lib/routes.ts";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 const fields: Fields = {
   title: { type: "text", label: "Title", value: "Hi" },
@@ -162,7 +162,7 @@ function fakeApi(
 const afterDelay = () => act(() => new Promise((r) => setTimeout(r, DRAFT_DELAY_MS + 50)));
 
 const mount = (api: ReturnType<typeof fakeApi>) =>
-  render(<OverlayWidgets base="http://127.0.0.1:4848" fetch={api.fetch} />);
+  render(<OverlayWidgets />, withCore(api.fetch, "http://127.0.0.1:4848"));
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -422,7 +422,7 @@ test("a failed rename keeps the editor open and shows the error", async () => {
     init?.method === "PUT"
       ? Response.json({ error: "x" }, { status: 500 })
       : api.fetch(url, init)) as typeof fetch;
-  render(<OverlayWidgets base="http://127.0.0.1:4848" fetch={failing} />);
+  render(<OverlayWidgets />, withCore(failing, "http://127.0.0.1:4848"));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Alerts – vertical" }));
   fireEvent.change(screen.getByLabelText("Instance name"), { target: { value: "New" } });

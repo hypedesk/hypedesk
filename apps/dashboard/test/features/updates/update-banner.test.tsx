@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import "../../../src/lib/i18n.ts";
 import { UpdateBanner as Banner } from "../../../src/features/updates/UpdateBanner.tsx";
 import { UpdateProvider } from "../../../src/features/updates/update-state.tsx";
-import { settle } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
 const NOTES = "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2";
@@ -65,13 +65,9 @@ function fakeCore(state: object | null) {
   return { core, fetch: fetch as typeof globalThis.fetch };
 }
 /** The banner under the app's one update state (#455), reading `fetch`. */
-function UpdateBanner({
-  base,
-  fetch,
-  ...props
-}: { base: string; fetch: typeof globalThis.fetch } & Parameters<typeof Banner>[0]) {
+function UpdateBanner(props: Parameters<typeof Banner>[0]) {
   return (
-    <UpdateProvider base={base} fetch={fetch}>
+    <UpdateProvider>
       <Banner {...props} />
     </UpdateProvider>
   );
@@ -82,7 +78,7 @@ const dialog = () => screen.getByRole("dialog");
 test("nothing without an updater (dev mode: 404) or an update", async () => {
   for (const state of [null, { status: "none", current: OFFER.current }]) {
     const { fetch } = fakeCore(state);
-    const { container, unmount } = render(<UpdateBanner base={BASE} fetch={fetch} />);
+    const { container, unmount } = render(<UpdateBanner />, withCore(fetch, BASE));
     await settle();
     expect(container.textContent).toBe("");
     unmount();
@@ -91,7 +87,7 @@ test("nothing without an updater (dev mode: 404) or an update", async () => {
 
 test("offers the new version; Later hides it", async () => {
   const { fetch } = fakeCore(AVAILABLE);
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(screen.getByRole("status").textContent).toContain("Version 0.1.0-alpha.2 available");
   fireEvent.click(screen.getByRole("button", { name: "Later" }));
@@ -100,7 +96,7 @@ test("offers the new version; Later hides it", async () => {
 
 test("the banner is a styled region with the version, a What's new link and both actions (#351)", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   const banner = screen.getByRole("region", { name: "HypeDesk update" });
   expect(banner.className).toBe("hd-update");
@@ -117,7 +113,7 @@ test("the banner is a styled region with the version, a What's new link and both
 
 test("Install opens a dialog with the notes and the steps; Not now closes it", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Install" }));
   const d = within(dialog());
@@ -132,7 +128,7 @@ test("Install opens a dialog with the notes and the steps; Not now closes it", a
 
 test("the install dialog moves focus inside and keeps it there (#475)", async () => {
   const { fetch } = fakeCore(AVAILABLE);
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Install" }));
   const d = within(dialog());
@@ -151,7 +147,7 @@ test("Install now shows the stepper; progress and steps advance; reload at the e
   try {
     const { core, fetch } = fakeCore(AVAILABLE);
     const reload = vi.fn();
-    render(<UpdateBanner base={BASE} fetch={fetch} reload={reload} pollMs={1000} />);
+    render(<UpdateBanner reload={reload} pollMs={1000} />, withCore(fetch, BASE));
     await tick(0);
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
     fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
@@ -192,7 +188,7 @@ test("Install now shows the stepper; progress and steps advance; reload at the e
 
 test("Hide closes the dialog; the banner shows the progress and reopens it", async () => {
   const { fetch } = fakeCore(downloading("download", 24 * MB));
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(screen.getByRole("status").textContent).toBe("Updating… 50%");
   fireEvent.click(screen.getByRole("button", { name: "Details" }));
@@ -209,7 +205,7 @@ test("shows a failed install in the dialog and retries", async () => {
     ...OFFER,
     error: { code: "update.badSignature" },
   });
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(within(dialog()).getByRole("alert").textContent).toContain("signature does not match");
   fireEvent.click(within(dialog()).getByRole("button", { name: "Try again" }));
@@ -221,7 +217,7 @@ test("shows a failed install in the dialog and retries", async () => {
 test("after the restart, confirms the version once and clears the flag", async () => {
   localStorage.setItem("hypedesk.updatedTo", OFFER.version);
   const { fetch } = fakeCore({ status: "none", current: OFFER.version });
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(screen.getByRole("status").textContent).toContain("HypeDesk updated to 0.1.0-alpha.2");
   expect(screen.getByRole("link", { name: "What's new" }).getAttribute("href")).toBe(NOTES);
@@ -233,14 +229,14 @@ test("after the restart, confirms the version once and clears the flag", async (
 test("no notice when the stored version is not the running one", async () => {
   localStorage.setItem("hypedesk.updatedTo", "9.9.9");
   const { fetch } = fakeCore({ status: "none", current: OFFER.version });
-  const { container } = render(<UpdateBanner base={BASE} fetch={fetch} />);
+  const { container } = render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(container.textContent).toBe("");
 });
 
 test("Install now starts the install once", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Install" }));
   const now = within(dialog()).getByRole("button", { name: "Install now" }) as HTMLButtonElement;
@@ -254,7 +250,7 @@ test("Install now starts the install once", async () => {
 test("a refused install shows the reason in the dialog instead of the notes again", async () => {
   const { core, fetch } = fakeCore(AVAILABLE);
   core.refuse = true;
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Install" }));
   fireEvent.click(within(dialog()).getByRole("button", { name: "Install now" }));
@@ -272,7 +268,7 @@ test("a refused install while the core is already installing (another tab) shows
   vi.useFakeTimers();
   try {
     const { core, fetch } = fakeCore(AVAILABLE);
-    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    render(<UpdateBanner pollMs={1000} />, withCore(fetch, BASE));
     await tick(0);
     core.state = downloading("download", 12.3 * MB);
     core.refuse = true; // 409: the other tab's install is running
@@ -288,7 +284,7 @@ test("a network error on Install shows the reason without taking the core for re
   vi.useFakeTimers();
   try {
     const { core, fetch } = fakeCore(AVAILABLE);
-    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    render(<UpdateBanner pollMs={1000} />, withCore(fetch, BASE));
     await tick(0);
     core.postDown = true;
     await startInstall();
@@ -303,7 +299,7 @@ test("a shown failure is re-checked: the core's state replaces it", async () => 
   vi.useFakeTimers();
   try {
     const { core, fetch } = fakeCore(AVAILABLE);
-    render(<UpdateBanner base={BASE} fetch={fetch} pollMs={1000} />);
+    render(<UpdateBanner pollMs={1000} />, withCore(fetch, BASE));
     await tick(0);
     core.postDown = true;
     await startInstall();
@@ -324,7 +320,7 @@ test("a failed setup shows its translated reason; Dismiss tells the core to forg
     error: { code: "update.webViewMissing", params: { version: "0.1.0-alpha.2" } },
   };
   const { core, fetch } = fakeCore({ status: "none", current: OFFER.current, failed });
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(screen.getByRole("alert").textContent).toContain(
     "The update to 0.1.0-alpha.2 was not installed: it needs the Microsoft Edge WebView2 Runtime",
@@ -345,7 +341,7 @@ test("reads the state once, waiting for the core's check at startup; no polling 
       urls.push(url);
       return fetch(url, init);
     }) as typeof globalThis.fetch;
-    render(<UpdateBanner base={BASE} fetch={spy} />);
+    render(<UpdateBanner />, withCore(spy, BASE));
     await tick(0);
     expect(urls).toEqual([`${BASE}/api/update?wait=1`]);
     expect(screen.getByRole("region", { name: "HypeDesk update" })).toBeTruthy();
@@ -358,7 +354,7 @@ test("reads the state once, waiting for the core's check at startup; no polling 
 
 test("showing the app again asks the core to check, and shows what it found (#455)", async () => {
   const { core, fetch } = fakeCore({ status: "none", current: OFFER.current });
-  render(<UpdateBanner base={BASE} fetch={fetch} />);
+  render(<UpdateBanner />, withCore(fetch, BASE));
   await settle();
   expect(screen.queryByRole("region", { name: "HypeDesk update" })).toBeNull();
   core.check = AVAILABLE;

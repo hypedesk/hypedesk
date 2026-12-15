@@ -4,50 +4,23 @@
 // The HypeDesk Bridge action pack (#191) has its own Settings page (#343).
 
 import { ErrorText } from "@hypedesk/ui";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { Loading } from "../../components/Loading.tsx";
-import { sendJson } from "../../lib/messages.ts";
+import { useCoreResource } from "../../lib/use-core-resource.ts";
 
 type Config = {
   secrets: { status: Record<string, "set" | "not set"> };
   startup?: { available: string[]; enabled: string[] };
 };
 
-export function SourceSettings({
-  base = location.origin,
-  fetch: http = fetch,
-}: {
-  base?: string;
-  fetch?: typeof fetch;
-}) {
+export function SourceSettings() {
   const { t } = useTranslation();
-  const [config, setConfig] = useState<Config | null>(null);
+  const { data: config, failed, mutate } = useCoreResource<Config>("config");
   const [password, setPassword] = useState("");
-  const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await http(`${base}/api/config`);
-    if (!res.ok) throw new Error(`config: ${res.status}`);
-    setConfig(await res.json());
-  }, [base, http]);
-  useEffect(() => void load().catch(() => setFailed(true)), [load]);
-
-  const put = async (path: string, body: unknown) => {
-    try {
-      const ok = await sendJson(`${base}/api/${path}`, "PUT", body, { fetch: http }).then(
-        () => true,
-        () => false,
-      );
-      setFailed(!ok);
-      await load();
-      return ok;
-    } catch {
-      setFailed(true);
-      return false;
-    }
-  };
+  const put = (path: string, body: unknown) => mutate("PUT", path, body);
 
   const savePassword = async () => {
     const ok = await put("secrets/streamerbot.password", { value: password });

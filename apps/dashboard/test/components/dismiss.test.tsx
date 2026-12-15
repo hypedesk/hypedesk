@@ -15,7 +15,7 @@ import { createLayoutStore } from "../../src/features/panel/layouts/store.ts";
 import { SettingsForm } from "../../src/features/panel/WidgetSettingsForm.tsx";
 import { fakeCore } from "../support/fake-core.ts";
 import { fakeThemes } from "../support/fake-themes.ts";
-import { settle } from "../support/helpers.ts";
+import { settle, withCore } from "../support/helpers.ts";
 
 afterEach(() => history.replaceState(null, "", "/"));
 
@@ -132,11 +132,10 @@ async function wizard() {
     <Onboarding
       registry={createWidgetRegistry()}
       themes={fakeThemes().themes}
-      base="http://127.0.0.1:4848"
-      fetch={fetch}
       onFinish={vi.fn()}
       onSkip={onSkip}
     />,
+    withCore(fetch),
   );
   await settle();
   return { onSkip, dialog: screen.getByRole("dialog", { name: "Initial setup" }) };

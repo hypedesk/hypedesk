@@ -50,6 +50,7 @@ import {
   usePathname,
 } from "../lib/routes.ts";
 import { activeTheme, type ThemeController } from "../lib/themes.ts";
+import { useCoreResource } from "../lib/use-core-resource.ts";
 import { readViewerMode, saveViewerMode } from "../lib/viewer-metrics.ts";
 import { useAwayEvents } from "./activity-badge.ts";
 import { Coachmarks } from "./onboarding/Coachmarks.tsx";
@@ -200,13 +201,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // then the tour over the real UI.
   const [onboarding, setOnboarding] = useState(false);
   const [tour, setTour] = useState(false);
+  // A core that does not answer (or a 404) skips it.
+  const firstRun = useCoreResource<{ done: boolean }>(context === "desktop" ? "onboarding" : null);
   useEffect(() => {
-    if (context !== "desktop") return;
-    fetch(`${location.origin}/api/onboarding`)
-      .then((res) => (res.ok ? res.json() : { done: true }))
-      .then((s: { done: boolean }) => !s.done && setOnboarding(true))
-      .catch(() => undefined);
-  }, [context]);
+    if (firstRun.data && !firstRun.data.done) setOnboarding(true);
+  }, [firstRun.data]);
 
   // Leaving a section can be refused (the overlay editor's unsaved changes, #440).
   const toggleEdit = () => {
