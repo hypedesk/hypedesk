@@ -9,7 +9,8 @@ import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { BridgePack } from "../../features/connections/BridgePack.tsx";
 import { Dashboard } from "../../features/panel/Dashboard.tsx";
-import type { Layout, LayoutNode } from "../../features/panel/layouts/layout.ts";
+import { LayoutPreview } from "../../features/panel/layouts/LayoutManager.tsx";
+import type { Layout } from "../../features/panel/layouts/layout.ts";
 import { LanguageSelect } from "../../features/settings/LanguageSelect.tsx";
 import { ThemeSettings } from "../../features/settings/ThemeSettings.tsx";
 import { widgetName } from "../../lib/i18n.ts";
@@ -66,32 +67,8 @@ export interface OnboardingProps {
 }
 
 /** Marks onboarding done in the core's settings; a failure only means it shows again next launch. */
-export const markOnboardingDone = (base: string, http: typeof fetch) =>
+const markOnboardingDone = (base: string, http: typeof fetch) =>
   sendJson(`${base}/api/onboarding`, "PUT", { done: true }, { fetch: http }).catch(() => undefined);
-
-/** A miniature of a layout's desktop arrangement; the chat group is highlighted, as in the mockup. */
-export function LayoutThumb({ layout }: { layout: Layout | null }) {
-  const node = (n: LayoutNode, key: number) => (
-    <div
-      key={key}
-      style={{ flexGrow: n.size ?? 1 }}
-      className={
-        "split" in n
-          ? `hd-thumb-split hd-thumb-${n.split}`
-          : n.tabs.some((id) => layout?.widgets[id]?.widget === "core.chat")
-            ? "hd-thumb-group hd-thumb-main"
-            : "hd-thumb-group"
-      }
-    >
-      {"split" in n && n.children.map(node)}
-    </div>
-  );
-  return (
-    <div className="hd-thumb" aria-hidden="true">
-      {layout && node(layout.contexts.desktop.root, 0)}
-    </div>
-  );
-}
 
 export function Onboarding({
   registry,
@@ -102,6 +79,19 @@ export function Onboarding({
   onSkip,
 }: OnboardingProps) {
   const { t } = useTranslation();
+  /** A layout's desktop miniature with the chat highlighted, as in the mockup; empty for none. */
+  const thumb = (layout: Layout | null) =>
+    layout ? (
+      <LayoutPreview
+        layout={layout}
+        context="desktop"
+        registry={registry}
+        thumbnail
+        highlight="core.chat"
+      />
+    ) : (
+      <div className="hd-pv hd-pv-thumb" aria-hidden="true" />
+    );
   const [step, setStep] = useState(0);
   const [config, setConfig] = useState<Config | null>(null);
   const [platforms, setPlatforms] = useState<StreamPlatform[] | null>(null);
@@ -364,7 +354,7 @@ export function Onboarding({
                   checked={start === p.id}
                   onChange={() => pickStart(p.id)}
                 />
-                <LayoutThumb layout={p.layout} />
+                {thumb(p.layout)}
                 <strong>{t(`onboarding.start.${p.id}.name`)}</strong>
                 <span className="hd-muted">{t(`onboarding.start.${p.id}.description`)}</span>
                 <span className="hd-mono hd-muted">
@@ -511,7 +501,7 @@ export function Onboarding({
         {preview && id !== "arrangement" && (
           <aside className="hd-onb-preview" aria-label={t("onboarding.preview")}>
             <p className="hd-onb-eyebrow">{t("onboarding.preview")}</p>
-            <LayoutThumb layout={draft} />
+            {thumb(draft)}
             <p className="hd-onb-eyebrow">{t("onboarding.sources.detected")}</p>
             <ul className="hd-onb-detected">
               {(["streamerbot", "tikfinity"] as const).map((app) => (

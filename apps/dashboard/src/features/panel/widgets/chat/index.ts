@@ -6,7 +6,7 @@ import { Chat } from "./Chat.tsx";
 import { ChatHeader } from "./ChatHeader.tsx";
 
 // English fallbacks; the settings form shows the `chat.settings.*` translations.
-export const chatSettings = z.object({
+const chatSettings = z.object({
   platforms: z
     .array(z.enum(platformValues))
     .meta({ title: "Platforms", description: "Show messages from these platforms only." }),

@@ -20,7 +20,7 @@ export type ChatRow = ChatMessage & { event?: StreamEvent };
 const CHAT_EVENTS = new Set<StreamEvent["type"]>(["redemption", "sub", "resub"]);
 
 /** The chat row for an event that carries a message, or undefined when it doesn't belong in chat. */
-export const eventRow = (e: StreamEvent): ChatRow | undefined =>
+const eventRow = (e: StreamEvent): ChatRow | undefined =>
   CHAT_EVENTS.has(e.type) && e.user && e.message?.trim()
     ? {
         id: e.id,

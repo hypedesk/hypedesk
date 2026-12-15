@@ -116,7 +116,7 @@ test("layout manager: Escape in the rename field cancels the rename only", () =>
     target: { value: "manage" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Gaming actions" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rename" }));
   pressEscape();
   expect(screen.queryByRole("textbox", { name: "Layout name" })).toBeNull();
   expect(screen.getByRole("navigation", { name: "My layouts" })).toBeTruthy();

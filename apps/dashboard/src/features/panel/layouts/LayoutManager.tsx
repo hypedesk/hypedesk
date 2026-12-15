@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./layouts.css";
 import { useDismiss } from "@hypedesk/ui";
+import { ActionsMenu } from "../../../components/ActionsMenu.tsx";
 import { ActionButton } from "../../../components/action.tsx";
 import { InlineRename } from "../../../components/InlineRename.tsx";
 import { LayersIcon } from "../../../components/icons.tsx";
@@ -68,6 +69,8 @@ export function LayoutPreview(props: {
   /** Instances whose widget is not installed (import preview). */
   missing?: Set<string>;
   thumbnail?: boolean;
+  /** A widget id whose groups are highlighted (the onboarding thumbnails mark the chat). */
+  highlight?: string;
 }) {
   const { root, floating = [] } = contextLayout(props.layout, props.context);
   const label = (id: string) => {
@@ -79,6 +82,11 @@ export function LayoutPreview(props: {
       className="hd-pv-group"
       style={style}
       data-missing={tabs.some((id) => props.missing?.has(id)) || undefined}
+      data-highlight={
+        (props.highlight !== undefined &&
+          tabs.some((id) => props.layout.widgets[id]?.widget === props.highlight)) ||
+        undefined
+      }
     >
       {!props.thumbnail && tabs.map((id) => <span key={id}>{label(id)}</span>)}
     </div>
@@ -162,12 +170,8 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
   const state = useLayouts(store);
   const rows = sortedLayouts(state);
   const [selected, setSelected] = useState(state.active);
-  /** The open row menu; `confirm` swaps its items for a confirm row, `done` once a reset landed. */
-  const [menu, setMenu] = useState<{
-    id: string;
-    confirm?: "delete" | "reset";
-    done?: boolean;
-  } | null>(null);
+  /** The layout whose reset landed: its confirm row's Cancel reads Close. */
+  const [resetDone, setResetDone] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [context, setContext] = useState<ContextName>("desktop");
@@ -265,126 +269,94 @@ export function LayoutManager(props: { store: LayoutStore; registry: Registry; o
                       .join(" · ")}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="hd-icon-button"
-                  aria-label={t("layoutActions", { name })}
-                  aria-haspopup="menu"
-                  aria-expanded={menu?.id === id}
-                  onClick={() => setMenu(menu?.id === id ? null : { id })}
-                >
-                  ⋮
-                </button>
-                {menu?.id === id && (
-                  <div
-                    className="hd-menu"
-                    role="menu"
-                    tabIndex={-1}
-                    onKeyDown={(e) => {
-                      if (e.key !== "Escape") return;
-                      e.preventDefault(); // closes the menu, not the manager
-                      setMenu(null);
-                    }}
-                    onBlur={(e) => {
-                      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-                      // A pending ActionButton is disabled, which drops its focus: the menu stays
-                      // open, so its result shows, and takes the focus for Escape and outside clicks.
-                      if ((e.target as Element).getAttribute("aria-busy") === "true")
-                        return e.currentTarget.focus();
-                      setMenu(null);
-                    }}
-                  >
-                    {menu.confirm === "reset" ? (
+                <ActionsMenu
+                  id={`hd-layout-menu-${id}`}
+                  label={t("layoutActions", { name })}
+                  icon="⋮"
+                  confirm={(view, close) =>
+                    view === "reset" ? (
                       <>
                         <p>{t("resetLayoutConfirm", { name })}</p>
                         <ActionButton
-                          role="menuitem"
                           className="hd-menu-item hd-danger"
                           onAction={async () => {
                             const preset = presetOf(id);
                             if (!preset) return false;
                             await store.commit(id, resetToPreset(layout, preset));
-                            setMenu((m) => m && { ...m, done: true });
+                            setResetDone(id);
                           }}
                         >
                           {t("reset")}
                         </ActionButton>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="hd-menu-item"
-                          onClick={() => setMenu(null)}
-                        >
-                          {t(menu.done ? "close" : "cancel")}
-                        </button>
-                      </>
-                    ) : menu.confirm === "delete" ? (
-                      <>
-                        <p>{t("deleteLayoutConfirm", { name })}</p>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="hd-menu-item hd-danger"
-                          onClick={() => {
-                            store.remove(id);
-                            setMenu(null);
-                          }}
-                        >
-                          {t("delete")}
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="hd-menu-item"
-                          onClick={() => setMenu(null)}
-                        >
-                          {t("cancel")}
+                        <button type="button" className="hd-menu-item" onClick={close}>
+                          {t(resetDone === id ? "close" : "cancel")}
                         </button>
                       </>
                     ) : (
                       <>
-                        {[
-                          ["duplicate", () => copy(layout, t("copyName", { name }))],
-                          ["rename", () => setRenaming(id)],
-                          ["exportJson", () => download(layout)],
-                        ].map(([key, run]) => (
-                          <button
-                            key={key as string}
-                            type="button"
-                            role="menuitem"
-                            className="hd-menu-item"
-                            onClick={() => {
-                              setMenu(null);
-                              (run as () => void)();
-                            }}
-                          >
-                            {t(key as string)}
-                          </button>
-                        ))}
-                        {presetOf(id) && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="hd-menu-item"
-                            onClick={() => setMenu({ id, confirm: "reset" })}
-                          >
-                            {t("resetToPreset")}
-                          </button>
-                        )}
+                        <p>{t("deleteLayoutConfirm", { name })}</p>
                         <button
                           type="button"
-                          role="menuitem"
                           className="hd-menu-item hd-danger"
-                          disabled={rows.length < 2}
-                          title={rows.length < 2 ? t("lastLayout") : undefined}
-                          onClick={() => setMenu({ id, confirm: "delete" })}
+                          onClick={() => {
+                            store.remove(id);
+                            close();
+                          }}
                         >
                           {t("delete")}
                         </button>
+                        <button type="button" className="hd-menu-item" onClick={close}>
+                          {t("cancel")}
+                        </button>
                       </>
-                    )}
-                  </div>
-                )}
+                    )
+                  }
+                >
+                  {(close, ask) => (
+                    <>
+                      {(
+                        [
+                          ["duplicate", () => copy(layout, t("copyName", { name }))],
+                          ["rename", () => setRenaming(id)],
+                          ["exportJson", () => download(layout)],
+                        ] as const
+                      ).map(([key, run]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          className="hd-menu-item"
+                          onClick={() => {
+                            close();
+                            run();
+                          }}
+                        >
+                          {t(key)}
+                        </button>
+                      ))}
+                      {presetOf(id) && (
+                        <button
+                          type="button"
+                          className="hd-menu-item"
+                          onClick={() => {
+                            setResetDone(null);
+                            ask("reset");
+                          }}
+                        >
+                          {t("resetToPreset")}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="hd-menu-item hd-danger"
+                        disabled={rows.length < 2}
+                        title={rows.length < 2 ? t("lastLayout") : undefined}
+                        onClick={() => ask("delete")}
+                      >
+                        {t("delete")}
+                      </button>
+                    </>
+                  )}
+                </ActionsMenu>
               </li>
             ))}
           </ul>
