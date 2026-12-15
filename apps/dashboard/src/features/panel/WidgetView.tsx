@@ -12,6 +12,7 @@ import { WidgetInstance } from "./Dashboard.tsx";
 import type { Layout } from "./layouts/layout.ts";
 import { AlertsContext } from "./widgets/alert-queue/index.tsx";
 import { GoalsContext } from "./widgets/goals/index.tsx";
+import { PollsContext } from "./widgets/polls/index.tsx";
 
 export interface WidgetViewProps {
   instanceId: string;
@@ -116,14 +117,16 @@ export function WidgetView({
     <WidgetHostProvider host={host}>
       <AlertsContext value={host.alerts}>
         <GoalsContext value={host.goals}>
-          <div className="hd-widget-view">
-            <WidgetInstance
-              id={instanceId}
-              layout={found.layout}
-              registry={registry}
-              onLayoutChange={readOnly}
-            />
-          </div>
+          <PollsContext value={host.polls}>
+            <div className="hd-widget-view">
+              <WidgetInstance
+                id={instanceId}
+                layout={found.layout}
+                registry={registry}
+                onLayoutChange={readOnly}
+              />
+            </div>
+          </PollsContext>
         </GoalsContext>
       </AlertsContext>
     </WidgetHostProvider>

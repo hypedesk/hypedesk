@@ -35,6 +35,10 @@ export const MESSAGE_CODES = [
   // Applying a title and category (#60)
   "streaminfo.noSource", // {platform}
   "streaminfo.rateLimited", // {seconds}
+  // Polls and predictions (#61)
+  "polls.twitchOnly",
+  "polls.noSource",
+  "polls.refused",
   // TikFinity / TikTok
   "tikfinity.noSend",
   "tikfinity.unreachable", // {url}
@@ -110,7 +114,7 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "streamerbot.bridgeInstalled":
     'The "{{action}}" action pack is installed: reply and moderation are on.',
   "streamerbot.bridgeOutdated":
-    'The "{{action}}" action pack is outdated: import it again into Streamer.bot to update the title and category.',
+    'The "{{action}}" action pack is outdated: import it again into Streamer.bot to update the stream info and run polls.',
   "streamerbot.noYoutubeBridge": 'The "{{action}}" action pack has no YouTube support yet.',
   "streamerbot.donationsOnly":
     "Donations only arrive as events: there is no chat or stream to act on.",
@@ -123,6 +127,10 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "streamerbot.unknownUser": "HypeDesk has not seen this user in chat yet.",
   "streaminfo.noSource": "No connected source can update the stream info on {{platform}}.",
   "streaminfo.rateLimited": "Wait {{seconds}} s before applying the stream info again.",
+  "polls.twitchOnly": "Polls and predictions work on Twitch only.",
+  "polls.noSource": "Connect Twitch through Streamer.bot to run polls and predictions.",
+  "polls.refused":
+    "Twitch refused it. Polls and predictions need an Affiliate or Partner channel, and only one of each can run at a time.",
   "tikfinity.noSend":
     "TikFinity has no API to send chat, and TikTok hid the messages its chatbot sent in testing.",
   "tikfinity.unreachable": "Cannot reach TikFinity at {{url}}. Is TikFinity Desktop running?",

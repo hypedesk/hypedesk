@@ -65,6 +65,8 @@ const KNOWN = new Set([
   "maximum",
   "minLength",
   "maxLength",
+  "minItems",
+  "maxItems",
   "propertyNames",
 ]);
 

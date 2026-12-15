@@ -14,6 +14,7 @@ import type { Bus } from "../bus/index.ts";
 import { type Db, settings } from "../db/index.ts";
 import { ALERTS_KEY, STREAM_INFO_KEY, WIDGETS_STORE_KEY } from "../db/keys.ts";
 import { createGoals, type Goals } from "../goals/index.ts";
+import { createPolls } from "../polls/index.ts";
 import type { SecretStore } from "../secrets/index.ts";
 import { createSession } from "../session/index.ts";
 import { detectSources } from "../sources/detect/index.ts";
@@ -32,6 +33,7 @@ import { layoutRoutes } from "./layouts.ts";
 import { mediaRoutes } from "./media.ts";
 import { onboardingRoutes } from "./onboarding.ts";
 import { overlayRoutes } from "./overlay.ts";
+import { pollRoutes } from "./polls.ts";
 import { type SourceEntry, sourceRoutes, sourceState } from "./sources.ts";
 import { streamInfoRoutes } from "./stream-info.ts";
 import { themeRoutes } from "./themes.ts";
@@ -174,8 +176,11 @@ export async function startApi({
       widgetServer?.broadcast("goals", g);
     },
   });
+  // Polls and predictions (#61): in memory, the next update after a restart brings them back.
+  const polls = createPolls({ bus, onChange: (p) => broadcast("polls", p) });
   const offs = [
     session.close,
+    polls.close,
     alerts.close,
     streamInfo.close,
     bus.onMessage((m) => broadcast("message", m)),
@@ -212,6 +217,7 @@ export async function startApi({
       alerts,
       streamInfo,
       goals,
+      polls,
     }),
   );
 
@@ -315,6 +321,7 @@ export async function startApi({
   );
   app.route("/api/stream-info", streamInfoRoutes(streamInfo, bus));
   app.route("/api/goals", goalRoutes(goals));
+  app.route("/api/polls", pollRoutes(polls, bus));
   if (db) app.route("/api/onboarding", onboardingRoutes(db));
   if (db) app.route("/api/captures", captureRoutes(db, { dir: capturesDir, onRecording }));
   if (golive) app.route("/api/golive", golive);

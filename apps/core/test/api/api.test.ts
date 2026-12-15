@@ -301,7 +301,7 @@ describe("streamerbot bridge pack (#191)", () => {
     // The alert queue's frames (#59) have their own tests.
     ws.onmessage = (e) => {
       const f = JSON.parse(String(e.data));
-      if (!["alerts", "streamInfo", "goals"].includes(f.type)) frames.push(f);
+      if (!["alerts", "streamInfo", "goals", "polls"].includes(f.type)) frames.push(f);
     };
     await new Promise((r) => {
       ws.onopen = r;
@@ -392,7 +392,7 @@ describe("websocket", () => {
     // The alert queue's frames (#59) have their own tests.
     ws.onmessage = (e) => {
       const f = JSON.parse(String(e.data));
-      if (!["alerts", "streamInfo", "goals"].includes(f.type)) frames.push(f);
+      if (!["alerts", "streamInfo", "goals", "polls"].includes(f.type)) frames.push(f);
     };
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;

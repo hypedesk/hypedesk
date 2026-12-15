@@ -8,6 +8,7 @@ import type {
   Goal,
   Message,
   MessageDeletion,
+  PollState,
   SourceState,
   Store,
   StreamEvent,
@@ -62,6 +63,8 @@ export interface CoreHost extends WidgetHost {
   alerts: Store<AlertState | undefined>;
   /** The core's goals (#310); undefined until the first `goals` frame. */
   goals: Store<readonly Goal[] | undefined>;
+  /** The active poll and prediction (#61); undefined until the first `polls` frame. */
+  polls: Store<PollState | undefined>;
   /** The core changed the active theme or a layout (`id`), e.g. from another client (#262). */
   onChanged(cb: (change: CoreChange) => void): () => void;
   close(): void;
@@ -88,6 +91,7 @@ export function createCoreHost({
   const connected = store(false);
   const alerts = store<AlertState | undefined>(undefined);
   const goals = store<readonly Goal[] | undefined>(undefined);
+  const polls = store<PollState | undefined>(undefined);
   let socket: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -161,6 +165,8 @@ export function createCoreHost({
       alerts.set(data);
     } else if (type === "goals") {
       goals.set(data);
+    } else if (type === "polls") {
+      polls.set(data);
     } else if (type === "changed") {
       changes.emit(data);
     } else if (type === "stats") {
@@ -216,6 +222,7 @@ export function createCoreHost({
     connected,
     alerts,
     goals,
+    polls,
     onChanged: changes.on,
     actions: {
       sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),

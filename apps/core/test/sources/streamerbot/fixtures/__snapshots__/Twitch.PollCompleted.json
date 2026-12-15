@@ -1,0 +1,25 @@
+[
+  {
+    "kind": "poll",
+    "platform": "twitch",
+    "id": "poll-1",
+    "title": "Next game?",
+    "status": "ended",
+    "choices": [
+      {
+        "id": "c-1",
+        "title": "Celeste",
+        "votes": 7,
+        "points": 2
+      },
+      {
+        "id": "c-2",
+        "title": "Hades",
+        "votes": 9,
+        "points": 0
+      }
+    ],
+    "winnerId": "c-2",
+    "updatedAt": 1796149860000
+  }
+]

@@ -309,3 +309,72 @@ export const Goal = z.object({
   active: z.boolean().meta({ description: "Inactive goals keep their value and stop counting." }),
 });
 export type Goal = z.infer<typeof Goal>;
+
+// Polls and predictions (#61): the active one of each kind per the read source, as the `polls` frame on
+// /api/ws. A prediction's `votes` are the users who predicted and its `points` the Channel Points spent.
+export const Poll = z.object({
+  kind: z.enum(["poll", "prediction"]),
+  platform: Platform,
+  id: z.string(),
+  title: z.string(),
+  status: z.enum(["active", "locked", "ended", "canceled", "archived"]).meta({
+    description:
+      "locked: a prediction that takes no more votes. ended: a poll that finished or was ended, a resolved prediction. archived: a poll removed from view.",
+  }),
+  choices: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      votes: z.number().int().nonnegative(),
+      points: z.number().int().nonnegative(),
+    }),
+  ),
+  winnerId: z.string().optional(),
+  endsAt: z.number().int().nonnegative().optional().meta({
+    description: "Unix ms when voting ends (a poll) or locks (a prediction).",
+  }),
+  updatedAt: timestamp,
+});
+export type Poll = z.infer<typeof Poll>;
+
+export const PollState = z.object({ poll: Poll.optional(), prediction: Poll.optional() });
+export type PollState = z.infer<typeof PollState>;
+
+// Twitch Helix limits (https://dev.twitch.tv/docs/api/reference/#create-poll, #create-prediction).
+// Choices are sent to the action pack one per line, so a line break is not allowed in one.
+const choice = z
+  .string()
+  .trim()
+  .min(1)
+  .max(25)
+  .refine((c) => !/[\r\n]/.test(c), "one line");
+export const PollAction = z.discriminatedUnion("op", [
+  z.object({
+    op: z.literal("pollCreate"),
+    title: z.string().trim().min(1).max(60),
+    choices: z.array(choice).min(2).max(5),
+    duration: z.number().int().min(15).max(1800).meta({ description: "Seconds." }),
+    pointsPerVote: z.number().int().min(0).max(1_000_000).optional().meta({
+      description: "Extra votes for Channel Points; 0 or absent = off.",
+    }),
+  }),
+  z.object({ op: z.enum(["pollTerminate", "pollArchive"]), id: z.string().min(1) }),
+  z.object({
+    op: z.literal("predictionCreate"),
+    title: z.string().trim().min(1).max(45),
+    choices: z.array(choice).min(2).max(10),
+    duration: z
+      .number()
+      .int()
+      .min(1)
+      .max(1800)
+      .meta({ description: "Prediction window, seconds." }),
+  }),
+  z.object({ op: z.enum(["predictionLock", "predictionCancel"]), id: z.string().min(1) }),
+  z.object({
+    op: z.literal("predictionResolve"),
+    id: z.string().min(1),
+    winningId: z.string().min(1),
+  }),
+]);
+export type PollAction = z.infer<typeof PollAction>;

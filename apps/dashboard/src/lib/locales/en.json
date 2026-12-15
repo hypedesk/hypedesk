@@ -594,7 +594,7 @@
     "streamerbot": {
       "noAuth": "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.",
       "noBridge": "Import the \"{{action}}\" action pack into Streamer.bot to reply and moderate.",
-      "bridgeOutdated": "The \"{{action}}\" action pack is outdated: import it again into Streamer.bot to update the title and category.",
+      "bridgeOutdated": "The \"{{action}}\" action pack is outdated: import it again into Streamer.bot to update the stream info and run polls.",
       "bridgeInstalled": "The \"{{action}}\" action pack is installed: reply and moderation are on.",
       "noYoutubeBridge": "The \"{{action}}\" action pack has no YouTube support yet.",
       "donationsOnly": "Donations only arrive as events: there is no chat or stream to act on.",
@@ -665,6 +665,11 @@
       "setupFailed": "The update to {{version}} was not installed. The reason is in setup.log, in the logs folder of HypeDesk's data folder.",
       "checkFailed": "Could not check for updates. Check the connection and try again.",
       "rateLimited": "GitHub is limiting update checks from this network for now. Try again in an hour."
+    },
+    "polls": {
+      "twitchOnly": "Polls and predictions work on Twitch only.",
+      "noSource": "Connect Twitch through Streamer.bot to run polls and predictions.",
+      "refused": "Twitch refused it. Polls and predictions need an Affiliate or Partner channel, and only one of each can run at a time."
     }
   },
   "onboarding": {
@@ -1259,6 +1264,35 @@
     "groups": {
       "chatEvents": "Chat and events",
       "software": "Streaming software"
+    }
+  },
+  "pollsWidget": {
+    "poll": "Poll",
+    "prediction": "Prediction",
+    "question": "Question",
+    "choices": "Choices, one per line",
+    "choicesHint": "2 to {{max}} choices, up to {{chars}} characters each.",
+    "duration": "Duration (seconds)",
+    "window": "Voting window (seconds)",
+    "points": "Channel Points per extra vote (0 = off)",
+    "startPoll": "Start poll",
+    "startPrediction": "Start prediction",
+    "pollChoice_one": "{{title}} · {{count}} vote ({{percent}}%)",
+    "pollChoice_other": "{{title}} · {{count}} votes ({{percent}}%)",
+    "predictionChoice_one": "{{title}} · {{count}} vote · {{points}} points",
+    "predictionChoice_other": "{{title}} · {{count}} votes · {{points}} points",
+    "winner": "Winner",
+    "won": "{{title}} won",
+    "endPoll": "End poll",
+    "archive": "Archive",
+    "lock": "Lock",
+    "cancel": "Cancel and refund",
+    "status": {
+      "active": "Live",
+      "locked": "Locked",
+      "ended": "Ended",
+      "canceled": "Canceled",
+      "archived": "Archived"
     }
   }
 }

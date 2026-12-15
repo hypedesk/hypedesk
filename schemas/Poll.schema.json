@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "poll",
+        "prediction"
+      ]
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "twitch",
+        "kick",
+        "tiktok",
+        "youtube",
+        "donations"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "locked",
+        "ended",
+        "canceled",
+        "archived"
+      ],
+      "description": "locked: a prediction that takes no more votes. ended: a poll that finished or was ended, a resolved prediction. archived: a poll removed from view."
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "votes",
+          "points"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "winnerId": {
+      "type": "string"
+    },
+    "endsAt": {
+      "description": "Unix ms when voting ends (a poll) or locks (a prediction).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "updatedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Unix time in ms: the platform's time when the payload has one, otherwise the receive time (Kick chat has none)."
+    }
+  },
+  "required": [
+    "kind",
+    "platform",
+    "id",
+    "title",
+    "status",
+    "choices",
+    "updatedAt"
+  ],
+  "additionalProperties": false
+}

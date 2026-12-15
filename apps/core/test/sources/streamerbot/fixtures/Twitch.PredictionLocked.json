@@ -1,0 +1,32 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:31:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "PredictionLocked"
+  },
+  "data": {
+    "id": "pred-1",
+    "title": "Do I beat the boss?",
+    "started_at": "2026-12-01T18:30:00Z",
+    "locked_at": "2026-12-01T18:35:00Z",
+    "outcomes": [
+      {
+        "id": "o-1",
+        "title": "Yes",
+        "color": "BLUE",
+        "users": 6,
+        "channel_points": 3000,
+        "top_predictors": []
+      },
+      {
+        "id": "o-2",
+        "title": "No",
+        "color": "PINK",
+        "users": 3,
+        "channel_points": 750,
+        "top_predictors": []
+      }
+    ]
+  }
+}

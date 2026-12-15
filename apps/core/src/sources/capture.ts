@@ -7,7 +7,7 @@
 // Local only: nothing here is ever sent anywhere, and the log line never carries the payload.
 import { appendFile, mkdir, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { StreamEvent } from "@hypedesk/shared";
+import type { Poll, StreamEvent } from "@hypedesk/shared";
 import { messageText } from "../messages.ts";
 
 /** `items` is what the frame normalized to, or undefined when no mapper knows the event. */
@@ -44,6 +44,12 @@ const anonymous = (frame: unknown) => /anonymous"\s*:\s*true/i.test(JSON.stringi
 /** Whether a mapped frame lost something: an event without a usable actor, or without its amount. */
 export function incomplete(items: readonly unknown[], frame: unknown): boolean {
   return items.some((x) => {
+    // Polls and predictions (#61) are mapped from typings, not a recording: one that lost its id or
+    // choices is the payload to record.
+    if (x && typeof x === "object" && "kind" in x) {
+      const p = x as Partial<Poll>;
+      return !p.id || !p.choices?.length;
+    }
     const e = x as Partial<StreamEvent>;
     if (typeof e.type !== "string" || "fragments" in e) return false;
     const u = e.user;

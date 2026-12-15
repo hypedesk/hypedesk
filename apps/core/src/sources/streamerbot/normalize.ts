@@ -11,6 +11,7 @@ import type {
   MessageDeletion,
   MessageFragment,
   Platform,
+  Poll,
   StreamEvent,
   StreamEventType,
   StreamInfoUpdate,
@@ -36,6 +37,17 @@ export const EVENTS = {
       "RewardRedemption",
       "StreamUpdate",
       "StreamOnline",
+      // Polls and predictions (#61); names from @streamerbot/client's events.const.ts.
+      "PollCreated",
+      "PollUpdated",
+      "PollCompleted",
+      "PollTerminated",
+      "PollArchived",
+      "PredictionCreated",
+      "PredictionUpdated",
+      "PredictionLocked",
+      "PredictionCompleted",
+      "PredictionCanceled",
     ],
   },
   // Not Kick.FirstWords: Streamer.bot's per-session first message duplicates the chat message (spike #2).
@@ -113,7 +125,8 @@ export type Normalized =
   | StreamEvent
   | MessageDeletion
   | ViewerStats
-  | StreamInfoUpdate;
+  | StreamInfoUpdate
+  | Poll;
 
 // biome-ignore lint/suspicious/noExplicitAny: upstream payloads are untyped by nature
 type Any = any;
@@ -257,6 +270,41 @@ const twitchInfo: Mapper = (d, env) =>
     env,
     d,
   );
+
+const count = (v: unknown) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+const at = (v: unknown) => {
+  const t = typeof v === "string" ? Date.parse(v) : Number.NaN;
+  return Number.isNaN(t) ? {} : { endsAt: t };
+};
+/**
+ * Polls and predictions (#61). Synthetic until #92: the shape is EventSub's, as typed in @streamerbot/client
+ * (https://github.com/Streamerbot/client/blob/main/packages/client/src/ws/types/events/twitch.types.ts, read
+ * 2026-12-15); the docs have no schema. A prediction counts users as votes and Channel Points as points.
+ * PollTerminated is typed without data: an end with no id closes the active one (polls/index.ts).
+ */
+function poll(kind: Poll["kind"], status: Poll["status"], d: Any, env: Any): Poll {
+  const list: Any[] = (kind === "poll" ? d.choices : d.outcomes) ?? [];
+  const winnerId = kind === "poll" ? d.winningChoice?.id : d.winning_outcome_id;
+  return {
+    kind,
+    platform: "twitch",
+    id: String(d.id ?? ""),
+    title: String(d.title ?? ""),
+    status,
+    choices: list.map((c) => ({
+      id: String(c.id),
+      title: String(c.title ?? ""),
+      votes: count(kind === "poll" ? c.votes : c.users),
+      points: count(kind === "poll" ? c.channel_points_votes : c.channel_points),
+    })),
+    ...(winnerId && status === "ended" ? { winnerId: String(winnerId) } : {}),
+    ...at(kind === "poll" ? d.ends_at : d.locks_at),
+    updatedAt: time(env.timeStamp),
+  };
+}
 
 /** A finite number from a number or numeric string, else undefined (never NaN, never 0 from null or ""). */
 const money = (v: unknown) => {
@@ -409,6 +457,18 @@ const MAPPERS: Record<string, Mapper> = {
   },
   "Twitch.StreamUpdate": twitchInfo,
   "Twitch.StreamOnline": twitchInfo,
+  "Twitch.PollCreated": (d, env) => poll("poll", "active", d, env),
+  "Twitch.PollUpdated": (d, env) => poll("poll", "active", d, env),
+  // EventSub poll.end says how it ended: completed, terminated or archived.
+  "Twitch.PollCompleted": (d, env) =>
+    poll("poll", d.status === "archived" ? "archived" : "ended", d, env),
+  "Twitch.PollTerminated": (d, env) => poll("poll", "ended", d, env),
+  "Twitch.PollArchived": (d, env) => poll("poll", "archived", d, env),
+  "Twitch.PredictionCreated": (d, env) => poll("prediction", "active", d, env),
+  "Twitch.PredictionUpdated": (d, env) => poll("prediction", "active", d, env),
+  "Twitch.PredictionLocked": (d, env) => poll("prediction", "locked", d, env),
+  "Twitch.PredictionCompleted": (d, env) => poll("prediction", "ended", d, env),
+  "Twitch.PredictionCanceled": (d, env) => poll("prediction", "canceled", d, env),
   // Not mapped: Twitch.FirstWord duplicates the chat message; other events wait for their issue.
 
   // Kick chat has no platform timestamp and no first-ever flag (spike #2): time it at reception.

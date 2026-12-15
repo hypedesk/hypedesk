@@ -27,6 +27,7 @@ import { SettingsForm } from "../features/panel/WidgetSettingsForm.tsx";
 import { AlertsContext } from "../features/panel/widgets/alert-queue/index.tsx";
 import { useChatStore } from "../features/panel/widgets/chat/store.ts";
 import { GoalsContext } from "../features/panel/widgets/goals/index.tsx";
+import { PollsContext } from "../features/panel/widgets/polls/index.tsx";
 import { UpdateBanner } from "../features/updates/UpdateBanner.tsx";
 import { useUpdateAvailable } from "../features/updates/UpdatesPage.tsx";
 import type { CoreHost } from "../lib/core-host.ts";
@@ -357,7 +358,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       <WidgetHostProvider host={host}>
         <AlertsContext value={host.alerts}>
           <GoalsContext value={host.goals}>
-            <LayoutManager store={store} registry={widgets} onClose={() => setManaging(false)} />
+            <PollsContext value={host.polls}>
+              <LayoutManager store={store} registry={widgets} onClose={() => setManaging(false)} />
+            </PollsContext>
           </GoalsContext>
         </AlertsContext>
       </WidgetHostProvider>
@@ -366,166 +369,168 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     <WidgetHostProvider host={host}>
       <AlertsContext value={host.alerts}>
         <GoalsContext value={host.goals}>
-          <div className="hd-app" data-context={context}>
-            {/* The edit bar covers the top bar, so the grid keeps its size (#375). */}
-            <div className="hd-topbar-slot">
-              <div inert={editMode} aria-hidden={editMode || undefined}>
-                <TopBar
-                  context={context}
-                  layoutSwitcher={
-                    <LayoutSwitcher
-                      store={store}
-                      compact={compact}
-                      onManage={() => setManaging(true)}
-                    />
-                  }
-                  panel={onPanel}
-                  editMode={editMode}
-                  onToggleEdit={toggleEdit}
-                  viewerMode={viewerMode}
-                />
+          <PollsContext value={host.polls}>
+            <div className="hd-app" data-context={context}>
+              {/* The edit bar covers the top bar, so the grid keeps its size (#375). */}
+              <div className="hd-topbar-slot">
+                <div inert={editMode} aria-hidden={editMode || undefined}>
+                  <TopBar
+                    context={context}
+                    layoutSwitcher={
+                      <LayoutSwitcher
+                        store={store}
+                        compact={compact}
+                        onManage={() => setManaging(true)}
+                      />
+                    }
+                    panel={onPanel}
+                    editMode={editMode}
+                    onToggleEdit={toggleEdit}
+                    viewerMode={viewerMode}
+                  />
+                </div>
+                {editMode && (
+                  <EditBar
+                    onAddWidget={() => {
+                      setCatalogOpen(true);
+                      setEditing(null);
+                    }}
+                    onUndo={() => step(undo)}
+                    canUndo={history.past.length > 0}
+                    onDiscard={discard}
+                    canDiscard={!!base && base !== layout}
+                    onDone={toggleEdit}
+                  />
+                )}
               </div>
-              {editMode && (
-                <EditBar
-                  onAddWidget={() => {
-                    setCatalogOpen(true);
-                    setEditing(null);
-                  }}
-                  onUndo={() => step(undo)}
-                  canUndo={history.past.length > 0}
-                  onDiscard={discard}
-                  canDiscard={!!base && base !== layout}
-                  onDone={toggleEdit}
-                />
-              )}
-            </div>
-            {context === "desktop" && !onUpdates && <UpdateBanner />}
-            <div className="hd-body">
-              {!compact && (
+              {context === "desktop" && !onUpdates && <UpdateBanner />}
+              <div className="hd-body">
+                {!compact && (
+                  <Rail
+                    sections={sections}
+                    current={route.section}
+                    onNavigate={go}
+                    awayEvents={awayEvents}
+                    updateAvailable={updateAvailable}
+                  />
+                )}
+                <main className="hd-main">
+                  {/* Panel stays mounted while another section shows, so the stream never stops. */}
+                  <div className="hd-panel" hidden={!onPanel} inert={!onPanel}>
+                    {state.ready && (
+                      <NavigateContext value={go}>
+                        <Dashboard
+                          ref={dashboard}
+                          key={state.active}
+                          layout={layout}
+                          context={context}
+                          registry={widgets}
+                          editMode={editMode}
+                          onLayoutChange={setLayout}
+                          onOpenSettings={setEditing}
+                          onAddWidget={() => {
+                            openCatalog();
+                            // From the empty-layout watermark (#385): the keyboard lands in the catalog.
+                            requestAnimationFrame(() =>
+                              document
+                                .querySelector<HTMLElement>('[data-coachmark="add-widget"] input')
+                                ?.focus(),
+                            );
+                          }}
+                          focus={focus}
+                        />
+                      </NavigateContext>
+                    )}
+                    {editMode && (editing || catalogOpen) && sidePanel()}
+                  </div>
+                  {!onPanel && section && (
+                    <SectionView
+                      key={section.id}
+                      section={section.id}
+                      label={section.label}
+                      groups={section.groups}
+                      page={route.page}
+                      compact={compact}
+                      onNavigate={go}
+                    />
+                  )}
+                </main>
+              </div>
+              <StatusBar
+                context={context}
+                coreAddress={coreAddress}
+                themeName={themeName}
+                coreConnected={host.connected}
+                saveMessage={state.saveMessage}
+                onOpenConnections={openConnections}
+              />
+              {/* Dock and phone: the rail is a bottom icon bar, below the status bar (#439). */}
+              {compact && (
                 <Rail
                   sections={sections}
                   current={route.section}
                   onNavigate={go}
                   awayEvents={awayEvents}
                   updateAvailable={updateAvailable}
+                  bottom
                 />
               )}
-              <main className="hd-main">
-                {/* Panel stays mounted while another section shows, so the stream never stops. */}
-                <div className="hd-panel" hidden={!onPanel} inert={!onPanel}>
-                  {state.ready && (
-                    <NavigateContext value={go}>
-                      <Dashboard
-                        ref={dashboard}
-                        key={state.active}
-                        layout={layout}
-                        context={context}
-                        registry={widgets}
-                        editMode={editMode}
-                        onLayoutChange={setLayout}
-                        onOpenSettings={setEditing}
-                        onAddWidget={() => {
-                          openCatalog();
-                          // From the empty-layout watermark (#385): the keyboard lands in the catalog.
-                          requestAnimationFrame(() =>
-                            document
-                              .querySelector<HTMLElement>('[data-coachmark="add-widget"] input')
-                              ?.focus(),
-                          );
-                        }}
-                        focus={focus}
-                      />
-                    </NavigateContext>
-                  )}
-                  {editMode && (editing || catalogOpen) && sidePanel()}
-                </div>
-                {!onPanel && section && (
-                  <SectionView
-                    key={section.id}
-                    section={section.id}
-                    label={section.label}
-                    groups={section.groups}
-                    page={route.page}
-                    compact={compact}
-                    onNavigate={go}
-                  />
+              <div role="status" className="hd-shortcut-notice">
+                {toast ? (
+                  <span className="hd-undo-toast">
+                    {t(`layoutHistory.${toast.kind}`, { name: toast.name })}
+                    <button type="button" className="hd-button" onClick={() => step(undo)}>
+                      {t("layoutHistory.undo")}
+                    </button>
+                  </span>
+                ) : (
+                  notice
                 )}
-              </main>
-            </div>
-            <StatusBar
-              context={context}
-              coreAddress={coreAddress}
-              themeName={themeName}
-              coreConnected={host.connected}
-              saveMessage={state.saveMessage}
-              onOpenConnections={openConnections}
-            />
-            {/* Dock and phone: the rail is a bottom icon bar, below the status bar (#439). */}
-            {compact && (
-              <Rail
-                sections={sections}
-                current={route.section}
-                onNavigate={go}
-                awayEvents={awayEvents}
-                updateAvailable={updateAvailable}
-                bottom
-              />
-            )}
-            <div role="status" className="hd-shortcut-notice">
-              {toast ? (
-                <span className="hd-undo-toast">
-                  {t(`layoutHistory.${toast.kind}`, { name: toast.name })}
-                  <button type="button" className="hd-button" onClick={() => step(undo)}>
-                    {t("layoutHistory.undo")}
-                  </button>
-                </span>
-              ) : (
-                notice
+              </div>
+              {helpOpen && (
+                <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />
+              )}
+              {tour && (
+                <Coachmarks
+                  steps={[
+                    { id: "rail" },
+                    { id: "layout" },
+                    { id: "edit" },
+                    {
+                      id: "add",
+                      target: "add-widget",
+                      enter: () => {
+                        setEditMode(true);
+                        setCatalogOpen(true);
+                      },
+                    },
+                    {
+                      id: "moderation",
+                      // The user card can be a background tab (issue 352): bring it to the front.
+                      ...(userCardId && { enter: () => setFocus({ id: userCardId }) }),
+                    },
+                  ]}
+                  onClose={() => {
+                    setTour(false);
+                    setEditMode(false);
+                    setCatalogOpen(false);
+                  }}
+                />
+              )}
+              {onboarding && (
+                <Onboarding
+                  registry={widgets}
+                  themes={themes}
+                  onSkip={() => setOnboarding(false)}
+                  onFinish={(next, preset) => {
+                    if (next) store.add(next, true, preset);
+                    setOnboarding(false);
+                    setTour(true);
+                  }}
+                />
               )}
             </div>
-            {helpOpen && (
-              <ShortcutHelp shortcuts={shortcuts.list} onClose={() => setHelpOpen(false)} />
-            )}
-            {tour && (
-              <Coachmarks
-                steps={[
-                  { id: "rail" },
-                  { id: "layout" },
-                  { id: "edit" },
-                  {
-                    id: "add",
-                    target: "add-widget",
-                    enter: () => {
-                      setEditMode(true);
-                      setCatalogOpen(true);
-                    },
-                  },
-                  {
-                    id: "moderation",
-                    // The user card can be a background tab (issue 352): bring it to the front.
-                    ...(userCardId && { enter: () => setFocus({ id: userCardId }) }),
-                  },
-                ]}
-                onClose={() => {
-                  setTour(false);
-                  setEditMode(false);
-                  setCatalogOpen(false);
-                }}
-              />
-            )}
-            {onboarding && (
-              <Onboarding
-                registry={widgets}
-                themes={themes}
-                onSkip={() => setOnboarding(false)}
-                onFinish={(next, preset) => {
-                  if (next) store.add(next, true, preset);
-                  setOnboarding(false);
-                  setTour(true);
-                }}
-              />
-            )}
-          </div>
+          </PollsContext>
         </GoalsContext>
       </AlertsContext>
     </WidgetHostProvider>

@@ -1,0 +1,33 @@
+{
+  "_synthetic": true,
+  "timeStamp": "2026-12-01T18:31:00.000Z",
+  "event": {
+    "source": "Twitch",
+    "type": "PollTerminated"
+  },
+  "data": {
+    "id": "poll-1",
+    "title": "Next game?",
+    "channel_points_voting": {
+      "is_enabled": true,
+      "amount_per_vote": 100
+    },
+    "started_at": "2026-12-01T18:30:00Z",
+    "status": "terminated",
+    "ended_at": "2026-12-01T18:31:00Z",
+    "choices": [
+      {
+        "id": "c-1",
+        "title": "Celeste",
+        "channel_points_votes": 1,
+        "votes": 4
+      },
+      {
+        "id": "c-2",
+        "title": "Hades",
+        "channel_points_votes": 0,
+        "votes": 2
+      }
+    ]
+  }
+}

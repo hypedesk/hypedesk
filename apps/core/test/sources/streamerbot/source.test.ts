@@ -571,3 +571,76 @@ describe("streamerbot source: donations", () => {
     ]);
   });
 });
+
+describe("streamerbot source: polls (#61)", () => {
+  it("subscribes to poll and prediction events and emits them as polls, not events", async () => {
+    const { source, ws, sent } = await connected();
+    expect(sent("Subscribe")[0].events.Twitch).toEqual(
+      expect.arrayContaining(["PollUpdated", "PollTerminated", "PredictionLocked"]),
+    );
+    const polls: unknown[] = [];
+    const events: unknown[] = [];
+    source.onPoll?.((p) => polls.push(p));
+    source.onEvent((e) => events.push(e));
+    ws().recv({
+      event: { source: "Twitch", type: "PredictionLocked" },
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      data: { id: "q1", title: "Win?", outcomes: [] },
+    });
+    await tick();
+    expect(polls).toMatchObject([{ kind: "prediction", id: "q1", status: "locked" }]);
+    expect(events).toEqual([]);
+  });
+
+  it("runs each op through the pack, choices one per line", async () => {
+    const { source, sent } = await connected();
+    expect(source.capabilities.polls).toBe(true);
+    await source.poll?.({
+      op: "pollCreate",
+      title: "Next?",
+      choices: ["A", "B"],
+      duration: 60,
+      pointsPerVote: 10,
+    });
+    await source.poll?.({ op: "pollTerminate", id: "p1" });
+    await source.poll?.({
+      op: "predictionCreate",
+      title: "Win?",
+      choices: ["Y", "N"],
+      duration: 30,
+    });
+    await source.poll?.({ op: "predictionResolve", id: "q1", winningId: "o1" });
+    expect(sent("DoAction").map((c) => c.args)).toMatchObject([
+      {
+        hd_op: "pollCreate",
+        hd_platform: "twitch",
+        hd_title: "Next?",
+        hd_choices: "A\nB",
+        hd_duration: "60",
+        hd_points: "10",
+      },
+      { hd_op: "pollTerminate", hd_pollId: "p1" },
+      { hd_op: "predictionCreate", hd_choices: "Y\nN", hd_duration: "30", hd_points: "0" },
+      { hd_op: "predictionResolve", hd_pollId: "q1", hd_winningId: "o1" },
+    ]);
+  });
+
+  it("a refusal says why Twitch may refuse", async () => {
+    const { source } = await connected({ bridgeResult: { ok: false } });
+    await expect(source.poll?.({ op: "pollArchive", id: "p1" })).rejects.toMatchObject({
+      msg: { code: "polls.refused" },
+    });
+  });
+
+  it("an outdated pack disables polls, asking for a re-import", async () => {
+    const { source } = await connected({ bridgeVersion: 2 });
+    expect(source.capabilities.polls).toBe(false);
+    expect(source.unsupported?.polls?.code).toBe("streamerbot.bridgeOutdated");
+  });
+
+  it("Kick has no polls", async () => {
+    const { source } = await connected({}, { platform: "kick" });
+    expect(source.capabilities.polls).toBe(false);
+    expect(source.unsupported?.polls?.code).toBe("polls.twitchOnly");
+  });
+});
