@@ -212,3 +212,19 @@ test("import shows validation errors, warnings and a preview, then stores the la
   expect(imported?.name).toBe("Valorant Pro");
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+test("the import dialog moves focus inside and keeps it there (#475)", () => {
+  setup();
+  openManager();
+  fireEvent.click(screen.getByRole("button", { name: "Import" }));
+  const dialog = screen.getByRole("dialog", { name: "Import layout" });
+  const close = within(dialog).getByRole("button", { name: "Close" });
+  expect(document.activeElement).toBe(close);
+  // "Import layout" is disabled until there is a layout: Cancel is the last control.
+  const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+  cancel.focus();
+  fireEvent.keyDown(cancel, { key: "Tab" });
+  expect(document.activeElement).toBe(close);
+  fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(cancel);
+});

@@ -3,10 +3,10 @@
 // ponytail: own minimal generator for the types settings use today (string, number/integer, boolean,
 // enum, array of enum, array of strings). Anything else (nested objects, unions, arrays of objects)
 // is listed as "not editable here"; reach for a JSON Schema forms library when a widget needs it.
+import { SidePanel } from "@hypedesk/ui";
 import { type AnyWidgetDefinition, settingsJsonSchema } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDismiss } from "../../components/dismiss.ts";
 import "../../lib/i18n.ts";
 import "./panel.css";
 
@@ -52,7 +52,6 @@ export function SettingsForm({
   const { t } = useTranslation();
   const uid = useId();
   const form = useRef<HTMLFormElement>(null);
-  useDismiss(onCancel);
   const schema = settingsJsonSchema(def) as { properties?: Record<string, Prop> };
   const props = Object.entries(schema.properties ?? {});
   const kinds = Object.fromEntries(props.map(([key, p]) => [key, kindOf(p)]));
@@ -236,8 +235,7 @@ export function SettingsForm({
   };
 
   return (
-    <aside className="hd-side-panel" aria-labelledby={`${uid}-title`}>
-      <h2 id={`${uid}-title`}>{t("widgetSettings", { title })}</h2>
+    <SidePanel title={t("widgetSettings", { title })} onClose={onCancel}>
       <form ref={form} className="hd-form" noValidate onSubmit={submit}>
         {props.map(([key, p]) => field(key, p))}
         <div className="hd-form-actions">
@@ -250,7 +248,7 @@ export function SettingsForm({
         </div>
       </form>
       {children}
-    </aside>
+    </SidePanel>
   );
 }
 

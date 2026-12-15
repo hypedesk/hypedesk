@@ -4,7 +4,7 @@
 // (the core downloads and verifies the installer, starts it and stops; the page waits for the new
 // core to answer and reloads). The core only serves /api/update in the installed Windows build, so
 // anywhere else (dev, macOS) this renders nothing.
-import { ErrorText } from "@hypedesk/ui";
+import { ErrorText, Modal } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -232,98 +232,92 @@ export function UpdateBanner({
         )}
       </section>
       {open && (
-        <div className="hd-modal-backdrop">
-          <div
-            className="hd-modal hd-update-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="hd-update-title"
-          >
-            <header className="hd-modal-header">
-              <h2 id="hd-update-title">{t("update.title", { version })}</h2>
-            </header>
-            <div className="hd-modal-body">
-              {installing ? (
-                <ol className="hd-update-steps">
-                  {STEPS.map((s, i) => (
-                    <li
-                      key={s}
-                      aria-current={i === stepIndex ? "step" : undefined}
-                      data-done={i < stepIndex}
-                    >
-                      <strong>
-                        {i < stepIndex ? "✓ " : ""}
-                        {i + 1}. {t(`update.steps.${s}`)}
-                      </strong>
-                      {i === stepIndex && (
-                        <div role="status">
-                          {s === "download" ? (
-                            <>
-                              {total > 0 && (
-                                <progress max={total} value={received}>
-                                  {progress}%
-                                </progress>
-                              )}{" "}
-                              {total > 0
-                                ? t("update.megabytes", {
-                                    received: mb(received),
-                                    total: mb(total),
-                                  })
-                                : t("update.megabytesOnly", { received: mb(received) })}
-                            </>
-                          ) : (
-                            t(`update.stepHint.${s}`)
-                          )}
-                        </div>
-                      )}
+        <Modal
+          className="hd-update-dialog"
+          title={t("update.title", { version })}
+          onClose={() => setOpen(false)}
+          footer={
+            installing ? (
+              <button type="button" className="hd-button" onClick={() => setOpen(false)}>
+                {t("update.hide")}
+              </button>
+            ) : (
+              <>
+                {/* Progress and failures show in this dialog (the core's state), so no error label. */}
+                <ActionButton
+                  className="hd-button hd-button-primary"
+                  errorLabel={null}
+                  onAction={install}
+                >
+                  {error ? t("update.retry") : t("update.installNow")}
+                </ActionButton>
+                <button type="button" className="hd-button" onClick={() => setOpen(false)}>
+                  {error ? t("close") : t("update.notNow")}
+                </button>
+              </>
+            )
+          }
+        >
+          <div className="hd-modal-body">
+            {installing ? (
+              <ol className="hd-update-steps">
+                {STEPS.map((s, i) => (
+                  <li
+                    key={s}
+                    aria-current={i === stepIndex ? "step" : undefined}
+                    data-done={i < stepIndex}
+                  >
+                    <strong>
+                      {i < stepIndex ? "✓ " : ""}
+                      {i + 1}. {t(`update.steps.${s}`)}
+                    </strong>
+                    {i === stepIndex && (
+                      <div role="status">
+                        {s === "download" ? (
+                          <>
+                            {total > 0 && (
+                              <progress max={total} value={received}>
+                                {progress}%
+                              </progress>
+                            )}{" "}
+                            {total > 0
+                              ? t("update.megabytes", {
+                                  received: mb(received),
+                                  total: mb(total),
+                                })
+                              : t("update.megabytesOnly", { received: mb(received) })}
+                          </>
+                        ) : (
+                          t(`update.stepHint.${s}`)
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <>
+                {state.notes && (
+                  <section>
+                    <h3>{t("update.whatsNew")}</h3>
+                    <div className="hd-update-notes">{state.notes}</div>
+                  </section>
+                )}
+                <a href={state.notesUrl} target="_blank" rel="noreferrer">
+                  {t("update.fullNotes")}
+                </a>
+                <ol>
+                  {STEPS.map((s) => (
+                    <li key={s}>
+                      {t(`update.steps.${s}`)}: {t(`update.stepHint.${s}`)}
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <>
-                  {state.notes && (
-                    <section>
-                      <h3>{t("update.whatsNew")}</h3>
-                      <div className="hd-update-notes">{state.notes}</div>
-                    </section>
-                  )}
-                  <a href={state.notesUrl} target="_blank" rel="noreferrer">
-                    {t("update.fullNotes")}
-                  </a>
-                  <ol>
-                    {STEPS.map((s) => (
-                      <li key={s}>
-                        {t(`update.steps.${s}`)}: {t(`update.stepHint.${s}`)}
-                      </li>
-                    ))}
-                  </ol>
-                  {error && <ErrorText>{messageText(t, error)}</ErrorText>}
-                </>
-              )}
-            </div>
-            <footer className="hd-modal-footer">
-              {installing ? (
-                <button type="button" className="hd-button" onClick={() => setOpen(false)}>
-                  {t("update.hide")}
-                </button>
-              ) : (
-                <>
-                  {/* Progress and failures show in this dialog (the core's state), so no error label. */}
-                  <ActionButton
-                    className="hd-button hd-button-primary"
-                    errorLabel={null}
-                    onAction={install}
-                  >
-                    {error ? t("update.retry") : t("update.installNow")}
-                  </ActionButton>
-                  <button type="button" className="hd-button" onClick={() => setOpen(false)}>
-                    {error ? t("close") : t("update.notNow")}
-                  </button>
-                </>
-              )}
-            </footer>
+                {error && <ErrorText>{messageText(t, error)}</ErrorText>}
+              </>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );

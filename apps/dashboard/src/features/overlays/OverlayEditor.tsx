@@ -4,12 +4,11 @@
 // preview on the right, over a checkerboard or a screenshot of an OBS scene (#415). Escape or Back
 // closes it; with unsaved changes (#411) the parent asks first, and closing the window does too.
 // `handles` (drag and resize boxes for `rect` fields, #413) go over the preview, with a toggle.
-import { Badge, ErrorText } from "@hypedesk/ui";
+import { Badge, ErrorText, Modal } from "@hypedesk/ui";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
-import { trapFocus, useDismiss } from "../../components/dismiss.ts";
 import { errorText } from "../../lib/messages.ts";
 import { type Canvas, PreviewFrame } from "./PreviewFrame.tsx";
 
@@ -161,7 +160,6 @@ export function OverlayEditor({
   const [background, setBackground] = useState<string>();
   const [showHandles, setShowHandles] = useState(true);
   const back = useRef<HTMLButtonElement>(null);
-  useDismiss(onClose);
   useEffect(() => back.current?.focus(), []);
   useEffect(() => {
     if (!dirty) return;
@@ -171,13 +169,7 @@ export function OverlayEditor({
   }, [dirty]);
 
   return createPortal(
-    <div
-      className="hd-editor"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="hd-editor-title"
-      onKeyDown={trapFocus}
-    >
+    <Modal fullscreen className="hd-editor" aria-labelledby="hd-editor-title" onClose={onClose}>
       <div className="hd-editor-bar">
         <button ref={back} type="button" className="hd-button" onClick={onClose}>
           {t("overlayWidgets.editor.back")}
@@ -225,7 +217,7 @@ export function OverlayEditor({
           {showHandles && handles}
         </PreviewFrame>
       </div>
-    </div>,
+    </Modal>,
     document.body,
   );
 }
