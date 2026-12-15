@@ -4,7 +4,7 @@
 // preview on the right, over a checkerboard or a screenshot of an OBS scene (#415). Escape or Back
 // closes it; with unsaved changes (#411) the parent asks first, and closing the window does too.
 // `handles` (drag and resize boxes for `rect` fields, #413) go over the preview, with a toggle.
-import { Modal } from "@hypedesk/ui";
+import { Badge, ErrorText, Modal } from "@hypedesk/ui";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -120,11 +120,7 @@ function BackgroundPicker({
         </span>
       )}
       {shot === "pending" && <span role="status">{t("overlayWidgets.editor.shooting")}</span>}
-      {shot && shot !== "pending" && (
-        <span role="alert" className="hd-error">
-          {errorText(t, shot.error)}
-        </span>
-      )}
+      {shot && shot !== "pending" && <ErrorText as="span">{errorText(t, shot.error)}</ErrorText>}
     </div>
   );
 }
@@ -180,7 +176,7 @@ export function OverlayEditor({
         </button>
         <h2 id="hd-editor-title">{name}</h2>
         <span className="hd-muted">{widgetName}</span>
-        {dirty && <span className="hd-badge">{t("overlayWidgets.editor.unsavedBadge")}</span>}
+        {dirty && <Badge>{t("overlayWidgets.editor.unsavedBadge")}</Badge>}
         <fieldset aria-label={t("overlayWidgets.editor.canvas")} className="hd-editor-canvas">
           {CANVASES.map((c) => (
             <ActionButton

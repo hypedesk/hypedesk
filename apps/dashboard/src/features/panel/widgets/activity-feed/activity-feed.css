@@ -1,21 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Activity feed (#43), as the Activity panel of docs/mockups/claude-design/Main.png. Tokens only. */
-.hd-activity {
-  height: 100%;
-  overflow-y: auto;
-}
-.hd-activity:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-.hd-activity ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hd-activity-empty {
+.hd-activity > .hd-feed-empty {
   padding: 8px 10px;
-  margin: 0;
 }
 .hd-activity-row {
   display: flex;

@@ -2,6 +2,7 @@
 // Top gifters (#48): who gave the most this session, one leaderboard per platform and unit
 // (diamonds, bits, gifted subs, Kicks, gifted memberships, money per currency). Units and
 // currencies are never added together.
+import { FeedList } from "@hypedesk/ui";
 import {
   defineWidget,
   type Platform,
@@ -117,40 +118,39 @@ function TopGifters({ settings }: { settings: Settings }) {
       : t(`top-gifters.units.${b.type}`, { count: total });
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard (WCAG 2.1.1).
-    <section className="hd-top" aria-label={t("top-gifters.label")} tabIndex={0}>
-      {boards.length === 0 ? (
-        <p className="hd-muted hd-top-empty">{t("top-gifters.empty")}</p>
-      ) : (
-        boards.map((b) => {
-          const id = `${uid}-${b.key}`;
-          return (
-            <div key={b.key} className="hd-top-board">
-              <h3 id={id} className="hd-top-heading">
-                {t(`top-gifters.headings.${b.type}`, {
-                  platform: t(`platforms.${b.platform}`),
-                  currency: b.currency,
-                })}
-              </h3>
-              <ol aria-labelledby={id}>
-                {b.rows.map((r, i) => (
-                  <li key={r.user.id} className="hd-top-row">
-                    <span className="hd-top-rank" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <span className="hd-top-user">{r.user.displayName}</span>
-                    <span className="hd-top-platform">
-                      {r.service ?? t(`platforms.${b.platform}`)}
-                    </span>
-                    <span className="hd-top-value">{value(b, r.total)}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          );
-        })
-      )}
-    </section>
+    <FeedList
+      className="hd-top"
+      label={t("top-gifters.label")}
+      empty={boards.length === 0 && t("top-gifters.empty")}
+    >
+      {boards.map((b) => {
+        const id = `${uid}-${b.key}`;
+        return (
+          <div key={b.key} className="hd-top-board">
+            <h3 id={id} className="hd-top-heading">
+              {t(`top-gifters.headings.${b.type}`, {
+                platform: t(`platforms.${b.platform}`),
+                currency: b.currency,
+              })}
+            </h3>
+            <ol aria-labelledby={id}>
+              {b.rows.map((r, i) => (
+                <li key={r.user.id} className="hd-top-row">
+                  <span className="hd-top-rank" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="hd-top-user">{r.user.displayName}</span>
+                  <span className="hd-top-platform">
+                    {r.service ?? t(`platforms.${b.platform}`)}
+                  </span>
+                  <span className="hd-top-value">{value(b, r.total)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        );
+      })}
+    </FeedList>
   );
 }
 

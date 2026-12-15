@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): top bar (viewers, uptime, recording; layout and edit on Panel). Data comes from the
 // same host hooks widgets use.
-import { PlatformIcon } from "@hypedesk/ui";
+import { PlatformIcon, StatusDot } from "@hypedesk/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GridIcon, PencilIcon } from "../components/icons.tsx";
@@ -73,7 +73,7 @@ export function TopBar(props: TopBarProps) {
         )}
         {!compact && (
           <span className="hd-stat-label">
-            <span className={uptime === null ? "hd-dot hd-dot-off" : "hd-dot hd-dot-live"} />
+            <StatusDot live={uptime !== null} />
             {t("uptime")}
           </span>
         )}

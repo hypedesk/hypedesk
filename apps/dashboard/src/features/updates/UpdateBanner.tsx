@@ -4,8 +4,7 @@
 // (the core downloads and verifies the installer, starts it and stops; the page waits for the new
 // core to answer and reloads). The core only serves /api/update in the installed Windows build, so
 // anywhere else (dev, macOS) this renders nothing.
-
-import { Modal } from "@hypedesk/ui";
+import { ErrorText, Modal } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -314,11 +313,7 @@ export function UpdateBanner({
                     </li>
                   ))}
                 </ol>
-                {error && (
-                  <p role="alert" className="hd-error">
-                    {messageText(t, error)}
-                  </p>
-                )}
+                {error && <ErrorText>{messageText(t, error)}</ErrorText>}
               </>
             )}
           </div>

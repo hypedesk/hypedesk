@@ -73,3 +73,23 @@
     animation: none;
   }
 }
+
+/* FeedList: a scrolling feed panel, focusable so the keyboard can scroll it (WCAG 2.1.1). */
+.hd-feed {
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.hd-feed:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.hd-feed ul,
+.hd-feed ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-feed-empty {
+  margin: 0;
+}

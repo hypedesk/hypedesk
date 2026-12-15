@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // User card (#45): the chatter last clicked in the chat, with moderation through the WidgetHost
 // actions. Layout follows the User panel of docs/mockups/claude-design/Main.png.
-import { Avatar } from "@hypedesk/ui";
+import { Avatar, Badge, EmptyState, ErrorText } from "@hypedesk/ui";
 import { defineWidget, useSourceStatus, useWidgetActions } from "@hypedesk/widget-sdk";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,7 +51,7 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
           <circle cx="12" cy="8" r="4" />
           <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
         </svg>
-        <p className="hd-muted">{t("user-card.empty")}</p>
+        <EmptyState>{t("user-card.empty")}</EmptyState>
       </div>
     );
   return <Card key={`${user.platform}:${user.id}`} user={user} limit={settings.recentMessages} />;
@@ -121,9 +121,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
                 b.imageUrl ? (
                   <img key={b.id} src={b.imageUrl} alt={b.label} title={b.label} />
                 ) : (
-                  <span key={b.id} className="hd-badge">
-                    {b.label}
-                  </span>
+                  <Badge key={b.id}>{b.label}</Badge>
                 ),
               )}
             </p>
@@ -201,11 +199,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
           : {r}
         </p>
       ))}
-      {error && (
-        <p role="alert" className="hd-error">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText>{error}</ErrorText>}
 
       <h4 className="hd-user-heading">{t("user-card.recent")}</h4>
       <ul className="hd-user-messages" aria-label={t("user-card.recent")}>

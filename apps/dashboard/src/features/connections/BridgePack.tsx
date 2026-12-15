@@ -2,6 +2,7 @@
 // The HypeDesk Bridge action pack (#191, BRIEF §5 onboarding step 3): copy the import string or
 // download the .sb, the 3 import steps, and whether Streamer.bot has it. "Check again" re-reads it
 // (POST /api/streamerbot/bridge/check); the capabilities update without a restart.
+import { ErrorText, StatusDot } from "@hypedesk/ui";
 import type { Message } from "@hypedesk/widget-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,7 +71,7 @@ export function BridgePack({
           {/* A failed first check shows only the alert below, not "Checking…" (#337). */}
           {(check || !failed) && (
             <>
-              <span className={`hd-dot hd-dot-${check?.installed ? "connected" : "off"}`} />{" "}
+              <StatusDot status={check?.installed ? "connected" : "off"} />{" "}
               {check ? messageText(t, check.status) : t("bridgePack.checking")}
             </>
           )}
@@ -80,11 +81,7 @@ export function BridgePack({
           {t("bridgePack.checkAgain")}
         </ActionButton>
       </div>
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("bridgePack.errors.check")}
-        </p>
-      )}
+      {failed && <ErrorText>{t("bridgePack.errors.check")}</ErrorText>}
     </div>
   );
 }

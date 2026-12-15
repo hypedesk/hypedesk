@@ -2,7 +2,7 @@
 // First-launch wizard (#49, BRIEF §5 "Onboarding tour"), arranged as
 // docs/mockups/claude-design/Onboarding*.png: step list, step content, layout preview. Sources come
 // from auto-detection (#33, /api/detect), the selection and password from #161; presets from #40.
-import { Modal } from "@hypedesk/ui";
+import { Modal, StatusDot } from "@hypedesk/ui";
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -213,8 +213,14 @@ export function Onboarding({
     const d = detected?.[app];
     return (
       <li className="hd-onb-row">
-        <span
-          className={`hd-dot hd-dot-${d?.status === "not_found" || !d ? "off" : d.status === "detected" ? "connected" : "connecting"}`}
+        <StatusDot
+          status={
+            d?.status === "not_found" || !d
+              ? "off"
+              : d.status === "detected"
+                ? "connected"
+                : "connecting"
+          }
         />
         <div className="hd-onb-row-main">
           <strong>{t(`onboarding.sources.${app}.name`)}</strong>
@@ -255,7 +261,7 @@ export function Onboarding({
             {PLATFORMS.map((p) => (
               <label key={p} className="hd-onb-card">
                 <span className="hd-onb-card-head">
-                  <span className={`hd-dot hd-dot-${p}`} />
+                  <StatusDot platform={p} />
                   <strong>{t(`platforms.${p}`)}</strong>
                   <input
                     type="checkbox"
@@ -510,8 +516,14 @@ export function Onboarding({
             <ul className="hd-onb-detected">
               {(["streamerbot", "tikfinity"] as const).map((app) => (
                 <li key={app}>
-                  <span
-                    className={`hd-dot hd-dot-${detected?.[app].status === "detected" ? "connected" : detected?.[app].status === "auth_required" ? "connecting" : "off"}`}
+                  <StatusDot
+                    status={
+                      detected?.[app].status === "detected"
+                        ? "connected"
+                        : detected?.[app].status === "auth_required"
+                          ? "connecting"
+                          : "off"
+                    }
                   />
                   {t(`onboarding.sources.${app}.name`)} · {status(detected?.[app])}
                 </li>

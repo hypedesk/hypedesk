@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Activity feed (#43): follows, subs, gifts, bits, raids, TikTok gifts/likes/shares, Kicks, Super
 // Chats, memberships, donations and channel point redemptions (issue 203) from every source in one list, newest first.
+import { FeedList } from "@hypedesk/ui";
 import {
   defineWidget,
   platformValues,
@@ -129,35 +130,35 @@ function ActivityFeed({ settings }: { settings: Settings }) {
   const text = (e: StreamEvent) => eventText(t, e);
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable log must be reachable by keyboard (WCAG 2.1.1).
-    <div className="hd-activity" role="log" aria-label={t("activity-feed.label")} tabIndex={0}>
-      {shown.length === 0 ? (
-        <p className="hd-muted hd-activity-empty">{t("activity-feed.empty")}</p>
-      ) : (
-        <ul>
-          {shown.map((e) => (
-            <li key={e.id} className={`hd-activity-row hd-activity-${e.platform}`}>
-              <div className="hd-activity-body">
-                <div>
-                  <span className="hd-activity-user">
-                    {e.user?.displayName ?? t("activity-feed.anonymous")}
-                  </span>{" "}
-                  <span className="hd-activity-platform">
-                    {service(e) ?? t(`platforms.${e.platform}`)}
-                  </span>
-                </div>
-                <div className="hd-activity-text">{text(e)}</div>
+    <FeedList
+      className="hd-activity"
+      role="log"
+      label={t("activity-feed.label")}
+      empty={shown.length === 0 && t("activity-feed.empty")}
+    >
+      <ul>
+        {shown.map((e) => (
+          <li key={e.id} className={`hd-activity-row hd-activity-${e.platform}`}>
+            <div className="hd-activity-body">
+              <div>
+                <span className="hd-activity-user">
+                  {e.user?.displayName ?? t("activity-feed.anonymous")}
+                </span>{" "}
+                <span className="hd-activity-platform">
+                  {service(e) ?? t(`platforms.${e.platform}`)}
+                </span>
               </div>
-              <span
-                className={MONEY.has(e.type) ? "hd-activity-amount hd-money" : "hd-activity-amount"}
-              >
-                {amount(e, i18n.language)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+              <div className="hd-activity-text">{text(e)}</div>
+            </div>
+            <span
+              className={MONEY.has(e.type) ? "hd-activity-amount hd-money" : "hd-activity-amount"}
+            >
+              {amount(e, i18n.language)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </FeedList>
   );
 }
 
