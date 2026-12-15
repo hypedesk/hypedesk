@@ -1,17 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Top gifters (#48), as the "Top gifters this session" panel of docs/mockups/claude-design/Main.png. Tokens only. */
 .hd-top {
-  height: 100%;
-  overflow-y: auto;
   padding: 8px 10px;
-  box-sizing: border-box;
-}
-.hd-top:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-.hd-top-empty {
-  margin: 0;
 }
 .hd-top-board + .hd-top-board {
   margin-top: 10px;
@@ -23,9 +13,6 @@
   color: var(--color-text-secondary);
 }
 .hd-top ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;

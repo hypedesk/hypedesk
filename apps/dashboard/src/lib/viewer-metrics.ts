@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Viewer metrics from ViewerStats (#140, #44): one source for the top bar, the viewer metrics
 // widget and the session start top gifters counts from.
+import { storage, useNow } from "@hypedesk/ui";
 import { useViewerStats, type ViewerStats } from "@hypedesk/widget-sdk";
-import { useEffect, useState } from "react";
 
 const PLATFORMS = ["twitch", "kick", "tiktok", "youtube"] as const;
 
@@ -22,13 +22,7 @@ export const hms = (ms: number) => {
 
 /** HH:MM:SS since `start`, ticking every second; null without a start. */
 function useUptime(start: number | undefined): string | null {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (start === undefined) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [start]);
+  const now = useNow(1000, start !== undefined);
   return start === undefined ? null : hms(now - start);
 }
 
@@ -48,17 +42,9 @@ export type ViewerMode = "platforms" | "unified";
 const MODE_KEY = "hypedesk.viewerMode";
 
 export function readViewerMode(): ViewerMode {
-  try {
-    return localStorage.getItem(MODE_KEY) === "unified" ? "unified" : "platforms";
-  } catch {
-    return "platforms";
-  }
+  return storage.get(MODE_KEY) === "unified" ? "unified" : "platforms";
 }
 
 export function saveViewerMode(mode: ViewerMode) {
-  try {
-    localStorage.setItem(MODE_KEY, mode);
-  } catch {
-    // The choice then lasts for this session only.
-  }
+  storage.set(MODE_KEY, mode);
 }

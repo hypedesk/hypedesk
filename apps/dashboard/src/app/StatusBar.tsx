@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): status bar (sources, core address, theme). Data comes from the same host hooks
 // widgets use.
+import { StatusDot, useStore } from "@hypedesk/ui";
 import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk";
-import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContextName } from "../features/panel/layouts/layout.ts";
+import { useSourceLabel } from "../lib/format.ts";
 
 export interface StatusBarProps {
   context: ContextName;
@@ -19,8 +20,9 @@ export interface StatusBarProps {
 
 export function StatusBar(props: StatusBarProps) {
   const { t } = useTranslation();
+  const sourceLabel = useSourceLabel();
   const sources = useSourceStatus();
-  const online = useSyncExternalStore(props.coreConnected.subscribe, props.coreConnected.get);
+  const online = useStore(props.coreConnected);
   const compact = props.context !== "desktop";
   const connected = sources.filter((s) => s.status === "connected").length;
 
@@ -28,11 +30,7 @@ export function StatusBar(props: StatusBarProps) {
     <footer className="hd-statusbar">
       {online ? (
         sources.map((s) => {
-          const label = t("sourceState", {
-            platform: t(`platforms.${s.platform}`),
-            kind: t(`sourceKinds.${s.kind}`),
-            status: t(`connectionStatus.${s.status}`),
-          });
+          const label = t("sourceState", sourceLabel(s));
           return (
             <button
               key={s.id}
@@ -42,21 +40,21 @@ export function StatusBar(props: StatusBarProps) {
               aria-label={t("sourceDetails", { source: label })}
               onClick={props.onOpenConnections}
             >
-              <span className={`hd-dot hd-dot-${s.status}`} />
+              <StatusDot status={s.status} />
               {!compact && label}
             </button>
           );
         })
       ) : (
         <span className="hd-source">
-          <span className="hd-dot hd-dot-error" />
+          <StatusDot status="error" />
           {t("coreOffline")}
         </span>
       )}
       {props.saveMessage && (
         <span className="hd-source" role="status">
-          <span
-            className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}`}
+          <StatusDot
+            status={props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}
           />
           {t(props.saveMessage.code, props.saveMessage.params ?? {})}
         </span>

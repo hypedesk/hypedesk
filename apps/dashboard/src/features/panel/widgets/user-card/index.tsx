@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // User card (#45): the chatter last clicked in the chat, with moderation through the WidgetHost
 // actions. Layout follows the User panel of docs/mockups/claude-design/Main.png.
-import { Avatar } from "@hypedesk/ui";
+import { Avatar, Badge, EmptyState, ErrorText } from "@hypedesk/ui";
 import { defineWidget, useSourceStatus, useWidgetActions } from "@hypedesk/widget-sdk";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { z } from "zod";
 import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "../../../../components/action.tsx";
 import { UserIcon } from "../../../../components/icons.tsx";
+import { useTimeFormat } from "../../../../lib/format.ts";
 import { errorText } from "../../../../lib/messages.ts";
 import { type Moderation, moderationBlock } from "../../../../lib/moderation.ts";
 import { fragments } from "../chat/Chat.tsx";
@@ -49,7 +50,7 @@ function UserCard({ settings }: { settings: UserCardSettings }) {
     return (
       <div className="hd-user-empty" data-coachmark="moderation">
         <UserIcon />
-        <p className="hd-muted">{t("user-card.empty")}</p>
+        <EmptyState>{t("user-card.empty")}</EmptyState>
       </div>
     );
   return <Card key={`${user.platform}:${user.id}`} user={user} limit={settings.recentMessages} />;
@@ -98,11 +99,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
       unitDisplay: "short",
     }).format(s / size);
   };
-  const time = new Intl.DateTimeFormat(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+  const time = useTimeFormat();
   const roles = ROLES.filter((r) => user.roles[r]).map((r) => t(`user-card.roles.${r}`));
   const reasons = [...new Set(Object.values(off).filter(Boolean))];
 
@@ -119,9 +116,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
                 b.imageUrl ? (
                   <img key={b.id} src={b.imageUrl} alt={b.label} title={b.label} />
                 ) : (
-                  <span key={b.id} className="hd-badge">
-                    {b.label}
-                  </span>
+                  <Badge key={b.id}>{b.label}</Badge>
                 ),
               )}
             </p>
@@ -199,11 +194,7 @@ function Card({ user, limit }: { user: ChatUser; limit: number }) {
           : {r}
         </p>
       ))}
-      {error && (
-        <p role="alert" className="hd-error">
-          {error}
-        </p>
-      )}
+      {error && <ErrorText>{error}</ErrorText>}
 
       <h4 className="hd-user-heading">{t("user-card.recent")}</h4>
       <ul className="hd-user-messages" aria-label={t("user-card.recent")}>

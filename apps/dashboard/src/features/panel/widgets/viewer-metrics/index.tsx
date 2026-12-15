@@ -2,6 +2,7 @@
 // Viewer metrics (#44): viewers per platform, their total and live uptime, from ViewerStats.
 // Styled as the top bar stats of docs/mockups/claude-design/Main.png, for layouts (dock, mobile)
 // where the top bar is compact.
+import { StatusDot } from "@hypedesk/ui";
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -25,7 +26,7 @@ function ViewerMetrics() {
         <ul className="hd-metrics-platforms" aria-label={t("viewer-metrics.byPlatform")}>
           {byPlatform.map((s) => (
             <li key={s.platform} className="hd-platform">
-              <span className={`hd-dot hd-dot-${s.platform}`} />
+              <StatusDot platform={s.platform} />
               {t(`platforms.${s.platform}`)}
               <span
                 className="hd-mono"
@@ -45,7 +46,7 @@ function ViewerMetrics() {
           {uptime ?? "--:--:--"}
         </span>
         <span className="hd-stat-label">
-          <span className={uptime === null ? "hd-dot hd-dot-off" : "hd-dot hd-dot-live"} />
+          <StatusDot live={uptime !== null} />
           {t("uptime")}
         </span>
       </div>

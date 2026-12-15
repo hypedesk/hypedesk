@@ -3,10 +3,11 @@
 // and which sources the core starts. Both apply live; the core reconnects without a restart.
 // The HypeDesk Bridge action pack (#191) has its own Settings page (#343).
 
-import { Skeleton } from "@hypedesk/ui";
+import { ErrorText } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
 type Config = {
@@ -65,7 +66,7 @@ export function SourceSettings({
   return (
     <section>
       <p className="hd-muted">{t("sourceSettings.subtitle")}</p>
-      {!config && !failed && <Skeleton label={t("action.loading")} lines={2} />}
+      {!config && !failed && <Loading lines={2} />}
       {config?.startup?.available.map((id) => (
         <label key={id} className="hd-form-field">
           <span>
@@ -97,11 +98,7 @@ export function SourceSettings({
           {t("sourceSettings.save")}
         </ActionButton>
       </form>
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("sourceSettings.error")}
-        </p>
-      )}
+      {failed && <ErrorText>{t("sourceSettings.error")}</ErrorText>}
     </section>
   );
 }

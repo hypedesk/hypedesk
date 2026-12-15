@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Settings → Record session (#264): a debug switch that keeps every raw source frame in the captures
 // folder, plus the top bar badge that stays visible while it is on, so nobody forgets it.
+import { ErrorText, StatusDot } from "@hypedesk/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyableCode, CopyButton } from "../../components/action.tsx";
@@ -76,11 +77,7 @@ export function RecordSessionSettings(props: Props) {
           </CopyableCode>
         </p>
       )}
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("recordSession.error")}
-        </p>
-      )}
+      {failed && <ErrorText>{t("recordSession.error")}</ErrorText>}
     </section>
   );
 }
@@ -97,7 +94,7 @@ export function RecordingBadge(props: Props) {
         className="hd-stat-label"
         title={dir && `${t("recordSession.folder")} ${dir}`}
       >
-        <span className="hd-dot hd-dot-live" />
+        <StatusDot live />
         {t("recordSession.badge")}
       </span>
       {dir && (

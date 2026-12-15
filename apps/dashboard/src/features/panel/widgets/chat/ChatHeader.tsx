@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Platform chips in the chat's panel header (Main.png): quick toggles for the `platforms` setting.
+import { StatusDot } from "@hypedesk/ui";
 import {
   type Platform,
   platformValues,
@@ -34,7 +35,7 @@ export function ChatHeader({ settings, setSettings }: WidgetProps<ChatSettings>)
           pressed={settings.platforms.includes(p)}
           onClick={() => toggle(p)}
         >
-          <span className={`hd-dot hd-dot-${p}`} aria-hidden="true" />
+          <StatusDot platform={p} />
           {t(`chat.tags.${p}`)}
         </ToggleChip>
       ))}

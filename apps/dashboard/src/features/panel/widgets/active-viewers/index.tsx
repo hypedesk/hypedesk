@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Active viewers (#63): who was active in chat or events this session, most recent first.
 // Built from what is already on the bus; a user drops out after a few idle minutes.
-import { PlatformIcon } from "@hypedesk/ui";
+import { FeedList, PlatformIcon, useNow } from "@hypedesk/ui";
 import {
   defineWidget,
   platformValues,
@@ -93,10 +93,7 @@ function ActiveViewers({ settings }: WidgetProps<Settings>) {
     render();
   }, [since, viewers]);
   // Refresh "last seen" and drop idle users.
-  useEffect(() => {
-    const id = setInterval(render, TICK_MS);
-    return () => clearInterval(id);
-  }, []);
+  useNow(TICK_MS);
 
   const now = Date.now();
   const rows = activeViewers(viewers.values(), settings, now);
@@ -108,33 +105,34 @@ function ActiveViewers({ settings }: WidgetProps<Settings>) {
   const select = useChatStore((s) => s.select);
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard (WCAG 2.1.1).
-    <section className="hd-active" aria-label={t("active-viewers.label")} tabIndex={0}>
-      <h3 className="hd-active-count">{t("active-viewers.count", { count: rows.length })}</h3>
-      {rows.length === 0 ? (
-        <p className="hd-muted hd-active-empty">{t("active-viewers.empty")}</p>
-      ) : (
-        <ul>
-          {rows.map((v) => (
-            <li key={`${v.user.platform}:${v.user.id}`} className="hd-active-row">
-              <PlatformIcon platform={v.user.platform} label={t(`platforms.${v.user.platform}`)} />
-              <span className="hd-active-user">
-                <UserBadges user={v.user} />
-                <button type="button" className="hd-active-name" onClick={() => select(v.user)}>
-                  {v.user.displayName}
-                </button>
-              </span>
-              <span className="hd-active-meta">
-                {t("active-viewers.messages", { count: v.messages })}
-              </span>
-              <span className="hd-active-meta">
-                <time dateTime={new Date(v.lastSeen).toISOString()}>{ago(v.lastSeen)}</time>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <FeedList
+      className="hd-active"
+      label={t("active-viewers.label")}
+      header={
+        <h3 className="hd-active-count">{t("active-viewers.count", { count: rows.length })}</h3>
+      }
+      empty={rows.length === 0 && t("active-viewers.empty")}
+    >
+      <ul>
+        {rows.map((v) => (
+          <li key={`${v.user.platform}:${v.user.id}`} className="hd-active-row">
+            <PlatformIcon platform={v.user.platform} label={t(`platforms.${v.user.platform}`)} />
+            <span className="hd-active-user">
+              <UserBadges user={v.user} />
+              <button type="button" className="hd-active-name" onClick={() => select(v.user)}>
+                {v.user.displayName}
+              </button>
+            </span>
+            <span className="hd-active-meta">
+              {t("active-viewers.messages", { count: v.messages })}
+            </span>
+            <span className="hd-active-meta">
+              <time dateTime={new Date(v.lastSeen).toISOString()}>{ago(v.lastSeen)}</time>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </FeedList>
   );
 }
 

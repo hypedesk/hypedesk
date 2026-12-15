@@ -5,6 +5,7 @@
 // editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
+import { ErrorList } from "@hypedesk/ui";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
@@ -392,16 +393,7 @@ export function WidgetFieldsForm({
           <div key="">{rows(entries)}</div>
         ),
       )}
-      {shown.length > 0 && (
-        <div role="alert" className="hd-error">
-          <p>{t("overlayWidgets.form.invalid")}</p>
-          <ul>
-            {shown.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {shown.length > 0 && <ErrorList title={t("overlayWidgets.form.invalid")} items={shown} />}
       <div className="hd-field-row">
         <ActionButton type="submit" onAction={save} errorLabel={null}>
           {t("overlayWidgets.form.save")}

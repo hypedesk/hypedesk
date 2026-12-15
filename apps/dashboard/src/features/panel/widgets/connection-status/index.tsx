@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Connection status (#47): every source with its state, readable detail, manual reconnect and the
 // reason for each disabled capability. Rows as the "Connections" panel of docs/mockups/claude-design/Main.png.
+import { EmptyState, ErrorText, StatusDot } from "@hypedesk/ui";
 import {
   defineWidget,
   type SourceState,
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
 import { ReconnectIcon } from "../../../../components/icons.tsx";
+import { useSourceLabel } from "../../../../lib/format.ts";
 import { errorText, messageText } from "../../../../lib/messages.ts";
 import { NavigateContext } from "../../../../lib/routes.ts";
 import "./connection-status.css";
@@ -20,10 +22,8 @@ function SourceRow({ source: s }: { source: SourceState }) {
   const { t } = useTranslation();
   const { reconnect } = useWidgetActions();
   const [failure, setFailure] = useState<string | null>(null);
-  const name = t("connections.name", {
-    platform: t(`platforms.${s.platform}`),
-    kind: t(`sourceKinds.${s.kind}`),
-  });
+  const label = useSourceLabel()(s);
+  const name = t("connections.name", label);
   const unsupported = Object.entries(s.unsupported ?? {});
 
   const onReconnect = async () => {
@@ -39,10 +39,10 @@ function SourceRow({ source: s }: { source: SourceState }) {
   return (
     <li className="hd-connection" aria-label={name}>
       <div className="hd-connection-row">
-        <span className={`hd-dot hd-dot-${s.status}`} />
-        <span className="hd-connection-name">{t(`platforms.${s.platform}`)}</span>
+        <StatusDot status={s.status} />
+        <span className="hd-connection-name">{label.platform}</span>
         <span className="hd-muted">
-          {t(`sourceKinds.${s.kind}`)} · {t(`connectionStatus.${s.status}`)}
+          {label.kind} · {label.status}
         </span>
         <ActionButton
           className="hd-icon-button hd-connection-reconnect"
@@ -56,9 +56,9 @@ function SourceRow({ source: s }: { source: SourceState }) {
       </div>
       {s.detail && <p className="hd-connection-detail hd-muted">{messageText(t, s.detail)}</p>}
       {failure && (
-        <p className="hd-connection-detail hd-error" role="alert">
+        <ErrorText className="hd-connection-detail">
           {t("connections.reconnectFailed", { message: failure })}
-        </p>
+        </ErrorText>
       )}
       {unsupported.length > 0 && (
         <details className="hd-connection-detail">
@@ -97,7 +97,7 @@ function ConnectionStatus() {
   return (
     <div className="hd-connections-widget">
       {sources.length === 0 ? (
-        <p className="hd-panel-message">{t("connections.empty")}</p>
+        <EmptyState className="hd-panel-message">{t("connections.empty")}</EmptyState>
       ) : (
         <ul className="hd-connections" aria-label={t("connections.sources")}>
           {sources.map((s) => (

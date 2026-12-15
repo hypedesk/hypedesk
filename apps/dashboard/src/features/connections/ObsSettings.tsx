@@ -4,10 +4,11 @@
 // Also lists the URLs OBS can load as a Browser Source or Custom Browser Dock, with copy buttons (#265),
 // and, for the widget settings panel, one widget instance's URLs (#262).
 
-import { Skeleton } from "@hypedesk/ui";
+import { ErrorText } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyableCode, CopyButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
 type TestResult = "connected" | "wrong_password" | "unreachable";
@@ -186,14 +187,10 @@ export function ObsSettings({
           </form>
         </>
       ) : (
-        <Skeleton label={t("action.loading")} />
+        <Loading />
       )}
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("obsSettings.error")}
-        </p>
-      )}
+      {failed && <ErrorText>{t("obsSettings.error")}</ErrorText>}
     </section>
   );
 }
