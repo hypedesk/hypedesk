@@ -2,12 +2,13 @@
 // Alert queue (#59): the core's queue (now playing, up next, played) with pause, skip, clear and
 // replay. Its settings are a page of Alerts & overlays (issue 346, 440); the widget links there.
 // Media, sounds and texts per alert are the Alert Box overlay widget's fields (issue 312).
-import { PlatformIcon, Skeleton } from "@hypedesk/ui";
+import { EmptyState, PlatformIcon } from "@hypedesk/ui";
 import { type Alert, type AlertState, defineWidget, type Store } from "@hypedesk/widget-sdk";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
+import { Loading } from "../../../../components/Loading.tsx";
 import { noStore } from "../../../../lib/core-host.ts";
 import { sendJson } from "../../../../lib/messages.ts";
 import { NavigateContext } from "../../../../lib/routes.ts";
@@ -43,7 +44,7 @@ function AlertQueue() {
   const store = useContext(AlertsContext);
   const state = useSyncExternalStore(store.subscribe, store.get);
   const navigate = useContext(NavigateContext);
-  if (!state) return <Skeleton label={t("action.loading")} />;
+  if (!state) return <Loading />;
   const upcoming = t("alert-queue.upcoming", { count: state.queue.length });
   return (
     <div className="hd-alerts">
@@ -82,7 +83,7 @@ function AlertQueue() {
       </section>
       <section aria-label={t("alert-queue.history")}>
         <h3>{t("alert-queue.history")}</h3>
-        {state.history.length === 0 && <p className="hd-muted">{t("alert-queue.noHistory")}</p>}
+        {state.history.length === 0 && <EmptyState>{t("alert-queue.noHistory")}</EmptyState>}
         <ul className="hd-alerts-list">
           {state.history.map((a) => (
             <li key={a.id}>

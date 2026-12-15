@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App chrome (#133): status bar (sources, core address, theme). Data comes from the same host hooks
 // widgets use.
+import { StatusDot } from "@hypedesk/ui";
 import { type Message, type Store, useSourceStatus } from "@hypedesk/widget-sdk";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,21 +43,21 @@ export function StatusBar(props: StatusBarProps) {
               aria-label={t("sourceDetails", { source: label })}
               onClick={props.onOpenConnections}
             >
-              <span className={`hd-dot hd-dot-${s.status}`} />
+              <StatusDot status={s.status} />
               {!compact && label}
             </button>
           );
         })
       ) : (
         <span className="hd-source">
-          <span className="hd-dot hd-dot-error" />
+          <StatusDot status="error" />
           {t("coreOffline")}
         </span>
       )}
       {props.saveMessage && (
         <span className="hd-source" role="status">
-          <span
-            className={`hd-dot hd-dot-${props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}`}
+          <StatusDot
+            status={props.saveMessage.code === "layoutSave.recovered" ? "connected" : "error"}
           />
           {t(props.saveMessage.code, props.saveMessage.params ?? {})}
         </span>

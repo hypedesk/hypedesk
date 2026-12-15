@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // "Add widget" side panel (BRIEF §5 "Layouts"): the registry's catalog, searchable and filtered by category.
+import { Badge } from "@hypedesk/ui";
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -100,9 +101,7 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
                 <h3>{w.name}</h3>
                 <p className="hd-muted">{w.description}</p>
               </div>
-              <span className="hd-badge">
-                {w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}
-              </span>
+              <Badge>{w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}</Badge>
               <button
                 type="button"
                 className="hd-button hd-button-primary"

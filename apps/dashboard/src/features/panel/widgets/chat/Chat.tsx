@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PlatformIcon } from "@hypedesk/ui";
+import { EmptyState, PlatformIcon } from "@hypedesk/ui";
 import { type ChatMessage, useSourceStatus, type WidgetProps } from "@hypedesk/widget-sdk";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -157,7 +157,7 @@ export function Chat({ settings }: WidgetProps<ChatSettings>) {
         onClick={onClick}
       >
         {messages.length === 0 ? (
-          <p className="hd-chat-empty">{t("chat.empty")}</p>
+          <EmptyState className="hd-chat-empty">{t("chat.empty")}</EmptyState>
         ) : (
           <div className="hd-chat-inner" style={{ height: list.getTotalSize() }}>
             {items.map((row) => {

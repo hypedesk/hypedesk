@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Alerts & overlays → Alerts (#346, #440): the alert queue's settings (types per platform, duration,
 // minimums). They live in the core, so every Alert queue widget and the OBS overlay share them.
-import { PlatformIcon, Skeleton } from "@hypedesk/ui";
+import { ErrorText, PlatformIcon } from "@hypedesk/ui";
 import { type AlertConfig, platformValues, streamEventTypeValues } from "@hypedesk/widget-sdk";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { sendJson } from "../../lib/messages.ts";
 import "./overlays.css";
 
@@ -19,13 +20,8 @@ export function AlertSettings() {
   useEffect(() => {
     api<AlertConfig>("GET").then(setConfig, () => setConfig(null));
   }, []);
-  if (config === undefined) return <Skeleton label={t("action.loading")} lines={4} />;
-  if (config === null)
-    return (
-      <p role="alert" className="hd-error">
-        {t("alert-queue.settings.loadFailed")}
-      </p>
-    );
+  if (config === undefined) return <Loading lines={4} />;
+  if (config === null) return <ErrorText>{t("alert-queue.settings.loadFailed")}</ErrorText>;
   const toggle = (p: (typeof platformValues)[number], type: string, on: boolean) =>
     setConfig({
       ...config,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Import a layout from a file or pasted JSON, validated against layout.schema.json, with a preview
 // (docs/mockups/claude-design/ImportLayout.png; import from a URL is the community flow, #85).
+import { StatusDot } from "@hypedesk/ui";
 import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import {
   CONTEXTS,
@@ -119,7 +120,7 @@ export function ImportLayout(props: {
                       <ul>
                         {Object.entries(layout.widgets).map(([id, w]) => (
                           <li key={id} data-missing={warnings.missing.has(id) || undefined}>
-                            <span className="hd-dot" />
+                            <StatusDot />
                             {widgetName(w.widget, props.registry.get(w.widget)?.name)}
                             <span className="hd-spacer" />
                             {warnings.missing.has(id) && (

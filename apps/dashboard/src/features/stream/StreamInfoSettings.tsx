@@ -2,10 +2,11 @@
 // Settings → Stream info (#311): which platform's category is the game overlay widgets show, and a
 // manual game and title that win until cleared.
 
-import { Skeleton } from "@hypedesk/ui";
+import { ErrorText } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Loading } from "../../components/Loading.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
 const MAIN = ["twitch", "kick", "tiktok"] as const;
@@ -146,13 +147,9 @@ export function StreamInfoSettings({
           </form>
         </>
       ) : failed ? null : (
-        <Skeleton label={t("action.loading")} />
+        <Loading />
       )}
-      {failed && (
-        <p role="alert" className="hd-error">
-          {t("streamInfo.loadError")}
-        </p>
-      )}
+      {failed && <ErrorText>{t("streamInfo.loadError")}</ErrorText>}
     </section>
   );
 }
