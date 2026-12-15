@@ -3,16 +3,16 @@
 .hd-alerts {
   height: 100%;
   overflow-y: auto;
-  padding: 8px 10px;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
+  gap: calc(var(--spacing) * 2);
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 .hd-alerts h3 {
-  margin: 0 0 4px;
-  font-size: 11px;
+  margin: 0 0 calc(var(--spacing) * 1);
+  font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -20,7 +20,7 @@
   margin: 0;
 }
 .hd-alerts-now {
-  padding: 6px 8px;
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
   border-radius: var(--radius-control);
   background: var(--color-bg-panel-header);
   border-left: 3px solid var(--color-accent);
@@ -28,7 +28,7 @@
 .hd-alerts-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: calc(var(--spacing) * 1.5);
 }
 .hd-alerts-list {
   margin: 0;
@@ -36,19 +36,19 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: calc(var(--spacing) * 1);
 }
 .hd-alerts-list li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: calc(var(--spacing) * 1.5);
 }
 .hd-alerts-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--spacing) * 1.5);
   min-width: 0;
   overflow-wrap: anywhere;
 }

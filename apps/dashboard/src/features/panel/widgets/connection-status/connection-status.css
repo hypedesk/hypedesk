@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing) * 1.5);
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
   overflow: auto;
   flex: 1;
   min-height: 0;
@@ -35,7 +35,7 @@
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--hd-font-scale, 1));
 }
 
 .hd-connection-row {
@@ -59,7 +59,7 @@
 }
 
 .hd-connection-row .hd-muted {
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
   white-space: nowrap;
 }
 
@@ -72,7 +72,7 @@
 
 .hd-connection-detail {
   margin: 0 0 0 calc(var(--spacing) * 3.75);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
 .hd-connection-detail ul {

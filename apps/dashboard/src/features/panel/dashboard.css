@@ -37,7 +37,7 @@
   /* dockview paints the overlay border from the shorthand; -color only feeds the tab line (#372). */
   --dv-drag-over-border: 2px solid var(--color-accent);
   --dv-drag-over-border-color: var(--color-accent);
-  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-tabs-and-actions-container-font-size: calc(12px * var(--hd-font-scale, 1));
   --dv-tabs-and-actions-container-height: 32px;
 }
 
@@ -270,7 +270,7 @@ html[data-canvas="v"] .hd-widget-view {
   float: left;
   padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3) calc(var(--spacing) * 0.5);
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 @media (prefers-reduced-motion: no-preference) {
   .hd-group-menu .hd-menu {
@@ -369,7 +369,7 @@ html[data-canvas="v"] .hd-widget-view {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: calc(13px * var(--hd-font-scale, 1));
 }
 .hd-edit-bar .hd-button {
   height: 28px;
