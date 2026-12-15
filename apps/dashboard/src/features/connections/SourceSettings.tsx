@@ -3,7 +3,7 @@
 // and which sources the core starts. Both apply live; the core reconnects without a restart.
 // The HypeDesk Bridge action pack (#191) has its own Settings page (#343).
 
-import { ErrorText } from "@hypedesk/ui";
+import { ErrorText, FormField } from "@hypedesk/ui";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
@@ -68,32 +68,37 @@ export function SourceSettings({
       <p className="hd-muted">{t("sourceSettings.subtitle")}</p>
       {!config && !failed && <Loading lines={2} />}
       {config?.startup?.available.map((id) => (
-        <label key={id} className="hd-form-field">
-          <span>
+        <FormField
+          inline
+          key={id}
+          label={t(`sourceSettings.ids.${id.replace(":", "_")}`, { defaultValue: id })}
+        >
+          {(a11y) => (
             <input
+              {...a11y}
               type="checkbox"
               checked={config.startup?.enabled.includes(id) ?? false}
               onChange={(e) => toggle(id, e.target.checked)}
-            />{" "}
-            {t(`sourceSettings.ids.${id.replace(":", "_")}`, { defaultValue: id })}
-          </span>
-        </label>
+            />
+          )}
+        </FormField>
       ))}
       <form onSubmit={(e: FormEvent) => e.preventDefault()}>
-        <label className="hd-form-field">
-          {t("sourceSettings.password")}
-          <input
-            className="hd-input"
-            type="password"
-            autoComplete="off"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <FormField label={t("sourceSettings.password")} hint={t("sourceSettings.passwordHint")}>
+          {(a11y) => (
+            <input
+              {...a11y}
+              className="hd-input"
+              type="password"
+              autoComplete="off"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
+        </FormField>
         <p>
           <strong>{isSet ? t("sourceSettings.set") : t("sourceSettings.notSet")}</strong>
         </p>
-        <p className="hd-muted">{t("sourceSettings.passwordHint")}</p>
         <ActionButton type="submit" disabled={!password} onAction={savePassword} errorLabel={null}>
           {t("sourceSettings.save")}
         </ActionButton>
