@@ -9,7 +9,10 @@ import "./quick-notes.css";
 const SAVE_DELAY_MS = 800;
 
 const settingsSchema = z.object({
-  text: z.string().max(20_000).meta({ title: "Text", description: "The notes themselves." }),
+  text: z
+    .string()
+    .max(20_000)
+    .meta({ title: "Text", description: "The notes themselves.", multiline: true }),
 });
 type Settings = z.infer<typeof settingsSchema>;
 
@@ -30,6 +33,12 @@ function QuickNotes({ settings, setSettings }: WidgetProps<Settings>) {
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: flush reads refs only.
   useEffect(() => flush, []);
+
+  // The text changed elsewhere (#517): Discard, the settings form, another window. An edit not saved
+  // yet stays, and is saved over it.
+  useEffect(() => {
+    if (pending.current === null) setText(settings.text);
+  }, [settings.text]);
 
   return (
     <textarea
