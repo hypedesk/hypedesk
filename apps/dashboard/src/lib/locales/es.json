@@ -180,7 +180,6 @@
     "urlLabel": "URL del tema (https)",
     "load": "Cargar",
     "previewing": "Vista previa: {{name}}",
-    "valid": "Válido según theme.schema.json",
     "apply": "Aplicar",
     "discard": "Descartar",
     "errors": {
@@ -195,7 +194,8 @@
       "timeout": "El servidor tardó demasiado en responder.",
       "unknown_theme": "Ese tema no está instalado.",
       "unknown": "Algo salió mal ({{code}})."
-    }
+    },
+    "json": "JSON de {{name}}"
   },
   "activity-feed": {
     "label": "Actividad",
@@ -480,13 +480,8 @@
     "notSet": "Sin configurar",
     "save": "Guardar",
     "error": "No se pudo guardar. ¿Está corriendo el core?",
-    "ids": {
-      "twitch_streamerbot": "Twitch (Streamer.bot)",
-      "kick_streamerbot": "Kick (Streamer.bot)",
-      "youtube_streamerbot": "YouTube (Streamer.bot)",
-      "donations_streamerbot": "Donaciones (Streamer.bot)",
-      "tiktok_tikfinity": "TikTok (TikFinity)"
-    }
+    "platforms": "Plataformas",
+    "via": "Vía {{kind}}"
   },
   "obsSettings": {
     "title": "OBS",
@@ -521,7 +516,8 @@
       "hint": "Agregá este widget a OBS como Fuente de navegador, con fondo transparente y el tema activo. Usá la URL vertical en un lienzo de Aitum Vertical (9:16).",
       "copy": "Copiar URL para OBS",
       "copyVertical": "Copiar URL para un lienzo vertical"
-    }
+    },
+    "connection": "Conexión"
   },
   "go-live": {
     "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",
@@ -1040,7 +1036,8 @@
     "saveOverride": "Guardar ajuste manual",
     "clearOverride": "Borrar ajuste manual",
     "error": "No se pudo guardar. ¿Está corriendo el core?",
-    "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?"
+    "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?",
+    "noData": "Todavía sin categoría ni título"
   },
   "streamInfoApply": {
     "heading": "Título y categoría en las plataformas",

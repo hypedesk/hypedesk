@@ -34,7 +34,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing) * 0.5);
-  padding: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 2);
   background: var(--color-bg-panel);
   border-right: 1px solid var(--color-border-default);
   overflow-y: auto;
@@ -63,10 +63,10 @@
 .hd-rail-item {
   display: flex;
   align-items: center;
-  gap: calc(var(--spacing) * 1.5);
+  gap: calc(var(--spacing) * 2.5);
   min-height: 40px;
   box-sizing: border-box;
-  padding: 0 calc(var(--spacing) * 1.25);
+  padding: 0 calc(var(--spacing) * 2.5);
   border-radius: var(--radius-control);
   color: var(--color-text-secondary);
   text-decoration: none;
@@ -87,6 +87,29 @@
   box-shadow: inset 3px 0 0 var(--color-accent);
   color: var(--color-text-primary);
   font-weight: 600;
+}
+
+.hd-rail-item[aria-current="page"] svg {
+  color: var(--color-accent);
+}
+
+/* Expanded, the badge sits at the end of the row, so it never covers the icon (#515). */
+.hd-rail:not([data-collapsed]) .hd-rail-icon {
+  position: static;
+}
+.hd-rail:not([data-collapsed]) .hd-rail-item {
+  position: relative;
+}
+.hd-rail:not([data-collapsed]) .hd-rail-badge {
+  top: 50%;
+  left: auto;
+  right: calc(var(--spacing) * 2);
+  transform: translateY(-50%);
+}
+.hd-rail:not([data-collapsed]) .hd-rail-dot {
+  top: 50%;
+  right: calc(var(--spacing) * 3);
+  transform: translateY(-50%);
 }
 
 .hd-rail-item:focus-visible {
@@ -131,7 +154,7 @@
 /* Panel's activity badge (#439): events since the user left; its count is in the link's name. */
 .hd-rail-badge {
   position: absolute;
-  top: -6px;
+  top: -8px;
   left: 12px;
   min-width: 16px;
   height: 16px;
@@ -205,13 +228,53 @@
 }
 
 .hd-button {
-  background: var(--color-bg-panel);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 1.5);
+  min-height: 28px;
+  background: var(--color-bg-panel-header);
   color: var(--color-text-primary);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
-  padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5);
   font: inherit;
+  font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.hd-button:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-text-secondary);
+}
+
+.hd-button:active {
+  background: var(--color-bg-app);
+}
+
+.hd-button:disabled {
+  opacity: 0.5;
+  background: var(--color-bg-panel-header);
+  border-color: var(--color-border-default);
+  cursor: not-allowed;
+}
+
+/* Running (ActionButton): dimmed by its spinner, not by the disabled look. */
+.hd-button[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hd-button,
+  .hd-icon-button,
+  .hd-input,
+  .hd-rail-item {
+    transition: 120ms ease-out;
+    transition-property: background-color, border-color, color, filter;
+  }
 }
 
 .hd-button[aria-pressed="true"] {
@@ -221,6 +284,7 @@
 
 .hd-button:focus-visible {
   outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .hd-panel > .hd-dashboard {
@@ -229,12 +293,27 @@
 }
 
 .hd-input {
+  box-sizing: border-box;
+  min-height: 30px;
   background: var(--color-bg-app);
   color: var(--color-text-primary);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
-  padding: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
   font: inherit;
+}
+
+.hd-input:hover:enabled {
+  border-color: var(--color-text-secondary);
+}
+
+.hd-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hd-input::placeholder {
+  color: var(--color-text-secondary);
 }
 
 .hd-input[aria-invalid="true"] {
@@ -246,19 +325,29 @@
   outline: 2px solid var(--color-accent);
 }
 
-.hd-badge {
-  font-family: var(--font-mono);
-  font-size: calc(11px * var(--hd-font-scale, 1));
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
-  padding: 0 calc(var(--spacing) * 1);
-}
-
-.hd-button-primary {
+.hd-button-primary,
+.hd-button-primary:hover,
+.hd-button-primary:active,
+.hd-button-primary:disabled {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+/* The accent has no hover token; a filter works for every theme. */
+.hd-button-primary:hover:enabled {
+  filter: brightness(1.1);
+}
+.hd-button-primary:active:enabled {
+  filter: brightness(0.92);
+}
+
+/* Ends, deletes or disconnects something: red text, filled only on hover. */
+.hd-button-danger {
+  color: var(--color-danger);
+}
+.hd-button-danger:hover:enabled {
+  border-color: var(--color-danger);
 }
 
 .hd-button-primary[aria-pressed="true"] {
@@ -634,11 +723,19 @@ button.hd-source:hover {
 
 .hd-badge {
   margin-inline-start: calc(var(--spacing) * 1);
-  padding: 0 calc(var(--spacing) * 1);
-  border: 1px solid var(--color-accent);
+  padding: 0 calc(var(--spacing) * 1.25);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-control);
-  color: var(--color-accent);
-  font-size: 0.8em;
+  background: var(--color-bg-panel-header);
+  color: var(--color-text-secondary);
+  font-size: calc(11px * var(--hd-font-scale, 1));
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hd-badge-ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
 }
 
 .hd-field-row {

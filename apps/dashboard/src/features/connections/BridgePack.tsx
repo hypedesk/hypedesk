@@ -43,7 +43,7 @@ export function BridgePack() {
   };
 
   return (
-    <div>
+    <div className="hd-bridge">
       <p>{t("bridgePack.intro")}</p>
       <div className="hd-onb-inline">
         <CopyButton text={importString} errorLabel={t("bridgePack.errors.copy")}>
@@ -57,7 +57,7 @@ export function BridgePack() {
           {t("bridgePack.download")}
         </a>
       </div>
-      <ol>
+      <ol className="hd-steps">
         <li>{t("bridgePack.steps.get")}</li>
         <li>{t("bridgePack.steps.import")}</li>
         <li>{t("bridgePack.steps.check")}</li>

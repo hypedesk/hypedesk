@@ -16,8 +16,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 2);
+  gap: calc(var(--spacing) * 5);
+  padding: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
   background: var(--color-bg-panel);
   border-right: 1px solid var(--color-border-default);
 }
@@ -30,11 +30,14 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
 }
 
 .hd-settings-group-label {
-  margin: 0 0 calc(var(--spacing) * 0.5);
-  padding-inline: calc(var(--spacing) * 1.5);
+  margin: 0 0 calc(var(--spacing) * 1.5);
+  padding-inline: calc(var(--spacing) * 2.5);
   font-size: calc(11px * var(--hd-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -43,13 +46,14 @@
 }
 
 .hd-settings-item {
-  display: block;
+  display: flex;
+  align-items: center;
   text-decoration: none;
   width: 100%;
-  min-height: 28px;
+  min-height: 32px;
   box-sizing: border-box;
   text-align: start;
-  padding: calc(var(--spacing) * 0.75) calc(var(--spacing) * 1.5);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5);
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -77,21 +81,20 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+  padding: calc(var(--spacing) * 8);
 }
 
 .hd-settings-page h1 {
-  margin: 0 0 calc(var(--spacing) * 3);
-  font-size: calc(20px * var(--hd-font-scale, 1));
+  margin: 0 0 calc(var(--spacing) * 5);
+  font-size: calc(22px * var(--hd-font-scale, 1));
   font-weight: 600;
+  line-height: 1.2;
 }
 
+/* A page change moves focus here so screen readers announce it. It is not a control (tabindex -1),
+   so it takes no ring (#515). */
 .hd-settings-page h1:focus {
   outline: none;
-}
-
-.hd-settings-page h1:focus-visible {
-  outline: 2px solid var(--color-accent);
 }
 
 .hd-settings-body {
@@ -99,7 +102,121 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(var(--spacing) * 2);
+  gap: calc(var(--spacing) * 4);
+  line-height: 1.5;
+}
+
+/* One titled group of a page (Card.tsx). */
+.hd-settings-body .hd-card {
+  gap: calc(var(--spacing) * 3);
+  margin: 0;
+  padding: calc(var(--spacing) * 5);
+  background: var(--color-bg-panel);
+}
+
+.hd-settings-body .hd-card > .hd-button {
+  align-self: flex-start;
+}
+
+.hd-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+}
+
+.hd-card-hint {
+  flex-basis: 100%;
+}
+
+/* Rows of a card: icon, name and detail, then a status or a switch. */
+.hd-card .hd-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hd-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  min-height: 44px;
+  padding-block: calc(var(--spacing) * 1.5);
+  box-sizing: border-box;
+}
+
+.hd-row + .hd-row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.hd-row > .hd-platform {
+  font-size: calc(18px * var(--hd-font-scale, 1));
+}
+
+.hd-row > .hd-platform svg {
+  width: 1em;
+  height: 1em;
+}
+
+.hd-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: inherit;
+}
+
+.hd-row-main > :first-child {
+  font-weight: 600;
+}
+
+.hd-row-main .hd-muted {
+  font-size: calc(12px * var(--hd-font-scale, 1));
+  overflow-wrap: anywhere;
+}
+
+.hd-state {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  font-size: calc(12px * var(--hd-font-scale, 1));
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.hd-state > :last-child {
+  display: inline-block;
+}
+.hd-state > :last-child::first-letter {
+  text-transform: uppercase;
+}
+
+.hd-url-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 1);
+}
+
+.hd-now {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border-inline-start: 3px solid var(--color-accent);
+  background: var(--color-bg-app);
+}
+
+.hd-settings-body .hd-bridge {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+}
+
+.hd-settings-body .hd-steps {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+  margin: 0;
+  padding-inline-start: calc(var(--spacing) * 5);
 }
 
 .hd-settings-body > *,
@@ -114,24 +231,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(var(--spacing) * 1);
+  gap: calc(var(--spacing) * 3);
 }
 
 /* Consecutive forms (OBS password, then URL) read as separate groups. */
 .hd-settings-body form:not(.hd-theme-url) + form {
-  margin-block-start: calc(var(--spacing) * 2);
+  padding-block-start: calc(var(--spacing) * 4);
+  border-top: 1px solid var(--color-border-default);
 }
 
 .hd-settings-body form > .hd-field-row {
   align-self: stretch;
-}
-
-/* The moved components' own sections lay out like the page body. */
-.hd-settings-body > section:not(.hd-themes) {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--spacing) * 1.5);
+  gap: calc(var(--spacing) * 2);
 }
 
 .hd-settings-body h2 {
@@ -148,25 +259,8 @@
   margin: 0;
 }
 
-.hd-settings-body form > :not(button, .hd-button) + * {
-  margin-top: calc(var(--spacing) * 1.5);
-}
-
 .hd-settings-body code {
   overflow-wrap: anywhere;
-}
-
-.hd-settings-body input[type="checkbox"] {
-  accent-color: var(--color-accent);
-}
-
-.hd-settings-body input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--color-accent);
-}
-
-.hd-settings-body .hd-themes {
-  border-top: 0;
-  padding-top: 0;
 }
 
 /* Dock and phone (#350, #439): the section covers the main area, like on desktop, so the top bar
@@ -201,7 +295,20 @@
 }
 
 .hd-settings[data-compact] .hd-settings-page {
-  padding: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3);
+}
+
+.hd-settings[data-compact] .hd-settings-body {
+  gap: calc(var(--spacing) * 3);
+}
+
+.hd-settings[data-compact] .hd-card {
+  padding: calc(var(--spacing) * 3);
+}
+
+/* Touch targets (BRIEF §6 v26). */
+.hd-settings[data-compact] .hd-settings-item {
+  min-height: 44px;
 }
 
 .hd-settings[data-compact] .hd-settings-page h1 {
@@ -215,8 +322,8 @@
   align-items: flex-start;
   gap: calc(var(--spacing) * 2);
 }
-.hd-updates p {
-  margin: 0;
+.hd-updates-version {
+  font-size: calc(16px * var(--hd-font-scale, 1));
 }
 .hd-updates .hd-update {
   align-self: stretch;

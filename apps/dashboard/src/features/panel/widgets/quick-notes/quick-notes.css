@@ -10,7 +10,7 @@
   border: none;
   resize: none;
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   font: inherit;
   font-size: calc(13px * var(--hd-font-scale, 1));
   line-height: 1.5;
