@@ -51,7 +51,7 @@ import { useAwayEvents } from "./activity-badge.ts";
 import { followCore } from "./follow-core.ts";
 import { Coachmarks } from "./onboarding/Coachmarks.tsx";
 import { Onboarding } from "./onboarding/Onboarding.tsx";
-import { Rail } from "./Rail.tsx";
+import { StatusRail } from "./Rail.tsx";
 import { SectionView } from "./SectionView.tsx";
 import { ShortcutHelp } from "./ShortcutHelp.tsx";
 import { StatusBar } from "./StatusBar.tsx";
@@ -93,9 +93,11 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   });
   const [viewerMode, setViewerMode] = useState(readViewerMode);
   // Before the rail, Settings remembered its page (#343), which may now live in another section:
-  // the URL says the page now (#438), so the old key is dropped (#442).
+  // the URL says the page now (#438), so the old key is dropped (#442). The rail no longer collapses
+  // (#539), so its key goes too.
   useEffect(() => {
     storage.set("hypedesk.settingsPage", null);
+    storage.set("hypedesk.railCollapsed", null);
   }, []);
   // Sections (BRIEF §6 v26, #438): the URL says which one is shown.
   const pathname = usePathname();
@@ -433,7 +435,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               {context === "desktop" && !onUpdates && <UpdateBanner />}
               <div className="hd-body">
                 {!compact && (
-                  <Rail
+                  <StatusRail
                     sections={sections}
                     current={route.section}
                     onNavigate={go}
@@ -493,7 +495,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
               />
               {/* Dock and phone: the rail is a bottom icon bar, below the status bar (#439). */}
               {compact && (
-                <Rail
+                <StatusRail
                   sections={sections}
                   current={route.section}
                   onNavigate={go}

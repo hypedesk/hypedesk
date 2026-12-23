@@ -1294,11 +1294,11 @@
   },
   "rail": {
     "label": "Sections",
-    "collapse": "Collapse navigation",
-    "expand": "Expand navigation",
     "newEvents_one": "{{count}} new event",
     "newEvents_other": "{{count}} new events",
-    "updateAvailable": "update available"
+    "updateAvailable": "update available",
+    "live": "live",
+    "sourceDown": "a source is disconnected"
   },
   "sectionNav": {
     "backToMenu": "Back to {{section}}",

@@ -27,48 +27,45 @@
   visibility: hidden;
 }
 
+/* One fixed rail (#539): an icon with its short label below, as in the bottom bar. */
 .hd-rail {
   flex-shrink: 0;
-  width: 200px;
+  width: calc(88px * var(--hd-font-scale, 1));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 0.5);
-  padding: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 1.5) 0;
   background: var(--color-bg-panel);
   border-right: 1px solid var(--color-border-default);
-  overflow-y: auto;
-}
-
-.hd-rail[data-collapsed] {
-  width: 56px;
+  overflow: hidden auto;
 }
 
 .hd-rail-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 0.5);
+}
+
+.hd-rail-list li {
+  padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1);
 }
 
 /* Settings sits at the bottom, apart from the feature sections. */
 .hd-rail-bottom {
   margin-top: auto;
-  padding-top: calc(var(--spacing) * 1);
-  border-top: 1px solid var(--color-border-default);
 }
 
 .hd-rail-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: calc(var(--spacing) * 2.5);
-  min-height: 40px;
+  justify-content: center;
+  gap: calc(var(--spacing) * 1);
+  min-height: 54px;
   box-sizing: border-box;
-  padding: 0 calc(var(--spacing) * 2.5);
   border-radius: var(--radius-control);
   color: var(--color-text-secondary);
+  font-size: calc(11px * var(--hd-font-scale, 1));
   text-decoration: none;
   white-space: nowrap;
 }
@@ -84,32 +81,16 @@
 
 .hd-rail-item[aria-current="page"] {
   background: var(--color-bg-panel-header);
-  box-shadow: inset 3px 0 0 var(--color-accent);
   color: var(--color-text-primary);
   font-weight: 600;
 }
 
-.hd-rail-item[aria-current="page"] svg {
-  color: var(--color-accent);
+.hd-rail .hd-rail-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
-/* Expanded, the badge sits at the end of the row, so it never covers the icon (#515). */
-.hd-rail:not([data-collapsed]) .hd-rail-icon {
-  position: static;
-}
-.hd-rail:not([data-collapsed]) .hd-rail-item {
-  position: relative;
-}
-.hd-rail:not([data-collapsed]) .hd-rail-badge {
-  top: 50%;
-  left: auto;
-  right: calc(var(--spacing) * 2);
-  transform: translateY(-50%);
-}
-.hd-rail:not([data-collapsed]) .hd-rail-dot {
-  top: 50%;
-  right: calc(var(--spacing) * 3);
-  transform: translateY(-50%);
+.hd-rail-item[aria-current="page"] svg {
+  color: var(--color-accent);
 }
 
 .hd-rail-item:focus-visible {
@@ -118,31 +99,43 @@
 }
 
 .hd-rail-label {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Collapsed: the label stays the link's accessible name, and its tooltip. */
-.hd-rail[data-collapsed] .hd-rail-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+/* The full name, its status and the shortcut, next to the item. Fixed without offsets: it stays where
+   the flow puts it, and the rail's scrolling does not clip it. It touches the item's row, so the
+   pointer can move onto it (WCAG 1.4.13). */
+.hd-rail-tip {
+  position: fixed;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  height: 32px;
+  box-sizing: border-box;
+  margin: -43px 0 0 calc(84px * var(--hd-font-scale, 1));
+  padding: 0 calc(var(--spacing) * 2.5);
+  background: var(--color-bg-panel-header);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  font-size: calc(12px * var(--hd-font-scale, 1));
   white-space: nowrap;
+  visibility: hidden;
 }
 
-.hd-rail[data-collapsed] .hd-rail-item {
-  justify-content: center;
-  padding: 0;
+.hd-rail-tip kbd {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
-.hd-rail-toggle {
-  align-self: flex-end;
-}
-
-.hd-rail[data-collapsed] .hd-rail-toggle {
-  align-self: center;
+.hd-rail-list li:hover > .hd-rail-tip,
+.hd-rail-item:focus-visible + .hd-rail-tip {
+  visibility: visible;
+  transition: visibility 0s 300ms;
 }
 
 .hd-rail-icon {
@@ -154,8 +147,8 @@
 /* Panel's activity badge (#439): events since the user left; its count is in the link's name. */
 .hd-rail-badge {
   position: absolute;
-  top: -8px;
-  left: 12px;
+  top: -6px;
+  left: 16px;
   min-width: 16px;
   height: 16px;
   box-sizing: border-box;
@@ -169,7 +162,18 @@
   text-align: center;
 }
 
-/* An update waits (#452): a dot on Settings; "update available" is in the link's name. */
+/* A source is down (#539): a "!", so it does not look like the live dot. */
+.hd-rail-badge[data-status] {
+  background: var(--color-warning);
+  color: var(--color-bg-panel);
+}
+.hd-rail-badge[data-status="error"] {
+  background: var(--color-danger);
+}
+
+/* An update waits (#452) or the stream is live (#539): a dot on the item; what it
+   means is in the link's name. */
+.hd-rail-icon > .hd-dot,
 .hd-rail-dot {
   position: absolute;
   top: -2px;
@@ -177,8 +181,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-bg-panel);
+}
+
+.hd-rail-dot {
+  background: var(--color-accent);
 }
 
 /* Dock and phone (#439): the rail as a bottom icon bar, below the status bar. Five equal targets
@@ -200,21 +207,14 @@
 }
 
 .hd-bottombar .hd-rail-item {
-  flex-direction: column;
-  justify-content: center;
   gap: 2px;
   min-height: 48px;
   padding: 4px 2px;
   border-radius: 0;
-  font-size: calc(11px * var(--hd-font-scale, 1));
 }
 
 .hd-bottombar .hd-rail-item[aria-current="page"] {
   box-shadow: inset 0 3px 0 var(--color-accent);
-}
-
-.hd-bottombar .hd-rail-label {
-  max-width: 100%;
 }
 
 @container (max-width: 359px) {
