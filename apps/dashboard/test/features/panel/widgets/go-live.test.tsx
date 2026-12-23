@@ -171,6 +171,27 @@ test("ended by the stream stopping: says so and that the target was restored", a
   expect(await screen.findByText(/stream stopped.*restored/i)).toBeTruthy();
 });
 
+test("a pending restore is a status, followed until the target is restored (#514)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let pending = true;
+  mockApi({
+    "GET /status": () => ({
+      ...idle,
+      ended: pending
+        ? { at: 1, reason: "manual", restored: false, restorePending: true }
+        : { at: 1, reason: "manual", restored: true },
+    }),
+  });
+  setup();
+  const text = await screen.findByText(
+    /HypeDesk restores them as soon as OBS is open and not streaming/,
+  );
+  expect(text.getAttribute("role")).toBe("status");
+  pending = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(text.textContent).toContain("The target was restored.");
+});
+
 test("clipboard target: copy panel with the key masked until Show", async () => {
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });

@@ -9,6 +9,8 @@ export interface Shortcut {
   keys: readonly string[];
   /** Shown in the help overlay instead of `keys` (e.g. "Alt+1…9"). */
   label?: string;
+  /** Also runs on auto-repeat (holding the key). Off by default: a held key must not act twice (#516). */
+  repeat?: true;
   /** Runs the action. Return false to leave the key to the browser. */
   run(combo: string): unknown;
 }
@@ -42,7 +44,7 @@ export function createShortcuts(list: readonly Shortcut[]) {
       const combo = comboOf(e);
       if (combo !== "Escape" && typing(e.target)) return;
       const shortcut = list.find((s) => s.keys.includes(combo));
-      if (!shortcut || shortcut.run(combo) === false) return;
+      if (!shortcut || (e.repeat && !shortcut.repeat) || shortcut.run(combo) === false) return;
       e.preventDefault();
     },
   };

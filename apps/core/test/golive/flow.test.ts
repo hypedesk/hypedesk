@@ -6,6 +6,7 @@ import {
   type GoLiveFlow,
   type GoLivePreset,
 } from "../../src/golive/flow/index.ts";
+import { createStreamlabsProvider } from "../../src/golive/streamlabs/index.ts";
 import { MessageError, toMessage } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
@@ -16,7 +17,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
 });
 afterEach(async () => {
-  for (const f of flows) f.close();
+  for (const f of flows) await f.close();
   flows = [];
   vi.useRealTimers();
   await db.destroy();
@@ -292,3 +293,172 @@ test("the error of a failed end is a message with the key masked in its params",
   expect(JSON.stringify(ended)).not.toContain(KEY);
   expect(ended?.error?.params?.text).toContain("live…(30 chars)");
 });
+
+/** Like OBS: refuses new stream settings while it streams, and keeps the backup when it does. */
+const refusesWhileStreaming = (target: ReturnType<typeof fakeTarget>) => {
+  const restore = target.restore.getMockImplementation() as () => Promise<void>;
+  target.restore.mockImplementation(async () => {
+    if (target.streaming) throw new Error(`OBS refused while streaming ${KEY}`);
+    await restore();
+  });
+  return target;
+};
+
+test("ended while the output still streams: restored once it stops, no start until then (#514)", async () => {
+  const target = refusesWhileStreaming(fakeTarget("obs-main"));
+  const { flow, provider } = await setup({ targets: [target] });
+  await flow.start(go);
+  target.streaming = true;
+  await flow.end();
+  expect(target.close).not.toHaveBeenCalled();
+  const { ended } = await flow.status();
+  expect(ended).toMatchObject({ reason: "manual", restored: false, restorePending: true });
+  // Waiting for the stream is expected, so the refusal itself is not shown as an error.
+  expect(ended?.error).toBeUndefined();
+  const refused = await flow.start({ ...go, target: "obs-main" }).catch((e) => e);
+  expect(toMessage(refused)).toEqual({
+    code: "golive.restorePending",
+    params: { target: target.label },
+  });
+  await vi.advanceTimersByTimeAsync(9000);
+  expect(target.applied).toBeDefined();
+  // The widget polls while it waits: Streamlabs is asked by start() only.
+  expect(provider.status).toHaveBeenCalledTimes(1);
+
+  target.streaming = false;
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(target.applied).toBeUndefined();
+  expect(target.close).toHaveBeenCalledTimes(1);
+  const after = (await flow.status()).ended;
+  expect(after?.restored).toBe(true);
+  expect(after?.restorePending).toBeUndefined();
+  await flow.start(go);
+});
+
+test("OBS closed at the end: the backup is kept and retried, and copy and paste still works (#514)", async () => {
+  const target = fakeTarget("obs-main");
+  const clip = fakeTarget("clipboard");
+  const { flow } = await setup({ targets: [target, clip] });
+  await flow.start(go);
+  target.restore.mockRejectedValue(new Error(`OBS is closed ${KEY}`));
+  target.isStreaming.mockRejectedValue(new Error("OBS is closed"));
+  await flow.end();
+  const { ended } = await flow.status();
+  expect(ended).toMatchObject({ restored: false, restorePending: true });
+  expect(ended?.error?.params?.text).toContain("OBS is closed");
+  expect(JSON.stringify(ended)).not.toContain(KEY);
+  // The same output would back up the TikTok key as if it were the user's.
+  await expect(flow.start(go)).rejects.toThrow(/not back in/);
+  await flow.start({ ...go, target: "clipboard" });
+  await flow.end();
+  expect((await flow.status()).ended?.restorePending).toBe(true);
+
+  target.restore.mockResolvedValue(undefined);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect((await flow.status()).ended).toMatchObject({ restored: true });
+  expect((await flow.status()).ended?.error).toBeUndefined();
+});
+
+test("close() restores a target that is not streaming and keeps the session id (#514)", async () => {
+  const { flow, target } = await setup();
+  await flow.start(go);
+  await flow.close();
+  expect(target.applied).toBeUndefined();
+  expect(target.close).toHaveBeenCalled();
+  expect(await settings(db).get("golive.session")).toMatchObject({ sessionId: "s1" });
+});
+
+test("close() restores a target whose restore was pending (#514)", async () => {
+  const target = refusesWhileStreaming(fakeTarget("obs-main"));
+  const { flow } = await setup({ targets: [target] });
+  await flow.start(go);
+  target.streaming = true;
+  await flow.end();
+  target.streaming = false;
+  await flow.close();
+  expect(target.applied).toBeUndefined();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("close() leaves a streaming target alone, never throws and never hangs (#514)", async () => {
+  const streaming = await setup();
+  await streaming.flow.start(go);
+  streaming.target.streaming = true;
+  await streaming.flow.close();
+  expect(streaming.target.restore).not.toHaveBeenCalled();
+
+  await settings(db).set("golive.session", null);
+  const failing = await setup();
+  await failing.flow.start(go);
+  failing.target.restore.mockRejectedValueOnce(new Error("OBS is closed"));
+  await failing.flow.close();
+  expect(failing.target.close).toHaveBeenCalled();
+
+  await settings(db).set("golive.session", null);
+  const hanging = await setup();
+  await hanging.flow.start(go);
+  hanging.target.restore.mockReturnValueOnce(new Promise(() => {}));
+  const closed = hanging.flow.close();
+  await vi.advanceTimersByTimeAsync(3000);
+  await closed;
+  expect(hanging.target.close).toHaveBeenCalled();
+});
+
+test("close() during a start waits for it, so the pushed key is taken back (#514)", async () => {
+  const { flow, target } = await setup();
+  const started = flow.start(go);
+  await flow.close();
+  await started;
+  expect(target.apply).toHaveBeenCalled();
+  expect(target.applied).toBeUndefined();
+});
+
+test("close() waits for a restore already under way (#514)", async () => {
+  const { flow, target } = await setup();
+  await flow.start(go);
+  const restore = target.restore.getMockImplementation() as () => Promise<void>;
+  target.restore.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await restore();
+  });
+  const ended = flow.end();
+  await vi.waitFor(() => expect(target.restore).toHaveBeenCalled());
+  const appliedAtClose = flow.close().then(() => target.applied);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(await appliedAtClose).toBeUndefined();
+  await ended;
+});
+
+test("two starts at once open one session, and a failed start allows the next one (#514)", async () => {
+  const { flow, provider } = await setup();
+  provider.start.mockRejectedValueOnce(new Error("nope"));
+  await expect(flow.start(go)).rejects.toThrow("nope");
+  const results = await Promise.allSettled([flow.start(go), flow.start(go)]);
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+  expect(provider.start).toHaveBeenCalledTimes(2);
+});
+
+test.each([404, 410])(
+  "a session Streamlabs no longer has (%i) is cleared (#514)",
+  async (status) => {
+    await settings(db).set("golive.session", {
+      sessionId: "gone",
+      targetId: "clipboard",
+      startedAt: 1,
+    });
+    const provider = createStreamlabsProvider({
+      secrets: { get: async () => "FAKE-token-ABCDEFGHIJKLMNOP" },
+      fetch: async (url) =>
+        url.endsWith("/end") ? new Response("{}", { status }) : Response.json({ reason: 1 }),
+    });
+    const flow = await createGoLiveFlow({
+      provider,
+      targets: async () => [],
+      settings: settings(db),
+    });
+    flows.push(flow);
+    await flow.setEnabled(true);
+    await flow.end();
+    expect((await flow.status()).orphan).toBe(false);
+  },
+);

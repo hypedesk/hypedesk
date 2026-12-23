@@ -129,8 +129,6 @@ export function createBus({
     if (!reads(s)) return;
     const target = d.scope === "message" ? d.messageId : d.userId;
     const key = `${d.platform}|${d.scope}|${target}`;
-    if (deletions.get(key)) return;
-    deletions.set(key, true);
     const affected: ChatMessage[] = [];
     for (const m of history.values()) {
       const hit =
@@ -142,6 +140,10 @@ export function createBus({
       history.set(m.id, marked); // same key: keeps order
       affected.push(marked);
     }
+    // A repeat only counts as a duplicate when it removes nothing new: a second purge of the
+    // same user must still clear the messages that arrived since the first (#512).
+    if (deletions.get(key) && !affected.length) return;
+    deletions.set(key, true);
     out.del.emit(d, affected);
   }
 

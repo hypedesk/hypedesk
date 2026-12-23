@@ -30,7 +30,12 @@ interface Status {
   preset?: { title: string; category: Category };
   session?: { target: Target; startedAt: number; streaming?: boolean } | null;
   orphan?: boolean;
-  ended?: { reason: "manual" | "stream_stopped"; restored: boolean; error?: Message };
+  ended?: {
+    reason: "manual" | "stream_stopped";
+    restored: boolean;
+    restorePending?: boolean;
+    error?: Message;
+  };
 }
 
 const OTHER: Category = { id: "", name: "Other" };
@@ -200,13 +205,14 @@ function GoLive() {
     });
   }, [refresh]);
 
-  // While live, follow the core (it ends the session when the stream stops).
-  const live = !!status?.session;
+  // While live, follow the core (it ends the session when the stream stops), and after it until the
+  // target has its settings back (issue 514).
+  const follow = !!status?.session || !!status?.ended?.restorePending;
   useEffect(() => {
-    if (!live) return;
+    if (!follow) return;
     const id = setInterval(() => void refresh(), 3000);
     return () => clearInterval(id);
-  }, [live, refresh]);
+  }, [follow, refresh]);
 
   // Rethrows so the ActionButton that called it ends in its error state; the alert below shows it.
   const run = async (action: () => Promise<unknown>) => {
@@ -340,9 +346,11 @@ function GoLive() {
         </div>
       )}
       {status.ended && (
-        <p className="hd-muted">
+        <p className="hd-muted" role="status">
           {t(`go-live.ended.${status.ended.reason}`)}{" "}
-          {status.ended.restored ? t("go-live.restored") : t("go-live.notRestored")}
+          {status.ended.restorePending
+            ? t("go-live.restorePending")
+            : t(status.ended.restored ? "go-live.restored" : "go-live.notRestored")}
           {status.ended.error ? ` ${messageText(t, status.ended.error)}` : ""}
         </p>
       )}

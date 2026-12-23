@@ -388,3 +388,23 @@ describe("stream info (#311)", () => {
     expect(got).toHaveLength(1);
   });
 });
+
+describe("deletions (#512)", () => {
+  test("a repeated user purge removes the messages that arrived after the first one", () => {
+    const tw = fakeSource("twitch", "streamerbot");
+    bus.addSource(tw.source);
+    const d = {
+      scope: "user",
+      userId: "1",
+      platform: "twitch",
+      sourceId: "twitch:streamerbot",
+      timestamp: 0,
+    } as const;
+    tw.message(msg("twitch:streamerbot", "a"));
+    tw.del(d);
+    tw.message(msg("twitch:streamerbot", "b"));
+    tw.del(d);
+    tw.del(d); // nothing left to remove: a duplicate
+    expect(got.deletions.map(([, a]) => a.map((m) => m.id))).toEqual([["twitch:a"], ["twitch:b"]]);
+  });
+});

@@ -33,7 +33,7 @@ beforeEach(async () => {
   app = goLiveRoutes(flow, { loadTokenFromPc: loadToken, obs });
 });
 afterEach(async () => {
-  flow.close();
+  await flow.close();
   await db.destroy();
 });
 
