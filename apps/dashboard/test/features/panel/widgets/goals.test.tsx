@@ -167,6 +167,20 @@ test("edits a goal, including its current value", async () => {
   });
 });
 
+test("saving without touching Current does not send it, so new progress is kept (#513)", async () => {
+  await mount([FOLLOWS]);
+  fireEvent.click(actions("Follower goal").getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Target"), { target: { value: "200" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+  await settle();
+  expect(requests.at(-1)?.body).toEqual({
+    title: "Follower goal",
+    metric: "follows",
+    platforms: [],
+    target: 200,
+  });
+});
+
 test("toggles and deletes a goal from its actions menu", async () => {
   await mount([FOLLOWS, DIAMONDS]);
   expect(item("Follower goal").queryByRole("button", { name: "Pause" })).toBeNull();

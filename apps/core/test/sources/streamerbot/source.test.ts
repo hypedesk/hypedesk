@@ -462,6 +462,21 @@ describe("streamerbot source: youtube", () => {
     expect(got).toEqual([expect.objectContaining({ platform: "youtube", viewers: 42 })]);
   });
 
+  it.each(["drops", "is disabled"])("viewers go to zero when the source %s (#512)", async (how) => {
+    const { source, ws } = await connected({}, { platform: "youtube" });
+    const got: { viewers: number }[] = [];
+    source.onStats((s) => got.push(s));
+    ws().recv({
+      event: { source: "YouTube", type: "StatisticsUpdated" },
+      timeStamp: "2026-12-01T18:30:00.000Z",
+      data: { concurrentViewers: 42 },
+    });
+    await tick();
+    if (how === "drops") ws().drop();
+    else await source.disconnect();
+    expect(got.map((s) => s.viewers)).toEqual([42, 0]);
+  });
+
   it("refreshCapabilities re-reads GetActions without reconnecting (#191)", async () => {
     const { source, sent } = await connected({ bridge: false });
     expect(source.capabilities.deleteMessage).toBe(false);
@@ -642,5 +657,120 @@ describe("streamerbot source: polls (#61)", () => {
     const { source } = await connected({}, { platform: "kick" });
     expect(source.capabilities.polls).toBe(false);
     expect(source.unsupported?.polls?.code).toBe("polls.twitchOnly");
+  });
+});
+
+describe("streamerbot source: reliability (#512)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a frame it cannot read is logged without its payload and captured unmapped; later frames work", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const calls: unknown[][] = [];
+    const { source, ws } = await connected({}, { capture: (...a) => calls.push(a) });
+    const messages: ChatMessage[] = [];
+    source.onMessage((m) => messages.push(m));
+    // Mapped, but the mapper cannot read it: no `data` at all.
+    const bad = { event: { source: "Twitch", type: "ChatMessage" }, data: null };
+    ws().recv(bad);
+    ws().recv(chat());
+    await tick();
+    expect(calls[0]).toEqual(["twitch:streamerbot", "Twitch.ChatMessage", bad, undefined]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0])).not.toContain("hello");
+    expect(messages).toMatchObject([{ id: "twitch:m1" }]);
+  });
+
+  it("a non-JSON first frame fails the attempt, not the process", async () => {
+    class Html extends FakeWS {
+      override recv(m: Parameters<FakeWS["recv"]>[0]) {
+        if (m.request === "Hello") queueMicrotask(() => this.onmessage?.({ data: "<html>" }));
+        else super.recv(m);
+      }
+    }
+    const t = setup({}, { WebSocket: Html as never });
+    cleanup = () => t.source.disconnect();
+    await t.source.connect();
+    expect(t.statuses.map(([s]) => s)).not.toContain("connected");
+    expect(t.statuses.at(-1)?.[0]).toBe("reconnecting");
+  });
+
+  it("a socket that closes before the handshake ends is not connected: it retries", async () => {
+    const send = FakeWS.prototype.send;
+    vi.spyOn(FakeWS.prototype, "send").mockImplementation(function (this: FakeWS, raw: string) {
+      send.call(this, raw);
+      if (JSON.parse(raw).request === "GetBroadcaster") this.drop();
+    });
+    const t = setup();
+    cleanup = () => t.source.disconnect();
+    await t.source.connect();
+    expect(t.statuses.map(([s]) => s)).not.toContain("connected");
+    expect(t.statuses.at(-1)?.[0]).toBe("reconnecting");
+    expect(t.source.capabilities.readChat).toBe(true); // capabilities getter still answers
+  });
+
+  it.each(["closes", "never answers"])(
+    "a socket that %s during Authenticate retries",
+    async (how) => {
+      const send = FakeWS.prototype.send;
+      vi.spyOn(FakeWS.prototype, "send").mockImplementation(function (this: FakeWS, raw: string) {
+        if (JSON.parse(raw).request !== "Authenticate") return send.call(this, raw);
+        if (how === "closes") this.drop();
+      });
+      const t = setup();
+      cleanup = () => t.source.disconnect();
+      await t.source.connect();
+      expect(t.statuses.at(-1)?.[0]).toBe("reconnecting");
+    },
+  );
+
+  it("a late close of the old socket does not abort the new one's requests", async () => {
+    const t = await connected({}, { actionTimeoutMs: 500 });
+    vi.spyOn(FakeWS.prototype, "close").mockImplementation(function (this: FakeWS) {
+      setTimeout(() => {
+        this.closed = true;
+        this.onclose?.({ code: 1000, reason: "" });
+      }, 10);
+    });
+    await t.source.disconnect();
+    FakeWS.server.bridgeResult = null; // the pack's version answer is injected by hand below
+    const reconnect = t.source.connect();
+    await tick(40); // the old socket has closed by now
+    const version = t.ws().sent.find((m) => m.args?.hd_op === "version");
+    t.ws().recv({
+      event: { source: "General", type: "Custom" },
+      data: { hypedesk: "result", id: version.args.hd_id, ok: true, version: BRIDGE_VERSION },
+    });
+    await reconnect;
+    expect(t.source.capabilities.updateStreamInfo).toBe(true);
+  });
+
+  it("emits a deletion after a delete, timeout or ban succeeds", async () => {
+    const { source, ws } = await connected();
+    const got: MessageDeletion[] = [];
+    source.onDelete?.((d) => got.push(d));
+    ws().recv(chat());
+    await tick();
+    await source.deleteMessage?.("twitch:m1");
+    await source.timeout?.("200021", 60);
+    await source.ban?.("200021");
+    expect(got).toMatchObject([
+      {
+        scope: "message",
+        messageId: "twitch:m1",
+        platform: "twitch",
+        sourceId: "twitch:streamerbot",
+      },
+      { scope: "user", userId: "200021", platform: "twitch" },
+      { scope: "user", userId: "200021", platform: "twitch" },
+    ]);
+    expect(typeof got[0]?.timestamp).toBe("number");
+  });
+
+  it("emits nothing when the platform refuses", async () => {
+    const { source } = await connected({ bridgeResult: { ok: false, error: "" } });
+    const got: MessageDeletion[] = [];
+    source.onDelete?.((d) => got.push(d));
+    await source.deleteMessage?.("twitch:m1").catch(() => {});
+    expect(got).toEqual([]);
   });
 });

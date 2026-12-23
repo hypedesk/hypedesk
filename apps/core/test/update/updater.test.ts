@@ -102,8 +102,15 @@ const keys = () => {
 describe("createUpdater", () => {
   const installer = Buffer.from("MZ signed installer");
   const { publicPem, privatePem } = keys();
-  const setup = (opts: { signature?: string; publicKey?: string; fetch?: typeof fetch } = {}) => {
-    const launch = vi.fn();
+  const setup = (
+    opts: {
+      signature?: string;
+      publicKey?: string;
+      fetch?: typeof fetch;
+      launch?: () => void | Promise<void>;
+    } = {},
+  ) => {
+    const launch = vi.fn(opts.launch);
     const stop = vi.fn();
     const written: Record<string, Buffer> = {};
     const updater = createUpdater({
@@ -202,6 +209,43 @@ describe("createUpdater", () => {
       error: { code: "update.downloadFailed" },
     });
     expect(launch).not.toHaveBeenCalled();
+  });
+
+  test("a late installer chunk does not undo the error of a failed signature download (#518)", async () => {
+    let push: (c: Uint8Array) => void = () => {};
+    const gh = fakeGitHub(installer, signRelease(installer, privatePem));
+    const { updater } = setup({
+      fetch: (async (url: string) =>
+        url.endsWith(".exe")
+          ? new Response(
+              new ReadableStream<Uint8Array>({
+                start: (c) => {
+                  push = (chunk) => c.enqueue(chunk);
+                },
+              }),
+            )
+          : url.endsWith(".sig")
+            ? new Response("gone", { status: 404 })
+            : gh(url)) as typeof fetch,
+    });
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({ status: "error" });
+    push(new Uint8Array(4));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(updater.state()).toMatchObject({ status: "error" });
+  });
+
+  test("an installer that cannot start is an error and the core stays up (#518)", async () => {
+    const { updater, stop } = setup({
+      launch: async () => {
+        throw new Error("spawn EACCES");
+      },
+    });
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({ status: "error" });
+    expect(stop).not.toHaveBeenCalled();
   });
 
   test("reports the step and the bytes received while installing", async () => {

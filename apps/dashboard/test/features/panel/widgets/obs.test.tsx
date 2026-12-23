@@ -4,8 +4,8 @@ import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../../../../src/lib/i18n.ts";
 import { obs } from "../../../../src/features/panel/widgets/obs/index.tsx";
+import { setLanguage } from "../../../../src/lib/i18n.ts";
 
 const connected = {
   status: "connected",
@@ -71,6 +71,19 @@ test("skeleton, then scenes with the current one, stream/record status and stats
   expect(within(stats).getByText("59.9")).toBeTruthy();
   expect(within(stats).getByText("30 (1.0 %)")).toBeTruthy();
   expect(within(stats).getByText("6000 kb/s")).toBeTruthy();
+});
+
+test("the stats use the UI language's decimal separator (#517)", async () => {
+  mockApi({ "GET /": connected });
+  act(() => setLanguage("es"));
+  try {
+    setup();
+    expect(await screen.findByText("12,3 %")).toBeTruthy();
+    expect(screen.getByText("59,9")).toBeTruthy();
+    expect(screen.getByText("30 (1,0 %)")).toBeTruthy();
+  } finally {
+    act(() => setLanguage("en"));
+  }
 });
 
 test("click a scene to switch, then the state is read again", async () => {
@@ -147,4 +160,35 @@ test("refreshes every few seconds", async () => {
     await vi.advanceTimersByTimeAsync(4100);
   });
   expect(calls.filter((c) => c.route === "GET /").length).toBeGreaterThanOrEqual(3);
+});
+
+test("a good poll clears an earlier poll failure, but not an action's (#513)", async () => {
+  vi.useFakeTimers();
+  let up = false;
+  mockApi({
+    "GET /": () => (up ? connected : Response.json({ error: "x" }, { status: 502 })),
+    "POST /scene": Response.json(
+      { error: "obs.requestFailed", params: { request: "SetCurrentProgramScene" } },
+      { status: 502 },
+    ),
+  });
+  setup();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(screen.getByRole("alert")).toBeTruthy();
+  up = true;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4100);
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "BRB" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(screen.getByRole("alert").textContent).toContain("SetCurrentProgramScene");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4100);
+  });
+  expect(screen.getByRole("alert")).toBeTruthy();
 });

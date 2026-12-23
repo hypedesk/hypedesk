@@ -442,6 +442,9 @@ export function Dashboard(props: DashboardProps) {
           return { name: widgetName(id, def?.name), minSize: def?.minSize };
         },
       ),
+      // Panels in both arrangements move instead of mounting again (#517): a change made in another
+      // window must not reset what the widgets here are doing.
+      { reuseExistingPanels: true },
     );
     // dockview reports the change on a microtask queued during fromJSON: let it pass as part of the
     // load, so a reload (undo, #374) is not saved back as a new edit.
@@ -454,9 +457,8 @@ export function Dashboard(props: DashboardProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the context changes.
   useEffect(load, [props.context]);
 
-  // A layout changed from outside (undo/redo, #374) reloads the arrangement. Our own saves come
-  // back equal to what dockview shows, and a reload remounts every panel, so only a real
-  // difference reloads.
+  // A layout changed from outside (undo/redo, #374; another window, #517) reloads the arrangement. Our own saves come
+  // back equal to what dockview shows, so only a real difference reloads.
   const shown = useRef(props.layout);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs per layout; load reads the latest props.
   useEffect(() => {

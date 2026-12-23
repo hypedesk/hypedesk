@@ -27,6 +27,8 @@ const MERGEABLE = new Set<StreamEvent["type"]>(["giftSub", "giftMembership"]);
 const HISTORY_MAX = 50;
 // ponytail: a follow-bot flood beyond this is dropped, not queued; raise it if real streams hit it.
 const QUEUE_MAX = 500;
+// Dedupe memory: past this many ids the oldest is forgotten (#513); a redelivery that late is not a risk.
+const SEEN_MAX = 5000;
 
 type Queued = Alert & { readyAt: number; mergeKey?: string; mergeUntil?: number };
 
@@ -85,6 +87,12 @@ export function createAlertQueue(
   });
   const changed = () => onChange(state());
 
+  // A timer start/end changes the current alert like any caller does, so it must send the state too (#513).
+  const tick = () => {
+    advance();
+    changed();
+  };
+
   /** Ends the current alert (if its time is up or it is skipped) and starts the next ready one. */
   function advance() {
     clearTimeout(timer);
@@ -100,7 +108,7 @@ export function createAlertQueue(
     if (!current && !paused && queue[0]) {
       const head = queue[0];
       // A gift bomb waits for its merge window to close.
-      if (head.readyAt > now) timer = setTimeout(advance, head.readyAt - now);
+      if (head.readyAt > now) timer = setTimeout(tick, head.readyAt - now);
       else {
         queue.shift();
         const alert = strip(head);
@@ -112,7 +120,7 @@ export function createAlertQueue(
         };
       }
     }
-    if (current) timer = setTimeout(advance, current.endsAt - now);
+    if (current) timer = setTimeout(tick, current.endsAt - now);
   }
 
   function enqueue(alert: Alert, readyAt = 0, mergeKey?: string, mergeUntil?: number) {
@@ -126,6 +134,7 @@ export function createAlertQueue(
     const key = `${raw.platform}|${raw.id}`;
     if (seen.has(key)) return;
     seen.add(key);
+    if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value as string);
     const e = noRaw(raw);
     if (!config.types[e.platform].includes(e.type)) return;
     // Likes alert only on milestones of the session total (BRIEF §4 TikTok rules).

@@ -48,6 +48,7 @@ import { activeTheme, type ThemeController } from "../lib/themes.ts";
 import { useCoreResource } from "../lib/use-core-resource.ts";
 import { readViewerMode, saveViewerMode } from "../lib/viewer-metrics.ts";
 import { useAwayEvents } from "./activity-badge.ts";
+import { followCore } from "./follow-core.ts";
 import { Coachmarks } from "./onboarding/Coachmarks.tsx";
 import { Onboarding } from "./onboarding/Onboarding.tsx";
 import { Rail } from "./Rail.tsx";
@@ -75,6 +76,7 @@ export interface AppProps {
 
 export function App({ widgets = registry, host, coreAddress, themes, layouts }: AppProps) {
   const [store] = useState(() => layouts ?? createLayoutStore({ preset: gaming }));
+  useEffect(() => followCore(host, store, themes), [host, store, themes]);
   const state = useLayouts(store);
   const layout = state.layouts[state.active] ?? gaming;
   const [managing, setManaging] = useState(false);
@@ -98,7 +100,9 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   // Sections (BRIEF §6 v26, #438): the URL says which one is shown.
   const pathname = usePathname();
   const go = (route: Route) => navigate(route);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editingId, setEditing] = useState<string | null>(null);
+  // Derived, so removing (or undoing the add of) the widget being edited closes its form (#516).
+  const editing = editingId && layout.widgets[editingId] ? editingId : null;
   const compact = context !== "desktop";
   // The catalog opens on demand from the edit bar, so entering edit mode keeps the layout's size
   // (#375). In the dock and on a phone it is an overlay (#160, #378).
@@ -196,6 +200,17 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   }, [notice]);
   // The message a first Shift+B armed: a ban takes the combo twice.
   const armedBan = useRef<string>(undefined);
+  const armTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const disarmBan = () => {
+    armedBan.current = undefined;
+    clearTimeout(armTimer.current);
+  };
+  // An armed ban lapses after the notice that asked for it, and when Panel is left (#516).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `disarmBan` only touches refs.
+  useEffect(() => disarmBan, [onPanel]);
+  // Moderation and the clip marker act on Panel's chat, so not from another section or a dialog (#516).
+  const onPanelOnly = (run: () => unknown) => () =>
+    onPanel && !document.querySelector('[aria-modal="true"]') ? run() : false;
   const moderate = (cap: Moderation) => {
     const m = useChatStore.getState().selectedMessage;
     if (!m) return setNotice(t("shortcuts.noMessage"));
@@ -207,9 +222,10 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
     const name = m.user.displayName;
     if (cap === "ban" && armedBan.current !== m.id) {
       armedBan.current = m.id;
+      armTimer.current = setTimeout(disarmBan, NOTICE_MS);
       return setNotice(t("shortcuts.confirmBan", { name }));
     }
-    armedBan.current = undefined;
+    disarmBan();
     const target = { platform: m.platform, userId: m.user.id };
     const done =
       cap === "deleteMessage"
@@ -240,6 +256,7 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       id: "movePanel",
       keys: ["Left", "Right", "Up", "Down"].map((k) => `Alt+Shift+Arrow${k}`),
       label: "Alt+Shift+←↑→↓",
+      repeat: true,
       run: (combo) => {
         const side = sideOfKey(combo);
         if (!editMode || !side || !dashboard.current) return false;
@@ -260,35 +277,39 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
       id: "undo",
       keys: ["Ctrl+Z", "Meta+Z"],
       label: "Ctrl/⌘+Z",
+      repeat: true,
       run: () => (editMode ? step(undo) : false),
     },
     {
       id: "redo",
       keys: ["Ctrl+Shift+Z", "Shift+Meta+Z"],
       label: "Ctrl/⌘+Shift+Z",
+      repeat: true,
       run: () => (editMode ? step(redo) : false),
     },
     {
       id: "focusMessageBox",
       keys: ["/"],
-      run: () => {
+      run: onPanelOnly(() => {
         const box = document.querySelector<HTMLInputElement>(".hd-send-row input");
         if (box) box.focus();
         else setNotice(t("shortcuts.noMessageBox"));
-      },
+      }),
     },
-    { id: "deleteMessage", keys: ["Delete"], run: () => moderate("deleteMessage") },
-    { id: "timeout", keys: ["T"], run: () => moderate("timeout") },
-    { id: "ban", keys: ["Shift+B"], run: () => moderate("ban") },
+    { id: "deleteMessage", keys: ["Delete"], run: onPanelOnly(() => moderate("deleteMessage")) },
+    { id: "timeout", keys: ["T"], run: onPanelOnly(() => moderate("timeout")) },
+    { id: "ban", keys: ["Shift+B"], run: onPanelOnly(() => moderate("ban")) },
     {
       // OBS clip marker (#62): the OBS widget lists it.
       id: "clipMarker",
       keys: ["M"],
-      run: () =>
-        void sendJson("/api/obs/markers", "POST", {}).then(
-          () => setNotice(t("shortcuts.markerAdded")),
-          (e) => setNotice(errorText(t, e)),
-        ),
+      run: onPanelOnly(
+        () =>
+          void sendJson("/api/obs/markers", "POST", {}).then(
+            () => setNotice(t("shortcuts.markerAdded")),
+            (e) => setNotice(errorText(t, e)),
+          ),
+      ),
     },
     { id: "help", keys: ["?", "Ctrl+/"], run: () => setHelpOpen(!helpOpen) },
     {
@@ -309,7 +330,13 @@ export function App({ widgets = registry, host, coreAddress, themes, layouts }: 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     // The layout manager, the wizard and the tour take the whole window or their own keys.
     if (managing || onboarding || tour) return;
-    if (comboOf(e) !== "Shift+B") armedBan.current = undefined;
+    const combo = comboOf(e);
+    // Held keys repeat; only undo, redo and moving a panel opt in (#516). A repeat keeps the ban armed.
+    // Pressing Shift alone (to re-press Shift+B) is not "another key": it keeps the ban armed too.
+    if (!e.repeat && combo !== "Shift+B" && !["Shift", "Control", "Alt", "Meta"].includes(e.key))
+      disarmBan();
+    // With the help open only its own keys run (#516).
+    if (helpOpen && !["?", "Ctrl+/", "Escape"].includes(combo)) return;
     shortcuts.handle(e);
   });
   useEffect(() => {

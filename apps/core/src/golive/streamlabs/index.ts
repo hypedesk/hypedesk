@@ -133,7 +133,13 @@ export function createStreamlabsProvider({
     },
 
     async end(sessionId: string): Promise<void> {
-      await call(`/stream/${encodeURIComponent(sessionId)}/end`, { method: "POST" });
+      try {
+        await call(`/stream/${encodeURIComponent(sessionId)}/end`, { method: "POST" });
+      } catch (e) {
+        // The session is already gone: failing would keep its id, and Go Live blocked, forever (#514).
+        const status = e instanceof StreamKeyError ? e.msg.params?.status : undefined;
+        if (status !== 404 && status !== 410) throw e;
+      }
     },
   };
 }

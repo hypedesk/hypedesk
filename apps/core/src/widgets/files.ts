@@ -152,7 +152,11 @@ export function readZip(zip: Buffer): WidgetFiles {
     const raw = zip.subarray(start, start + size);
     let data: Buffer;
     try {
-      data = method === 0 ? Buffer.from(raw) : inflateRawSync(raw, { maxOutputLength: length });
+      // maxOutputLength 0 throws, so an empty compressed file needs 1; the length check below stays (#518).
+      data =
+        method === 0
+          ? Buffer.from(raw)
+          : inflateRawSync(raw, { maxOutputLength: Math.max(1, length) });
     } catch {
       throw bad();
     }

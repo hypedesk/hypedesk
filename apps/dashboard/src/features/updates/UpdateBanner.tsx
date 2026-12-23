@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
 import { useCoreApi } from "../../lib/core-api.tsx";
+import { oneDecimal } from "../../lib/format.ts";
 import { CoreError, messageText, sendJson } from "../../lib/messages.ts";
 import { useUpdates } from "./update-state.tsx";
 
@@ -23,7 +24,7 @@ const writeUpdated = (version: string | null) => storage.set(UPDATED_KEY, versio
 
 const STEPS = ["download", "verify", "install", "restart"] as const;
 const STEP_OF = { download: 0, verify: 1, launch: 2 } as const;
-const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+const mb = (bytes: number, lng: string) => oneDecimal(bytes / 1024 / 1024, lng);
 
 export function UpdateBanner({
   reload = reloadPage,
@@ -36,7 +37,7 @@ export function UpdateBanner({
   /** On the Updates page (#452): the offer stays, so no Later. */
   inline?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { state, setState } = useUpdates();
   const { base, fetch: http } = useCoreApi();
   const [hidden, setHidden] = useState(false);
@@ -271,10 +272,12 @@ export function UpdateBanner({
                             )}{" "}
                             {total > 0
                               ? t("update.megabytes", {
-                                  received: mb(received),
-                                  total: mb(total),
+                                  received: mb(received, i18n.language),
+                                  total: mb(total, i18n.language),
                                 })
-                              : t("update.megabytesOnly", { received: mb(received) })}
+                              : t("update.megabytesOnly", {
+                                  received: mb(received, i18n.language),
+                                })}
                           </>
                         ) : (
                           t(`update.stepHint.${s}`)
