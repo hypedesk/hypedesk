@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // Alert queue settings, now a page in Settings → Overlays → Alerts (#346).
 import type { AlertConfig } from "@hypedesk/widget-sdk";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AlertSettings } from "../../../src/features/overlays/AlertSettings.tsx";
 import { setLanguage } from "../../../src/lib/i18n.ts";
@@ -68,6 +68,16 @@ test("per-platform types and numbers, saved to the core", async () => {
     durationMs: 8000,
     mergeMs: 2000,
   });
+});
+
+test("only what a platform can send gets a checkbox (#527)", async () => {
+  render(<AlertSettings />);
+  await settle();
+  expect(screen.queryByRole("checkbox", { name: "Twitch: TikTok gift" })).toBeNull();
+  expect(screen.getAllByRole("checkbox", { name: /: Follow$/ })).toHaveLength(3);
+  // Every event type has a platform that sends it.
+  for (const row of screen.getAllByRole("row").slice(1))
+    expect(within(row).getAllByRole("checkbox").length).toBeGreaterThan(0);
 });
 
 test("the core does not answer: says so", async () => {

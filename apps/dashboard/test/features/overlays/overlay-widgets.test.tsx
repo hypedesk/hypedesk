@@ -183,11 +183,11 @@ test("shows a skeleton, then one compact row per instance with a copyable URL", 
   expect(screen.getByRole("button", { name: "Actions for Alerts – vertical" }).textContent).toBe(
     "⋯",
   );
-  // Badge and license sit in the title line.
+  // An official widget says what it is; author and license are for the others (#527).
   const card = screen.getByRole("article", { name: "Alert Box" });
   const head = within(card).getByRole("heading", { level: 2 }).parentElement as HTMLElement;
   expect(head.textContent).toContain("Official");
-  expect(head.textContent).toContain("License: MIT");
+  expect(head.textContent).toContain("An animation and a sound");
   // Official widgets cannot be uninstalled.
   expect(screen.queryByRole("button", { name: "Uninstall widget" })).toBeNull();
 });
@@ -872,7 +872,7 @@ test("Test alerts is one picker (type + platform + tier) and a single Test live 
   const pick = screen.getByLabelText("Alert to test") as HTMLSelectElement;
   expect([...pick.options].map((o) => o.textContent)).toEqual([
     "Follow (Twitch)",
-    "TikTok gift (TikTok) · 100–999",
+    "TikTok gift · 100–999",
   ]);
   // Outside the editor there is no preview: only "Test live", through the queue.
   expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
@@ -909,7 +909,7 @@ test("the editor's Test fires into its preview only; Test live goes through the 
   expect(test.disabled).toBe(false);
   // This instance's own variations only.
   const pick = within(editor).getByLabelText("Alert to test") as HTMLSelectElement;
-  expect([...pick.options].map((o) => o.textContent)).toEqual(["TikTok gift (TikTok) · 100–999"]);
+  expect([...pick.options].map((o) => o.textContent)).toEqual(["TikTok gift · 100–999"]);
   fireEvent.click(test);
   await settle();
   expect(api.calls).toContainEqual({
@@ -1018,7 +1018,7 @@ test("speaks Spanish", async () => {
   await i18n.changeLanguage("es");
   mount(fakeApi());
   await settle();
-  expect(screen.getByRole("button", { name: "Agregar instancia" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Agregar" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Probar en vivo" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Acciones de Alerts – vertical" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Copiar URL de Alerts – vertical" }).textContent).toBe(

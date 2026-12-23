@@ -5,7 +5,8 @@
 // editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
-import { ErrorList, FormField } from "@hypedesk/ui";
+import { Badge, ErrorList, FormField } from "@hypedesk/ui";
+import type { TFunction } from "i18next";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
@@ -34,6 +35,7 @@ const PLATFORM_OF: Record<string, string> = {
   membership: "youtube",
   giftMembership: "youtube",
   kicksGift: "kick",
+  donation: "donations",
 };
 
 /**
@@ -63,6 +65,53 @@ export function alertTests(fields: Fields, values: FieldData): AlertTest[] {
     });
   }
   return tests;
+}
+
+/** What an alert variation reacts to, e.g. "Follow (Twitch)" or "TikTok gift · 100+". */
+export function alertLabel(
+  t: TFunction,
+  { type, platform, amount, maxAmount }: Partial<AlertTest>,
+) {
+  const name = t(`activity-feed.settings.types.options.${type}`, { defaultValue: type });
+  const from = t(`activity-feed.settings.platforms.options.${platform}`, {
+    defaultValue: platform,
+  });
+  // No platform is any of them, and a type of one platform only already says it.
+  const label =
+    !platform || PLATFORM_OF[`${type}`] === platform
+      ? name
+      : t("overlayWidgets.test.option", { type: name, platform: from });
+  if (amount === undefined) return label;
+  return `${label} · ${maxAmount ? `${amount}–${maxAmount}` : `${amount}+`}`;
+}
+
+/**
+ * The fields with their labels, groups and options in the UI language. `fields.json` has English
+ * only: the texts of the official widgets are in the locale, any other stays as its author wrote it.
+ */
+export function localizeFields(t: TFunction, fields: Fields): Fields {
+  const texts = t("overlayFields", {
+    returnObjects: true,
+    // The keys are English texts: a ":" in one is not a namespace.
+    nsSeparator: false,
+  }) as Record<string, string>;
+  const text = <T extends string | undefined>(s: T) => {
+    const n = s && /^Alert (\d+)$/.exec(s)?.[1];
+    return n ? t("overlayWidgets.form.alertGroup", { n }) : ((s && texts[s]) ?? s);
+  };
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, f]) => [
+      name,
+      {
+        ...f,
+        ...(f.label && { label: text(f.label) }),
+        ...(f.group && { group: text(f.group) }),
+        ...(f.type === "dropdown" && {
+          options: Object.fromEntries(Object.entries(f.options).map(([v, l]) => [v, text(l)])),
+        }),
+      } as Field,
+    ]),
+  );
 }
 
 /** Only what differs from `base` (data.json over the defaults): the instance keeps following it. */
@@ -356,6 +405,7 @@ export function WidgetFieldsForm({
         key={name}
         id={`${uid}-${name}`}
         label={f.type === "button" ? undefined : f.label}
+        inline={f.type === "checkbox"}
         // A `rect` is several inputs: a fieldset names them together.
         {...(f.type === "rect" && {
           group: true,
@@ -376,12 +426,27 @@ export function WidgetFieldsForm({
       </FormField>
     ));
 
+  // A group that is an alert variation says which one: eighteen "Alert N" are no help (#527).
+  const summary = (group: string, entries: [string, Field][]) => {
+    const on = entries.find(([name]) => name.endsWith("_enabled"))?.[0];
+    const [test] = alertTests(Object.fromEntries(entries), on ? { ...values, [on]: true } : values);
+    if (!test) return group;
+    const any = entries.some(([name]) => name.endsWith("_platform") && !values[name]);
+    return (
+      <>
+        {alertLabel(t, any ? { ...test, platform: undefined } : test)}{" "}
+        <span className="hd-muted">{group}</span>
+        {on && values[on] === false && <Badge>{t("overlayWidgets.form.off")}</Badge>}
+      </>
+    );
+  };
+
   return (
     <form className="hd-widget-fields" onSubmit={(e) => e.preventDefault()}>
       {[...groups].map(([group, entries]) =>
         group ? (
           <details key={group}>
-            <summary>{group}</summary>
+            <summary>{summary(group, entries)}</summary>
             {rows(entries)}
           </details>
         ) : (
@@ -389,8 +454,13 @@ export function WidgetFieldsForm({
         ),
       )}
       {shown.length > 0 && <ErrorList title={t("overlayWidgets.form.invalid")} items={shown} />}
-      <div className="hd-field-row">
-        <ActionButton type="submit" onAction={save} errorLabel={null}>
+      <div className="hd-field-row hd-widget-fields-actions">
+        <ActionButton
+          type="submit"
+          className="hd-button hd-button-primary"
+          onAction={save}
+          errorLabel={null}
+        >
           {t("overlayWidgets.form.save")}
         </ActionButton>
         <ActionButton

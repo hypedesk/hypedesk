@@ -12,13 +12,68 @@
   width: 7em;
 }
 
+.hd-widget-fields,
+.hd-widget-fields > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+}
+
 .hd-widget-fields details {
-  margin-block: calc(var(--spacing) * 1);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-app);
+}
+
+.hd-widget-fields details > :not(summary) {
+  margin-inline: calc(var(--spacing) * 3);
+}
+
+.hd-widget-fields details > .hd-form-field + .hd-form-field {
+  margin-block-start: calc(var(--spacing) * 3);
+}
+
+.hd-widget-fields details > :nth-child(2) {
+  margin-block-start: calc(var(--spacing) * 2);
+}
+
+.hd-widget-fields details > :last-child:not(summary) {
+  margin-block-end: calc(var(--spacing) * 3);
 }
 
 .hd-widget-fields summary {
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border-radius: var(--radius-panel);
   cursor: pointer;
   font-weight: 600;
+}
+
+.hd-widget-fields summary:hover {
+  background: var(--color-bg-hover);
+}
+
+.hd-widget-fields summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.hd-widget-fields summary .hd-muted {
+  margin-inline-start: calc(var(--spacing) * 1);
+  font-size: calc(11px * var(--hd-font-scale, 1));
+  font-weight: 400;
+}
+
+/* Always in reach, however long the form is (#527). */
+.hd-widget-fields .hd-widget-fields-actions {
+  position: sticky;
+  bottom: calc(var(--spacing) * -4);
+  z-index: 1;
+  flex-direction: row;
+  gap: calc(var(--spacing) * 2);
+  margin-inline: calc(var(--spacing) * -4);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-bg-panel);
 }
 
 /* #344 overlay instance rows */
@@ -26,8 +81,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: calc(var(--spacing) * 2);
-  margin-bottom: calc(var(--spacing) * 2);
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+}
+
+.hd-widget-head p {
+  flex-basis: 100%;
+}
+
+.hd-install {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-panel);
 }
 
 .hd-widget-head h2 {
@@ -39,10 +106,18 @@
 }
 
 .hd-instance-list {
-  margin: 0 0 calc(var(--spacing) * 2);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--spacing) * 1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-instance-list:empty {
+  display: none;
+}
+
+.hd-instance-list > li {
+  padding-block: calc(var(--spacing) * 1.5);
+  border-top: 1px solid var(--color-border-default);
 }
 
 .hd-instance-row {
@@ -104,6 +179,12 @@
   font-weight: 600;
 }
 
+.hd-editor-form .hd-alert-test {
+  margin-block-end: calc(var(--spacing) * 4);
+  padding-block-end: calc(var(--spacing) * 4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
 .hd-alert-test-hint {
   flex-basis: 100%;
   margin: 0;
@@ -125,7 +206,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
   border-bottom: 1px solid var(--color-border-default);
   background: var(--color-bg-panel);
 }
@@ -165,7 +246,7 @@
 
 .hd-editor-form {
   overflow-y: auto;
-  padding: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 4);
   border-right: 1px solid var(--color-border-default);
   background: var(--color-bg-panel);
 }
@@ -320,21 +401,36 @@
 }
 
 /* Alerts & overlays → Alerts (issue 346, 440): the alert queue settings page. */
-.hd-alerts-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .hd-alerts-types {
   border-collapse: collapse;
 }
 .hd-alerts-types th,
 .hd-alerts-types td {
   /* WCAG 2.5.8: checkbox centers at least 24px apart. */
-  padding: 6px 10px;
+  height: 32px;
+  padding: 0 calc(var(--spacing) * 2);
   text-align: center;
   font-weight: normal;
 }
-.hd-alerts-types tbody th {
+.hd-alerts-types thead th {
+  font-size: calc(15px * var(--hd-font-scale, 1));
+}
+.hd-alerts-types tbody tr {
+  border-top: 1px solid var(--color-border-default);
+}
+.hd-alerts-types tbody tr:hover {
+  background: var(--color-bg-hover);
+}
+.hd-alerts-types tr > :first-child {
+  font-size: inherit;
   text-align: left;
+}
+.hd-alerts-types .hd-platform {
+  justify-content: center;
+}
+.hd-alerts-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: calc(var(--spacing) * 4);
+  align-items: end;
 }
