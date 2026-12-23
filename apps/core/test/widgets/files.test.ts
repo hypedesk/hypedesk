@@ -58,6 +58,10 @@ test("refuses archives over the size limit before inflating, and lying sizes", (
   expect(code(() => readZip(Buffer.from("not a zip at all, sorry")))).toBe("invalid_zip");
 });
 
+test("accepts an empty compressed file (#518)", () => {
+  expect(text(readZip(makeZip({ "a.js": "", "b.js": "x" })))).toEqual({ "a.js": "", "b.js": "x" });
+});
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });

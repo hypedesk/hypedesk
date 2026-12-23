@@ -193,8 +193,9 @@ function user(platform: Platform, u: Any): UnifiedUser {
 }
 
 // No platform sends mention parts through Streamer.bot: split @login out of text ourselves (spike #2).
-function fragments(parts: Any[] = []): MessageFragment[] {
-  return parts.flatMap((p): MessageFragment[] => {
+function fragments(parts: Any[] | null = []): MessageFragment[] {
+  // `?? []`: a null `parts` is a frame we can still show as empty, not a crash (#512).
+  return (parts ?? []).flatMap((p): MessageFragment[] => {
     if (p.type === "emote")
       return [{ type: "emote", name: p.text, imageUrl: p.imageUrl, provider: provider(p.source) }];
     return String(p.text ?? "")
@@ -232,16 +233,18 @@ function event(
   };
 }
 
-function deletion(platform: Platform, d: Any, env: Any): MessageDeletion {
+function deletion(platform: Platform, d: Any, env: Any): MessageDeletion | undefined {
   const base = {
     platform,
     sourceId: sourceId(platform),
     ...(d.moderator ? { moderator: user(platform, d.moderator) } : {}),
     timestamp: time(d.createdAt, env.timeStamp),
   };
-  return d.messageId
-    ? { scope: "message", messageId: `${platform}:${d.messageId}`, ...base }
-    : { scope: "user", userId: String(d.targetUser.id), ...base };
+  // EventSub-style frames are snake_case; a frame naming no target is left unmapped (#512).
+  const messageId = d.messageId ?? d.message_id;
+  if (messageId) return { scope: "message", messageId: `${platform}:${messageId}`, ...base };
+  const userId = d.targetUser?.id ?? d.target_user_id ?? d.user_id;
+  return userId === undefined ? undefined : { scope: "user", userId: String(userId), ...base };
 }
 
 type Mapper = (d: Any, env: Any) => Normalized | undefined;

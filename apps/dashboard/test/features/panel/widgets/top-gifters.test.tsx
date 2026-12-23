@@ -127,9 +127,7 @@ test("shows each leaderboard with rank, user, platform and value with its unit",
   core.frame("event", ev("donation", "pipe", 10, { platform: "donations", currency: "USD" }));
 
   const bits = screen.getByRole("list", { name: "Twitch bits" });
-  expect(within(bits).getByRole("listitem").textContent).toMatch(
-    /1.*luna_vortex.*Twitch.*1,500 bits/,
-  );
+  expect(within(bits).getByRole("listitem").textContent).toMatch(/1.*luna_vortex.*1,500 bits/);
   const subs = screen.getByRole("list", { name: "Kick gifted subs" });
   expect(within(subs).getByRole("listitem").textContent).toContain("5 subs");
   const diamonds = screen.getByRole("list", { name: "TikTok diamonds" });

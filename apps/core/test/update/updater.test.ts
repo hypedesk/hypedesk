@@ -15,6 +15,7 @@ import {
   pickRelease,
   type Release,
 } from "../../src/update/index.ts";
+import { releaseStatement } from "../../src/update/signature.ts";
 
 const releases = JSON.parse(
   readFileSync(new URL("../fixtures/update/releases.json", import.meta.url), "utf8"),
@@ -41,12 +42,12 @@ describe("compareVersions", () => {
 
 describe("pickRelease", () => {
   test("the newest published release with both assets", () => {
-    // alpha.3 is a draft and alpha.10 has no .sig: alpha.2 wins.
+    // alpha.3 is a draft and alpha.10 has no .vsig: alpha.2 wins.
     expect(pickRelease(releases, "0.1.0-alpha.1")).toMatchObject({
       version: "0.1.0-alpha.2",
       notesUrl: "https://github.com/hypedesk/hypedesk/releases/tag/v0.1.0-alpha.2",
       installerUrl: expect.stringMatching(/HypeDesk-Setup-0\.1\.0-alpha\.2\.exe$/),
-      signatureUrl: expect.stringMatching(/HypeDesk-Setup-0\.1\.0-alpha\.2\.exe\.sig$/),
+      signatureUrl: expect.stringMatching(/HypeDesk-Setup-0\.1\.0-alpha\.2\.exe\.vsig$/),
     });
   });
   test("nothing when the running version is the newest", () => {
@@ -75,8 +76,8 @@ function fakeGitHub(installer: Buffer, signature: string) {
         size: installer.length,
       },
       {
-        name: "HypeDesk-Setup-0.1.0-alpha.2.exe.sig",
-        browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe.sig`,
+        name: "HypeDesk-Setup-0.1.0-alpha.2.exe.vsig",
+        browser_download_url: `${base}/HypeDesk-Setup-0.1.0-alpha.2.exe.vsig`,
         size: signature.length,
       },
     ],
@@ -86,7 +87,7 @@ function fakeGitHub(installer: Buffer, signature: string) {
     if (u.startsWith("https://api.github.com/repos/hypedesk/hypedesk/releases"))
       return Response.json([release]);
     if (u.endsWith(".exe")) return new Response(new Uint8Array(installer));
-    if (u.endsWith(".sig")) return new Response(signature);
+    if (u.endsWith(".vsig")) return new Response(signature);
     return new Response("not found", { status: 404 });
   });
 }
@@ -99,11 +100,21 @@ const keys = () => {
   };
 };
 
+const signVersion = (data: Buffer, pem: string, version = "0.1.0-alpha.2") =>
+  signRelease(releaseStatement(version, data), pem);
+
 describe("createUpdater", () => {
   const installer = Buffer.from("MZ signed installer");
   const { publicPem, privatePem } = keys();
-  const setup = (opts: { signature?: string; publicKey?: string; fetch?: typeof fetch } = {}) => {
-    const launch = vi.fn();
+  const setup = (
+    opts: {
+      signature?: string;
+      publicKey?: string;
+      fetch?: typeof fetch;
+      launch?: () => void | Promise<void>;
+    } = {},
+  ) => {
+    const launch = vi.fn(opts.launch);
     const stop = vi.fn();
     const written: Record<string, Buffer> = {};
     const updater = createUpdater({
@@ -113,7 +124,7 @@ describe("createUpdater", () => {
         opts.fetch ??
         (fakeGitHub(
           installer,
-          opts.signature ?? signRelease(installer, privatePem),
+          opts.signature ?? signVersion(installer, privatePem),
         ) as typeof fetch),
       launch,
       stop,
@@ -173,8 +184,13 @@ describe("createUpdater", () => {
   });
 
   test.each([
-    ["a tampered installer", { signature: signRelease(Buffer.from("MZ other"), privatePem) }],
-    ["another key", { signature: signRelease(installer, keys().privatePem) }],
+    ["a tampered installer", { signature: signVersion(Buffer.from("MZ other"), privatePem) }],
+    ["another key", { signature: signVersion(installer, keys().privatePem) }],
+    [
+      "an old installer under a new version",
+      { signature: signVersion(installer, privatePem, "0.0.9") },
+    ],
+    ["a signature without the version", { signature: signRelease(installer, privatePem) }],
     ["a garbage signature", { signature: "garbage" }],
   ])("never runs %s", async (_, opts) => {
     const { updater, launch, stop, written } = setup(opts);
@@ -190,7 +206,7 @@ describe("createUpdater", () => {
   });
 
   test("a failed download is an error, not a crash", async () => {
-    const gh = fakeGitHub(installer, signRelease(installer, privatePem));
+    const gh = fakeGitHub(installer, signVersion(installer, privatePem));
     const { updater, launch } = setup({
       fetch: (async (url: string) =>
         url.endsWith(".exe") ? new Response("gone", { status: 404 }) : gh(url)) as typeof fetch,
@@ -204,10 +220,47 @@ describe("createUpdater", () => {
     expect(launch).not.toHaveBeenCalled();
   });
 
+  test("a late installer chunk does not undo the error of a failed signature download (#518)", async () => {
+    let push: (c: Uint8Array) => void = () => {};
+    const gh = fakeGitHub(installer, signVersion(installer, privatePem));
+    const { updater } = setup({
+      fetch: (async (url: string) =>
+        url.endsWith(".exe")
+          ? new Response(
+              new ReadableStream<Uint8Array>({
+                start: (c) => {
+                  push = (chunk) => c.enqueue(chunk);
+                },
+              }),
+            )
+          : url.endsWith(".vsig")
+            ? new Response("gone", { status: 404 })
+            : gh(url)) as typeof fetch,
+    });
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({ status: "error" });
+    push(new Uint8Array(4));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(updater.state()).toMatchObject({ status: "error" });
+  });
+
+  test("an installer that cannot start is an error and the core stays up (#518)", async () => {
+    const { updater, stop } = setup({
+      launch: async () => {
+        throw new Error("spawn EACCES");
+      },
+    });
+    await updater.check();
+    await updater.install();
+    expect(updater.state()).toMatchObject({ status: "error" });
+    expect(stop).not.toHaveBeenCalled();
+  });
+
   test("reports the step and the bytes received while installing", async () => {
     const seen: unknown[] = [];
     const chunks = [Buffer.from("MZ signed "), Buffer.from("installer")];
-    const gh = fakeGitHub(installer, signRelease(installer, privatePem));
+    const gh = fakeGitHub(installer, signVersion(installer, privatePem));
     const snap = () => {
       const s = updater.state();
       if (s.status === "downloading") seen.push([s.step, s.received, s.total]);

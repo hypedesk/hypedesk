@@ -192,3 +192,14 @@ test("a widget's OBS URL carries the UI language when it is not English (#262)",
     screen.getByText("http://127.0.0.1:4848/?widget=chat-1&transparent=1&lang=es"),
   ).toBeTruthy();
 });
+
+test("saving the password keeps a URL that is still being typed (#515)", async () => {
+  render(<ObsSettings />, withCore(fakeApi().fetch, "http://127.0.0.1:4848"));
+  await settle();
+  const url = screen.getByLabelText("OBS WebSocket URL") as HTMLInputElement;
+  fireEvent.change(url, { target: { value: "ws://10.0.0.2:4455" } });
+  fireEvent.change(screen.getByLabelText("OBS WebSocket password"), { target: { value: "x" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+  await settle();
+  expect(url.value).toBe("ws://10.0.0.2:4455");
+});

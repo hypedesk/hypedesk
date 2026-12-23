@@ -60,6 +60,8 @@ export interface ObsControlOptions {
 const OBS = { service: "OBS" };
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
+const SAMPLE_MS = 1000;
+
 export function createObsControl({
   url,
   secrets,
@@ -71,7 +73,7 @@ export function createObsControl({
   let client: ObsClient | undefined;
   let detail: Message | undefined;
   /** Last stream output sample, for the bitrate. */
-  let sample: { bytes: number; at: number } | undefined;
+  let sample: { bytes: number; at: number; bitrate?: number } | undefined;
   const markers: ObsMarker[] = [];
 
   const reconnector = createReconnector({
@@ -135,11 +137,17 @@ export function createObsControl({
         const at = now();
         const bytes = num(stream?.outputBytes);
         const streaming = Boolean(stream?.outputActive);
-        const bitrate =
-          streaming && sample && at > sample.at && bytes >= sample.bytes
-            ? Math.round(((bytes - sample.bytes) * 8) / (at - sample.at)) // bits/ms = kbit/s
-            : undefined;
-        sample = streaming ? { bytes, at } : undefined;
+        // One sample serves every reader: a second read within 1 s would divide a few bytes by a few
+        // ms and drop the bitrate to 0, so it gets the last value instead (#513).
+        let bitrate = streaming ? sample?.bitrate : undefined;
+        if (!streaming) sample = undefined;
+        else if (!sample || at - sample.at >= SAMPLE_MS) {
+          bitrate =
+            sample && bytes >= sample.bytes
+              ? Math.round(((bytes - sample.bytes) * 8) / (at - sample.at)) // bits/ms = kbit/s
+              : undefined;
+          sample = { bytes, at, ...(bitrate !== undefined ? { bitrate } : {}) };
+        }
         return {
           ...base,
           // obs-websocket lists scenes bottom-up: the highest sceneIndex is the top of OBS's list.

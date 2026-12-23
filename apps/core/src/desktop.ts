@@ -100,13 +100,18 @@ export async function runDesktop({
             return file;
           },
           // The setup log lands next to ours, so a failed update (e.g. no WebView2) is findable.
+          // Spawn errors arrive async: resolve on "spawn", reject on "error" so the update shows
+          // the error and the core stays up (#518).
           launch: (file, args) =>
-            spawn(file, [...args, `/LOG=${join(dir, "logs", "setup.log")}`], {
-              detached: true,
-              stdio: "ignore",
-            })
-              .on("error", (e) => console.error("Could not start the installer:", e))
-              .unref(),
+            new Promise<void>((resolve, reject) => {
+              spawn(file, [...args, `/LOG=${join(dir, "logs", "setup.log")}`], {
+                detached: true,
+                stdio: "ignore",
+              })
+                .once("error", reject)
+                .once("spawn", resolve)
+                .unref();
+            }),
           stop: () => quit("update"),
           failedFile: join(dir, "update-failed.json"),
         })
@@ -122,7 +127,14 @@ export async function runDesktop({
     });
   } catch (error) {
     // Two instances started at once: the loser finds the port taken here.
-    if ((error as { code?: string }).code === "EADDRINUSE") return handOff(await holder());
+    const { code, port: busy } = error as { code?: string; port?: number };
+    // The widget listener (#308) is busy, not the core's: another instance cannot be the cause
+    // (#518).
+    if (code === "EADDRINUSE" && busy !== undefined && busy !== port)
+      return fail(
+        `Port ${busy} is in use by another program. Close it or set HYPEDESK_WIDGET_PORT to a free port.`,
+      );
+    if (code === "EADDRINUSE") return handOff(await holder());
     return fail("HypeDesk could not start:", error);
   }
   console.log(`Data folder: ${dir}`);

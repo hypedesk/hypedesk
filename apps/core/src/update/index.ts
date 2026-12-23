@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// In-app updater (#227): finds a newer GitHub pre-release, downloads its installer and `.sig`,
-// verifies the ed25519 signature against the key embedded in the core and only then runs the
+// In-app updater (#227): finds a newer GitHub pre-release, downloads its installer and `.vsig`,
+// verifies its ed25519 signature of version + installer against the key embedded in the core and only then runs the
 // installer silently and stops the core so it can replace the files. /RESTARTCORE tells setup the
 // core was running, since it may have exited before setup looks (#291): setup relaunches it.
 // Packaged Windows build only (desktop.ts); a check that fails just leaves the state alone.
 import { readFileSync, rmSync } from "node:fs";
 import type { Message } from "@hypedesk/shared";
 import { MessageError, toMessage } from "../messages.ts";
-import { verifyRelease } from "./signature.ts";
+import { releaseStatement, verifyRelease } from "./signature.ts";
 
 const RELEASES_URL = "https://api.github.com/repos/hypedesk/hypedesk/releases?per_page=30";
 const SILENT = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RESTARTCORE"];
@@ -132,7 +132,7 @@ export interface Candidate {
   signatureUrl: string;
 }
 
-/** The newest published release newer than `current` that has both the installer and its `.sig`. */
+/** The newest published release newer than `current` that has both the installer and its `.vsig`. */
 export function pickRelease(releases: Release[], current: string): Candidate | undefined {
   let best: Candidate | undefined;
   for (const r of releases) {
@@ -140,7 +140,7 @@ export function pickRelease(releases: Release[], current: string): Candidate | u
     if (r.draft || !SEMVER.test(version) || compareVersions(version, current) <= 0) continue;
     const asset = (name: string) => r.assets.find((a) => a.name === name);
     const installer = asset(`HypeDesk-Setup-${version}.exe`);
-    const sig = asset(`HypeDesk-Setup-${version}.exe.sig`);
+    const sig = asset(`HypeDesk-Setup-${version}.exe.vsig`);
     if (!installer || !sig) continue;
     if (!best || compareVersions(version, best.version) > 0)
       best = {
@@ -161,8 +161,8 @@ export interface UpdaterOptions {
   fetch?: typeof fetch;
   /** Saves the verified installer to a temp folder and returns its path. */
   write: (name: string, data: Uint8Array) => Promise<string>;
-  /** Starts the installer detached, so it outlives the core. */
-  launch: (file: string, args: string[]) => void;
+  /** Starts the installer detached, so it outlives the core. A promise settles once it started (#518). */
+  launch: (file: string, args: string[]) => void | Promise<void>;
   /** Stops the core cleanly so the installer can replace its files. */
   stop: () => void;
   /** Where setup leaves `update-failed.json` when it stops before installing (#291). */
@@ -291,18 +291,26 @@ export function createUpdater({
       state = { status: "downloading", step: s, received, total, ...base };
     };
     step("download");
+    // Promise.all rejects while the other download still streams: its late progress must not turn
+    // the error state back into "downloading" (#518).
+    let failed = false;
     try {
       const [data, sig] = await Promise.all([
-        download(installerUrl, (received, len) => step("download", received, base.size || len)),
+        download(installerUrl, (received, len) => {
+          if (!failed) step("download", received, base.size || len);
+        }),
         download(signatureUrl),
       ]);
       step("verify", data.length, data.length);
-      if (!verifyRelease(data, new TextDecoder().decode(sig), publicKey))
+      const signed = releaseStatement(version, data);
+      if (!verifyRelease(signed, new TextDecoder().decode(sig), publicKey))
         throw new MessageError("update.badSignature");
       step("launch", data.length, data.length);
       const file = await write(`HypeDesk-Setup-${version}.exe`, data);
-      launch(file, SILENT);
+      // The core only exits once the installer has started (#518).
+      await launch(file, SILENT);
     } catch (e) {
+      failed = true;
       state = { status: "error", ...base, error: toMessage(e) };
       console.error("Update failed:", e instanceof Error ? e.message : e);
       return;

@@ -51,3 +51,7 @@ export function setLanguage(lng: Language) {
  */
 export const widgetName = (widgetId: string, name?: string) =>
   i18n.t(`widgetNames.${widgetId}`, { defaultValue: name ?? i18n.t("unknownWidgetTitle") });
+
+/** The same for the catalog's description: translated when built in, else the widget's own (#525). */
+export const widgetDescription = (widgetId: string, description = "") =>
+  i18n.t(`widgetDescriptions.${widgetId}`, { defaultValue: description });

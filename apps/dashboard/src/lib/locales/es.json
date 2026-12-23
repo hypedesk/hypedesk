@@ -50,7 +50,7 @@
       "theme": "Tema",
       "alerts": "Alertas"
     },
-    "shortcutsHint": "Todos los atajos de teclado de HypeDesk. Apretá ? en cualquier lugar para verlos.",
+    "shortcutsHint": "Todos los atajos de teclado de HypeDesk. Presioná ? en cualquier lugar para verlos.",
     "showShortcuts": "Ver atajos de teclado"
   },
   "brand": "HypeDesk",
@@ -62,8 +62,8 @@
   "uptimeUnavailable": "Tiempo en vivo todavía no disponible",
   "sourceDetails": "{{source}}: ver detalle de conexión",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
-  "coreAddress": "Core {{address}}",
-  "coreOffline": "Core sin conexión · reconectando",
+  "coreAddress": "HypeDesk en {{address}}",
+  "coreOffline": "HypeDesk no responde · reconectando",
   "sourcesSummary": {
     "short": "{{connected}}/{{total}}",
     "title": "{{connected}} de {{total}} fuentes conectadas"
@@ -105,7 +105,28 @@
       "alert-queue": "Cola de alertas",
       "goals": "Metas",
       "obs": "OBS",
-      "stream-info": "Info del stream"
+      "stream-info": "Info del stream",
+      "polls": "Encuestas"
+    }
+  },
+  "widgetDescriptions": {
+    "core": {
+      "chat": "El chat de todas las plataformas en una lista, con respuestas y moderación.",
+      "active-viewers": "Quiénes participan del chat y los eventos en esta sesión, del más reciente al más viejo.",
+      "activity-feed": "Follows, subs, regalos, bits, raids y donaciones en una sola lista.",
+      "alert-queue": "Las alertas del stream de a una: pausalas, saltealas o repetilas.",
+      "clock": "La hora local y, en vivo, cuánto llevás transmitiendo.",
+      "connection-status": "El estado de cada fuente, con un botón para reconectar.",
+      "go-live": "Empezá un LIVE de TikTok con título y categoría. Termina cuando cortás la transmisión.",
+      "goals": "Metas de follows, subs, bits, diamantes y más, con progreso en vivo.",
+      "obs": "Cambiá de escena, mirá el estado de la transmisión y la grabación, y marcá clips.",
+      "polls": "Lanzá encuestas y predicciones de Twitch y seguí los votos en vivo.",
+      "quick-notes": "Un bloc de notas simple, guardado con el diseño.",
+      "send-message": "Mandá un mensaje de chat a las plataformas que elijas.",
+      "stream-info": "Mirá y cambiá el título y la categoría en todas las plataformas a la vez.",
+      "top-gifters": "Quiénes más apoyaron en esta sesión: diamantes, bits, subs regaladas, Kicks, Super Chats y donaciones.",
+      "user-card": "La persona del chat que elijas: datos, mensajes recientes y moderación.",
+      "viewer-metrics": "Espectadores por plataforma, el total y tu tiempo en vivo."
     }
   },
   "layout": "Diseño",
@@ -132,12 +153,12 @@
   "resetToPreset": "Restablecer a la plantilla",
   "resetLayoutConfirm": "¿Restablecer \"{{name}}\" a su plantilla? La disposición vuelve a la de la plantilla; la configuración de los widgets se mantiene.",
   "reset": "Restablecer",
-  "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
+  "layoutsOffline": "HypeDesk no responde: los cambios de diseño no se guardan",
   "layoutSave": {
     "offline": "No se pudieron cargar los diseños: los cambios no se están guardando",
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
     "recovered": "Cambios de diseño guardados",
-    "rejected": "El core rechazó un cambio de diseño (HTTP {{status}}): no se guardó"
+    "rejected": "No se guardó un cambio de diseño (HTTP {{status}})"
   },
   "preview": "Vista previa",
   "useLayout": "Usar este diseño",
@@ -150,7 +171,6 @@
     "dock": "Este diseño no tiene disposición para el dock de OBS: el dock muestra los paneles de escritorio en una columna",
     "mobile": "Este diseño no tiene disposición móvil: el teléfono muestra los paneles de escritorio en una columna"
   },
-  "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",
@@ -169,7 +189,7 @@
   "activateAfterImport": "Activar este diseño al importar",
   "themes": {
     "title": "Apariencia",
-    "subtitle": "Los temas son archivos JSON de tokens. Se aplican a la app y a los overlays de OBS.",
+    "subtitle": "Un tema cambia los colores y la tipografía de la app y de tus overlays de OBS. Es un archivo JSON que podés compartir.",
     "export": "Exportar tema actual",
     "active": "activo",
     "official": "oficial",
@@ -181,7 +201,6 @@
     "urlLabel": "URL del tema (https)",
     "load": "Cargar",
     "previewing": "Vista previa: {{name}}",
-    "valid": "Válido según theme.schema.json",
     "apply": "Aplicar",
     "discard": "Descartar",
     "errors": {
@@ -196,7 +215,8 @@
       "timeout": "El servidor tardó demasiado en responder.",
       "unknown_theme": "Ese tema no está instalado.",
       "unknown": "Algo salió mal ({{code}})."
-    }
+    },
+    "json": "JSON de {{name}}"
   },
   "activity-feed": {
     "label": "Actividad",
@@ -349,14 +369,14 @@
     },
     "messageCount_one": "{{count}} mensaje en esta sesión",
     "messageCount_other": "{{count}} mensajes en esta sesión",
-    "duration": "Duración de la expulsión",
-    "timeout": "Expulsión temporal",
+    "duration": "Duración del silencio",
+    "timeout": "Silenciar",
     "ban": "Banear",
     "confirmBan": "Confirmar ban",
     "recent": "Mensajes recientes",
     "deleteMessage": "Borrar mensaje",
     "actions": {
-      "timeout": "Expulsión temporal",
+      "timeout": "Silenciar",
       "ban": "Banear",
       "deleteMessage": "Borrar"
     },
@@ -384,8 +404,8 @@
       "sendMessage": "Enviar mensajes",
       "replyMessage": "Responder mensajes",
       "deleteMessage": "Borrar mensajes",
-      "timeout": "Expulsión temporal",
-      "ban": "Banear",
+      "timeout": "Silenciar usuarios",
+      "ban": "Banear usuarios",
       "updateStreamInfo": "Editar info del stream",
       "polls": "Encuestas"
     }
@@ -463,12 +483,12 @@
     "steps": {
       "get": "Copiá la cadena de importación o descargá el archivo .sb.",
       "import": "En Streamer.bot, hacé clic en Import en la barra superior, pegá la cadena (o soltá el archivo) y hacé clic en Import.",
-      "check": "De vuelta acá, hacé clic en Verificar de nuevo. Responder, borrar, timeout y ban se activan sin reiniciar."
+      "check": "De vuelta acá, hacé clic en Verificar de nuevo. Responder, borrar, silenciar y banear se activan sin reiniciar."
     },
     "checking": "Consultando Streamer.bot…",
     "checkAgain": "Verificar de nuevo",
     "errors": {
-      "check": "No se pudo consultar Streamer.bot. ¿Está corriendo el core?",
+      "check": "No se pudo consultar Streamer.bot. ¿Está abierto HypeDesk?",
       "copy": "No se pudo copiar. Usá Descargar .sb."
     }
   },
@@ -480,18 +500,13 @@
     "set": "Configurada",
     "notSet": "Sin configurar",
     "save": "Guardar",
-    "error": "No se pudo guardar. ¿Está corriendo el core?",
-    "ids": {
-      "twitch_streamerbot": "Twitch (Streamer.bot)",
-      "kick_streamerbot": "Kick (Streamer.bot)",
-      "youtube_streamerbot": "YouTube (Streamer.bot)",
-      "donations_streamerbot": "Donaciones (Streamer.bot)",
-      "tiktok_tikfinity": "TikTok (TikFinity)"
-    }
+    "error": "No se pudo guardar. ¿Está abierto HypeDesk?",
+    "platforms": "Plataformas",
+    "via": "Vía {{kind}}"
   },
   "obsSettings": {
     "title": "OBS",
-    "subtitle": "Salir en vivo en TikTok configura la clave de transmisión en OBS vía obs-websocket (Herramientas → Configuración del servidor WebSocket en OBS).",
+    "subtitle": "Salir en vivo en TikTok configura la clave de transmisión en OBS vía obs-websocket (Herramientas → Ajustes del servidor WebSocket en OBS).",
     "password": "Contraseña de OBS WebSocket",
     "passwordHint": "La contraseña del servidor en OBS. Se guarda en el llavero del sistema y nunca se muestra.",
     "set": "Configurada",
@@ -508,10 +523,10 @@
       "wrong_password": "OBS rechazó la contraseña (o necesita una).",
       "unreachable": "No se puede llegar a OBS. ¿Está abierto con el servidor WebSocket habilitado?"
     },
-    "error": "No se pudo guardar. ¿Está corriendo el core?",
+    "error": "No se pudo guardar. ¿Está abierto HypeDesk?",
     "browser": {
       "title": "Fuentes de navegador",
-      "hint": "Pegalas en OBS con el core de HypeDesk corriendo. La guía de OBS en la documentación tiene tamaños y consejos.",
+      "hint": "Pegalas en OBS. Funcionan mientras HypeDesk está abierto. La guía de OBS en la documentación tiene tamaños y consejos.",
       "dock": "Dock (Panel de navegador personalizado)",
       "copy": {
         "dock": "Copiar URL del dock"
@@ -522,7 +537,8 @@
       "hint": "Agregá este widget a OBS como Fuente de navegador, con fondo transparente y el tema activo. Usá la URL vertical en un lienzo de Aitum Vertical (9:16).",
       "copy": "Copiar URL para OBS",
       "copyVertical": "Copiar URL para un lienzo vertical"
-    }
+    },
+    "connection": "Conexión"
   },
   "go-live": {
     "warning": "Salir en vivo en TikTok usa una API no oficial de Streamlabs. Puede romperse o bloquearse en cualquier momento. Tu token de Streamlabs queda en el llavero de esta PC.",
@@ -603,7 +619,7 @@
       "bridgeInstalled": "El paquete de acciones \"{{action}}\" está instalado: responder y moderar están activos.",
       "noYoutubeBridge": "El paquete de acciones \"{{action}}\" todavía no soporta YouTube.",
       "donationsOnly": "Las donaciones solo llegan como eventos: no hay chat ni stream sobre el que actuar.",
-      "noGreeting": "Streamer.bot no saludó a la conexión.",
+      "noGreeting": "Streamer.bot no respondió al conectar.",
       "noAnswer": "Streamer.bot no respondió {{request}}.",
       "refused": "Streamer.bot rechazó {{request}}: {{error}}.",
       "bridgeTimeout": "Sin respuesta de la acción \"{{action}}\". ¿Está importada y activada en Streamer.bot?",
@@ -661,7 +677,7 @@
       "requestFailed": "{{request}}: {{code}} {{comment}}"
     },
     "capture": {
-      "saved": "Se capturó un payload desconocido de {{event}} en captures/{{file}} (carpeta de datos, nunca se envía a ningún lado)."
+      "saved": "HypeDesk todavía no conoce el evento {{event}}. Hay una copia en captures/{{file}} (carpeta de datos, nunca se envía a ningún lado)."
     },
     "update": {
       "none": "No hay ninguna actualización para instalar.",
@@ -746,8 +762,8 @@
     },
     "start": {
       "title": "Elegí un punto de partida",
-      "subtitle": "Un diseño predefinido que podés cambiar por completo después.",
-      "selected": "Predefinido {{name}} elegido",
+      "subtitle": "Una plantilla que después podés cambiar por completo.",
+      "selected": "Plantilla {{name}} elegida",
       "streamer": {
         "name": "Streamer",
         "description": "Chat, actividad y métricas"
@@ -771,7 +787,7 @@
     },
     "widgets": {
       "title": "¿Qué querés ver?",
-      "subtitle": "Elegí los widgets de tu diseño. Partimos del predefinido {{name}}; después podés moverlos, cambiarles el tamaño o agregar más en el modo edición.",
+      "subtitle": "Elegí los widgets de tu diseño. Partimos de la plantilla {{name}}; después podés moverlos, cambiarles el tamaño o agregar más en el modo edición.",
       "selected_one": "{{count}} widget elegido",
       "selected_other": "{{count}} widgets elegidos",
       "none": "Elegí al menos un widget"
@@ -813,7 +829,7 @@
       },
       "moderation": {
         "title": "Moderá desde la ficha de usuario",
-        "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés darle timeout, banearla o borrar sus mensajes."
+        "body": "Hacé clic en un nombre del chat para ver a esa persona acá; después podés silenciarla, banearla o borrar sus mensajes."
       }
     },
     "leave": {
@@ -895,14 +911,14 @@
     "settings": {
       "text": {
         "title": "Texto",
-        "description": "Las notas en sí."
+        "description": "El texto de tus notas."
       }
     }
   },
   "obs": {
     "label": "OBS",
     "reconnect": "Reconectar OBS",
-    "notConnected": "Sin conexión con OBS. Revisa Conexiones → OBS.",
+    "notConnected": "Sin conexión con OBS. Revisá Conexiones → OBS.",
     "streaming": "Transmitiendo",
     "notStreaming": "Sin transmitir",
     "recording": "Grabando",
@@ -917,7 +933,7 @@
     "bitrate": "Tasa de bits",
     "markerNote": "Nota del marcador",
     "markerNotePlaceholder": "Nota (opcional)",
-    "addMarker": "Añadir marcador",
+    "addMarker": "Agregar marcador",
     "markers": "Marcadores",
     "timecode": "grab. {{tc}}",
     "chapter": "Capítulo"
@@ -953,20 +969,20 @@
       "focusMessageBox": "Ir al cuadro de mensaje",
       "deleteMessage": "Borrar el mensaje seleccionado",
       "timeout": "Silenciar al usuario seleccionado (10 min)",
-      "ban": "Banear al usuario seleccionado (pulsar dos veces)",
+      "ban": "Banear al usuario seleccionado (presionar dos veces)",
       "help": "Mostrar los atajos de teclado",
       "close": "Cerrar la ventana, o salir de un campo",
       "movePanel": "Mover el widget activo (modo edición)",
       "undo": "Deshacer el último cambio del diseño",
       "redo": "Rehacer el cambio del diseño",
       "openSection": "Abrir una sección (orden del menú lateral)",
-      "clipMarker": "Añadir un marcador de clip (OBS)"
+      "clipMarker": "Agregar un marcador de clip (OBS)"
     },
-    "markerAdded": "Marcador de clip añadido.",
+    "markerAdded": "Marcador de clip agregado.",
     "noMessage": "Primero seleccioná un mensaje en el chat.",
     "noMessageBox": "Agregá el widget Enviar mensaje para usar este atajo.",
     "disabled": "{{action}}: {{reason}}",
-    "confirmBan": "Pulsá Shift+B otra vez para banear a {{name}}.",
+    "confirmBan": "Presioná Shift+B otra vez para banear a {{name}}.",
     "done": {
       "deleteMessage": "Mensaje de {{name}} borrado.",
       "timeout": "{{name}} silenciado por 10 minutos.",
@@ -976,7 +992,7 @@
   "recordSession": {
     "title": "Grabar sesión (depuración)",
     "toggle": "Grabar sesión (depuración)",
-    "hint": "Mientras está activado, cada evento crudo de cada fuente se guarda en un archivo de la carpeta de capturas (hasta unos 100 MB por fuente y día), para convertir un directo real en fixtures de prueba.",
+    "hint": "Mientras está activado, todo lo que manda cada fuente se guarda en un archivo de la carpeta de capturas (hasta unos 100 MB por fuente y día). Sirve para reproducir un problema o probar HypeDesk con un stream real.",
     "warning": "El archivo contiene mensajes de chat y nombres de personas reales. Queda en esta PC y solo lo compartís si querés.",
     "folder": "Carpeta:",
     "copy": "Copiar la ruta de la carpeta",
@@ -1018,18 +1034,20 @@
     "skip": "Saltar",
     "clear": "Vaciar cola",
     "replay": "Repetir",
-    "likeMilestone_one": "{{count, number}} me gusta alcanzado",
-    "likeMilestone_other": "{{count, number}} me gusta alcanzados",
+    "likeMilestone_one": "{{count, number}} like alcanzado",
+    "likeMilestone_other": "{{count, number}} likes alcanzados",
     "settings": {
       "title": "Ajustes de alertas",
-      "hint": "Los comparten todos los widgets de Cola de alertas y el overlay de alertas de OBS (/overlay/alerts; agregá canvas=v para un canvas vertical).",
+      "hint": "Lo comparten todos los widgets Cola de alertas y tus overlays de alertas en OBS.",
       "type": "Alerta",
       "minDiamonds": "Mínimo de diamantes de TikTok",
-      "likeMilestone": "Hito de me gusta",
+      "likeMilestone": "Una alerta cada tantos likes",
       "duration": "Segundos en pantalla",
       "merge": "Ventana para agrupar regalos masivos (segundos)",
       "save": "Guardar ajustes de alertas",
-      "loadFailed": "No se pudieron cargar los ajustes de alertas. ¿Está corriendo el core?"
+      "loadFailed": "No se pudieron cargar los ajustes de alertas. ¿Está abierto HypeDesk?",
+      "typesTitle": "Qué muestra una alerta",
+      "timingTitle": "Cantidades y tiempos"
     }
   },
   "streamInfo": {
@@ -1045,8 +1063,9 @@
     "overrideHint": "Puesto a mano: gana sobre todas las plataformas hasta que lo borres. Dejá un campo vacío para seguir a las plataformas.",
     "saveOverride": "Guardar ajuste manual",
     "clearOverride": "Borrar ajuste manual",
-    "error": "No se pudo guardar. ¿Está corriendo el core?",
-    "loadError": "No se pudo cargar la info del stream. ¿Está corriendo el core?"
+    "error": "No se pudo guardar. ¿Está abierto HypeDesk?",
+    "loadError": "No se pudo cargar la info del stream. ¿Está abierto HypeDesk?",
+    "noData": "Todavía sin categoría ni título"
   },
   "streamInfoApply": {
     "heading": "Título y categoría en las plataformas",
@@ -1064,32 +1083,34 @@
   },
   "overlayWidgets": {
     "title": "Widgets de overlay",
-    "hint": "Cada widget se puede agregar varias veces. Cada instancia tiene su propio nombre, ajustes y URL: pegá la URL en OBS como Fuente de navegador (del tamaño del widget) con el core de HypeDesk abierto.",
+    "hint": "Lo que ve tu audiencia. Agregá un widget, copiá su URL y pegala en OBS como Fuente de navegador. Podés agregar el mismo widget varias veces, cada uno con su nombre, ajustes y URL.",
     "loadFailed": "No se pudieron cargar los widgets de overlay.",
     "empty": "Todavía no hay widgets de overlay instalados.",
     "official": "Oficial",
     "author": "De {{author}}",
     "license": "Licencia: {{license}}",
     "network": "Carga desde internet",
-    "noInstances": "Sin agregar: agregá una instancia para obtener su URL.",
-    "instanceName": "Nombre de la instancia",
-    "addInstance": "Agregar instancia",
+    "noInstances": "Todavía no lo agregaste. Ponele un nombre y agregalo para obtener su URL.",
+    "instanceName": "Nombre del widget",
+    "addInstance": "Agregar",
     "rename": "Renombrar",
     "copyUrl": "Copiar URL de {{name}}",
     "removeInstance": "Quitar {{name}}",
-    "removeInstanceConfirm": "¿Quitar la instancia “{{name}}”? Su URL deja de funcionar en OBS.",
+    "removeInstanceConfirm": "¿Quitar “{{name}}”? Su URL deja de funcionar en OBS.",
     "remove": "Desinstalar widget",
-    "removeConfirm": "¿Desinstalar “{{name}}” y todas sus instancias?",
+    "removeConfirm": "¿Desinstalar “{{name}}” y todos los que agregaste?",
     "install": {
       "folder": "Instalar desde una carpeta",
       "zip": "Instalar desde un .zip",
       "previewTitle": "Widget a instalar",
       "network": "⚠ Este widget puede cargar scripts, estilos, fuentes y medios desde internet.",
       "noNetwork": "Solo usa sus propios archivos (sin acceso a internet).",
-      "replace": "Ya está instalado: instalarlo lo reemplaza y conserva sus instancias.",
+      "replace": "Ya está instalado: instalarlo lo reemplaza y conserva los que agregaste.",
       "confirm": "Instalar",
       "cancel": "Cancelar",
-      "invalid": "Este widget no se puede instalar:"
+      "invalid": "Este widget no se puede instalar:",
+      "title": "Instalar otro widget",
+      "hint": "Desde una carpeta o un .zip hecho por otra persona. Ves qué es antes de instalarlo."
     },
     "errors": {
       "official": "Ya hay un widget oficial con este id; no se puede reemplazar.",
@@ -1121,7 +1142,9 @@
         "bottom-left": "Abajo a la izquierda",
         "bottom-center": "Abajo al centro",
         "bottom-right": "Abajo a la derecha"
-      }
+      },
+      "off": "desactivada",
+      "alertGroup": "Alerta {{n}}"
     },
     "test": {
       "pick": "Alerta a probar",
@@ -1130,7 +1153,7 @@
       "live": "Probar en vivo",
       "liveHint": "«Probar en vivo» pasa por la cola de alertas y se ve en el stream, en todos los overlays abiertos."
     },
-    "newInstanceName": "Nombre de la nueva instancia",
+    "newInstanceName": "Nombre del nuevo widget",
     "copyUrlShort": "Copiar URL",
     "removeShort": "Quitar",
     "renameInstance": "Renombrar {{name}}",
@@ -1152,13 +1175,25 @@
       "refresh": "Actualizar",
       "shooting": "Tomando captura…",
       "obsOff": "Escenas de OBS no disponibles: {{reason}}",
-      "previewFailed": "No se pudo iniciar la vista previa. ¿El core está en marcha?",
+      "previewFailed": "No se pudo iniciar la vista previa. ¿Está abierto HypeDesk?",
       "unsaved": "Tenés cambios sin guardar. ¿Salir sin guardar?",
       "unsavedBadge": "Cambios sin guardar",
-      "draftFailed": "La vista previa no recibió tu último cambio. ¿El core está en marcha?",
+      "draftFailed": "La vista previa no recibió tu último cambio. ¿Está abierto HypeDesk?",
       "handles": "Controles",
       "box": "caja movible",
-      "boxHint": "Arrastra para moverla o usa las flechas (Mayús para 10 %). Arrastra las esquinas o los bordes para cambiar el tamaño; Mayús mantiene las proporciones."
+      "boxHint": "Arrastrala para moverla o usá las flechas (Mayús para 10 %). Arrastrá las esquinas o los bordes para cambiar el tamaño; Mayús mantiene las proporciones."
+    },
+    "names": {
+      "alert-box": "Caja de alertas",
+      "chat": "Chat",
+      "goals": "Metas",
+      "info-bar": "Barra de info"
+    },
+    "descriptions": {
+      "alert-box": "Una animación y un sonido para cada follow, sub, regalo o donación.",
+      "chat": "Tu chat en pantalla, con todas las plataformas juntas.",
+      "goals": "Tus metas con su progreso en vivo.",
+      "info-bar": "Una barra con el juego, el título y tu tiempo en vivo."
     }
   },
   "goals": {
@@ -1300,5 +1335,90 @@
       "canceled": "Cancelada",
       "archived": "Archivada"
     }
+  },
+  "overlayFields": {
+    "Alert box": "Caja de alertas",
+    "Animation in": "Animación de entrada",
+    "Animation out": "Animación de salida",
+    "Any platform": "Cualquier plataforma",
+    "Bar": "Barra",
+    "Bar color": "Color de la barra",
+    "Bounce": "Rebote",
+    "Channel name (empty = your account name)": "Nombre del canal (vacío = el de tu cuenta)",
+    "Channel points": "Puntos del canal",
+    "Chat": "Chat",
+    "Chat column": "Columna del chat",
+    "Cheer (bits)": "Bits (cheer)",
+    "Donation": "Donación",
+    "Donations": "Donaciones",
+    "Duration (seconds, 0: until the video ends, else 6)": "Duración (segundos; 0: hasta que termina el video, o 6)",
+    "Enabled": "Activada",
+    "Event": "Evento",
+    "Fade": "Fundido",
+    "Fill (crop)": "Rellenar (recorta)",
+    "Fit inside": "Encajar dentro",
+    "Follow": "Follow",
+    "Font family (empty: general)": "Tipografía (vacío: la general)",
+    "Font family (empty: theme font)": "Tipografía (vacío: la del tema)",
+    "Font file (empty: general)": "Archivo de tipografía (vacío: el general)",
+    "Font file (ttf, otf, woff)": "Archivo de tipografía (ttf, otf, woff)",
+    "Font size (px)": "Tamaño de letra (px)",
+    "Font size (px, 0: general)": "Tamaño de letra (px, 0: el general)",
+    "Font size in px (0 = theme)": "Tamaño de letra en px (0 = el del tema)",
+    "General": "General",
+    "Gift membership": "Membresías regaladas",
+    "Gift sub": "Subs regaladas",
+    "Goal id (empty = first active goal)": "Id de la meta (vacío = la primera activa)",
+    "Goal ids, comma-separated (empty = all active goals)": "Ids de las metas, separados por comas (vacío = todas las activas)",
+    "Goals": "Metas",
+    "Hide after (seconds, 0 = never)": "Ocultar después de (segundos, 0 = nunca)",
+    "Horizontal": "Horizontal",
+    "Image (used when there is no video)": "Imagen (si no hay video)",
+    "Info bar": "Barra de info",
+    "Kick": "Kick",
+    "Kicks": "Kicks",
+    "Layout": "Posición",
+    "Likes": "Likes",
+    "Longest time an alert may hold the queue (seconds)": "Tiempo máximo que una alerta retiene la cola (segundos)",
+    "Look": "Apariencia",
+    "Maximum amount (0: no maximum)": "Cantidad máxima (0: sin máximo)",
+    "Media fit": "Ajuste de la imagen o el video",
+    "Membership": "Membresía",
+    "Messages on screen": "Mensajes en pantalla",
+    "Minimum amount (bits, diamonds, viewers, months…)": "Cantidad mínima (bits, diamantes, espectadores, meses…)",
+    "None": "Ninguna",
+    "Placeholder color ({user}, {amount}…)": "Color de los datos ({user}, {amount}…)",
+    "Platform": "Plataforma",
+    "Platforms": "Plataformas",
+    "Raid": "Raid",
+    "Resub": "Resuscripción",
+    "Rotate icons every (seconds)": "Rotar los íconos cada (segundos)",
+    "Share": "Compartido",
+    "Show Kick": "Mostrar Kick",
+    "Show TikTok": "Mostrar TikTok",
+    "Show Twitch": "Mostrar Twitch",
+    "Show YouTube": "Mostrar YouTube",
+    "Show badges": "Mostrar insignias",
+    "Show numbers": "Mostrar números",
+    "Show the LIVE pill": "Mostrar la etiqueta EN VIVO",
+    "Slide down": "Deslizar hacia abajo",
+    "Slide up": "Deslizar hacia arriba",
+    "Sound": "Sonido",
+    "Sub": "Suscripción",
+    "Super Chat": "Super Chat",
+    "Text color": "Color del texto",
+    "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}": "Línea de texto 1 (vacío: el texto por defecto). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "Text line 2": "Línea de texto 2",
+    "Text position (% from the top)": "Posición del texto (% desde arriba)",
+    "Text shadow": "Sombra del texto",
+    "TikTok": "TikTok",
+    "TikTok gift": "Regalo de TikTok",
+    "Twitch": "Twitch",
+    "Use the viewers' name colors": "Usar los colores de nombre de la audiencia",
+    "Vertical": "Vertical",
+    "Video (WebM with alpha)": "Video (WebM con transparencia)",
+    "Volume (video and sound)": "Volumen (video y sonido)",
+    "YouTube": "YouTube",
+    "Zoom": "Zoom"
   }
 }

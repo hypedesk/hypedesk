@@ -140,7 +140,7 @@ test("disabled capabilities list their reason", async () => {
   const twitch = row("Twitch (Streamer.bot)");
   expect(within(twitch).getByText("2 actions unavailable")).toBeTruthy();
   expect(twitch.textContent).toContain(
-    'Ban: Import the "HypeDesk Bridge" action pack into Streamer.bot to reply and moderate.',
+    'Ban users: Import the "HypeDesk Bridge" action pack into Streamer.bot to reply and moderate.',
   );
   expect(twitch.textContent).toContain("Polls: Not available from Streamer.bot yet.");
   expect(within(row("TikTok (TikFinity)")).queryByText(/unavailable/)).toBeNull();

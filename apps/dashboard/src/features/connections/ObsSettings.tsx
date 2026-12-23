@@ -8,6 +8,7 @@ import { ErrorText, FormField } from "@hypedesk/ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton, CopyableCode, CopyButton } from "../../components/action.tsx";
+import { Card, SecretBadge } from "../../components/Card.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
@@ -56,9 +57,9 @@ export function ObsSettings() {
   /** Whether the last read or write failed; each reload (after every action) updates it. */
   const failed = config.failed || obs.failed;
   const loaded = (config.data && obs.data) || failed;
-  useEffect(() => {
-    if (obs.data) setUrl(obs.data.url);
-  }, [obs.data]);
+  // Only when the stored URL changes, so saving the password keeps a URL being typed (#515).
+  const savedUrl = obs.data?.url ?? "";
+  useEffect(() => setUrl(savedUrl), [savedUrl]);
 
   // Every action reloads both.
   const call = async (method: string, path: string, body?: unknown) => {
@@ -96,8 +97,15 @@ export function ObsSettings() {
   };
 
   return (
-    <section>
-      <p className="hd-muted">{t("obsSettings.subtitle")}</p>
+    <Card
+      title={t("obsSettings.connection")}
+      hint={t("obsSettings.subtitle")}
+      aside={
+        <SecretBadge set={isSet}>
+          {isSet ? t("obsSettings.set") : t("obsSettings.notSet")}
+        </SecretBadge>
+      }
+    >
       {loaded ? (
         <>
           <form onSubmit={noSubmit}>
@@ -113,12 +121,10 @@ export function ObsSettings() {
                 />
               )}
             </FormField>
-            <p>
-              <strong>{isSet ? t("obsSettings.set") : t("obsSettings.notSet")}</strong>
-            </p>
             <div className="hd-field-row">
               <ActionButton
                 type="submit"
+                className="hd-button hd-button-primary"
                 disabled={!password}
                 onAction={savePassword}
                 errorLabel={null}
@@ -168,7 +174,7 @@ export function ObsSettings() {
       )}
       <p role="status">{result && t(`obsSettings.result.${result}`)}</p>
       {failed && <ErrorText>{t("obsSettings.error")}</ErrorText>}
-    </section>
+    </Card>
   );
 }
 
@@ -177,19 +183,17 @@ export function ObsBrowserSources() {
   const { t } = useTranslation();
   const { base } = useCoreApi();
   return (
-    <section aria-labelledby="hd-obs-browser-title">
-      <h2 id="hd-obs-browser-title">{t("obsSettings.browser.title")}</h2>
-      <p className="hd-muted">{t("obsSettings.browser.hint")}</p>
-      <ul>
+    <Card title={t("obsSettings.browser.title")} hint={t("obsSettings.browser.hint")}>
+      <ul className="hd-rows">
         {browserUrls(base).map(([key, url]) => (
-          <li key={key}>
-            {t(`obsSettings.browser.${key}`)}:{" "}
+          <li key={key} className="hd-url-row">
+            <strong>{t(`obsSettings.browser.${key}`)}</strong>
             <CopyableCode id={`hd-obs-url-${key}`} text={url}>
               {t(`obsSettings.browser.copy.${key}`)}
             </CopyableCode>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

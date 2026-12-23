@@ -342,7 +342,20 @@ fn recovery(was_running: bool, running: bool, page: Page) -> Option<Page> {
     }
 }
 
-/// Opens a folder or URL with the system's default handler.
+/// Web links only: any other scheme (`file:`, `ms-msdt:`…) would start a local program or handler.
+fn is_web_url(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+/// Opens a web page in the system browser; a URL with another scheme is refused.
+fn open_url(url: &Url) -> Result<(), String> {
+    if !is_web_url(url) {
+        return Err("not a web address".into());
+    }
+    open_external(url.as_str())
+}
+
+/// Opens a folder or URL with the system's default handler. Links from a page go through `open_url`.
 fn open_external(target: &str) -> Result<(), String> {
     let opener = if cfg!(windows) {
         "explorer"
@@ -709,7 +722,7 @@ fn main() {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .on_navigation(move |url| {
                     let allowed = is_app_url(url, port);
-                    if !allowed && let Err(e) = open_external(url.as_str()) {
+                    if !allowed && let Err(e) = open_url(url) {
                         eprintln!("Could not open {url}: {e}");
                     }
                     allowed
@@ -719,7 +732,7 @@ fn main() {
                     if is_app_url(&url, port) {
                         return NewWindowResponse::Allow;
                     }
-                    if let Err(e) = open_external(url.as_str()) {
+                    if let Err(e) = open_url(&url) {
                         eprintln!("Could not open {url}: {e}");
                     }
                     NewWindowResponse::Deny
@@ -957,6 +970,21 @@ mod tests {
         assert!(!ok("http://127.0.0.1:5000/"));
         assert!(!ok("http://localhost:4848/"));
         assert!(!ok("https://twitch.tv/"));
+    }
+
+    #[test]
+    fn opens_only_web_addresses_outside() {
+        let ok = |u: &str| is_web_url(&Url::parse(u).unwrap());
+        assert!(ok("https://twitch.tv/"));
+        assert!(ok("http://example.com/"));
+        for refused in [
+            "file:///C:/Windows/System32/calc.exe",
+            "ms-msdt:/id",
+            "javascript:alert(1)",
+        ] {
+            assert!(!ok(refused), "{refused}");
+        }
+        assert!(open_url(&Url::parse("file:///tmp").unwrap()).is_err());
     }
 
     #[test]
