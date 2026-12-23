@@ -105,7 +105,28 @@
       "alert-queue": "Alert queue",
       "goals": "Goals",
       "obs": "OBS",
-      "stream-info": "Stream info"
+      "stream-info": "Stream info",
+      "polls": "Polls"
+    }
+  },
+  "widgetDescriptions": {
+    "core": {
+      "chat": "Every platform's chat in one list, with replies and moderation.",
+      "active-viewers": "Who is active in chat and events this session, most recent first.",
+      "activity-feed": "Follows, subs, gifts, bits, raids and donations in one list.",
+      "alert-queue": "On-stream alerts one at a time: pause, skip or replay them.",
+      "clock": "Local time and, while live, how long you have been streaming.",
+      "connection-status": "The state of every source, with a reconnect button.",
+      "go-live": "Start a TikTok LIVE with a title and category. It ends when your stream stops.",
+      "goals": "Follow, sub, bits, diamonds and other goals with live progress.",
+      "obs": "Switch scenes, see stream and recording status, and mark clips.",
+      "polls": "Run Twitch polls and predictions and watch the votes live.",
+      "quick-notes": "A plain notepad, saved with the layout.",
+      "send-message": "Send one chat message to the platforms you pick.",
+      "stream-info": "See and change the title and category on every platform at once.",
+      "top-gifters": "This session's top supporters: diamonds, bits, gifted subs, Kicks, Super Chats and donations.",
+      "user-card": "The chatter you click: info, recent messages and moderation.",
+      "viewer-metrics": "Viewers per platform, the total and your live time."
     }
   },
   "layout": "Layout",
@@ -149,7 +170,6 @@
     "dock": "This layout has no OBS dock arrangement: the dock shows the desktop panels in one column",
     "mobile": "This layout has no mobile arrangement: phones show the desktop panels in one column"
   },
-  "catalogIncluded": "Included",
   "importLayout": "Import layout",
   "close": "Close",
   "importFile": "File",

@@ -6,6 +6,8 @@ import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { App } from "../../../src/app/App.tsx";
 import { AddWidgetPanel } from "../../../src/features/panel/AddWidgetPanel.tsx";
+import { registry } from "../../../src/features/panel/registry.ts";
+import { i18n, languages } from "../../../src/lib/i18n.ts";
 import { fakeCore } from "../../support/fake-core.ts";
 import { fakeThemes } from "../../support/fake-themes.ts";
 
@@ -41,9 +43,8 @@ test("lists every widget with its source and an Add button", () => {
   expect(names()).toEqual(["Unified chat", "Viewer metrics", "Death counter"]);
   const item = screen.getAllByRole("listitem")[2] as HTMLElement;
   expect(within(item).getByText("community")).toBeTruthy();
-  // Built-in widgets say so instead of showing the raw "core" namespace (#349).
+  // Built-in widgets show no source, least of all the raw "core" namespace (#349, #525).
   const builtIn = screen.getAllByRole("listitem")[0] as HTMLElement;
-  expect(within(builtIn).getByText("Included")).toBeTruthy();
   expect(within(builtIn).queryByText("core")).toBeNull();
 });
 
@@ -59,6 +60,29 @@ test("search matches name, description and id, ignoring case and accents", () =>
   fireEvent.change(search, { target: { value: "nothing" } });
   expect(names()).toEqual([]);
   expect(screen.getByText('No widgets match "nothing"')).toBeTruthy();
+});
+
+test("built-in widgets are listed and found in the UI language (#525)", async () => {
+  await i18n.changeLanguage("es");
+  try {
+    const { names } = setup();
+    expect(names()).toEqual(["Chat unificado", "Métricas de espectadores", "Death counter"]);
+    expect(screen.getByText(/El chat de todas las plataformas/)).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "metricas" } });
+    expect(names()).toEqual(["Métricas de espectadores"]);
+  } finally {
+    await i18n.changeLanguage("en");
+  }
+});
+
+test("every built-in widget has a name and a description in every language (#525)", () => {
+  for (const { id } of registry.list())
+    for (const lng of Object.keys(languages))
+      for (const group of ["widgetNames", "widgetDescriptions"])
+        expect(
+          i18n.exists(`${group}.${id}`, { lng, fallbackLng: [] }),
+          `${lng} ${group} ${id}`,
+        ).toBe(true);
 });
 
 test("category chips filter the list and show which one is active", () => {

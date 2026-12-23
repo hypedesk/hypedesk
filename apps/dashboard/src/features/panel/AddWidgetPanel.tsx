@@ -5,8 +5,8 @@ import type { AnyWidgetDefinition } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ToggleChip } from "../../components/ToggleChip.tsx";
+import { widgetDescription, widgetName } from "../../lib/i18n.ts";
 import { WIDGET_MIME } from "./drop.ts";
-import "../../lib/i18n.ts";
 import "./panel.css";
 
 export interface AddWidgetPanelProps {
@@ -30,11 +30,17 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
 
   const categories = [...new Set(widgets.map((w) => w.category))];
   const q = fold(query.trim());
-  const shown = widgets.filter(
-    (w) =>
-      (!category || w.category === category) &&
-      fold(`${w.name} ${w.description} ${w.id}`).includes(q),
-  );
+  const shown = widgets
+    .map((w) => ({
+      ...w,
+      name: widgetName(w.id, w.name),
+      description: widgetDescription(w.id, w.description),
+    }))
+    .filter(
+      (w) =>
+        (!category || w.category === category) &&
+        fold(`${w.name} ${w.description} ${w.id}`).includes(q),
+    );
 
   const chip = (value: string | null, label: string) => (
     <ToggleChip key={value ?? ""} pressed={category === value} onClick={() => setCategory(value)}>
@@ -84,10 +90,11 @@ export function AddWidgetPanel({ widgets, onAdd, onClose }: AddWidgetPanelProps)
                 <h3>{w.name}</h3>
                 <p className="hd-muted">{w.description}</p>
               </div>
-              <Badge>{w.id.startsWith("core.") ? t("catalogIncluded") : w.id.split(".")[0]}</Badge>
+              {/* Only a widget from someone else says where it comes from. */}
+              {!w.id.startsWith("core.") && <Badge>{w.id.split(".")[0]}</Badge>}
               <button
                 type="button"
-                className="hd-button hd-button-primary"
+                className="hd-button"
                 aria-label={t("addNamed", { name: w.name })}
                 onClick={() => onAdd(w.id)}
               >

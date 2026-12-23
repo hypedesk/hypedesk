@@ -2,7 +2,7 @@
 // First-launch wizard (#49, BRIEF §5 "Onboarding tour"), arranged as
 // docs/mockups/claude-design/Onboarding*.png: step list, step content, layout preview. Sources come
 // from auto-detection (#33, /api/detect), the selection and password from #161; presets from #40.
-import { Modal, StatusDot } from "@hypedesk/ui";
+import { Modal, PlatformIcon, StatusDot } from "@hypedesk/ui";
 import type { createWidgetRegistry } from "@hypedesk/widget-sdk";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,7 @@ import { LayoutPreview } from "../../features/panel/layouts/LayoutManager.tsx";
 import type { Layout } from "../../features/panel/layouts/layout.ts";
 import { LanguageSelect } from "../../features/settings/LanguageSelect.tsx";
 import { ThemeSettings } from "../../features/settings/ThemeSettings.tsx";
-import { widgetName } from "../../lib/i18n.ts";
+import { widgetDescription, widgetName } from "../../lib/i18n.ts";
 import type { ThemeController } from "../../lib/themes.ts";
 import {
   PLATFORM_SOURCES,
@@ -224,7 +224,9 @@ export function Onboarding({ registry, themes, onFinish, onSkip }: OnboardingPro
             {PLATFORMS.map((p) => (
               <label key={p} className="hd-onb-card">
                 <span className="hd-onb-card-head">
-                  <StatusDot platform={p} />
+                  <span className={`hd-platform hd-platform-${p}`} aria-hidden="true">
+                    <PlatformIcon platform={p} label="" />
+                  </span>
                   <strong>{t(`platforms.${p}`)}</strong>
                   <input
                     type="checkbox"
@@ -353,7 +355,9 @@ export function Onboarding({ registry, themes, onFinish, onSkip }: OnboardingPro
                 />
                 <span>
                   <strong>{widgetName(w, registry.get(w)?.name)}</strong>
-                  <span className="hd-muted">{registry.get(w)?.description}</span>
+                  <span className="hd-muted">
+                    {widgetDescription(w, registry.get(w)?.description)}
+                  </span>
                 </span>
               </label>
             ))}
@@ -422,16 +426,23 @@ export function Onboarding({ registry, themes, onFinish, onSkip }: OnboardingPro
                   onClick={() => setStep(i)}
                 >
                   <span className={i <= step ? "hd-onb-num hd-onb-num-on" : "hd-onb-num"}>
-                    {i + 1}
+                    {i < step ? <span aria-hidden="true">✓</span> : i + 1}
                   </span>
                   {t(`onboarding.steps.${s}`)}
                 </button>
               </li>
             ))}
           </ol>
-          <ActionButton className="hd-onb-skip" errorLabel={null} onAction={skip}>
-            {t("onboarding.skip")}
-          </ActionButton>
+          {nextId && (
+            <ActionButton
+              className="hd-onb-skip"
+              doneLabel={null}
+              errorLabel={null}
+              onAction={skip}
+            >
+              {t("onboarding.skip")}
+            </ActionButton>
+          )}
         </nav>
         <section className="hd-onb-body">
           <p className="hd-onb-eyebrow">
@@ -463,6 +474,7 @@ export function Onboarding({ registry, themes, onFinish, onSkip }: OnboardingPro
             ) : (
               <ActionButton
                 className="hd-button hd-button-primary"
+                doneLabel={null}
                 errorLabel={null}
                 onAction={finish}
               >

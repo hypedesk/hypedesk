@@ -95,8 +95,9 @@ test("events show newest first, with actor, platform, text and amount", async ()
   expect(first).toContain("sofi.gg");
   expect(first).toContain("TikTok");
   expect(first).toContain("Sent Universe");
-  expect(first).toContain("34,999");
-  expect(second).toContain("Raid with 40 viewers");
+  expect(first).toContain("34,999 diamonds");
+  // The value column has units, and repeats no count from the text (#525).
+  expect(second).toMatch(/Raid with 40 viewers$/);
   expect(third).toContain("Cheer: 1,000 bits");
 });
 
