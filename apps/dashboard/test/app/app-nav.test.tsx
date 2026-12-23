@@ -16,9 +16,9 @@ afterEach(() => {
 });
 
 let core: ReturnType<typeof fakeCore>;
-function setup(url = "/") {
+function setup(url = "/", sources: unknown[] = []) {
   history.replaceState(null, "", url);
-  core = fakeCore([]);
+  core = fakeCore(sources);
   render(<App host={core.host} coreAddress="127.0.0.1:4848" themes={fakeThemes().themes} />);
   return screen.queryByRole("navigation", { name: "Sections" }) as HTMLElement;
 }
@@ -28,7 +28,7 @@ const back = () => act(() => dispatchEvent(new PopStateEvent("popstate")));
 
 test("the rail lists the five sections in order, as links, Panel current at /", () => {
   const rail = setup();
-  expect(items(rail).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+  expect(items(rail).map((a) => [a.getAttribute("aria-label"), a.getAttribute("href")])).toEqual([
     ["Panel", "/"],
     ["Alerts & overlays", "/overlays"],
     ["Stream", "/stream"],
@@ -133,19 +133,18 @@ test("rail keys: one tab stop on the current item, arrows, Home and End move foc
   expect(location.pathname).toBe("/stream");
 });
 
-test("the rail collapses to icons, keeps the labels as names and tooltips, and remembers it", () => {
-  let rail = setup();
-  const toggle = within(rail).getByRole("button", { name: "Collapse navigation" });
-  expect(toggle.getAttribute("aria-expanded")).toBe("true");
-  fireEvent.click(toggle);
-  expect(
-    within(rail).getByRole("button", { name: "Expand navigation" }).getAttribute("aria-expanded"),
-  ).toBe("false");
-  expect(within(rail).getByRole("link", { name: "Stream" }).getAttribute("title")).toBe("Stream");
-  expect(localStorage.getItem("hypedesk.railCollapsed")).toBe("1");
-  document.body.innerHTML = "";
-  rail = setup();
-  expect(rail.hasAttribute("data-collapsed")).toBe(true);
+test("the rail is fixed: short labels, full names, a tooltip with the shortcut, no toggle (#539)", () => {
+  localStorage.setItem("hypedesk.railCollapsed", "1");
+  const rail = setup();
+  expect(within(rail).queryByRole("button")).toBeNull();
+  expect(localStorage.getItem("hypedesk.railCollapsed")).toBeNull();
+  const overlays = within(rail).getByRole("link", { name: "Alerts & overlays" });
+  expect(overlays.querySelector(".hd-rail-label")?.textContent).toBe("Overlays");
+  expect(overlays.getAttribute("aria-keyshortcuts")).toBe("Control+2");
+  const tip = overlays.parentElement?.querySelector(".hd-rail-tip");
+  expect(tip?.textContent).toBe("Alerts & overlaysCtrl+2");
+  // The link's name and aria-keyshortcuts already say it.
+  expect(tip?.getAttribute("aria-hidden")).toBe("true");
 });
 
 test.each(["dock", "mobile"])(
@@ -241,3 +240,36 @@ test("dock: the bottom bar shows the Panel badge too", async () => {
   core.frame("event", event());
   expect(badge(bar)?.textContent).toBe("1");
 });
+
+const source = {
+  id: "tiktok:tikfinity",
+  platform: "tiktok",
+  kind: "tikfinity",
+  capabilities: {},
+  status: "connected",
+};
+const dot = (nav: HTMLElement, i: number) => items(nav)[i]?.querySelector(".hd-dot");
+const alert = (nav: HTMLElement) => items(nav)[3]?.querySelector(".hd-rail-badge");
+
+test.each(["/", "/?view=dock"])(
+  "status at %s: a dot on Stream while live, a ! on Connections while a source is down (#539)",
+  async (url) => {
+    const nav = setup(url, [source]);
+    await core.open();
+    expect(dot(nav, 2)).toBeNull();
+    expect(alert(nav)).toBeNull();
+
+    core.frame("stats", { platform: "tiktok", viewers: 5, updatedAt: 1, startedAt: 1 });
+    expect(dot(nav, 2)?.classList.contains("hd-dot-live")).toBe(true);
+    expect(within(nav).getByRole("link", { name: "Stream, live" })).toBe(items(nav)[2]);
+
+    core.frame("status", { sourceId: source.id, status: "reconnecting" });
+    expect(alert(nav)?.getAttribute("data-status")).toBe("reconnecting");
+    const link = within(nav).getByRole("link", { name: "Connections, a source is disconnected" });
+    expect(link.closest("[aria-live], [role=status], [role=log]")).toBeNull();
+    core.frame("status", { sourceId: source.id, status: "error" });
+    expect(alert(nav)?.getAttribute("data-status")).toBe("error");
+    core.frame("status", { sourceId: source.id, status: "connected" });
+    expect(alert(nav)).toBeNull();
+  },
+);
