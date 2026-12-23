@@ -145,10 +145,24 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   let bridgeCurrent = false;
   let account: SourceAccount | undefined;
   let seq = 0;
-  const pending = new Map<string, (frame: Frame) => void>();
+  // Per socket: a late close of an old socket must not abort the new one's requests (#512).
+  const pendings = new WeakMap<Socket, Map<string, (frame: Frame) => void>>();
+  const pendingOf = (sock: Socket) => {
+    const m = pendings.get(sock) ?? new Map<string, (frame: Frame) => void>();
+    pendings.set(sock, m);
+    return m;
+  };
   // ponytail: grows with unique users per session; the bridge moderates by login, the API by user id.
   const logins = new Map<string, string>();
   let nextSendAt = 0;
+  /** Whether the last viewer count was above zero (only YouTube reports one). */
+  let counting = false;
+  /** A source that is down reports no viewers instead of its last count (#512). */
+  const offline = () => {
+    if (!counting) return;
+    counting = false;
+    out.stats.emit({ platform, viewers: 0, updatedAt: Date.now() });
+  };
 
   const wait = <T>(register: (done: (v: T) => void) => () => void, ms: number, why: () => Error) =>
     new Promise<T>((resolve, reject) => {
@@ -166,6 +180,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   /** Sends a request on `sock` and resolves with its reply frame. */
   const request = (sock: Socket, req: Frame): Promise<Frame> => {
     const id = `hd-${++seq}`;
+    const pending = pendingOf(sock);
     const reply = wait<Frame>(
       (done) => {
         pending.set(id, done);
@@ -193,15 +208,18 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     for (const u of "user" in item ? [item.user, (item as StreamEvent).recipient] : [])
       if (u) logins.set(u.id, u.login);
     const x = withRaw(debug, item, payload);
-    if ("viewers" in x) out.stats.emit(x);
-    else if ("scope" in x) out.del.emit(x);
+    if ("viewers" in x) {
+      counting = x.viewers > 0;
+      out.stats.emit(x);
+    } else if ("scope" in x) out.del.emit(x);
     else if ("fragments" in x) out.message.emit(x);
     else if ("type" in x) out.event.emit(x);
     else if ("kind" in x) out.poll.emit(x);
     else out.info.emit(x);
   };
 
-  const onFrame = (raw: unknown) => {
+  const onFrame = (sock: Socket, raw: unknown) => {
+    const pending = pendingOf(sock);
     let frame: Frame;
     try {
       frame = JSON.parse(String(raw));
@@ -216,7 +234,22 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
       if (pending.has(key)) pending.get(key)?.(frame.data);
       return;
     }
-    const items = normalize(frame);
+    let items: Normalized[];
+    try {
+      items = normalize(frame);
+    } catch (err) {
+      // The payload holds personal data: name only the source and the error. Not rethrown: the
+      // packaged app exits on an uncaught exception, which would end the stream (#512).
+      console.warn(`Streamer.bot (${platform}) sent a frame it could not read: ${err}`);
+      if (typeof frame?.event?.source === "string" && frame.event.source !== "General")
+        opts.capture?.(
+          `${platform}:streamerbot`,
+          `${frame.event.source}.${frame.event.type}`,
+          frame,
+          undefined,
+        );
+      return;
+    }
     // General.Custom is other actions' traffic, not an event we subscribed to.
     if (typeof frame?.event?.source === "string" && frame.event.source !== "General")
       opts.capture?.(
@@ -253,26 +286,39 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
     });
     let ready = false;
     sock.onmessage = (e) => {
-      if (ready) return onFrame(e.data);
-      const f = JSON.parse(String(e.data));
-      if (f.request === "Hello") hello(f);
-      else onFrame(e.data);
+      if (ready) return onFrame(sock, e.data);
+      let f: Frame;
+      try {
+        f = JSON.parse(String(e.data));
+      } catch {
+        // Not a Streamer.bot server (e.g. an HTTP page): fail this attempt, not the process (#512).
+        return fail(new MessageError("streamerbot.noGreeting"));
+      }
+      if (f?.request === "Hello") hello(f);
+      else onFrame(sock, e.data);
     };
     const helloTimer = timers.setTimeout(
       () => fail(new MessageError("streamerbot.noGreeting")),
       actionTimeoutMs,
     );
     sock.onerror = () => fail(new MessageError("source.unreachable", { ...SERVICE, url }));
+    let closed = false;
     sock.onclose = (e) => {
-      for (const done of pending.values()) done({ status: "error", ok: false, closed: true });
+      closed = true;
+      for (const done of pendingOf(sock).values())
+        done({ status: "error", ok: false, closed: true });
       fail(new MessageError("source.closed", { ...SERVICE, code: e.code }));
       if (ws === sock) {
         ws = undefined;
+        offline();
         onClose(e.reason || `code ${e.code}`);
       }
     };
     const close = () => {
-      if (ws === sock) ws = undefined;
+      if (ws === sock) {
+        ws = undefined;
+        offline();
+      }
       sock.close();
     };
 
@@ -287,8 +333,9 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         const r = await request(sock, {
           request: "Authenticate",
           authentication: challengeResponse(password, salt, challenge),
-        }).catch(() => ({ status: "error" }));
-        // ponytail: any failed Authenticate is fatal (the server's bad-password reply is undocumented).
+        }).catch(() => ({ status: "error", closed: true }));
+        // Only a real error reply is fatal; a close or a timeout is a restart in progress, so retry (#512).
+        if (r.closed) throw new MessageError("source.connectionClosed", SERVICE);
         if (r.status !== "ok") throw new FatalConnectionError("source.wrongPassword", SERVICE);
         authed = true;
       }
@@ -309,6 +356,8 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         platform,
         await ok(sock, { request: "GetBroadcaster" }).catch(() => undefined),
       );
+      // The errors above are swallowed: a socket that died meanwhile is not connected (#512).
+      if (closed) throw new MessageError("source.connectionClosed", SERVICE);
       ws = sock;
       return close;
     } catch (err) {
@@ -370,6 +419,7 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
   async function doBridge(sock: Socket, op: string, extra: Record<string, string>) {
     // Results are broadcast to every connection: the platform prefix keeps instances apart.
     const id = `${platform}-${Date.now()}-${++seq}`;
+    const pending = pendingOf(sock);
     const result = wait<Frame>(
       (done) => {
         pending.set(`bridge:${id}`, done);
@@ -397,6 +447,9 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         ? new MessageError("error.raw", { text: String(r.error) })
         : new MessageError("streamerbot.actionRefused", { platform, op });
   }
+
+  const purged = (d: { scope: "message"; messageId: string } | { scope: "user"; userId: string }) =>
+    out.del.emit({ ...d, platform, sourceId: `${platform}:streamerbot`, timestamp: Date.now() });
 
   const loginOf = (userId: string) => {
     const login = logins.get(userId);
@@ -461,16 +514,24 @@ export function createStreamerbotSource(opts: StreamerbotOptions): DataSource {
         internal: false,
       });
     },
-    deleteMessage: (messageId) =>
-      callBridge("deleteMessage", "delete", () => ({ hd_messageId: native(messageId) })),
-    timeout: (userId, seconds, reason) =>
-      callBridge("timeout", "timeout", () => ({
+    // Kick echoes nothing after a moderation call (spike #3), so the bus is told here; Twitch's echo
+    // then finds nothing left to remove and the bus drops it (#512).
+    async deleteMessage(messageId) {
+      await callBridge("deleteMessage", "delete", () => ({ hd_messageId: native(messageId) }));
+      purged({ scope: "message", messageId: `${platform}:${native(messageId)}` });
+    },
+    async timeout(userId, seconds, reason) {
+      await callBridge("timeout", "timeout", () => ({
         hd_user: loginOf(userId),
         hd_duration: String(seconds),
         hd_reason: reason ?? "",
-      })),
-    ban: (userId, reason) =>
-      callBridge("ban", "ban", () => ({ hd_user: loginOf(userId), hd_reason: reason ?? "" })),
+      }));
+      purged({ scope: "user", userId });
+    },
+    async ban(userId, reason) {
+      await callBridge("ban", "ban", () => ({ hd_user: loginOf(userId), hd_reason: reason ?? "" }));
+      purged({ scope: "user", userId });
+    },
     async updateStreamInfo({ title, category }) {
       if (title !== undefined)
         await callBridge("updateStreamInfo", "setTitle", () => ({ hd_title: title }));
