@@ -16,6 +16,7 @@ class FakeSocket {
     this.closed = true;
   }
   frame(type: string, data: unknown, replay?: true) {
+    if (this.closed) return; // a closed WebSocket delivers nothing more
     this.onmessage?.({ data: JSON.stringify({ type, data, replay }) });
   }
 }
@@ -212,6 +213,17 @@ test("hands the session so far to listeners that subscribe late, once (#194)", (
   ws().frame("message", { id: "twitch:m4" });
   expect(msg.mock.calls).toHaveLength(4);
   expect(msg.mock.calls[3]).toEqual([{ id: "twitch:m4" }, { replay: false }]);
+  host.close();
+});
+
+test("a malformed frame does not stop the next valid one", () => {
+  const { host, ws } = setup();
+  const got: string[] = [];
+  host.onMessage((m) => got.push(m.id));
+  const socket = ws();
+  socket.onmessage?.({ data: "not json {" });
+  socket.frame("message", { id: "twitch:after" });
+  expect(got).toEqual(["twitch:after"]);
   host.close();
 });
 
