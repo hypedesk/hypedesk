@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { connect as tcp } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as overlayRuntime from "@hypedesk/overlay-runtime";
@@ -535,6 +536,28 @@ describe("store", () => {
     expect((await send(w("/w/nope/store/score"), 1, "PUT")).status).toBe(404);
     c.ws.close();
   });
+});
+
+describe("body limit (#518)", () => {
+  // Only the headers are sent: the 413 must come without waiting for the 5 MB the header promises.
+  test.each(["/store/big", "/resume"])(
+    "%s refuses an oversized Content-Length unread",
+    async (path) => {
+      const { instances } = await install();
+      const id = instances[0]?.id ?? "";
+      const sock = tcp(api.widgetPort ?? 0, "127.0.0.1");
+      const head = await new Promise<string>((resolve, reject) => {
+        sock.once("error", reject);
+        sock.once("data", (d) => resolve(String(d)));
+        sock.write(
+          `${path === "/resume" ? "POST" : "PUT"} /w/${id}${path} HTTP/1.1\r\nHost: 127.0.0.1\r\n` +
+            "Content-Type: application/json\r\nContent-Length: 5000000\r\n\r\n",
+        );
+      });
+      sock.destroy();
+      expect(head).toMatch(/^HTTP\/1.1 413/);
+    },
+  );
 });
 
 describe("stream info (#311)", () => {
