@@ -10,6 +10,7 @@ import { useChatStore } from "../../src/features/panel/widgets/chat/store.ts";
 import { message } from "../features/panel/widgets/chat/messages.ts";
 import { fakeCore } from "../support/fake-core.ts";
 import { fakeThemes } from "../support/fake-themes.ts";
+import { settle } from "../support/helpers.ts";
 
 beforeEach(() => useChatStore.getState().clear());
 
@@ -206,4 +207,119 @@ test("a disabled moderation shortcut does nothing and says why", async () => {
   fireEvent.keyDown(window, { key: "B", code: "KeyB", shiftKey: true });
   expect(screen.getByText("Ban: No connected source for this platform can do this.")).toBeTruthy();
   expect(core.requests.filter((r) => r.startsWith("POST"))).toEqual([]);
+});
+
+// #516: a ban, a timeout or a clip marker must be deliberate.
+const posts = (core: ReturnType<typeof setup>) => core.requests.filter((r) => r.startsWith("POST"));
+const shiftB = (init: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(window, { key: "B", code: "KeyB", shiftKey: true, ...init });
+const allowed = [twitch({ deleteMessage: true, timeout: true, ban: true })];
+
+test("holding Shift+B does not confirm the ban (#516)", async () => {
+  const core = setup(allowed);
+  await core.open();
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  shiftB();
+  shiftB({ repeat: true });
+  await settle();
+  expect(posts(core)).toEqual([]);
+  // Releasing and pressing Shift again before B keeps the ban armed.
+  fireEvent.keyDown(window, { key: "Shift", code: "ShiftLeft", shiftKey: true });
+  shiftB();
+  await settle();
+  expect(posts(core)).toEqual(["POST /api/actions/twitch/ban"]);
+});
+
+test("a held key repeats only undo, redo and moving a panel (#516)", () => {
+  const run = vi.fn();
+  const repeating = vi.fn();
+  const shortcuts = createShortcuts([
+    { id: "a", keys: ["T"], run },
+    { id: "b", keys: ["Ctrl+Z"], run: repeating, repeat: true },
+  ]);
+  addEventListener("keydown", shortcuts.handle);
+  try {
+    key({ key: "t", code: "KeyT", repeat: true });
+    key({ key: "z", code: "KeyZ", ctrlKey: true, repeat: true });
+    expect(run).not.toHaveBeenCalled();
+    expect(repeating).toHaveBeenCalledOnce();
+  } finally {
+    removeEventListener("keydown", shortcuts.handle);
+  }
+});
+
+test("moderation and the clip marker do nothing outside Panel or with a dialog open (#516)", async () => {
+  const core = setup(allowed);
+  await core.open();
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  const press = () => {
+    fireEvent.keyDown(window, { key: "t", code: "KeyT" });
+    fireEvent.keyDown(window, { key: "Delete", code: "Delete" });
+    fireEvent.keyDown(window, { key: "m", code: "KeyM" });
+  };
+  fireEvent.keyDown(window, { key: "?", code: "Slash", shiftKey: true });
+  press();
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
+  press();
+  await settle();
+  expect(posts(core)).toEqual([]);
+});
+
+test("an armed ban lapses after a few seconds and when Panel is left (#516)", async () => {
+  const core = setup(allowed);
+  await core.open();
+  act(() => useChatStore.getState().selectMessage(message(3)));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    shiftB();
+    act(() => vi.advanceTimersByTime(6000));
+    shiftB();
+    // Armed again, not banned.
+    expect(posts(core)).toEqual([]);
+    fireEvent.keyDown(window, { key: ",", code: "Comma", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "1", code: "Digit1", ctrlKey: true });
+    shiftB();
+    expect(posts(core)).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("removing the widget being edited closes its settings form (#516)", async () => {
+  const clock = { widget: "core.clock", settings: {} };
+  const notes = { widget: "core.quick-notes", settings: {} };
+  const preset = {
+    name: "S",
+    widgets: { "clock-1": clock, "notes-1": notes },
+    contexts: {
+      desktop: {
+        root: {
+          split: "row",
+          children: [
+            { size: 0.5, tabs: ["clock-1"] },
+            { size: 0.5, tabs: ["notes-1"] },
+          ],
+        },
+      },
+    },
+  } as never;
+  const core = fakeCore([]);
+  render(
+    <App
+      host={core.host}
+      coreAddress="x"
+      themes={fakeThemes().themes}
+      layouts={createLayoutStore({ preset })}
+    />,
+  );
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Clock" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Widget settings|^Settings$/ }));
+  await settle();
+  expect(document.querySelector(".hd-side-panel h2")?.textContent).toMatch(/Clock/);
+  fireEvent.click(screen.getByRole("button", { name: "Remove Clock" }));
+  await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(document.querySelector(".hd-side-panel")).toBeNull();
 });
