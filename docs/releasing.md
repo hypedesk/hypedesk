@@ -20,6 +20,13 @@ gh workflow run release.yml -f tag=v0.1.0-alpha.19
 
 It refuses a tag whose commit did not pass CI.
 
+**If CI fails on the merge commit of the release PR**, there is no tag yet. Re-run the failed jobs when the failure is not a real one. When it needs a fix, the release moves to the fix's commit (#552):
+
+1. On the merged release PR, replace the label `autorelease: pending` with `autorelease: tagged`. Otherwise release-please tags the commit that failed.
+2. Merge the fix, as a `chore` or `ci` commit so it does not start another version.
+3. Tag its merge commit at once, before its CI ends, so release-please sees the version as released. Create the draft with that version's part of `CHANGELOG.md` as notes: `gh release create <tag> --verify-tag --draft --prerelease --notes-file <file>`.
+4. When CI passes on it, run the command above.
+
 ## Installer switches
 
 Besides Inno Setup's own switches (`/VERYSILENT`, `/SUPPRESSMSGBOXES`, `/NORESTART`, `/LOG=<file>`), `apps/core/installer/hypedesk.iss` reads these (#291):
