@@ -164,6 +164,18 @@ test("reports upstream HTTP errors, network errors and timeouts", async () => {
   );
   const late = await themeRoutes(db, { fetch: slow, timeoutMs: 10 }).request("/fetch", req);
   expect((await late.json()).error).toBe("timeout");
+
+  // Headers arrive, the body never does (#518): the same timeout, not a 500.
+  const stalled = vi.fn(
+    async (_u: unknown, init?: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start: (c) => init?.signal?.addEventListener("abort", () => c.error(init.signal?.reason)),
+        }),
+      ),
+  );
+  const half = await themeRoutes(db, { fetch: stalled, timeoutMs: 10 }).request("/fetch", req);
+  expect((await half.json()).error).toBe("timeout");
 });
 
 test("the API serves the theme routes when given a database", async () => {

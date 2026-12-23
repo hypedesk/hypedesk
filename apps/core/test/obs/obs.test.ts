@@ -209,6 +209,25 @@ test("bitrate from the stream's output bytes between two reads", async () => {
   await c.disconnect();
 });
 
+test("two reads within a second get the same bitrate; a stop resets it (#513)", async () => {
+  const c = control();
+  await c.connect();
+  obs.streaming = true;
+  obs.bytes = 1_000_000;
+  await c.state();
+  obs.bytes += 750_000;
+  clock += 2000;
+  expect((await c.state()).stats?.bitrateKbps).toBe(3000);
+  obs.bytes += 10;
+  clock += 5;
+  expect((await c.state()).stats?.bitrateKbps).toBe(3000);
+  obs.streaming = false;
+  expect((await c.state()).stats?.bitrateKbps).toBeUndefined();
+  obs.streaming = true;
+  expect((await c.state()).stats?.bitrateKbps).toBeUndefined();
+  await c.disconnect();
+});
+
 test("scene switch", async () => {
   const c = control();
   await c.connect();

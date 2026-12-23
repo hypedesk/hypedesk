@@ -145,6 +145,19 @@ describe("runDesktop start-up", () => {
     expect(r.exit).toHaveBeenCalledWith(0);
   });
 
+  test("a busy widget port names that port and HYPEDESK_WIDGET_PORT (#518)", async () => {
+    const r = run({
+      probe: async () => "free",
+      port: 0,
+      start: (async () => {
+        throw Object.assign(new Error("listen EADDRINUSE"), { code: "EADDRINUSE", port: 4849 });
+      }) as never,
+    });
+    await r.done;
+    expect(r.exit).toHaveBeenCalledWith(1);
+    expect(log()).toMatch(/Port 4849 is in use .* HYPEDESK_WIDGET_PORT/);
+  });
+
   test("a port held by something silent is re-probed before giving up", async () => {
     const holder = createServer();
     await new Promise<void>((r) => holder.listen(0, "127.0.0.1", r));

@@ -10,6 +10,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { CoreError, errorText } from "../../lib/messages.ts";
 
 /** A media file the picker offers: `type` is the field type it fits (`video-input`…). */
 export interface MediaOption {
@@ -193,6 +194,59 @@ function RectInput({
     </span>
   );
 }
+
+/**
+ * A media path, or several separated by commas. The text stays as typed until blur (#517): a comma or
+ * a space on its way to the next word is dropped from the value, never from the input.
+ */
+function MediaInput({
+  id,
+  multiple,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  multiple?: boolean | undefined;
+  value: unknown;
+  options: MediaOption[];
+  onChange(v: unknown): void;
+}) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState<string | null>(null);
+  const parse = (text: string) =>
+    multiple
+      ? text
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : text.trim();
+  const text = (v: unknown) => (Array.isArray(v) ? v.join(", ") : String(v ?? ""));
+  // Discard, or a change from outside: the value is no longer what was typed.
+  const current = typed !== null && text(parse(typed)) === text(value) ? typed : text(value);
+  return (
+    <>
+      <input
+        id={id}
+        className="hd-input"
+        type="text"
+        list={`${id}-media`}
+        placeholder={t("overlayWidgets.form.mediaPlaceholder")}
+        value={current}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          onChange(parse(e.target.value));
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      <datalist id={`${id}-media`}>
+        {options.map((m) => (
+          <option key={m.value} value={m.value} />
+        ))}
+      </datalist>
+    </>
+  );
+}
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function Input({
@@ -281,39 +335,16 @@ function Input({
         </ActionButton>
       );
     default: {
-      if (isMedia(f)) {
-        const list = `${id}-media`;
-        const text = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+      if (isMedia(f))
         return (
-          <>
-            <input
-              id={id}
-              className="hd-input"
-              type="text"
-              list={list}
-              placeholder={t("overlayWidgets.form.mediaPlaceholder")}
-              value={text}
-              onChange={(e) =>
-                onChange(
-                  f.multiple
-                    ? e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                    : e.target.value.trim(),
-                )
-              }
-            />
-            <datalist id={list}>
-              {media
-                .filter((m) => m.type === f.type)
-                .map((m) => (
-                  <option key={m.value} value={m.value} />
-                ))}
-            </datalist>
-          </>
+          <MediaInput
+            id={id}
+            multiple={f.multiple}
+            value={value}
+            options={media.filter((m) => m.type === f.type)}
+            onChange={onChange}
+          />
         );
-      }
       // text, googleFont, and any type this dashboard does not know yet that holds a string.
       return typeof value === "string" ? (
         <input
@@ -389,11 +420,13 @@ export function WidgetFieldsForm({
       await onSave();
       setIssues([]);
     } catch (e) {
-      const list = (e as { issues?: { field?: string; message: string }[] }).issues;
+      const list = (e instanceof CoreError ? e.body.issues : undefined) as
+        | { field?: string; message: string }[]
+        | undefined;
       setIssues(
         list?.map(
           (i) => `${(i.field && fields[i.field]?.label) || i.field || ""}: ${i.message}`,
-        ) ?? [t("action.failed")],
+        ) ?? [errorText(t, e)],
       );
       throw e;
     }

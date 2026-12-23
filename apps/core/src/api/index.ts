@@ -23,6 +23,7 @@ import { createStreamInfo, type StreamInfoStore } from "../stream-info/index.ts"
 import { activeTheme } from "../themes/index.ts";
 import { createWidgets } from "../widgets/index.ts";
 import { startWidgetServer, type WidgetServer } from "../widgets/server.ts";
+import { closeClients } from "../ws-close.ts";
 import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { configRoutes } from "./config.ts";
@@ -124,7 +125,7 @@ export async function startApi({
 }: ApiOptions): Promise<ApiServer> {
   const app = new Hono();
   const startedAt = new Date().toISOString();
-  const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+  const { injectWebSocket, upgradeWebSocket, wss } = createNodeWebSocket({ app });
 
   const sources = new Map<string, SourceEntry>();
   const clients = new Set<(frame: string) => void>();
@@ -310,8 +311,9 @@ export async function startApi({
         // Widgets hear about a skip (`event:skip`).
         skip: () => {
           const play = alerts.state().current?.play;
-          alerts.skip();
+          // Widgets first: alerts.skip() broadcasts the next alert and its holders, and skip() clears holders (#513).
           if (play !== undefined) widgetServer?.skip(play);
+          alerts.skip();
         },
       },
       async (c) => {
@@ -371,6 +373,7 @@ export async function startApi({
       await new Promise<void>((resolve) => {
         for (const off of offs) off();
         clients.clear();
+        closeClients(wss);
         server.close(() => void saving.then(resolve));
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
       });

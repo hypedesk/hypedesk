@@ -3,6 +3,7 @@
 import { resolveSettings } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { SettingsForm } from "../../../../src/features/panel/WidgetSettingsForm.tsx";
 import { quickNotes } from "../../../../src/features/panel/widgets/quick-notes/index.tsx";
 import { setLanguage } from "../../../../src/lib/i18n.ts";
 
@@ -46,6 +47,45 @@ test("a pending edit is saved when the widget closes", () => {
   fireEvent.change(box, { target: { value: "last words" } });
   view.unmount();
   expect(setSettings).toHaveBeenCalledExactlyOnceWith({ text: "last words" });
+});
+
+test("follows a change made elsewhere, but never over an unsaved edit (#517)", () => {
+  const setSettings = vi.fn();
+  const Notes = quickNotes.component;
+  const notes = (text: string) => (
+    <Notes instanceId="notes-1" settings={{ text }} setSettings={setSettings} />
+  );
+  const view = render(notes("old"));
+  const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+  // Discard, the settings form or another window.
+  view.rerender(notes("from another window"));
+  expect(box.value).toBe("from another window");
+  fireEvent.change(box, { target: { value: "typing" } });
+  view.rerender(notes("newer elsewhere"));
+  expect(box.value).toBe("typing");
+  fireEvent.blur(box);
+  expect(setSettings).toHaveBeenCalledExactlyOnceWith({ text: "typing" });
+  view.rerender(notes("typing"));
+  view.rerender(notes("old"));
+  expect(box.value).toBe("old");
+});
+
+test("the settings form edits the notes in a multi-line field (#517)", () => {
+  const onSave = vi.fn();
+  render(
+    <SettingsForm
+      def={quickNotes}
+      title="Quick notes"
+      stored={{ text: "one\ntwo" }}
+      onSave={onSave}
+      onCancel={() => {}}
+    />,
+  );
+  const field = screen.getByRole("textbox", { name: "Text" }) as HTMLTextAreaElement;
+  expect(field.tagName).toBe("TEXTAREA");
+  expect(field.value).toBe("one\ntwo");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSave).toHaveBeenCalledWith({ text: "one\ntwo" });
 });
 
 test("the label is translated", () => {

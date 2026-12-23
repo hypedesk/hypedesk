@@ -18,6 +18,10 @@ export function useTimeFormat(): Intl.DateTimeFormat {
   );
 }
 
+/** A number with one decimal, e.g. "59.9", or "59,9" in Spanish. */
+export const oneDecimal = (n: number, lng: string) =>
+  new Intl.NumberFormat(lng, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+
 /** A source's platform, kind and status, translated. */
 export function useSourceLabel() {
   const { t } = useTranslation();
