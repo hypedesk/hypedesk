@@ -20,8 +20,10 @@ import type {
   StreamEvent,
 } from "@hypedesk/shared";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { Bus } from "../bus/index.ts";
 import type { SessionFrame } from "../session/index.ts";
+import { closeClients } from "../ws-close.ts";
 import { ALLOWED_TYPES, extension, safePath } from "./files.ts";
 import type { WidgetChange, Widgets } from "./index.ts";
 import { type Context, fill, placeholders, widgetCsp, widgetPage } from "./page.ts";
@@ -34,8 +36,6 @@ export const MAX_STORE_VALUE = 64 * 1024;
 export const MAX_STORE_TOTAL = 1024 * 1024;
 /** WebSocket close code: the instance does not exist (any more); the runtime stops reconnecting. */
 export const CLOSE_UNKNOWN = 4404;
-/** WebSocket close code on shutdown (going away): the core comes back, so the runtime reconnects (#396). */
-export const CLOSE_GOING_AWAY = 1001;
 /** A preview session ends this long after it has no socket (or never got one): a page reload fits. */
 export const PREVIEW_TTL_MS = 30_000;
 
@@ -120,7 +120,7 @@ export async function startWidgetServer({
   previewTtlMs = PREVIEW_TTL_MS,
 }: WidgetServerOptions): Promise<WidgetServer> {
   const app = new Hono();
-  const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
+  const { injectWebSocket, upgradeWebSocket, wss } = createNodeWebSocket({ app });
 
   type Socket = {
     instance: string;
@@ -308,7 +308,11 @@ export async function startWidgetServer({
     }),
   );
 
-  app.post("/w/:instance/resume", async (c) => {
+  // Refuse an oversized body from its Content-Length, or as it streams, before buffering it (#518).
+  const tooLarge = (max: number) =>
+    bodyLimit({ maxSize: max, onError: (c) => c.json({ error: "too_large" }, 413) });
+
+  app.post("/w/:instance/resume", tooLarge(1024), async (c) => {
     const body = (await c.req.json().catch(() => undefined)) as { play?: unknown } | undefined;
     if (typeof body?.play === "number") resumed(c.req.param("instance"), body.play);
     return c.body(null, 204);
@@ -324,7 +328,7 @@ export async function startWidgetServer({
       : c.json({ error: "not_found" }, 404);
   });
 
-  app.put("/w/:instance/store/:key", async (c) => {
+  app.put("/w/:instance/store/:key", tooLarge(MAX_STORE_VALUE), async (c) => {
     const key = c.req.param("key");
     if (!widgets.instance(c.req.param("instance")))
       return c.json({ error: "unknown_instance" }, 404);
@@ -487,7 +491,7 @@ export async function startWidgetServer({
         for (const off of offs) off();
         for (const p of previews.values()) clearTimeout(p.timer);
         previews.clear();
-        for (const s of [...sockets]) s.close(CLOSE_GOING_AWAY);
+        closeClients(wss);
         sockets.clear();
         server.close(() => void saving.then(resolve));
         (server as { closeAllConnections?: () => void }).closeAllConnections?.();
