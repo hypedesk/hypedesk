@@ -9,6 +9,7 @@ import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
 import { ReconnectIcon } from "../../../../components/icons.tsx";
 import { Loading } from "../../../../components/Loading.tsx";
+import { oneDecimal } from "../../../../lib/format.ts";
 import { errorText, messageText, sendJson } from "../../../../lib/messages.ts";
 import "./obs.css";
 
@@ -39,8 +40,8 @@ const api = <T = void>(path: string, method = "GET", body?: unknown) =>
   sendJson<T>(`/api/obs${path}`, method, body);
 
 /** "n (x.x %)" of a frame counter. */
-const frames = (n: number, total: number) =>
-  `${n} (${total ? ((n / total) * 100).toFixed(1) : "0.0"} %)`;
+const frames = (n: number, total: number, lng: string) =>
+  `${n} (${oneDecimal(total ? (n / total) * 100 : 0, lng)} %)`;
 
 function Obs() {
   const { t, i18n } = useTranslation();
@@ -148,22 +149,24 @@ function Obs() {
       {connected && s && (
         <ul className="hd-obs-stats" aria-label={t("obs.stats")}>
           <li>
-            <span className="hd-muted">{t("obs.cpu")}</span> <span>{`${s.cpu.toFixed(1)} %`}</span>
+            <span className="hd-muted">{t("obs.cpu")}</span>{" "}
+            <span>{`${oneDecimal(s.cpu, i18n.language)} %`}</span>
           </li>
           <li>
-            <span className="hd-muted">{t("obs.fps")}</span> <span>{s.fps.toFixed(1)}</span>
+            <span className="hd-muted">{t("obs.fps")}</span>{" "}
+            <span>{oneDecimal(s.fps, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.dropped")}</span>{" "}
-            <span>{frames(s.dropped, s.droppedTotal)}</span>
+            <span>{frames(s.dropped, s.droppedTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.skippedEncoding")}</span>{" "}
-            <span>{frames(s.encodingSkipped, s.encodingTotal)}</span>
+            <span>{frames(s.encodingSkipped, s.encodingTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.skippedRendering")}</span>{" "}
-            <span>{frames(s.renderSkipped, s.renderTotal)}</span>
+            <span>{frames(s.renderSkipped, s.renderTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.bitrate")}</span>{" "}
