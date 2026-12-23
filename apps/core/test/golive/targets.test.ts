@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createGoLiveFlow } from "../../src/golive/flow/index.ts";
 import { aitumVerticalTarget, findAitumTikTok } from "../../src/golive/targets/aitum-vertical.ts";
 import {
   clipboardTarget,
@@ -14,6 +15,7 @@ import {
 import { toMessage } from "../../src/messages.ts";
 import { connectObs, OBS_DEFAULT_URL } from "../../src/obs/client.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
+import { fakeProvider } from "./fakes.ts";
 
 const PASSWORD = "obs-pass";
 const SALT = "c2FsdA==";
@@ -100,6 +102,8 @@ class FakeObs {
       case "GetStreamServiceSettings":
         return ok(structuredClone(state.service));
       case "SetStreamServiceSettings": {
+        if (state.streaming)
+          return fail(500, "You cannot change stream service settings while streaming.");
         const settings = structuredClone(data.streamServiceSettings);
         if (state.dropKey) delete settings.key;
         state.service = {
@@ -274,6 +278,30 @@ describe("obs-main target", () => {
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toMatch(/did not keep/);
     expect((err as Error).message).not.toContain(KEY);
+  });
+});
+
+describe("Go Live flow with the obs-main target (#514)", () => {
+  it("gives the user's own settings back after a LIVE ended while OBS streams", async () => {
+    const saved = new Map<string, unknown>([["golive.enabled", true]]);
+    const flow = await createGoLiveFlow({
+      provider: fakeProvider(),
+      targets: async () => [obsMainTarget(connect)],
+      settings: { get: async (k) => saved.get(k), set: async (k, v) => void saved.set(k, v) },
+      pollMs: 5,
+    });
+    const go = { title: "Late night", category: { id: "", name: "Other" } };
+    await flow.start(go);
+    state.streaming = true;
+    await flow.end();
+    expect(state.service.streamServiceType).toBe("rtmp_custom");
+    state.streaming = false;
+    await expect.poll(() => state.service).toEqual(TWITCH);
+    // The next LIVE backs up the user's settings again, not a stale TikTok key.
+    await expect.poll(async () => (await flow.status()).ended?.restored).toBe(true);
+    await flow.start(go);
+    await flow.close();
+    expect(state.service).toEqual(TWITCH);
   });
 });
 
