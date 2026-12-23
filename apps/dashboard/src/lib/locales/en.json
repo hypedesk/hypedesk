@@ -134,6 +134,7 @@
   "reset": "Reset",
   "layoutsOffline": "Core offline: layout changes are not saved",
   "layoutSave": {
+    "offline": "Layouts could not be loaded: changes are not being saved",
     "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",
     "recovered": "Layout changes saved",
     "rejected": "The core refused a layout change (HTTP {{status}}): it was not saved"
