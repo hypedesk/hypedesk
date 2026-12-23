@@ -85,7 +85,7 @@ test("the core does not answer: says so", async () => {
   render(<AlertSettings />);
   await settle();
   expect(screen.getByRole("alert").textContent).toBe(
-    "Could not load the alert settings. Is the core running?",
+    "Could not load the alert settings. Is HypeDesk open?",
   );
 });
 
