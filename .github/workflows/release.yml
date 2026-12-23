@@ -1,47 +1,72 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 name: Release
 
-# Pushing a tag like v0.1.0-alpha.1 publishes a GitHub pre-release the in-app updater consumes
-# (#226): the installer from prerelease.yml (built and smoke-tested), its ed25519 signature
-# HypeDesk-Setup-<version>.exe.sig + .vsig and auto-generated notes. workflow_dispatch re-runs it on an
-# existing tag (pick the tag as the ref). How to cut a release: docs/releasing.md.
+# Publishes the release of a tag as a GitHub pre-release the in-app updater consumes (#226): the
+# installer from prerelease.yml (built and smoke-tested) and its ed25519 signatures .sig and .vsig.
+# ci.yml calls it when release-please has created the tag and its draft release (#544). The release
+# stays a draft, which the updater does not see, until every file is there. workflow_dispatch builds
+# an existing tag by hand. How to cut a release: docs/releasing.md.
 on:
-  push:
-    tags: ["v*.*.*-alpha.*"]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      UPDATE_SIGNING_KEY:
+        required: true
   workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing tag, for example v0.1.0-alpha.19
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   version:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
-      - name: Tag matches apps/core/package.json
-        shell: pwsh
-        env:
-          REF_TYPE: ${{ github.ref_type }}
-          TAG: ${{ github.ref_name }}
+      - name: Tag matches the version of the core and the desktop app
         run: |
-          if ($env:REF_TYPE -ne "tag") { throw "Run this workflow on a tag, not on $env:TAG" }
-          $version = (Get-Content apps/core/package.json -Raw | ConvertFrom-Json).version
-          if ($env:TAG -ne "v$version") { throw "Tag $env:TAG does not match apps/core/package.json version $version" }
+          core=$(jq -r .version apps/core/package.json)
+          desktop=$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/Cargo.toml | head -1)
+          echo "tag $TAG, core $core, desktop $desktop"
+          test "$TAG" = "v$core" && test "$core" = "$desktop"
+      - name: CI passed on the tagged commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=ci-ok" --jq '.check_runs[0].conclusion')
+          echo "ci-ok on $sha: $result"
+          test "$result" = success
 
   build:
     needs: version
     uses: ./.github/workflows/prerelease.yml
+    with:
+      ref: refs/tags/${{ inputs.tag }}
 
   publish:
     needs: build
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -54,23 +79,23 @@ jobs:
       # The key reaches the script only through the environment; the script never prints it and
       # refuses a key that does not match the public key committed in the core.
       - name: Sign installer
-        shell: pwsh
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-        run: |
-          $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
-          bun apps/core/scripts/sign-release.ts $setup
-          if ($LASTEXITCODE -ne 0) { throw "Signing failed" }
-      - name: Publish pre-release
-        shell: pwsh
+        run: bun apps/core/scripts/sign-release.ts dist/HypeDesk-Setup-*.exe
+      # release-please left a draft with the changelog; a tag made by hand has none yet.
+      - name: Upload and publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          # Prepended to the generated notes. SignPath Foundation (#247) asks for the code signing
-          # policy on every release page.
-          NOTES: "[Code signing policy](https://github.com/hypedesk/hypedesk#code-signing-policy) · [Privacy policy](https://github.com/hypedesk/hypedesk/blob/main/PRIVACY.md)"
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          # Before the notes. SignPath Foundation (#247) asks for the code signing policy on every
+          # release page.
+          POLICY: "[Code signing policy](https://github.com/hypedesk/hypedesk#code-signing-policy) · [Privacy policy](https://github.com/hypedesk/hypedesk/blob/main/PRIVACY.md)"
         run: |
-          $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
-          gh release create $env:TAG $setup "$setup.sig" "$setup.vsig" --repo $env:GITHUB_REPOSITORY `
-            --prerelease --verify-tag --generate-notes --notes $env:NOTES --title "HypeDesk $($env:TAG.Substring(1))"
-          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          setup="dist/HypeDesk-Setup-${TAG#v}.exe"
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --draft --prerelease --generate-notes
+          gh release upload "$TAG" "$setup" "$setup.sig" "$setup.vsig" --clobber
+          body=$(gh release view "$TAG" --json body --jq .body)
+          case "$body" in "$POLICY"*) ;; *) body="$POLICY"$'\n\n'"$body" ;; esac
+          gh release edit "$TAG" --title "HypeDesk ${TAG#v}" --notes "$body" --prerelease --draft=false
