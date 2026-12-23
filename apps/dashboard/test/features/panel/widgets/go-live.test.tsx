@@ -143,6 +143,43 @@ test("the access detail and the last end error are translated from their codes",
   ).toBeTruthy();
 });
 
+test("a first load that fails is tried again, and its error goes away (#517)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let down = true;
+  mockApi({
+    "GET /status": () => (down ? new Response(null, { status: 500 }) : idle),
+  });
+  setup();
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  down = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.getByRole("button", { name: "Go live" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  // The first load that works pre-fills the form.
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty("value", "Saved title");
+});
+
+test("while live, a failed poll shows its error until the next one works (#517)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let down = false;
+  const session = {
+    target: { id: "obs-main", label: "OBS main output" },
+    startedAt: Date.now(),
+    streaming: true,
+  };
+  mockApi({
+    "GET /status": () => (down ? new Response(null, { status: 500 }) : { ...idle, session }),
+  });
+  setup();
+  await screen.findByRole("button", { name: "End TikTok LIVE" });
+  down = true;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  down = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const startedAt = Date.now() - 65_000;

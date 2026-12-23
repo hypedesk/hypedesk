@@ -129,6 +129,43 @@ test.describe("edit mode", () => {
     await expect(page.locator("time.hd-chat-time")).toHaveCount(0);
   });
 
+  test("two windows editing: the arrangement and the settings follow, without saving back (#517)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    // A different size, so its panels measure differently.
+    const other = await context.newPage();
+    await other.setViewportSize({ width: 1000, height: 600 });
+    const writes: string[] = [];
+    for (const p of [page, other]) {
+      await p.goto("/");
+      await p.getByRole("button", { name: "Edit layout" }).click();
+      p.on("request", (r) => {
+        if (r.method() === "PUT" && r.url().includes("/api/layouts/")) writes.push(r.url());
+      });
+    }
+    // A message half typed in the other window: its panel must not mount again.
+    const draft = other.getByRole("textbox", { name: "Message" });
+    await draft.fill("half typed");
+
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await page.getByRole("button", { name: "Add Stream info" }).click();
+    await expect(other.locator(".hd-tab-title", { hasText: "Stream info" })).toBeVisible();
+    await expect(draft).toHaveValue("half typed");
+
+    // The new widget follows the core's stream info.
+    const title = uid("title");
+    await emit(request, "streamerbot", "Twitch.StreamUpdate.json", { status: title });
+    await expect(other.locator(".hd-stream-info-now")).toContainText(title);
+
+    // Longer than any debounce: neither window answers the other's save with its own.
+    const saves = writes.length;
+    await page.waitForTimeout(2000);
+    expect(writes).toHaveLength(saves);
+    expect(saves).toBeLessThanOrEqual(2);
+  });
+
   test("a widget's OBS URL renders only that widget, transparent, and follows the theme (#262)", async ({
     page,
     context,

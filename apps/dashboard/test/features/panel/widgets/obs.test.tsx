@@ -4,8 +4,8 @@ import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../../../../src/lib/i18n.ts";
 import { obs } from "../../../../src/features/panel/widgets/obs/index.tsx";
+import { setLanguage } from "../../../../src/lib/i18n.ts";
 
 const connected = {
   status: "connected",
@@ -71,6 +71,19 @@ test("skeleton, then scenes with the current one, stream/record status and stats
   expect(within(stats).getByText("59.9")).toBeTruthy();
   expect(within(stats).getByText("30 (1.0 %)")).toBeTruthy();
   expect(within(stats).getByText("6000 kb/s")).toBeTruthy();
+});
+
+test("the stats use the UI language's decimal separator (#517)", async () => {
+  mockApi({ "GET /": connected });
+  act(() => setLanguage("es"));
+  try {
+    setup();
+    expect(await screen.findByText("12,3 %")).toBeTruthy();
+    expect(screen.getByText("59,9")).toBeTruthy();
+    expect(screen.getByText("30 (1,0 %)")).toBeTruthy();
+  } finally {
+    act(() => setLanguage("en"));
+  }
 });
 
 test("click a scene to switch, then the state is read again", async () => {

@@ -134,6 +134,7 @@
   "reset": "Restablecer",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
+    "offline": "No se pudieron cargar los diseños: los cambios no se están guardando",
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
     "recovered": "Cambios de diseño guardados",
     "rejected": "El core rechazó un cambio de diseño (HTTP {{status}}): no se guardó"

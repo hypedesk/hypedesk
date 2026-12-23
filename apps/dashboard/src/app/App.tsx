@@ -48,6 +48,7 @@ import { activeTheme, type ThemeController } from "../lib/themes.ts";
 import { useCoreResource } from "../lib/use-core-resource.ts";
 import { readViewerMode, saveViewerMode } from "../lib/viewer-metrics.ts";
 import { useAwayEvents } from "./activity-badge.ts";
+import { followCore } from "./follow-core.ts";
 import { Coachmarks } from "./onboarding/Coachmarks.tsx";
 import { Onboarding } from "./onboarding/Onboarding.tsx";
 import { Rail } from "./Rail.tsx";
@@ -75,6 +76,7 @@ export interface AppProps {
 
 export function App({ widgets = registry, host, coreAddress, themes, layouts }: AppProps) {
   const [store] = useState(() => layouts ?? createLayoutStore({ preset: gaming }));
+  useEffect(() => followCore(host, store, themes), [host, store, themes]);
   const state = useLayouts(store);
   const layout = state.layouts[state.active] ?? gaming;
   const [managing, setManaging] = useState(false);

@@ -5,9 +5,13 @@ import { fakeHost } from "@hypedesk/widget-sdk/testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import "../../../../src/lib/i18n.ts";
-import { streamInfo } from "../../../../src/features/panel/widgets/stream-info/index.tsx";
+import {
+  StreamInfoContext,
+  streamInfo,
+} from "../../../../src/features/panel/widgets/stream-info/index.tsx";
 import { CoreApiContext } from "../../../../src/lib/core-api.tsx";
-import { settle } from "../../../support/helpers.ts";
+import { fakeCore } from "../../../support/fake-core.ts";
+import { settle, withCore } from "../../../support/helpers.ts";
 
 const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
 
@@ -66,6 +70,26 @@ test("shows a skeleton, then each platform's current category and title", async 
   expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
   await settle();
   expect(screen.getByText(/Celeste · Any%/)).toBeTruthy();
+});
+
+test("follows the core's streamInfo frames, also when the first read failed (#517)", async () => {
+  const core = fakeCore();
+  const Widget = streamInfo.component;
+  render(
+    <StreamInfoContext value={core.host.streamInfo}>
+      <WidgetHostProvider host={core.host}>
+        <Widget instanceId="si-1" settings={{}} setSettings={() => {}} />
+      </WidgetHostProvider>
+    </StreamInfoContext>,
+    withCore(async () => new Response(null, { status: 500 })),
+  );
+  await settle();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  core.frame("streamInfo", { platforms: { twitch: { category: "Celeste", title: "Any%" } } });
+  expect(screen.getByText(/Celeste · Any%/)).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  core.frame("streamInfo", { platforms: { twitch: { category: "Celeste", title: "100%" } } });
+  expect(screen.getByText(/Celeste · 100%/)).toBeTruthy();
 });
 
 test("checks the platforms that can update; the others are disabled with the reason", async () => {
