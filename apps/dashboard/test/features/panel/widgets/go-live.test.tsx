@@ -229,6 +229,22 @@ test("a pending restore is a status, followed until the target is restored (#514
   expect(text.textContent).toContain("The target was restored.");
 });
 
+test("a restore left by a crash says so and can be given up, after asking (#533)", async () => {
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal("confirm", confirm);
+  const calls = mockApi({
+    "GET /status": {
+      ...idle,
+      ended: { at: 1, reason: "interrupted", restored: false, restorePending: true },
+    },
+  });
+  setup();
+  expect(await screen.findByText(/HypeDesk closed during your last TikTok LIVE/)).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Do not restore" })));
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(calls.map((c) => c.route)).toContain("POST /restore/discard");
+});
+
 test("clipboard target: copy panel with the key masked until Show", async () => {
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });

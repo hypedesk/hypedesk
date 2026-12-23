@@ -305,6 +305,55 @@ describe("Go Live flow with the obs-main target (#514)", () => {
   });
 });
 
+describe("a backup kept by an earlier process (#533)", () => {
+  // What a crash leaves: the settings applied, and only the kept copy.
+  const crash = async (make: () => ReturnType<typeof obsMainTarget>) => {
+    let kept: unknown;
+    await make().apply(SERVER, KEY, async (b) => {
+      kept = JSON.parse(JSON.stringify(b));
+    });
+    return kept;
+  };
+
+  it("obs-main: a new target gives the settings back", async () => {
+    const kept = await crash(() => obsMainTarget(connect));
+    expect(state.service.streamServiceSettings.key).toBe(KEY);
+    await obsMainTarget(connect).restore(kept);
+    expect(state.service).toEqual(TWITCH);
+  });
+
+  it("obs-main: settings the user changed since are left alone", async () => {
+    const kept = await crash(() => obsMainTarget(connect));
+    const mine = { ...TWITCH, streamServiceSettings: { service: "YouTube", key: "new-key" } };
+    state.service = structuredClone(mine);
+    await obsMainTarget(connect).restore(kept);
+    expect(state.service).toEqual(mine);
+  });
+
+  it("obs-main: the copy is made before anything changes", async () => {
+    const seen: unknown[] = [];
+    await obsMainTarget(connect).apply(SERVER, KEY, async () => {
+      seen.push(structuredClone(state.service));
+    });
+    expect(seen).toEqual([TWITCH]);
+  });
+
+  it("aitum-vertical: gives them back, unless its file has another key", async () => {
+    const path = aitumConfig();
+    const kept = await crash(() => aitumVerticalTarget(connect, path));
+    await aitumVerticalTarget(connect, path).restore(kept);
+    expect(state.aitum?.outputs[1]).toEqual(AITUM_ORIGINAL);
+
+    await crash(() => aitumVerticalTarget(connect, path));
+    const changed = aitumConfig([
+      { name: "Kick" },
+      { name: "TikTok", server: "rtmp://x", key: "k2" },
+    ]);
+    await aitumVerticalTarget(connect, changed).restore(kept);
+    expect(state.aitum?.outputs[1]?.key).toBe(KEY);
+  });
+});
+
 describe("aitum-vertical target", () => {
   it("finds the TikTok output by name in config.json", () => {
     expect(findAitumTikTok(aitumConfig())).toMatchObject({

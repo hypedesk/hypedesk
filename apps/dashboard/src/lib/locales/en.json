@@ -553,7 +553,8 @@
     "orphan": "A TikTok LIVE session is still open from before.",
     "ended": {
       "manual": "TikTok LIVE ended.",
-      "stream_stopped": "The stream stopped, so the TikTok LIVE ended."
+      "stream_stopped": "The stream stopped, so the TikTok LIVE ended.",
+      "interrupted": "HypeDesk closed during your last TikTok LIVE."
     },
     "restored": "The target was restored.",
     "notRestored": "The target could not be restored.",
@@ -572,7 +573,9 @@
       "clipboard": "Copy server and key"
     },
     "targetAuto": "Automatic (best available)",
-    "retry": "Try again"
+    "retry": "Try again",
+    "discardRestore": "Do not restore",
+    "discardRestoreConfirm": "Keep the target as it is now? HypeDesk deletes its copy of your previous stream settings, and you set them again by hand."
   },
   "messages": {
     "source": {

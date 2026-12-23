@@ -553,7 +553,8 @@
     "orphan": "Quedó abierta una sesión de TikTok LIVE anterior.",
     "ended": {
       "manual": "El TikTok LIVE terminó.",
-      "stream_stopped": "La transmisión se detuvo, así que el TikTok LIVE terminó."
+      "stream_stopped": "La transmisión se detuvo, así que el TikTok LIVE terminó.",
+      "interrupted": "HypeDesk se cerró durante tu último TikTok LIVE."
     },
     "restored": "Se restauró el destino.",
     "notRestored": "No se pudo restaurar el destino.",
@@ -572,7 +573,9 @@
       "clipboard": "Copiar servidor y clave"
     },
     "targetAuto": "Automático (el mejor disponible)",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "discardRestore": "No restaurar",
+    "discardRestoreConfirm": "¿Dejar el destino como está ahora? HypeDesk borra su copia de tu configuración de stream anterior y la tenés que volver a poner a mano."
   },
   "messages": {
     "source": {

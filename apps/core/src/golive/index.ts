@@ -5,8 +5,9 @@ import { goLiveRoutes } from "../api/golive.ts";
 import { MessageError } from "../messages.ts";
 import type { SecretStore } from "../secrets/index.ts";
 import { createGoLiveFlow, type GoLivePreset, type GoLiveSettings } from "./flow/index.ts";
+import { backupKeeper } from "./keeper.ts";
 import { createStreamlabsProvider, loadStreamlabsTokenFromPc } from "./streamlabs/index.ts";
-import { detectTargets, obsSettings } from "./targets/index.ts";
+import { connectObs, detectTargets, keptTarget, obsSettings } from "./targets/index.ts";
 
 export async function createGoLive({
   settings,
@@ -26,6 +27,11 @@ export async function createGoLive({
     provider: createStreamlabsProvider({ secrets }),
     targets: async () => detectTargets({ secrets, url: await obs.url() }),
     settings,
+    keeper: backupKeeper(secrets, (id) =>
+      keptTarget(id, async () =>
+        connectObs({ url: await obs.url(), password: await secrets.get("obs.password") }),
+      ),
+    ),
     onLive,
   });
   const loadTokenFromPc = async () => {

@@ -19,6 +19,8 @@ export function lazyObs(connect: () => Promise<ObsClient>) {
 }
 
 type Service = { streamServiceType: string; streamServiceSettings: Record<string, unknown> };
+/** What `keep` gets: the user's settings, and the key that took their place, to know it is still there. */
+type Kept = { previous: Service; key: string };
 
 export function obsMainTarget(connect: () => Promise<ObsClient>): StreamTarget {
   const obs = lazyObs(connect);
@@ -36,7 +38,11 @@ export function obsMainTarget(connect: () => Promise<ObsClient>): StreamTarget {
   const check = async () => {
     if (await isStreaming()) throw new MessageError("obs.streaming");
   };
-  const restore = async () => {
+  const restore = async (kept?: unknown) => {
+    if (kept) {
+      const { previous, key } = kept as Kept;
+      backup = (await read()).streamServiceSettings.key === key ? previous : undefined;
+    }
     if (!backup) return;
     await write(backup, "previous");
     backup = undefined;
@@ -46,9 +52,10 @@ export function obsMainTarget(connect: () => Promise<ObsClient>): StreamTarget {
     id: "obs-main",
     label: "OBS main output",
     check,
-    async apply(server, key) {
+    async apply(server, key, keep) {
       await check();
       backup = await read();
+      await keep?.({ previous: backup, key } satisfies Kept);
       try {
         await write(
           {

@@ -2,8 +2,16 @@
 // Secrets in the OS keychain (BRIEF §3, #52). Never log, export or print a value from here.
 import { maskInLogs } from "../log.ts";
 
-/** Closed set: later phases add OAuth tokens and `euler.apiKey`. Stream keys are never stored. */
-export const SECRET_NAMES = ["streamerbot.password", "obs.password", "streamlabs.token"] as const;
+/**
+ * Closed set: later phases add OAuth tokens and `euler.apiKey`. Stream keys are never stored, except
+ * in `golive.backup` (#533): the user's own stream settings, only while a LIVE has replaced them.
+ */
+export const SECRET_NAMES = [
+  "streamerbot.password",
+  "obs.password",
+  "streamlabs.token",
+  "golive.backup",
+] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 
 export interface SecretBackend {
