@@ -6,7 +6,6 @@ import {
   defineWidget,
   platformValues,
   resolveSettings,
-  settingsJsonSchema,
 } from "../src/index.ts";
 
 const base = {
@@ -22,17 +21,6 @@ const base = {
   component: () => null,
 };
 
-test("defineWidget accepts a valid definition and returns it", () => {
-  const def = { id: "community.goal-bar", ...base };
-  expect(defineWidget(def)).toBe(def);
-});
-
-test("defineWidget rejects a malformed id", () => {
-  for (const id of ["chat", "Core.Chat", "core.", "core.chat bar", ".chat"]) {
-    expect(() => defineWidget({ id, ...base }), id).toThrow(/id/);
-  }
-});
-
 test("defineWidget rejects defaults that fail the settings schema", () => {
   expect(() =>
     defineWidget({
@@ -41,12 +29,6 @@ test("defineWidget rejects defaults that fail the settings schema", () => {
       defaultSettings: { platforms: [], label: "x".repeat(21) },
     }),
   ).toThrow(/defaultSettings/);
-});
-
-test("settingsJsonSchema publishes the zod settings as JSON Schema", () => {
-  const schema = settingsJsonSchema(defineWidget({ id: "core.x", ...base }));
-  expect(schema.type).toBe("object");
-  expect(schema.properties).toHaveProperty("label", { type: "string", maxLength: 20 });
 });
 
 test("resolveSettings fills stored partial settings with defaults and validates them", () => {

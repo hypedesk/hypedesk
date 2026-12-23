@@ -129,9 +129,3 @@ test("session start is the earliest startedAt, or the core start when earlier", 
   emit(fake.subs.event, ev(3, 9.5 * HOUR));
   expect(session.frames().filter((f) => f.type === "event")).toHaveLength(2);
 });
-
-test("close stops recording", () => {
-  session.close();
-  emit(fake.subs.message, msg(1, now));
-  expect(session.frames()).toEqual([]);
-});

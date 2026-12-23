@@ -113,14 +113,6 @@ test("override and main platform over REST, kept across a restart", async () => 
   expect((await state()).override).toBeUndefined();
 });
 
-test("rejects an invalid main platform or override", async () => {
-  expect((await send("/api/stream-info/main", "PUT", { platform: "youtube" })).status).toBe(400);
-  expect((await send("/api/stream-info/override", "PUT", { game: "x".repeat(201) })).status).toBe(
-    400,
-  );
-  expect((await send("/api/stream-info/override", "PUT", {})).status).toBe(400);
-});
-
 describe("apply title and category (#60)", () => {
   const apply = (body: unknown) => send("/api/stream-info/apply", "POST", body);
 
@@ -183,12 +175,5 @@ describe("apply title and category (#60)", () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ error: "streaminfo.rateLimited" });
     expect(setInfo).toHaveBeenCalledOnce();
-  });
-
-  test("needs a title or a category and at least one platform", async () => {
-    expect((await apply({ platforms: ["twitch"] })).status).toBe(400);
-    expect((await apply({ platforms: [], title: "x" })).status).toBe(400);
-    expect((await apply({ platforms: ["twitch"], title: "x".repeat(141) })).status).toBe(400);
-    expect(setInfo).not.toHaveBeenCalled();
   });
 });

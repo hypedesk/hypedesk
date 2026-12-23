@@ -7,7 +7,7 @@ import {
   type GoLivePreset,
 } from "../../src/golive/flow/index.ts";
 import { createStreamlabsProvider } from "../../src/golive/streamlabs/index.ts";
-import { MessageError, toMessage } from "../../src/messages.ts";
+import { type MessageError, toMessage } from "../../src/messages.ts";
 import { fakeProvider, fakeTarget, KEY, SERVER } from "./fakes.ts";
 
 let db: Db;
@@ -54,49 +54,19 @@ test("disabled by default: status says so and start is refused", async () => {
   expect(provider.status).not.toHaveBeenCalled();
 });
 
-test("status: access, every target (no detection), saved preset, no session", async () => {
-  const targets = vi.fn(async () => [fakeTarget()]);
-  const flow = await createGoLiveFlow({
-    provider: fakeProvider(),
-    targets,
-    settings: settings(db),
-  });
-  flows.push(flow);
-  await flow.setEnabled(true);
-  expect(await flow.status()).toEqual({
-    enabled: true,
-    access: { access: "approved", user: "streamer" },
-    targets: [
-      { id: "aitum-vertical", label: "Aitum Vertical" },
-      { id: "obs-main", label: "OBS main output" },
-      { id: "clipboard", label: "Copy server and key" },
-    ],
-    lastTarget: null,
-    preset: { title: "", category: { id: "", name: "Other" } },
-    session: null,
-    orphan: false,
-  });
-  // Status never connects to OBS: the target is checked when Go live is pressed.
-  expect(targets).not.toHaveBeenCalled();
-});
-
-test("a successful start remembers the target for next time", async () => {
+test("a successful start remembers the target; a failed push does not", async () => {
   const clip = fakeTarget("clipboard");
-  const { flow } = await setup({ targets: [fakeTarget(), clip] });
+  const broken = fakeTarget("obs-main");
+  broken.apply.mockRejectedValueOnce(new Error("OBS refused"));
+  const { flow } = await setup({ targets: [fakeTarget(), clip, broken] });
+  await expect(flow.start({ ...go, target: "obs-main" })).rejects.toThrow(/OBS refused/);
+  expect((await flow.status()).lastTarget).toBeNull();
   await flow.start({ ...go, target: "clipboard" });
   await flow.end();
   expect((await flow.status()).lastTarget).toBe("clipboard");
   // Automatic stays automatic.
   await flow.start(go);
   await flow.end();
-  expect((await flow.status()).lastTarget).toBeNull();
-});
-
-test("a target whose apply fails is not remembered", async () => {
-  const target = fakeTarget("obs-main");
-  target.apply.mockRejectedValueOnce(new Error("OBS refused"));
-  const { flow } = await setup({ targets: [target] });
-  await expect(flow.start({ ...go, target: "obs-main" })).rejects.toThrow(/OBS refused/);
   expect((await flow.status()).lastTarget).toBeNull();
 });
 
@@ -120,22 +90,17 @@ test("start: checks, starts, pushes to the target and persists the session id", 
   expect((await flow.status()).preset?.title).toBe("");
 });
 
-test("a started LIVE reports its title and category for stream info (#311)", async () => {
-  const onLive = vi.fn<(p: GoLivePreset) => void>();
-  const { flow } = await setup({ onLive });
-  await flow.start({ ...go, category: { id: "42", name: "Celeste" } });
-  expect(onLive).toHaveBeenCalledWith({
-    title: "Late night",
-    category: { id: "42", name: "Celeste" },
-  });
-});
-
-test("a refused start reports nothing", async () => {
+test("a started LIVE reports its title and category for stream info; a refused start reports nothing (#311)", async () => {
   const onLive = vi.fn<(p: GoLivePreset) => void>();
   const { flow, provider } = await setup({ onLive });
   provider.start.mockRejectedValueOnce(new Error("nope"));
   await expect(flow.start(go)).rejects.toThrow();
   expect(onLive).not.toHaveBeenCalled();
+  await flow.start({ ...go, category: { id: "42", name: "Celeste" } });
+  expect(onLive).toHaveBeenCalledWith({
+    title: "Late night",
+    category: { id: "42", name: "Celeste" },
+  });
 });
 
 test("save: stores title and category (never the key) and pre-fills the next time", async () => {
@@ -271,16 +236,6 @@ test("an unavailable target fails before a TikTok session is opened", async () =
   });
   expect(provider.start).not.toHaveBeenCalled();
   expect((await flow.status()).lastTarget).toBeNull();
-});
-
-test("an unavailable target says why detection left it out (#259)", async () => {
-  const targets = Object.assign([fakeTarget("clipboard")], {
-    why: { "aitum-vertical": new MessageError("aitum.notLoaded") },
-  });
-  const { flow, provider } = await setup({ targets });
-  const error = await flow.start({ ...go, target: "aitum-vertical" }).catch((e) => e);
-  expect(toMessage(error).code).toBe("aitum.notLoaded");
-  expect(provider.start).not.toHaveBeenCalled();
 });
 
 test("the error of a failed end is a message with the key masked in its params", async () => {

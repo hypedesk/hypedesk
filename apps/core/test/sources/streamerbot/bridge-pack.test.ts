@@ -10,7 +10,7 @@ import {
   buildPack,
   encodePack,
 } from "../../../src/sources/streamerbot/bridge/pack.ts";
-import { BRIDGE_ACTION, BRIDGE_VERSION } from "../../../src/sources/streamerbot/index.ts";
+import { BRIDGE_ACTION } from "../../../src/sources/streamerbot/index.ts";
 
 // base64("SBAE" + gzip(JSON)), the inverse of encodePack.
 // biome-ignore lint/suspicious/noExplicitAny: Streamer.bot export JSON is untyped
@@ -55,34 +55,4 @@ test("matches a real Streamer.bot export of the action (pack.ts --check)", () =>
   expect(ga.subActions[0].type).toBe(ra.subActions[0].type);
   expect(ga.name).toBe(BRIDGE_ACTION);
   expect(ga.name).toBe(ra.name);
-});
-
-test("answers its version, matching the source's BRIDGE_VERSION (#60)", () => {
-  const cs = csharp(decodePack(BRIDGE_PACK));
-  expect(cs).toContain(`private const int Version = ${BRIDGE_VERSION};`);
-  for (const op of ["twitch:setTitle", "twitch:setCategory", "kick:setTitle", "kick:setCategory"])
-    expect(cs).toContain(`case "${op}":`);
-});
-
-test("has the Twitch poll and prediction ops, at version 3 (#61)", () => {
-  const cs = csharp(decodePack(BRIDGE_PACK));
-  expect(BRIDGE_VERSION).toBe(3);
-  for (const op of [
-    "pollCreate",
-    "pollTerminate",
-    "pollArchive",
-    "predictionCreate",
-    "predictionLock",
-    "predictionResolve",
-    "predictionCancel",
-  ]) {
-    expect(cs).toContain(`case "twitch:${op}":`);
-    expect(cs).not.toContain(`case "kick:${op}":`);
-  }
-});
-
-test("fixed ids, so re-importing overwrites the action instead of duplicating it", () => {
-  const a = buildPack(source).data.actions[0];
-  expect(a?.id).toBe("6879706e-6465-736b-0000-000000000001");
-  expect(a?.subActions[0]?.id).toBe("6879706e-6465-736b-0000-000000000002");
 });

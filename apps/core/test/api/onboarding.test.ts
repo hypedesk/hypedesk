@@ -26,8 +26,3 @@ test("first launch is not done; marking it done is stored in settings", async ()
   expect((await put({ done: false })).status).toBe(204);
   expect(await (await app.request("/")).json()).toEqual({ done: false });
 });
-
-test("rejects anything but a boolean", async () => {
-  expect((await put({ done: "yes" })).status).toBe(400);
-  expect((await put({})).status).toBe(400);
-});

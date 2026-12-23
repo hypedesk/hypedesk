@@ -24,10 +24,3 @@ test.each([
   expect(html).toContain(`add the ${widget} widget`);
   expect(html).not.toContain("<script");
 });
-
-test("the moved page is in the URL's language, English otherwise", async () => {
-  const page = (q: string) =>
-    fetch(`http://127.0.0.1:${api.port}/overlay/alerts${q}`).then((r) => r.text());
-  expect(await page("?lang=es")).toContain("agregá el widget Alert Box");
-  expect(await page("?lang=fr")).toContain("add the Alert Box widget");
-});

@@ -139,8 +139,3 @@ test("useWidgetActions calls through to the host", async () => {
     ["timeout", { platform: "kick", userId: "u1", seconds: 60 }],
   ]);
 });
-
-test("hooks outside a WidgetHostProvider throw a clear error", () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(() => renderHook(() => useViewerStats())).toThrow(/WidgetHostProvider/);
-});

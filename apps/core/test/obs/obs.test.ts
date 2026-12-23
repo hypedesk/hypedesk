@@ -1,128 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// OBS connection and widget state (#62) against a fake obs-websocket v5 server.
+// OBS connection and widget state (#62) against the fake obs-websocket v5 server.
 import { beforeEach, expect, test } from "vitest";
 import { obsRoutes } from "../../src/api/obs.ts";
 import { createObsControl } from "../../src/obs/index.ts";
-import { challengeResponse } from "../../src/sources/protocol-auth.ts";
 import type { Timers } from "../../src/sources/reconnect.ts";
-
-const PASSWORD = "obs-pass";
-const SALT = "c2FsdA==";
-const CHALLENGE = "Y2hhbGxlbmdl";
-
-// biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
-type Frame = any;
-
-let obs: {
-  scene: string;
-  streaming: boolean;
-  bytes: number;
-  recording: boolean;
-  /** false: an OBS without CreateRecordChapter (before 5.5, or not Hybrid MP4). */
-  chapters: boolean;
-  chapters_made: Frame[];
-  up: boolean;
-};
-
-class FakeObs {
-  static sockets: FakeObs[] = [];
-  onmessage?: (e: { data: string }) => void;
-  onclose?: (e: { code: number; reason: string }) => void;
-  onerror?: (e: unknown) => void;
-  closed = false;
-
-  constructor(readonly url: string) {
-    FakeObs.sockets.push(this);
-    if (!obs.up) {
-      queueMicrotask(() => {
-        this.onerror?.({});
-        this.onclose?.({ code: 1006, reason: "" });
-      });
-      return;
-    }
-    this.recv(0, { rpcVersion: 1, authentication: { salt: SALT, challenge: CHALLENGE } });
-  }
-
-  recv(op: number, d: Frame) {
-    queueMicrotask(() => !this.closed && this.onmessage?.({ data: JSON.stringify({ op, d }) }));
-  }
-
-  send(raw: string) {
-    const { op, d } = JSON.parse(raw);
-    if (op === 1) {
-      if (d.authentication !== challengeResponse(PASSWORD, SALT, CHALLENGE)) return this.drop(4009);
-      return this.recv(2, { negotiatedRpcVersion: 1 });
-    }
-    const ok = (responseData?: object) =>
-      this.recv(7, {
-        requestType: d.requestType,
-        requestId: d.requestId,
-        requestStatus: { result: true, code: 100 },
-        responseData,
-      });
-    const fail = (code: number, comment: string) =>
-      this.recv(7, {
-        requestType: d.requestType,
-        requestId: d.requestId,
-        requestStatus: { result: false, code, comment },
-      });
-    switch (d.requestType) {
-      case "GetSceneList":
-        return ok({
-          currentProgramSceneName: obs.scene,
-          scenes: [
-            { sceneIndex: 0, sceneName: "BRB" },
-            { sceneIndex: 1, sceneName: "Gameplay" },
-          ],
-        });
-      case "SetCurrentProgramScene":
-        if (!["BRB", "Gameplay"].includes(d.requestData?.sceneName))
-          return fail(600, "No source was found");
-        obs.scene = d.requestData.sceneName;
-        return ok();
-      case "GetStats":
-        return ok({
-          cpuUsage: 12.345,
-          memoryUsage: 900,
-          activeFps: 59.94,
-          renderSkippedFrames: 3,
-          renderTotalFrames: 1000,
-          outputSkippedFrames: 4,
-          outputTotalFrames: 2000,
-        });
-      case "GetStreamStatus":
-        return ok({
-          outputActive: obs.streaming,
-          outputBytes: obs.bytes,
-          outputSkippedFrames: 5,
-          outputTotalFrames: 3000,
-        });
-      case "GetRecordStatus":
-        return ok({
-          outputActive: obs.recording,
-          outputPaused: false,
-          outputTimecode: "00:01:02.500",
-        });
-      case "CreateRecordChapter":
-        if (!obs.chapters) return fail(204, "Your request type is not valid.");
-        obs.chapters_made.push(d.requestData ?? {});
-        return ok();
-      default:
-        return fail(204, "Unknown request type");
-    }
-  }
-
-  /** OBS closes the socket (quit, crash, auth failure). */
-  drop(code = 1006) {
-    if (this.closed) return;
-    this.closed = true;
-    queueMicrotask(() => this.onclose?.({ code, reason: "" }));
-  }
-
-  close() {
-    this.drop(1000);
-  }
-}
+import { FakeObs, obs, PASSWORD, resetFakeObs } from "../support/fake-obs.ts";
 
 /** Timers run only when the test says so. */
 function manualTimers() {
@@ -160,16 +42,7 @@ function control() {
 }
 
 beforeEach(() => {
-  FakeObs.sockets = [];
-  obs = {
-    scene: "Gameplay",
-    streaming: false,
-    bytes: 0,
-    recording: false,
-    chapters: true,
-    chapters_made: [],
-    up: true,
-  };
+  resetFakeObs();
   clock = 1_000_000;
   password = PASSWORD;
   t = manualTimers();
@@ -194,18 +67,6 @@ test("connected: scenes in OBS order, the current one, stream/record status and 
     dropped: 5,
     droppedTotal: 3000,
   });
-  await c.disconnect();
-});
-
-test("bitrate from the stream's output bytes between two reads", async () => {
-  const c = control();
-  await c.connect();
-  obs.streaming = true;
-  obs.bytes = 1_000_000;
-  expect((await c.state()).stats?.bitrateKbps).toBeUndefined();
-  obs.bytes += 750_000; // 6 000 000 bits in 2 s
-  clock += 2000;
-  expect((await c.state()).stats?.bitrateKbps).toBe(3000);
   await c.disconnect();
 });
 

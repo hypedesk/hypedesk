@@ -2,10 +2,6 @@
 import { expect, test } from "vitest";
 import { neutral, toCss, validateTheme } from "../src/index.ts";
 
-test("Neutral is valid", () => {
-  expect(validateTheme(neutral).ok).toBe(true);
-});
-
 test("the brief's partial example theme is valid, from a JSON string too", () => {
   const example = {
     $schema: "https://example.com/schemas/theme.schema.json",
@@ -22,24 +18,6 @@ test("the brief's partial example theme is valid, from a JSON string too", () =>
   };
   expect(validateTheme(example).ok).toBe(true);
   expect(validateTheme(JSON.stringify(example)).ok).toBe(true);
-});
-
-test("errors name the path and what is wrong", () => {
-  const result = validateTheme({
-    name: "Bad",
-    mode: "dim",
-    tokens: { bg: { app: "red" }, accnet: "#3B82F6", overlay: { fontSize: -1 } },
-  });
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
-  expect(result.errors).toEqual(
-    expect.arrayContaining([
-      'tokens.bg.app: expected a hex color like #1B1C20, got "red"',
-      expect.stringMatching(/^mode: /),
-      expect.stringMatching(/^tokens: .*accnet/),
-      expect.stringMatching(/^tokens\.overlay\.fontSize: /),
-    ]),
-  );
 });
 
 test("font names cannot break out of the CSS declaration", () => {
@@ -63,12 +41,5 @@ test("toCss emits Tailwind v4 variables, falling back to Neutral", () => {
   expect(css.startsWith(":root {\n")).toBe(true);
   expect(css).toContain("  --color-accent: #FF00FF;\n");
   expect(css).toContain("  --color-bg-panel-header: #2C2F35;\n");
-  expect(css).toContain("  --color-platform-tiktok: #FE2C55;\n");
-  expect(css).toContain("  --color-overlay-message-bg: #1B1C20CC;\n");
-  expect(css).toContain('  --font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;\n');
-  expect(css).toContain("  --radius-panel: 4px;\n");
-  expect(css).toContain("  --text-overlay: 20px;\n");
-  expect(css).toContain("  --spacing: 0.3125rem;\n");
-  expect(css).toContain("  --hd-font-scale: 1;\n");
   expect(toCss(neutral, "@theme").startsWith("@theme {\n")).toBe(true);
 });

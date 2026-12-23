@@ -41,3 +41,27 @@ export function stubClipboard(clipboard: Partial<Clipboard>) {
     else Reflect.deleteProperty(navigator, "clipboard");
   });
 }
+
+/** One request seen by `recordingFetch`. */
+// biome-ignore lint/suspicious/noExplicitAny: request bodies are untyped JSON
+export type Call = { method: string; path: string; body?: any };
+
+/**
+ * A fake core that records every request as `{ method, path, body }`. `handler` answers it; return
+ * nothing for a bare 204.
+ */
+export function recordingFetch(
+  handler: (call: Call, url: string) => Response | Promise<Response> | undefined,
+) {
+  const calls: Call[] = [];
+  const fetch = async (url: string, init?: RequestInit) => {
+    const call: Call = {
+      method: init?.method ?? "GET",
+      path: new URL(url).pathname,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    };
+    calls.push(call);
+    return (await handler(call, url)) ?? new Response(null, { status: 204 });
+  };
+  return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
+}

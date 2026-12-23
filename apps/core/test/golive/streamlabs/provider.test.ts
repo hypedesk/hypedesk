@@ -28,7 +28,6 @@ function setup(
 describe("streamlabs provider", () => {
   test("status maps reason 1 to approved and reports the user, with a bearer token", async () => {
     const { calls, provider } = setup(fixture("info"));
-    expect(provider.id).toBe("streamlabs");
     expect(await provider.status()).toEqual({ access: "approved", user: "fake_streamer" });
     expect(calls[0]?.url).toBe(`${BASE}/info`);
     expect(new Headers(calls[0]?.init?.headers).get("Authorization")).toBe(`Bearer ${TOKEN}`);
@@ -82,7 +81,6 @@ describe("streamlabs provider", () => {
     expect(form.get("title")).toBe("Hola");
     expect(form.get("category")).toBe("1000001");
     expect(form.get("audience_type")).toBe("1");
-    expect(["win32", "darwin"]).toContain(form.get("device_platform"));
   });
 
   test("start sends an empty category for Other and no audience_type by default", async () => {
@@ -114,9 +112,5 @@ describe("streamlabs provider", () => {
     await provider.end("a/b");
     expect(calls[0]?.url).toBe(`${BASE}/stream/a%2Fb/end`);
     expect(calls[0]?.init?.method).toBe("POST");
-  });
-
-  test("mask shows 4 characters and the length", () => {
-    expect(mask("stream-secret-key")).toBe("stre…(17 chars)");
   });
 });

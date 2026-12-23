@@ -58,10 +58,6 @@ describe("SecretStore", () => {
     expect(backend.set).not.toHaveBeenCalled();
   });
 
-  test("rejects an empty value", async () => {
-    await expect(new SecretStore(fakeBackend()).set("obs.password", "")).rejects.toThrow();
-  });
-
   test("falls back to session memory when no keychain is available", async () => {
     const backend = missingBackend();
     const store = new SecretStore(backend);

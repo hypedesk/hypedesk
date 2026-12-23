@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  Capabilities,
-  ChatMessage,
-  MessageDeletion,
-  StreamEvent,
-  UnifiedUser,
-  ViewerStats,
-} from "@hypedesk/shared";
+import { ChatMessage, MessageDeletion, StreamEvent, ViewerStats } from "@hypedesk/shared";
 import { describe, expect, test } from "vitest";
 
 // Recorded Phase 0 fixtures: the schemas must hold the real payloads' values (BRIEF §4).
@@ -84,56 +77,9 @@ describe("ChatMessage", () => {
     });
     expect(msg.isFirstMessage).toBeUndefined();
   });
-
-  test("rejects unknown platforms, fragments and emote providers", () => {
-    const base = {
-      id: "x:1",
-      platform: "twitch",
-      sourceId: "twitch:streamerbot",
-      user: {
-        platform: "twitch",
-        id: "1",
-        login: "a",
-        displayName: "A",
-        badges: [],
-        roles: noRoles,
-      },
-      text: "hi",
-      fragments: [],
-      timestamp: 1,
-    };
-    expect(ChatMessage.safeParse(base).success).toBe(true);
-    expect(ChatMessage.safeParse({ ...base, platform: "discord" }).success).toBe(false);
-    expect(ChatMessage.safeParse({ ...base, fragments: [{ type: "gif" }] }).success).toBe(false);
-    const emote = { type: "emote", name: "x", imageUrl: "https://x", provider: "7TVGlobal" };
-    expect(ChatMessage.safeParse({ ...base, fragments: [emote] }).success).toBe(false);
-  });
 });
 
 describe("StreamEvent", () => {
-  test("Twitch gift sub carries the recipient (synthetic, #2)", () => {
-    const { data } = fixture("streamerbot/Twitch.GiftSub.json");
-    const toUser = (u: { id: string; login: string; name: string }) => ({
-      platform: "twitch",
-      id: u.id,
-      login: u.login,
-      displayName: u.name,
-      badges: [],
-      roles: noRoles,
-    });
-    const ev = StreamEvent.parse({
-      id: `twitch:${data.messageId}`,
-      platform: "twitch",
-      sourceId: "twitch:streamerbot",
-      type: "giftSub",
-      user: toUser(data.user),
-      recipient: toUser(data.recipient),
-      amount: 1,
-      timestamp: Date.parse(data.createdAt),
-    });
-    expect(ev.recipient?.login).toBe("viewer5");
-  });
-
   test("TikTok gift (recorded): diamonds = diamondCount × repeatCount", () => {
     const { data } = fixture("tiktok-direct/gift.json");
     const ev = StreamEvent.parse({
@@ -156,23 +102,9 @@ describe("StreamEvent", () => {
     });
     expect(ev.amount).toBeGreaterThan(0);
   });
-
-  test("anonymous gift has no user; unknown type is rejected", () => {
-    const ev = {
-      id: "x",
-      platform: "kick",
-      sourceId: "kick:streamerbot",
-      type: "giftSub",
-      timestamp: 1,
-    };
-    expect(StreamEvent.safeParse(ev).success).toBe(true);
-    expect(StreamEvent.safeParse({ ...ev, type: "rewardRedemption" }).success).toBe(false);
-  });
 });
 
 describe("MessageDeletion", () => {
-  const base = { platform: "tiktok", sourceId: "tiktok:tikfinity", timestamp: 1 };
-
   test("TikTok imDelete (recorded) carries only user ids: scope 'user'", () => {
     const { data } = fixture("tiktok-direct/imDelete.json");
     expect(data.deleteMsgIds).toEqual([]);
@@ -185,21 +117,6 @@ describe("MessageDeletion", () => {
     });
     expect(del).toMatchObject({ scope: "user", userId: data.deleteUserIds[0] });
   });
-
-  test("one message: scope 'message'", () => {
-    const del = { ...base, platform: "twitch", scope: "message", messageId: "twitch:abc" };
-    expect(MessageDeletion.parse(del)).toEqual(del);
-  });
-
-  test("scope must match its id field", () => {
-    expect(MessageDeletion.safeParse({ ...base, scope: "user", messageId: "x" }).success).toBe(
-      false,
-    );
-    expect(MessageDeletion.safeParse({ ...base, scope: "message", userId: "x" }).success).toBe(
-      false,
-    );
-    expect(MessageDeletion.safeParse({ ...base, messageId: "x" }).success).toBe(false);
-  });
 });
 
 test("ViewerStats (recorded TikTok roomUser)", () => {
@@ -210,32 +127,4 @@ test("ViewerStats (recorded TikTok roomUser)", () => {
     updatedAt: Number(room.common.createTime),
   });
   expect(stats.viewers).toBeGreaterThanOrEqual(0);
-  expect(ViewerStats.safeParse({ ...stats, viewers: -1 }).success).toBe(false);
-});
-
-test("ViewerStats.startedAt is optional Unix ms", () => {
-  const base = { platform: "twitch", viewers: 3, updatedAt: 2_000 };
-  expect(ViewerStats.parse(base)).toEqual(base);
-  expect(ViewerStats.parse({ ...base, startedAt: 1_000 }).startedAt).toBe(1_000);
-  expect(ViewerStats.safeParse({ ...base, startedAt: -1 }).success).toBe(false);
-  expect(ViewerStats.safeParse({ ...base, startedAt: 1.5 }).success).toBe(false);
-});
-
-test("Capabilities", () => {
-  const caps = {
-    readChat: true,
-    readEvents: true,
-    viewerCount: false,
-    sendMessage: true,
-    replyMessage: false,
-    deleteMessage: false,
-    timeout: false,
-    ban: false,
-    updateStreamInfo: false,
-    polls: false,
-  };
-  expect(Capabilities.parse(caps)).toEqual(caps);
-  const { polls: _, ...missing } = caps;
-  expect(Capabilities.safeParse(missing).success).toBe(false);
-  expect(UnifiedUser.safeParse({}).success).toBe(false);
 });

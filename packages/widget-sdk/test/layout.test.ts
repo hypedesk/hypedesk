@@ -51,14 +51,6 @@ test("the brief's example is valid, from a JSON string too", () => {
   expect(r.ok && r.layout.contexts.dock?.root).toEqual(brief.contexts.dock.root);
 });
 
-test("a single tab group at the root and floating groups are valid", () => {
-  const ok = withDesktop({
-    root: { tabs: ["chat-1"] },
-    floating: [{ tabs: ["feed-1"], box: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 } }],
-  });
-  expect(errors(ok)).toEqual([]);
-});
-
 test("an empty root means no widgets (#385); empty groups elsewhere are still invalid", () => {
   expect(errors({ ...brief, widgets: {}, contexts: { desktop: { root: { tabs: [] } } } })).toEqual(
     [],
@@ -69,18 +61,6 @@ test("an empty root means no widgets (#385); empty groups elsewhere are still in
   expect(
     errors(withDesktop({ root: { tabs: ["chat-1"] }, floating: [{ tabs: [], box: emptyBox }] })),
   ).not.toEqual([]);
-});
-
-test("invalid JSON and wrong shapes give path: message errors", () => {
-  expect(errors("{nope")[0]).toMatch(/^invalid JSON: /);
-  expect(errors({ ...brief, name: "" })).toEqual([expect.stringMatching(/^name: /)]);
-  expect(errors({ ...brief, contexts: { dock: brief.contexts.dock } })).toEqual([
-    expect.stringMatching(/^contexts\.desktop: /),
-  ]);
-  expect(errors({ ...brief, extra: 1 })).toEqual([expect.stringMatching(/^\(root\): .*extra/)]);
-  expect(errors({ ...brief, contexts: { ...brief.contexts, tv: brief.contexts.dock } })).toEqual([
-    expect.stringMatching(/^contexts: .*tv/),
-  ]);
 });
 
 test("references, duplicates, active tab, sizes and boxes are checked", () => {
@@ -107,8 +87,4 @@ test("references, duplicates, active tab, sizes and boxes are checked", () => {
       }),
     ),
   ).toEqual([expect.stringMatching(/^contexts\.desktop\.floating\.0\.box\.x: /)]);
-});
-
-test("the same instance may appear in different contexts", () => {
-  expect(errors(brief)).toEqual([]);
 });

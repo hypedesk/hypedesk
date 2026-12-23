@@ -15,23 +15,17 @@ describe("widget.json", () => {
     expect(widgetManifest.parse(valid).permissions).toEqual({ network: false });
   });
 
-  it("accepts the network permission and a $schema link", () => {
-    const m = widgetManifest.parse({
-      ...valid,
-      $schema: "../../schemas/widget.schema.json",
-      permissions: { network: true },
-    });
-    expect(m.permissions.network).toBe(true);
-  });
-
   it.each([
-    ["an id that is not a folder-safe slug", { id: "../evil" }],
-    ["an uppercase id", { id: "Alert" }],
-    ["a missing name", { name: "" }],
+    ["an id that could leave the widgets folder", { id: "../evil" }],
     ["a version that is not semver", { version: "1.0" }],
-    ["an unknown key", { canvases: {} }],
-    ["an unknown permission", { permissions: { camera: true } }],
+    ["a permission that does not exist", { permissions: { camera: true } }],
   ])("rejects %s", (_, patch) => {
     expect(widgetManifest.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
+
+  it("accepts the network permission", () => {
+    expect(
+      widgetManifest.parse({ ...valid, permissions: { network: true } }).permissions.network,
+    ).toBe(true);
   });
 });

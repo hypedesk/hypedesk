@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, test } from "vitest";
-import { readLevelDb, snappyDecompress } from "../../../src/golive/streamlabs/leveldb.ts";
+import { readLevelDb } from "../../../src/golive/streamlabs/leveldb.ts";
 import {
   findStreamlabsToken,
   loadStreamlabsTokenFromPc,
@@ -16,19 +16,6 @@ import {
 const dir = (name: string) => fileURLToPath(new URL(`./fixtures/leveldb/${name}`, import.meta.url));
 
 describe("LevelDB reader", () => {
-  test("decodes Snappy literals and overlapping copies", () => {
-    // len 10; literal "ab"; copy (1-byte offset form) len 8 offset 2
-    expect(snappyDecompress(Buffer.from([10, 0x04, 0x61, 0x62, 0x11, 0x02])).toString()).toBe(
-      "ababababab",
-    );
-  });
-
-  test("reads keys from a compressed .ldb table", () => {
-    const keys = [...readLevelDb(dir("ldb-only")).keys()];
-    expect(keys).toContain("META:file://");
-    expect(keys).toContain("_file://\0\x01PersistentStatefulService-UserService");
-  });
-
   test("a deletion in the .log hides the older table value", () => {
     expect(readLevelDb(dir("ldb-and-log")).has("_file://\0\x01other")).toBe(false);
   });

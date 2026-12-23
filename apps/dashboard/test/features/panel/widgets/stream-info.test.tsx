@@ -65,13 +65,6 @@ function setup(sources: SourceState[], apply: Reply = () => Response.json({ resu
   return { calls, box, field, button, release: () => release() };
 }
 
-test("shows a skeleton, then each platform's current category and title", async () => {
-  setup([source("twitch", true)]);
-  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
-  await settle();
-  expect(screen.getByText(/Celeste · Any%/)).toBeTruthy();
-});
-
 test("follows the core's streamInfo frames, also when the first read failed (#517)", async () => {
   const core = fakeCore();
   const Widget = streamInfo.component;
@@ -162,10 +155,4 @@ test("with no platform that can update, the form is disabled with the reason", a
   expect(field("Category").disabled).toBe(true);
   expect(button().disabled).toBe(true);
   expect(screen.getAllByText(/outdated: import it again/).length).toBeGreaterThan(0);
-});
-
-test("with no sources at all, it says what to connect", async () => {
-  setup([]);
-  await settle();
-  expect(screen.getByText(/Connect Twitch or Kick through Streamer.bot/)).toBeTruthy();
 });

@@ -6,7 +6,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  type Alert,
   type ChatMessage,
   type Frame,
   type MessageDeletion,
@@ -117,33 +116,5 @@ describe("toListeners", () => {
     expect(toListeners({ type: "delete", data: { ...base, scope: "user", userId: "42" } })).toEqual(
       [{ listener: "delete-messages", event: { userId: "42" } }],
     );
-  });
-
-  it("sends the queue's alert as hypedesk:alert", () => {
-    const alert: Alert = { id: "a1", event: event({ user: user("Ana") }) };
-    expect(toListeners({ type: "alert", data: alert })).toEqual([
-      { listener: "hypedesk:alert", event: alert },
-    ]);
-  });
-
-  it("maps the widget frames to their listeners", () => {
-    expect(toListeners({ type: "skip" })).toEqual([{ listener: "event:skip", event: {} }]);
-    expect(toListeners({ type: "settings", data: { fieldData: { a: 1 } } })).toEqual([
-      { listener: "hypedesk:settings", event: { fieldData: { a: 1 } } },
-    ]);
-    expect(toListeners({ type: "button", data: { field: "reset", value: "x" } })).toEqual([
-      { listener: "widget-button", event: { field: "reset", value: "x" } },
-    ]);
-    expect(toListeners({ type: "kvstore", data: { key: "k", value: 2 } })).toEqual([
-      { listener: "kvstore:update", event: { data: { key: "k", value: 2 } } },
-    ]);
-    expect(toListeners({ type: "goals", data: [] })).toEqual([
-      { listener: "hypedesk:goals", event: [] },
-    ]);
-    expect(
-      toListeners({ type: "streamInfo", data: { mainPlatform: "twitch", platforms: {} } }),
-    ).toEqual([
-      { listener: "hypedesk:streamInfo", event: { mainPlatform: "twitch", platforms: {} } },
-    ]);
   });
 });

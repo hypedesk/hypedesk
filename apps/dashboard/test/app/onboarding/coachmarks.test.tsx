@@ -39,18 +39,17 @@ test("walks the steps on the real UI, skipping targets that are not there", asyn
   // Moderation has no target on the page, so the tour has three stops.
   expect(screen.getByRole("dialog", { name: /Switch layouts/ })).toBeTruthy();
   expect(screen.getByText("1 / 3")).toBeTruthy();
-  expect(screen.getByText("Layout").classList.contains("hd-coachmark-target")).toBe(true);
   expect(document.activeElement?.textContent).toBe("Next");
 
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await frame();
   expect(screen.getByRole("dialog", { name: /Customize everything/ })).toBeTruthy();
-  expect(screen.getByText("Layout").classList.contains("hd-coachmark-target")).toBe(false);
 
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await frame();
   // Entering the step opened the catalog it points at.
-  expect(screen.getByText("Catalog").classList.contains("hd-coachmark-target")).toBe(true);
+  expect(screen.getByText("3 / 3")).toBeTruthy();
+  expect(screen.getByText("Catalog")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
@@ -78,29 +77,4 @@ test("the moderation stop finds the user card, before any user is selected", asy
   );
   await frame();
   expect(screen.getByRole("dialog", { name: /Moderate from the user card/ })).toBeTruthy();
-  expect(document.querySelector('[data-coachmark="moderation"]')?.classList).toContain(
-    "hd-coachmark-target",
-  );
-});
-
-test("the rail step sits beside the rail, inside the window (#442)", async () => {
-  render(
-    <>
-      <nav data-coachmark="rail">Rail</nav>
-      <Coachmarks steps={[{ id: "rail" }]} onClose={() => {}} />
-    </>,
-  );
-  const rail = screen.getByText("Rail");
-  rail.getBoundingClientRect = () =>
-    ({
-      left: 0,
-      right: 200,
-      top: 0,
-      bottom: innerHeight,
-      width: 200,
-      height: innerHeight,
-    }) as DOMRect;
-  await frame();
-  const dialog = screen.getByRole("dialog", { name: /Every section in one place/ });
-  expect(dialog.style.left).toBe("208px");
 });

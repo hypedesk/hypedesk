@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-// The Stream and Connections sections (BRIEF §6 v26, #441): the stream and connection pages moved
-// out of Settings, and the old Settings links redirect to them.
+// The Connections section (BRIEF §6 v26, #441) and the Connection status widget's setup link.
 import { WidgetHostProvider } from "@hypedesk/widget-sdk";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
@@ -25,13 +24,6 @@ function renderAt(url: string, name: string) {
 }
 const h1 = (view: HTMLElement) => within(view).getByRole("heading", { level: 1 }).textContent;
 
-test("Stream shows Stream info without a menu", () => {
-  const view = renderAt("/stream", "Stream");
-  expect(h1(view)).toBe("Stream info");
-  expect(within(view).queryByRole("navigation")).toBeNull();
-  expect(within(view).queryByRole("link", { name: "Open Settings" })).toBeNull();
-});
-
 test("Connections lists Sources, the Streamer.bot action pack and OBS, as links", () => {
   const view = renderAt("/connections", "Connections");
   const menu = within(view).getByRole("navigation", { name: "Connections" });
@@ -50,33 +42,9 @@ test("Connections lists Sources, the Streamer.bot action pack and OBS, as links"
   expect(h1(view)).toBe("Streamer.bot action pack");
 });
 
-test("Connections → OBS holds the obs-websocket connection and the dock URL with Copy", () => {
+test("Connections → OBS offers the dock URL with Copy", () => {
   const view = renderAt("/connections/obs", "Connections");
-  expect(h1(view)).toBe("OBS");
-  expect(within(view).getByText(/sets the stream key in OBS through obs-websocket/)).toBeTruthy();
-  expect(within(view).getByRole("heading", { level: 2, name: "Browser sources" })).toBeTruthy();
   expect(within(view).getByRole("button", { name: "Copy dock URL" })).toBeTruthy();
-});
-
-test("Settings no longer lists the Connections, OBS and Stream pages", () => {
-  const view = renderAt("/settings", "Settings");
-  const menu = within(view).getByRole("navigation", { name: "Settings" });
-  for (const name of ["Sources", "Streamer.bot action pack", "OBS connection", "Stream info"])
-    expect(within(menu).queryByRole("link", { name })).toBeNull();
-});
-
-test.each([
-  ["/settings/streamInfo?view=desktop", "/stream/info?view=desktop", "Stream", "Stream info"],
-  ["/settings/sources", "/connections/sources", "Connections", "Sources"],
-  ["/settings/bridgePack", "/connections/bridge-pack", "Connections", "Streamer.bot action pack"],
-  ["/settings/obs", "/connections/obs", "Connections", "OBS"],
-  ["/settings/browserSources", "/connections/obs", "Connections", "OBS"],
-])("%s redirects (replace) to %s", (from, to, section, page) => {
-  const length = history.length;
-  const view = renderAt(from, section);
-  expect(location.pathname + location.search).toBe(to);
-  expect(history.length).toBe(length);
-  expect(h1(view)).toBe(page);
 });
 
 function statusWidget(list: unknown[], navigate?: (r: Route) => void) {

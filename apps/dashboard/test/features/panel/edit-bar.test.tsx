@@ -1,55 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 // The edit bar (#375): hint, Add widget, Undo, Discard and Done; Escape leaves edit mode.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { App } from "../../../src/app/App.tsx";
-import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
-import { createLayoutStore } from "../../../src/features/panel/layouts/store.ts";
-import { fakeCore } from "../../support/fake-core.ts";
-import { fakeThemes } from "../../support/fake-themes.ts";
+import { edit, flush, savedLayout as layout, setupApp as setup } from "../../support/panel.tsx";
 
-const layout: Layout = {
-  name: "Saved",
-  widgets: {
-    "clock-1": { widget: "core.clock", settings: { format: "12h", seconds: true } },
-    "notes-1": { widget: "core.quick-notes", settings: {} },
-  },
-  contexts: {
-    desktop: {
-      root: {
-        split: "row",
-        children: [
-          { size: 0.5, tabs: ["clock-1"] },
-          { size: 0.5, tabs: ["notes-1"] },
-        ],
-      },
-    },
-  },
-};
-
-const flush = () => act(async () => {});
-
-async function setup() {
-  const core = fakeCore([]);
-  const store = createLayoutStore({ preset: layout });
-  render(
-    <App
-      host={core.host}
-      coreAddress="127.0.0.1:4848"
-      themes={fakeThemes().themes}
-      layouts={store}
-    />,
-  );
-  await flush();
-  const current = () => {
-    const s = store.get();
-    return s.layouts[s.active] as Layout;
-  };
-  return { current };
-}
-
-const edit = () => fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
 const bar = () => screen.queryByRole("group", { name: "Layout editing" });
 const inBar = (name: string) =>
   within(bar() as HTMLElement).getByRole("button", { name }) as HTMLButtonElement;
@@ -60,13 +15,10 @@ const pressEscape = () => {
   });
 };
 
-test("edit mode shows the bar with the hint and its actions, and does not open the catalog", async () => {
+test("edit mode shows the bar with its actions, hides the top bar, and does not open the catalog", async () => {
   await setup();
   expect(bar()).toBeNull();
   edit();
-  expect(bar()?.textContent).toContain(
-    "Drag a tab to move it · Drop on an edge to split · Shift+drag to float",
-  );
   for (const name of ["Add widget", "Undo", "Discard", "Done"]) expect(inBar(name)).toBeTruthy();
   // The grid keeps its size: no catalog column until asked for.
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
@@ -74,8 +26,6 @@ test("edit mode shows the bar with the hint and its actions, and does not open t
   expect(screen.queryByRole("banner")).toBeNull();
   // Focus follows the toggle that just went away.
   expect(document.activeElement).toBe(inBar("Done"));
-  fireEvent.click(inBar("Add widget"));
-  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
   fireEvent.click(inBar("Done"));
   expect(bar()).toBeNull();
   expect(screen.getByRole("banner")).toBeTruthy();

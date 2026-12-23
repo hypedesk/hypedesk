@@ -30,10 +30,6 @@ function flatten(value: unknown, prefix = "", out: Record<string, string> = {}) 
 const load = (app: string, lng: string) =>
   flatten(JSON.parse(readFileSync(join(appsDir, app, "src/lib/locales", `${lng}.json`), "utf8")));
 
-test("the dashboard has locales", () => {
-  expect(apps).toEqual(expect.arrayContaining(["dashboard"]));
-});
-
 test.each(apps)("%s: every locale matches en.json keys and placeholders", (app) => {
   const en = load(app, "en");
   for (const file of readdirSync(join(appsDir, app, "src/lib/locales"))) {

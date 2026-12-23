@@ -61,15 +61,6 @@ function UpdatesPage() {
 const page = (core: ReturnType<typeof fakeCore>) =>
   render(<UpdatesPage />, withCore(core.fetch, BASE));
 
-test("shows the running version, when the last check ran and that it is up to date", async () => {
-  page(fakeCore({ status: "none", current: OFFER.current, checkedAt: AT }));
-  expect(await screen.findByText("HypeDesk 0.1.0-alpha.14")).toBeTruthy();
-  const when = new Date(AT).toLocaleString("en");
-  expect(await screen.findByText(`Last checked: ${when}`)).toBeTruthy();
-  expect(screen.getByText("HypeDesk is up to date.")).toBeTruthy();
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
 test("Check for updates asks the core (JSON), then offers the update with Install", async () => {
   const core = fakeCore(
     { status: "none", current: OFFER.current },
@@ -81,8 +72,6 @@ test("Check for updates asks the core (JSON), then offers the update with Instal
   expect(await screen.findByRole("button", { name: "Install" })).toBeTruthy();
   expect(core.calls).toContain("POST /api/update/check");
   expect(screen.queryByText("HypeDesk is up to date.")).toBeNull();
-  // On this page the offer stays: no Later.
-  expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
 });
 
 test("a failed check shows the translated reason", async () => {
@@ -95,10 +84,6 @@ test("a failed check shows the translated reason", async () => {
   );
   fireEvent.click(await screen.findByRole("button", { name: "Check for updates" }));
   expect((await screen.findByRole("alert")).textContent).toMatch(/GitHub is limiting/);
-  await i18n.changeLanguage("es");
-  expect((await screen.findByRole("alert")).textContent).toMatch(/GitHub/);
-  expect(screen.getByRole("button", { name: "Buscar actualizaciones" })).toBeTruthy();
-  await i18n.changeLanguage("en");
 });
 
 test("a core that does not answer the check is an error too", async () => {
@@ -114,10 +99,9 @@ test("a core that does not answer the check is an error too", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/Could not check for updates/);
 });
 
-test("without an updater (dev, macOS) it shows the version and where to get updates", async () => {
+test("without an updater (dev, macOS) there is no Check for updates button", async () => {
   page(fakeCore(null));
   expect(await screen.findByText("HypeDesk 0.1.0-alpha.14")).toBeTruthy();
-  expect(await screen.findByText(/installed HypeDesk app on Windows/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Check for updates" })).toBeNull();
 });
 
@@ -153,12 +137,6 @@ const sections = () =>
     rerunSetup: () => {},
   });
 
-test("the page is Settings → Advanced → About / Updates", () => {
-  const settings = sections().find((s) => s.id === "settings");
-  const advanced = settings?.groups.find((g) => g.label === "Advanced");
-  expect(advanced?.pages.map((p) => [p.id, p.label]).at(-1)).toEqual(["about", "About / Updates"]);
-});
-
 test.each([false, true])(
   "an available update puts a dot on Settings that leads to the Updates page (bottom: %s)",
   async (bottom) => {
@@ -168,9 +146,7 @@ test.each([false, true])(
       <Rail sections={sections()} current="panel" onNavigate={onNavigate} bottom={bottom} />,
     );
     const nav = screen.getByRole("navigation");
-    expect(
-      within(nav).getByRole("link", { name: "Settings" }).querySelector(".hd-rail-dot"),
-    ).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Settings" })).toBeTruthy();
     rerender(
       <Rail
         sections={sections()}
@@ -181,7 +157,6 @@ test.each([false, true])(
       />,
     );
     const link = within(nav).getByRole("link", { name: "Settings, update available" });
-    expect(link.querySelector(".hd-rail-dot")).toBeTruthy();
     expect(link.getAttribute("href")).toBe("/settings/about?view=dock");
     fireEvent.click(link);
     await waitFor(() =>

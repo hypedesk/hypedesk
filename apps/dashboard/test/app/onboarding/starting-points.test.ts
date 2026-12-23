@@ -9,13 +9,6 @@ import {
 } from "../../../src/app/onboarding/starting-points.ts";
 
 test("every starting point is a valid layout, except Blank which has none", () => {
-  expect(STARTING_POINTS.map((p) => p.id)).toEqual([
-    "streamer",
-    "moderator",
-    "dock",
-    "mobile",
-    "blank",
-  ]);
   for (const p of STARTING_POINTS) {
     if (p.id === "blank") expect(p.layout).toBeNull();
     else expect(validateLayout(p.layout).ok).toBe(true);

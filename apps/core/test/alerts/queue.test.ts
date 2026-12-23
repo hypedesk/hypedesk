@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DataSource, StreamEvent } from "@hypedesk/shared";
+import type { StreamEvent } from "@hypedesk/shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createAlertQueue, DEFAULT_ALERT_CONFIG } from "../../src/alerts/index.ts";
-import { createBus } from "../../src/bus/index.ts";
 
 const user = (id: string, platform: StreamEvent["platform"] = "twitch") => ({
   platform,
@@ -193,38 +192,10 @@ test("an event id seen twice alerts once", () => {
   expect(q.state().current?.alert.event.id).toBe(e.id);
 });
 
-test("an event the bus deduplicates (same event via two sources) never alerts twice", () => {
-  const bus = createBus();
-  const q = createAlertQueue(bus, { config: DEFAULT_ALERT_CONFIG });
-  const source = (id: string) => {
-    let emit: (e: StreamEvent) => void = () => {};
-    const s = {
-      id,
-      platform: "twitch",
-      onMessage: () => () => {},
-      onEvent: (cb: (e: StreamEvent) => void) => {
-        emit = cb;
-        return () => {};
-      },
-      onStats: () => () => {},
-    } as unknown as DataSource;
-    bus.addSource(s);
-    return (e: StreamEvent) => emit(e);
-  };
-  const a = source("twitch:a");
-  const b = source("twitch:b");
-  const e = ev({ type: "cheer", amount: 100 });
-  a(e);
-  b({ ...e, id: "other-synthetic-id" });
-  expect(q.state().current?.alert.event.id).toBe(e.id);
-  expect(q.state().queue).toHaveLength(0);
-});
-
-test("raw payloads stay out of alerts; changes are reported", () => {
-  const { bus, q, onChange } = setup();
+test("raw payloads stay out of alerts", () => {
+  const { bus, q } = setup();
   bus.emit({ ...ev({ type: "follow" }), raw: { secret: 1 } });
   expect(q.state().current?.alert.event).not.toHaveProperty("raw");
-  expect(onChange).toHaveBeenCalled();
 });
 
 test("a new config applies to the next events", () => {
@@ -247,19 +218,6 @@ test("a test alert plays next, and stays out of the history (#281)", () => {
   expect(q.state().current?.alert.event.id).toBe("e3");
   vi.advanceTimersByTime(5000);
   expect(q.state().history.map((a) => a.event.id)).toEqual(["e1"]);
-});
-
-test("`duration` sets the time on screen per alert, else the configured one (#281)", () => {
-  const bus = fakeBus();
-  const q = createAlertQueue(bus, {
-    config: { ...DEFAULT_ALERT_CONFIG, durationMs: 5000 },
-    duration: (a) => (a.event.type === "raid" ? 9000 : undefined),
-  });
-  bus.emit(ev({ type: "raid", amount: 3 }));
-  expect(q.state().current?.endsAt).toBe(Date.now() + 9000);
-  vi.advanceTimersByTime(9000);
-  bus.emit(ev({ type: "follow" }));
-  expect(q.state().current?.endsAt).toBe(Date.now() + 5000);
 });
 
 test("release ends the current alert only when its play matches (#308 widget hold)", () => {

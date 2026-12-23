@@ -18,20 +18,12 @@ describe("release signature (ed25519)", () => {
   const { publicPem, privatePem } = pair();
   const sig = signRelease(installer, privatePem);
 
-  test("a signed installer verifies", () => {
+  test("only the signed installer, with the right key and a real signature, verifies", () => {
     expect(verifyRelease(installer, sig, publicPem)).toBe(true);
-  });
-  test("a tampered installer does not", () => {
     expect(verifyRelease(Buffer.from("MZ fake installer bytez"), sig, publicPem)).toBe(false);
-  });
-  test("another key does not", () => {
     expect(verifyRelease(installer, sig, pair().publicPem)).toBe(false);
-  });
-  test("a garbage signature does not", () => {
-    expect(verifyRelease(installer, "not base64 at all!", publicPem)).toBe(false);
-    expect(verifyRelease(installer, "", publicPem)).toBe(false);
-  });
-  test("a key that is not a key verifies nothing", () => {
+    for (const garbage of ["not base64 at all!", ""])
+      expect(verifyRelease(installer, garbage, publicPem)).toBe(false);
     expect(verifyRelease(installer, sig, "not a key")).toBe(false);
   });
   test("signing refuses a key that is not ed25519", () => {

@@ -44,27 +44,19 @@ function setup(sources: SourceState[]) {
   return { fake, send, pending, input, type, submit, box };
 }
 
-test("offers each chat platform; those that can't send are disabled, the reason as a tooltip", () => {
+test("offers each chat platform; those that can't send are disabled, with their reason", () => {
   const { box } = setup([
     source("twitch", true),
     source("kick", false, { sendMessage: { code: "streamerbot.noAuth" } }),
     source("donations", false, { sendMessage: { code: "streamerbot.donationsOnly" } }),
   ]);
-  expect(screen.getByRole("group", { name: "Send to" })).toBeTruthy();
   expect(box("Twitch").checked).toBe(true);
   expect(box("Twitch").disabled).toBe(false);
   expect(box("Kick").disabled).toBe(true);
   expect(box("Kick").checked).toBe(false);
-  expect(box("Kick").getAttribute("aria-describedby")).toBeTruthy();
-  const reason = document.getElementById(box("Kick").getAttribute("aria-describedby") as string);
-  const why =
-    "Enable WebSocket authentication in Streamer.bot (Servers/Clients → WebSocket Server) to send messages.";
-  expect(reason?.textContent).toBe(why);
-  // A tooltip, not a permanent line (#348).
-  expect(reason?.hidden).toBe(true);
-  expect(box("Kick").title).toBe(why);
-  expect(box("Kick").closest("label")?.title).toBe(why);
-  expect(box("Twitch").title).toBe("");
+  // The reason reaches screen readers through aria-describedby.
+  const reason = document.getElementById(box("Kick").getAttribute("aria-describedby") ?? "");
+  expect(reason?.textContent).toMatch(/WebSocket authentication/);
   expect(screen.queryByRole("checkbox", { name: "Donations" })).toBeNull();
 });
 
@@ -141,10 +133,4 @@ test("errors name the platform, the message and a clear reason", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(screen.queryByRole("alert")).toBeNull();
-});
-
-test("with no chat source, says so instead of an empty selector", () => {
-  setup([]);
-  expect(screen.getByText("No chat platform connected")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
 });

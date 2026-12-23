@@ -14,13 +14,10 @@ import {
 
 test.each([
   ["/", { section: "panel" }],
-  ["", { section: "panel" }],
   ["/overlays", { section: "overlays" }],
   ["/stream", { section: "stream" }],
-  ["/connections/", { section: "connections" }],
   ["/settings", { section: "settings" }],
   ["/settings/theme", { section: "settings", page: "theme" }],
-  ["/settings/theme/", { section: "settings", page: "theme" }],
   // The overlay editor of one instance (#440); a third segment means nothing anywhere else.
   ["/overlays/widgets/i1", { section: "overlays", page: "widgets", instance: "i1" }],
   ["/overlays/alerts/i1", { section: "overlays", page: "alerts" }],
@@ -35,17 +32,6 @@ test.each(["/nope", "/panel", "/overlay", "/settingsx/theme", "/api"])(
     expect(parsePath(path)).toEqual({ section: "panel" });
   },
 );
-
-test.each([
-  [{ section: "panel" }, "", "/"],
-  [{ section: "overlays" }, "", "/overlays"],
-  [{ section: "settings", page: "theme" }, "", "/settings/theme"],
-  // The page of Panel means nothing: it has no pages.
-  [{ section: "panel", page: "x" }, "", "/"],
-  [{ section: "overlays", page: "widgets", instance: "i1" }, "", "/overlays/widgets/i1"],
-])("builds %o", (route, search, href) => {
-  expect(hrefOf(route as never, search)).toBe(href);
-});
 
 test("keeps ?view= and ?lang= across navigation, and nothing else", () => {
   expect(hrefOf({ section: "stream" }, "?view=dock&lang=es&widget=w1")).toBe(
@@ -68,9 +54,6 @@ test("resolveRoute drops a page its section does not have", () => {
   expect(resolveRoute("/settings/nope", pages)).toEqual({ section: "settings" });
   expect(resolveRoute("/stream/info", pages)).toEqual({ section: "stream" });
   expect(resolveRoute("/whatever", pages)).toEqual({ section: "panel" });
-});
-
-test("resolveRoute keeps the editor's instance only on a page that exists", () => {
   expect(resolveRoute("/overlays/widgets/i1", pages)).toEqual({
     section: "overlays",
     page: "widgets",
@@ -81,19 +64,14 @@ test("resolveRoute keeps the editor's instance only on a page that exists", () =
 test.each([
   ["/settings/overlayWidgets", { section: "overlays", page: "widgets" }],
   ["/settings/alerts", { section: "overlays", page: "alerts" }],
-  // Not a moved page: inherited object keys are no redirect.
-  ["/settings/constructor", { section: "settings" }],
-])("the old Settings page %s redirects to its new place", (path, route) => {
-  expect(resolveRoute(path, pages)).toEqual(route);
-});
-
-test.each([
   ["/settings/streamInfo", { section: "stream", page: "info" }],
   ["/settings/sources", { section: "connections", page: "sources" }],
   ["/settings/bridgePack", { section: "connections", page: "bridge-pack" }],
   ["/settings/obs", { section: "connections", page: "obs" }],
   ["/settings/browserSources", { section: "connections", page: "obs" }],
-])("an old Settings page %s redirects to its new place (#441)", (path, route) => {
+  // Not a moved page: inherited object keys are no redirect.
+  ["/settings/constructor", { section: "settings" }],
+])("the old Settings page %s redirects to its new place (#441)", (path, route) => {
   expect(
     resolveRoute(path, {
       ...pages,

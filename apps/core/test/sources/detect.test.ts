@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import { createNodeWebSocket } from "@hono/node-ws";
 import { Hono } from "hono";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { detectSources, probeStreamerbot, probeTikfinity } from "../../src/sources/detect/index.ts";
 
 const servers: Server[] = [];
@@ -125,21 +125,18 @@ describe("detectSources", () => {
   test("probes both in parallel within one timeout", async () => {
     const streamerbot = await fakeWs([]);
     const tikfinity = await fakeWs([]);
-    const start = performance.now();
-    // A longer timeout here keeps the margin wide: one after the other, the two silent probes
-    // would take at least 2 x timeoutMs; in parallel, about 1 x.
-    const timeoutMs = 2 * TIMEOUT;
-    const result = await detectSources({ streamerbot, tikfinity, timeoutMs });
-    expect(performance.now() - start).toBeLessThan(2 * timeoutMs);
-    expect(result).toEqual({
-      streamerbot: { status: "not_found", url: streamerbot },
-      tikfinity: { status: "not_found", url: tikfinity },
-    });
-  });
-
-  test("defaults to the documented loopback ports", async () => {
-    const result = await detectSources({ timeoutMs: 1 });
-    expect(result.streamerbot.url).toBe("ws://127.0.0.1:8080/");
-    expect(result.tikfinity.url).toBe("ws://127.0.0.1:21213/");
+    // Both silent probes wait for the same timeout, so one tick of the clock ends both. Probed one
+    // after the other, the second timer would only start after the first, and the call would hang.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const result = detectSources({ streamerbot, tikfinity, timeoutMs: TIMEOUT });
+      await vi.advanceTimersByTimeAsync(TIMEOUT);
+      expect(await result).toEqual({
+        streamerbot: { status: "not_found", url: streamerbot },
+        tikfinity: { status: "not_found", url: tikfinity },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // Alert queue settings, now a page in Settings → Overlays → Alerts (#346).
 import type { AlertConfig } from "@hypedesk/widget-sdk";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AlertSettings } from "../../../src/features/overlays/AlertSettings.tsx";
 import { setLanguage } from "../../../src/lib/i18n.ts";
@@ -37,17 +37,14 @@ afterEach(() => {
   void setLanguage("en");
 });
 
-test("a skeleton while the core answers", () => {
-  render(<AlertSettings />);
-  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
-});
-
 test("per-platform types and numbers, saved to the core", async () => {
   render(<AlertSettings />);
   await settle();
   const twitchFollow = screen.getByRole("checkbox", { name: "Twitch: Follow" }) as HTMLInputElement;
   const tiktokFollow = screen.getByRole("checkbox", { name: "TikTok: Follow" }) as HTMLInputElement;
   expect(twitchFollow.checked).toBe(true);
+  // Only what a platform can send gets a checkbox.
+  expect(screen.queryByRole("checkbox", { name: "Twitch: TikTok gift" })).toBeNull();
   fireEvent.click(twitchFollow);
   expect(tiktokFollow.checked).toBe(true);
   fireEvent.change(screen.getByLabelText("Minimum TikTok diamonds"), { target: { value: "10" } });
@@ -70,16 +67,6 @@ test("per-platform types and numbers, saved to the core", async () => {
   });
 });
 
-test("only what a platform can send gets a checkbox (#527)", async () => {
-  render(<AlertSettings />);
-  await settle();
-  expect(screen.queryByRole("checkbox", { name: "Twitch: TikTok gift" })).toBeNull();
-  expect(screen.getAllByRole("checkbox", { name: /: Follow$/ })).toHaveLength(3);
-  // Every event type has a platform that sends it.
-  for (const row of screen.getAllByRole("row").slice(1))
-    expect(within(row).getAllByRole("checkbox").length).toBeGreaterThan(0);
-});
-
 test("the core does not answer: says so", async () => {
   configResponse = () => new Response("{}", { status: 500 });
   render(<AlertSettings />);
@@ -87,11 +74,4 @@ test("the core does not answer: says so", async () => {
   expect(screen.getByRole("alert").textContent).toBe(
     "Could not load the alert settings. Is HypeDesk open?",
   );
-});
-
-test("Spanish", async () => {
-  await act(() => setLanguage("es"));
-  render(<AlertSettings />);
-  await settle();
-  expect(screen.getByRole("button", { name: "Guardar ajustes de alertas" })).toBeTruthy();
 });

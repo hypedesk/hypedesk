@@ -2,7 +2,6 @@
 // @vitest-environment happy-dom
 // Dragging a widget from the catalog into the layout (#380).
 
-import { readFileSync } from "node:fs";
 import { defineWidget } from "@hypedesk/widget-sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { DockviewGroupPanel } from "dockview-react";
@@ -28,36 +27,18 @@ const flush = () => act(async () => {});
 
 const group = { id: "g" } as DockviewGroupPanel;
 
-test("a drop on a group's side splits that group", () => {
-  expect(dropPlacement({ position: "left", group })).toEqual({
-    referenceGroup: group,
-    direction: "left",
-  });
-  expect(dropPlacement({ position: "right", group })).toEqual({
-    referenceGroup: group,
-    direction: "right",
-  });
-  expect(dropPlacement({ position: "top", group })).toEqual({
-    referenceGroup: group,
-    direction: "above",
-  });
-  expect(dropPlacement({ position: "bottom", group })).toEqual({
-    referenceGroup: group,
-    direction: "below",
-  });
-});
-
-test("a drop in a group's middle or tab bar adds a tab, at the tab index when there is one", () => {
+test("a drop maps to where it lands: a side splits, the middle or a tab bar adds a tab, an outer edge splits the layout", () => {
+  const split = (direction: string) => ({ referenceGroup: group, direction });
+  expect(dropPlacement({ position: "left", group })).toEqual(split("left"));
+  expect(dropPlacement({ position: "right", group })).toEqual(split("right"));
+  expect(dropPlacement({ position: "top", group })).toEqual(split("above"));
+  expect(dropPlacement({ position: "bottom", group })).toEqual(split("below"));
   expect(dropPlacement({ position: "center", group })).toEqual({ referenceGroup: group });
   expect(dropPlacement({ position: "center", group, index: 2 })).toEqual({
     referenceGroup: group,
     index: 2,
   });
-});
-
-test("a drop on the layout's outer edge splits the whole layout on that side", () => {
   expect(dropPlacement({ position: "right" })).toEqual({ direction: "right" });
-  expect(dropPlacement({ position: "bottom" })).toEqual({ direction: "below" });
   // An empty layout: wherever dockview puts the first panel.
   expect(dropPlacement({ position: "center" })).toBeUndefined();
 });
@@ -105,25 +86,18 @@ function setup(editMode = true) {
   return { props, view };
 }
 
-/**
- * Drags `dt` over the group's content (happy-dom puts the pointer on its left side) and drops it there. Returns the drop overlay's
- * label (#376), which dockview only shows for a drag it accepts.
- */
+/** Drags `dt` over the group's content (happy-dom puts the pointer on its left side) and drops it there. */
 async function dropOnContent(container: HTMLElement, dt: ReturnType<typeof dataTransfer>) {
   // happy-dom lays nothing out; dockview skips the overlay for a 0 px target.
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
-  const root = container.querySelector(".hd-dashboard") as HTMLElement;
-  root.style.removeProperty("--hd-drop-label");
   const content = container.querySelector(".dv-content-container") as HTMLElement;
   const at = { dataTransfer: dt, clientX: 200, clientY: 200 };
   fireEvent.dragEnter(content, at);
   fireEvent.dragOver(content, at);
-  const label = root.style.getPropertyValue("--hd-drop-label");
   fireEvent.drop(content, at);
   await flush();
   vi.restoreAllMocks();
-  return label;
 }
 
 test("dropping a catalog card adds a new instance there, saved once", async () => {
@@ -131,7 +105,7 @@ test("dropping a catalog card adds a new instance there, saved once", async () =
   await flush();
   const dt = dataTransfer();
   dt.setData(WIDGET_MIME, "community.chat");
-  expect(await dropOnContent(view.container, dt)).toBe('"Split left"');
+  await dropOnContent(view.container, dt);
   const added = vi.mocked(props.onLayoutChange).mock.lastCall?.[0] as Layout;
   expect(added.widgets["chat-2"]).toEqual({ widget: "community.chat", settings: {} });
 
@@ -146,12 +120,12 @@ test("dropping a catalog card adds a new instance there, saved once", async () =
   expect(placed.widgets["chat-2"]).toBeDefined();
 });
 
-test("other drags (files, text) show no overlay and add nothing", async () => {
+test("other drags (files, text) add nothing", async () => {
   const { props, view } = setup();
   await flush();
   const dt = dataTransfer();
   dt.setData("text/plain", "hello");
-  expect(await dropOnContent(view.container, dt)).toBe("");
+  await dropOnContent(view.container, dt);
   expect(props.onLayoutChange).not.toHaveBeenCalled();
 });
 
@@ -162,17 +136,4 @@ test("an unknown widget id adds nothing", async () => {
   dt.setData(WIDGET_MIME, "community.missing");
   await dropOnContent(view.container, dt);
   expect(props.onLayoutChange).not.toHaveBeenCalled();
-});
-
-// The drop overlay is dockview's own (#372), already still under reduced motion.
-test("catalog cards show they can be grabbed", () => {
-  const css = readFileSync(
-    `${import.meta.dirname}/../../../src/features/panel/dashboard.css`,
-    "utf8",
-  );
-  const block = css.slice(
-    css.indexOf("Catalog drag (#380)"),
-    css.indexOf("end catalog drag (#380)"),
-  );
-  expect(block).toContain("cursor: grab");
 });

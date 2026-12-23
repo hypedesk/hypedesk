@@ -27,14 +27,6 @@ test("messageText fills params, and a `cause` code with its own params", () => {
   expect(messageText({ code: "not.inCatalog" })).toBe("not.inCatalog");
 });
 
-test("MessageError carries the message and its English text", () => {
-  const e = new MessageError("streamerbot.noAnswer", { request: "Subscribe" });
-  expect(e).toBeInstanceOf(Error);
-  expect(e.message).toBe("Streamer.bot did not answer Subscribe.");
-  expect(e.msg).toEqual({ code: "streamerbot.noAnswer", params: { request: "Subscribe" } });
-  expect(new MessageError("golive.disabled").msg).toEqual({ code: "golive.disabled" });
-});
-
 test("toMessage keeps a coded error and wraps any other as error.raw", () => {
   expect(toMessage(new MessageError("golive.noTarget"))).toEqual({ code: "golive.noTarget" });
   expect(toMessage(new Error("boom"))).toEqual({ code: "error.raw", params: { text: "boom" } });

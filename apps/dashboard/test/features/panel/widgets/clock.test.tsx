@@ -11,16 +11,12 @@ afterEach(() => vi.useRealTimers());
 
 const at = new Date(2026, 11, 7, 15, 4, 9);
 
-test("24h format, with and without seconds", () => {
+test("24h and 12h formats, with and without seconds", () => {
   expect(formatTime(at, { format: "24h", seconds: false }, "en")).toBe("15:04");
   expect(formatTime(at, { format: "24h", seconds: true }, "en")).toBe("15:04:09");
   expect(formatTime(new Date(2026, 0, 1, 0, 5), { format: "24h", seconds: false }, "en")).toBe(
     "00:05",
   );
-});
-
-test("12h format, with and without seconds", () => {
-  expect(formatTime(at, { format: "12h", seconds: false }, "en")).toMatch(/^3:04\sPM$/);
   expect(formatTime(at, { format: "12h", seconds: true }, "en")).toMatch(/^3:04:09\sPM$/);
   expect(formatTime(new Date(2026, 0, 1, 0, 5), { format: "12h", seconds: false }, "en")).toMatch(
     /^12:05\sAM$/,

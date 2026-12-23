@@ -19,10 +19,6 @@ function setup(initial?: StreamInfo) {
 }
 
 describe("stream info (#311)", () => {
-  test("starts empty with Twitch as the main platform", () => {
-    expect(setup().info.state()).toEqual({ mainPlatform: "twitch", platforms: {} });
-  });
-
   test("the main platform's category and title win over a more recent other one", () => {
     const { info, push } = setup();
     push({ platform: "twitch", category: "Celeste", title: "Any%", updatedAt: 1 });

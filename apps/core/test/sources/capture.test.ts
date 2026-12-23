@@ -9,23 +9,19 @@ const user = { platform: "twitch", id: "1", login: "a", displayName: "A", badges
 const cheer = (over: object = {}) => ({ type: "cheer", user, amount: 100, ...over });
 
 describe("incomplete", () => {
-  it("passes a full event, chat and stats", () => {
+  it("flags an event without amount or actor, unless the payload says anonymous", () => {
     expect(incomplete([cheer(), { fragments: [], user }, { viewers: 3 }], {})).toBe(false);
-  });
-  it("flags a missing amount, a zero amount and a missing actor", () => {
     expect(incomplete([cheer({ amount: undefined })], {})).toBe(true);
     expect(incomplete([cheer({ amount: 0 })], {})).toBe(true);
     expect(incomplete([cheer({ user: undefined })], {})).toBe(true);
     expect(incomplete([cheer({ user: { ...user, id: "undefined" } })], {})).toBe(true);
+    expect(incomplete([cheer({ user: undefined })], { data: { is_anonymous: true } })).toBe(false);
   });
   it("flags a poll or prediction without its id or choices, still synthetic (#61)", () => {
     const poll = { kind: "poll", id: "p1", choices: [{ id: "a" }] };
     expect(incomplete([poll], {})).toBe(false);
     expect(incomplete([{ ...poll, id: "" }], {})).toBe(true);
     expect(incomplete([{ ...poll, choices: [] }], {})).toBe(true);
-  });
-  it("accepts no actor when the payload says anonymous", () => {
-    expect(incomplete([cheer({ user: undefined })], { data: { is_anonymous: true } })).toBe(false);
   });
 });
 
@@ -122,22 +118,12 @@ describe("createCapture", () => {
 
     it("records nothing while off, and nothing is queued", async () => {
       const { dir, capture } = setup();
-      const before = capture.idle();
       capture.record("youtube:streamerbot", chat);
-      expect(capture.idle()).toBe(before);
       capture.setRecording(true);
       capture.setRecording(false);
       capture.record("youtube:streamerbot", chat);
       await capture.idle();
       expect(readdirSync(dir)).toEqual([]);
-    });
-
-    it("records with first-of-a-kind captures switched off", async () => {
-      const { dir, capture } = setup({ enabled: false });
-      capture.setRecording(true);
-      capture.record("tiktok:tikfinity", chat);
-      await capture.idle();
-      expect(readdirSync(dir)).toEqual([expect.stringMatching(/^tiktok-tikfinity-session-/)]);
     });
 
     it("stops at the size cap", async () => {
