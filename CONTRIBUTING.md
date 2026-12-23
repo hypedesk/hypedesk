@@ -57,28 +57,27 @@ git rebase --exec 'git commit --amend --no-edit --reset-author -s' origin/main
 git push --force-with-lease
 ```
 
-## CI and macOS
+## CI
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on a matrix of operating systems. `ci-ok` is the only required check: it passes when every leg that ran passed.
+CI (`.github/workflows/ci.yml`) has one required check, `ci-ok`: it passes when every job that ran passed.
 
-- **Pull requests** run Ubuntu and Windows only.
-- **Push to `main`, a nightly schedule and manual runs** add macOS.
+- **Pull requests** run on Linux only: lint, schema drift, types, all the tests and the build. The desktop app's Rust checks run when the PR touches it.
+- **Pushes to `main`** add the e2e suite, and Windows for what depends on it: the tests outside the dashboard and the desktop app. A red `main` is a real failure: fix it before anything else.
+- **Releases** build the Windows installer, install it, update it and uninstall it before publishing ([docs/releasing.md](docs/releasing.md)).
 
-GitHub-hosted macOS runners were often abandoned or cancelled before running a single step, which blocked `ci-ok` and every merge for 10–20 minutes each time. So macOS runs after merge instead. The macOS legs are advisory: `ci-ok` (the required check) only looks at Ubuntu and Windows, so a stalled macOS runner never turns `main` red. If the macOS leg fails on `main`, CI opens an issue titled "CI: macOS failing on main" (`type:bug`, `area:ci`) with the run link, or comments on it if it is still open.
+There is no macOS job: HypeDesk does not ship there.
 
-To run the full matrix, macOS included, on your branch before merging:
+To run everything on your branch before merging, for example after a change that depends on Windows:
 
 ```sh
 gh workflow run ci.yml --ref <your-branch>
 ```
 
-That run doesn't report failures as issues; check it in the Actions tab.
-
 ## E2E smoke suite
 
 `bun run e2e` runs a few Playwright flows in Chromium against the real core: sources, bus, API, the dashboard build and the OBS overlay. The suite lives in the root `e2e/` folder, the cross-app integration area: it imports workspace packages only by name (`@hypedesk/core/testing`, `@hypedesk/dashboard/presets`). The harness (`e2e/harness.ts`) replaces Streamer.bot and TikFinity with fake sockets that replay the recorded fixtures in `apps/core/test/sources/*/fixtures/`. It builds the dashboard first. Install the browser once with `bunx playwright install chromium`.
 
-CI runs it as the `e2e` job on Ubuntu only, outside the OS matrix and outside `ci-ok`. A UI issue adds its main flow to `e2e/` (not every detail).
+CI runs it as the `e2e` job on `main`, on Linux; run it locally before opening a UI PR. A UI issue adds its main flow to `e2e/` (not every detail).
 
 ## Third-party licenses
 

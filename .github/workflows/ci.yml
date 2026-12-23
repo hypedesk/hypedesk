@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 name: CI
 
-# PRs run Ubuntu + Windows. macOS runs only on push to main, nightly and on demand
-# (GitHub-hosted macOS runners kept stalling PRs): see CONTRIBUTING.
+# PRs run on Linux only, for a fast answer. Pushes to main add the e2e suite and Windows, the platform
+# the app ships on; the installer itself is smoke-tested when a release is built (prerelease.yml).
 on:
   # Any base branch, so stacked PRs get checked too.
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,13 +18,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci:
-    name: ci (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest","windows-latest"]') || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
-    runs-on: ${{ matrix.os }}
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -51,51 +45,71 @@ jobs:
       - run: bun run test:dock
       - run: bun run build
 
-  # Desktop app (#245): Rust tests + build on Windows, the target platform; a build check on Linux,
-  # plus macOS outside PRs (same rule as the ci matrix). Cargo only, no Tauri bundler.
+  # What depends on the OS: the core, the packages and the scripts. The dashboard's tests run in
+  # happy-dom and Chromium, the same on every OS, so only Linux runs them.
+  windows:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bunx vitest run --exclude "apps/dashboard/**"
+
+  # Desktop app (#245): Rust lint and tests. On PRs only on Linux, and only when it can change.
   desktop:
     name: desktop (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest","windows-latest"]') || fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: apps/desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: runner.os == 'Linux'
+        with:
+          # On a PR, the merge commit and its parents: the diff against the base.
+          fetch-depth: 2
+      - id: changed
+        shell: bash
+        working-directory: .
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- \
+            apps/desktop scripts/third-party-notices.ts THIRD_PARTY_NOTICES.md .github/workflows/ci.yml
+          then echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.changed.outputs.run && runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: steps.changed.outputs.run
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/desktop
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - if: steps.changed.outputs.run
+        run: cargo fmt --check
+      - if: steps.changed.outputs.run
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - if: steps.changed.outputs.run
+        run: cargo test --locked
       # Rust crates in THIRD_PARTY_NOTICES.md (#246): needs cargo, so `bun run lint` leaves it out.
-      - if: runner.os == 'Linux'
+      - if: steps.changed.outputs.run && runner.os == 'Linux'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - if: runner.os == 'Linux'
+      - if: steps.changed.outputs.run && runner.os == 'Linux'
         run: bun install --frozen-lockfile && bun scripts/third-party-notices.ts --cargo
         working-directory: .
-      # Release build for manual testing on Windows (with --release there is no console window).
-      - if: runner.os == 'Windows'
-        run: cargo build --locked --release
-      - if: runner.os == 'Windows'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hypedesk-desktop-windows
-          path: apps/desktop/target/release/HypeDesk.exe
-          retention-days: 7
 
   # E2E smoke suite (#134): Playwright + Chromium against the real core with fake sources.
-  # Ubuntu only and outside the matrix; not part of ci-ok (whether it becomes required is the
-  # maintainer's call).
+  # Only on main (and on demand).
   e2e:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -118,57 +132,14 @@ jobs:
             test-results/
           retention-days: 7
 
-  # The only required status check on main: one stable name regardless of the matrix.
-  # It aggregates whatever ran: Ubuntu + Windows on PRs, plus macOS elsewhere.
-  # The required check. macOS legs are advisory: GitHub-hosted macOS runners stall and get
-  # cancelled, which turned main red while Ubuntu and Windows passed. A macOS failure on main
-  # still opens or updates the tracking issue (report-macos), so it is not lost.
+  # The only required status check on main: one stable name whatever ran. Jobs a PR skips count as passed.
   ci-ok:
-    needs: [ci, desktop]
+    needs: [test, windows, desktop, e2e]
     if: always()
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      RESULTS: ${{ toJSON(needs) }}
     steps:
       - run: |
-          jobs=$(gh api "repos/$GH_REPO/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100" \
-            --jq '[.jobs[] | select((.name | startswith("ci (") or startswith("desktop (")) and (.name | contains("macos") | not))]')
-          echo "$jobs" | jq -r '.[] | "\(.name): \(.conclusion)"'
-          # Ubuntu + Windows for both ci and desktop: never pass on an empty or partial list.
-          test "$(echo "$jobs" | jq length)" -ge 4
-          test "$(echo "$jobs" | jq '[.[] | select(.conclusion != "success")] | length')" = 0
-
-  # A failed or abandoned macOS leg on main (push, nightly or dispatch) opens one
-  # tracking issue, or comments on it if it is still open.
-  report-macos:
-    needs: [ci, desktop]
-    if: always() && (needs.ci.result != 'success' || needs.desktop.result != 'success') && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      EVENT: ${{ github.event_name }}
-      SHA: ${{ github.sha }}
-      RUN_ID: ${{ github.run_id }}
-      RUN_ATTEMPT: ${{ github.run_attempt }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TITLE: "CI: macOS failing on main"
-    steps:
-      - run: |
-          failed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
-            --jq '[.jobs[] | select((.name == "ci (macos-latest)" or .name == "desktop (macos-latest)") and .conclusion != "success")] | length')
-          if [ "$failed" = 0 ]; then echo "macOS passed; nothing to report"; exit 0; fi
-          body="macOS CI failed on \`main\` ($EVENT, $SHA): $RUN_URL"
-          num=$(gh issue list --state open --label area:ci --label type:bug --json number,title \
-            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
-          if [ -n "$num" ]; then
-            gh issue comment "$num" --body "$body"
-          else
-            gh issue create --title "$TITLE" --label type:bug --label area:ci --body "$body"
-          fi
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e '.test.result == "success" and all(.[]; .result == "success" or .result == "skipped")'
