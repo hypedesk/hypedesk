@@ -24,6 +24,10 @@ import "./active-viewers.css";
 const MAX_USERS = 2000;
 const MIN = 60_000;
 const TICK_MS = 15_000;
+// Every message moves its author to the top, which costs 20 ms with 500 rows: a long list is drawn
+// at most once per second, a short one at once (#517).
+const LONG_LIST = 50;
+const LONG_LIST_MS = 1000;
 
 const settingsSchema = z.object({
   platforms: z
@@ -77,11 +81,17 @@ function ActiveViewers({ settings }: WidgetProps<Settings>) {
   const viewers = useRef(new Map<string, Viewer>()).current;
   const [, render] = useReducer((n: number) => n + 1, 0);
   const since = streamStart(useViewerStats());
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const seen = (user: UnifiedUser | undefined, timestamp: number, message: boolean) => {
     if (!user || (since !== undefined && timestamp < since)) return;
     track(viewers, { user, timestamp, message }, MAX_USERS);
-    render();
+    if (viewers.size <= LONG_LIST) return render();
+    timer.current ??= setTimeout(() => {
+      timer.current = undefined;
+      render();
+    }, LONG_LIST_MS);
   };
   useChatMessages((m) => seen(m.user, m.timestamp, true));
   useStreamEvents((e) => seen(e.user, e.timestamp, false));
