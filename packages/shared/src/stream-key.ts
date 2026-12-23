@@ -47,6 +47,7 @@ export interface StreamKeyProvider {
   status(): Promise<StreamKeyStatus>;
   categories(query: string): Promise<StreamCategory[]>;
   start(input: StreamStartInput): Promise<StreamSession>;
+  /** Also resolves when the provider no longer has that session. */
   end(sessionId: string): Promise<void>;
 }
 
