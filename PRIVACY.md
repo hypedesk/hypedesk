@@ -7,7 +7,7 @@ HypeDesk runs on your own PC. It has no HypeDesk servers, no accounts, no teleme
 ## What stays on your PC
 
 - Settings, layouts, themes and the chat and event history live in your data folder (`%APPDATA%\HypeDesk` on Windows) and are never uploaded.
-- Passwords and tokens are stored in the OS keychain (Windows Credential Manager), never in plain text.
+- Passwords and tokens are stored in the OS keychain (Windows Credential Manager), never in plain text. While a TikTok LIVE started from HypeDesk runs, so is a copy of your previous stream settings, stream key included; it is deleted once they are back.
 - Logs are written to `<data folder>/logs` with secrets masked. They are only shared if you attach them to a bug report yourself.
 
 ## Network connections HypeDesk makes
