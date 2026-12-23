@@ -63,7 +63,7 @@ Los eventos (chat, regalos, likes, follows, compartidos, espectadores) solo lleg
 3. **Plataformas:** marcá las plataformas en las que transmitís.
 4. **Fuentes:** HypeDesk busca en esta PC.
    - **Streamer.bot · Encontrado · requiere contraseña:** escribí la contraseña del WebSocket del paso 1 y hacé clic en **Guardar contraseña**. Se guarda en el Administrador de credenciales de Windows, nunca en un archivo.
-   - **HypeDesk Bridge:** hacé clic en **Copiar cadena de importación**. En Streamer.bot, hacé clic en **Import** en la barra de arriba, pegalo y hacé clic en **Import**. De vuelta en HypeDesk, hacé clic en **Verificar de nuevo**. Esto activa responder, borrar, timeout y ban en Twitch y Kick. Repetilo después de cada actualización de HypeDesk.
+   - **HypeDesk Bridge:** hacé clic en **Copiar cadena de importación**. En Streamer.bot, hacé clic en **Import** en la barra de arriba, pegalo y hacé clic en **Import**. De vuelta en HypeDesk, hacé clic en **Verificar de nuevo**. Esto activa responder, borrar, silenciar y banear en Twitch y Kick. Repetilo después de cada actualización de HypeDesk.
    - **TikFinity Desktop · Encontrado:** no hay que hacer nada.
    - **No encontrado:** la app no está abierta o su servidor está apagado. Arreglalo con los pasos de arriba y hacé clic en **Buscar de nuevo**.
 5. Elegí un layout inicial, los widgets, su distribución y un tema, y después **Abrir mi panel**.

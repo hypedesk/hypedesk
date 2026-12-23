@@ -22,7 +22,7 @@ You can copy the dock and overlay URLs from **Connections → OBS** (Browser sou
 
 Everything HypeDesk puts on stream is an **overlay widget**, served from its own origin, `http://127.0.0.1:4849`. HypeDesk ships four official ones: **Chat**, **Alert Box**, **Info bar** and **Goals**. You can add each one several times as **instances**: each instance has its own name, settings and URL, for example "Alerts – horizontal" and "Alerts – vertical".
 
-1. In HypeDesk, **Alerts & overlays** → **Overlay widgets**. Next to the widget, type an instance name and press **Add instance**. **Edit** opens its editor, where you change its settings.
+1. In HypeDesk, **Alerts & overlays** → **Overlay widgets**. Next to the widget, type a name and press **Add**. **Edit** opens its editor, where you change its settings.
 2. **Copy URL of <name>**. It looks like `http://127.0.0.1:4849/w/<instance>/`. Add `?lang=es` for Spanish texts.
 3. In your scene, **+** → **Browser** → paste the URL. Let the source cover the whole canvas and place the widget in HypeDesk: **Edit** opens its editor, where the **Layout** box (the alert box, the chat column, the bar, the goals) is dragged and resized over a preview. Instances made before the editor fill the source, so sources you sized in OBS keep their look. For a vertical canvas (Aitum Vertical), add another instance with media made for 9:16 and place it in the vertical scene.
 
@@ -31,7 +31,7 @@ Every instance shows the same alert at the same time, and settings changes show 
 ### Alert Box with a pack you bought
 
 1. Copy the pack (WebM with alpha, MP3, fonts) into your **media library**, `%APPDATA%\HypeDesk\media\` (`~/.hypedesk/media/` on macOS and Linux), e.g. `media\Holographics\Follow.webm`. Never commit a pack you bought.
-2. Add an Alert Box instance. Its settings have a **General** group (font, size, colors, the longest time an alert may hold the queue) and 18 numbered **Alert N** variations.
+2. Add an Alert Box instance. Its settings have a **General** group (font, size, colors, the longest time an alert may hold the queue) and 18 alert variations, each named after what it reacts to.
 3. A variation applies to an **event**, an optional **platform** and an **amount** range (bits, TikTok diamonds, viewers, months…; maximum 0 means none). The first enabled variation that matches wins, so put specific ones (TikTok gift 1000+) before general ones. By default, TikTok gifts come in three tiers: 1–99, 100–999 and 1000+ diamonds.
 4. Per variation, pick a **video** (WebM with alpha; it plays to the end unless you set a duration), or an **image**, a **sound**, the **volume** (video and sound), two **text lines** with `{user}`, `{amount}`, `{giftName}`, `{message}`, `{recipient}` and `{reward}` (empty first line: the default text in the URL's language), a **font** (a family name, or a font file from the library), size, text position and the in/out animations.
 5. Under **Test alerts**, press **Test <event> (<platform>)** to fire a test alert through the queue.

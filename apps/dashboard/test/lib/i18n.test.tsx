@@ -55,6 +55,16 @@ test("every locale has exactly the keys of en.json", () => {
   expect(keys(es).sort()).toEqual(keys(en).sort());
 });
 
+// Texts are for streamers (issue 530): these words are ours.
+test("no text uses an internal word, and Spanish speaks with voseo", () => {
+  const texts = (o: object): string[] =>
+    Object.values(o).flatMap((v) => (typeof v === "object" ? texts(v) : [v]));
+  const internal = /\b(core|payload|fixtures?|instances?|instancias?)\b/i;
+  expect([...texts(en), ...texts(es)].filter((s) => internal.test(s))).toEqual([]);
+  const tuteo = /\b(revisa|arrastra|haz|pulsa|presiona|elige|puedes|tienes|quieres|añad\w+)\b/i;
+  expect(texts(es).filter((s) => tuteo.test(s))).toEqual([]);
+});
+
 // Messages from the core are codes (BRIEF §4, #181): each one needs a text in every locale, with the
 // same {{placeholders}} as the core's English fallback.
 const placeholders = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();

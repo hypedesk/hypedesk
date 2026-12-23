@@ -174,7 +174,7 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "obs.requestTimeout": "{{request}}: OBS did not answer within {{ms}} ms.",
   "obs.requestFailed": "{{request}}: {{code}} {{comment}}",
   "capture.saved":
-    "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere).",
+    "HypeDesk does not know the event {{event}} yet. A copy is in captures/{{file}} (data folder, never sent anywhere).",
   "update.none": "There is no update to install.",
   "update.downloadFailed": "Could not download the update. Check the connection and try again.",
   "update.badSignature":

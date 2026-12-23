@@ -62,8 +62,8 @@
   "uptimeUnavailable": "Uptime not available yet",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "sourceDetails": "{{source}}: show connection details",
-  "coreAddress": "Core {{address}}",
-  "coreOffline": "Core offline · reconnecting",
+  "coreAddress": "HypeDesk at {{address}}",
+  "coreOffline": "HypeDesk does not answer · reconnecting",
   "sourcesSummary": {
     "short": "{{connected}}/{{total}}",
     "title": "{{connected}} of {{total}} sources connected"
@@ -153,11 +153,11 @@
   "resetToPreset": "Reset to preset",
   "resetLayoutConfirm": "Reset \"{{name}}\" to its preset? The arrangement goes back to the preset; widget settings stay.",
   "reset": "Reset",
-  "layoutsOffline": "Core offline: layout changes are not saved",
+  "layoutsOffline": "HypeDesk does not answer: layout changes are not saved",
   "layoutSave": {
     "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",
     "recovered": "Layout changes saved",
-    "rejected": "The core refused a layout change (HTTP {{status}}): it was not saved"
+    "rejected": "A layout change was not saved (HTTP {{status}})"
   },
   "preview": "Preview",
   "useLayout": "Use this layout",
@@ -188,7 +188,7 @@
   "activateAfterImport": "Set as active layout after import",
   "themes": {
     "title": "Appearance",
-    "subtitle": "Themes are JSON token files. They apply to the app and to OBS overlays.",
+    "subtitle": "A theme changes the colors and type of the app and of your OBS overlays. It is a JSON file you can share.",
     "export": "Export current theme",
     "active": "active",
     "official": "official",
@@ -403,8 +403,8 @@
       "sendMessage": "Send messages",
       "replyMessage": "Reply to messages",
       "deleteMessage": "Delete messages",
-      "timeout": "Timeout",
-      "ban": "Ban",
+      "timeout": "Time out users",
+      "ban": "Ban users",
       "updateStreamInfo": "Update stream info",
       "polls": "Polls"
     }
@@ -487,7 +487,7 @@
     "checking": "Checking Streamer.bot…",
     "checkAgain": "Check again",
     "errors": {
-      "check": "Could not check Streamer.bot. Is the core running?",
+      "check": "Could not check Streamer.bot. Is HypeDesk open?",
       "copy": "Could not copy. Use Download .sb instead."
     }
   },
@@ -499,7 +499,7 @@
     "set": "Set",
     "notSet": "Not set",
     "save": "Save",
-    "error": "Could not save. Is the core running?",
+    "error": "Could not save. Is HypeDesk open?",
     "platforms": "Platforms",
     "via": "Through {{kind}}"
   },
@@ -522,10 +522,10 @@
       "wrong_password": "OBS rejected the password (or it needs one).",
       "unreachable": "OBS is not reachable. Is OBS open with the WebSocket server enabled?"
     },
-    "error": "Could not save. Is the core running?",
+    "error": "Could not save. Is HypeDesk open?",
     "browser": {
       "title": "Browser sources",
-      "hint": "Paste these into OBS while the HypeDesk core is running. See the OBS guide in the docs for sizes and tips.",
+      "hint": "Paste these into OBS. They work while HypeDesk is open. See the OBS guide in the docs for sizes and tips.",
       "dock": "Dock (Custom Browser Dock)",
       "copy": {
         "dock": "Copy dock URL"
@@ -671,7 +671,7 @@
       "requestFailed": "{{request}}: {{code}} {{comment}}"
     },
     "capture": {
-      "saved": "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere)."
+      "saved": "HypeDesk does not know the event {{event}} yet. A copy is in captures/{{file}} (data folder, never sent anywhere)."
     },
     "update": {
       "none": "There is no update to install.",
@@ -986,7 +986,7 @@
   "recordSession": {
     "title": "Record session (debug)",
     "toggle": "Record session (debug)",
-    "hint": "While on, every raw event from every source is saved to a file in the captures folder (up to about 100 MB per source and day), to turn a real live into test fixtures.",
+    "hint": "While on, everything each source sends is saved to a file in the captures folder (up to about 100 MB per source and day). It helps to reproduce a problem or to test HypeDesk with a real stream.",
     "warning": "The file holds chat messages and names of real people. It stays on this PC, and you share it only if you want to.",
     "folder": "Folder:",
     "copy": "Copy folder path",
@@ -1039,7 +1039,7 @@
       "duration": "Seconds on screen",
       "merge": "Gift bomb merge window (seconds)",
       "save": "Save alert settings",
-      "loadFailed": "Could not load the alert settings. Is the core running?",
+      "loadFailed": "Could not load the alert settings. Is HypeDesk open?",
       "typesTitle": "What shows an alert",
       "timingTitle": "Amounts and timing"
     }
@@ -1057,8 +1057,8 @@
     "overrideHint": "Set by hand: wins over every platform until you clear it. Leave a field empty to keep following the platforms.",
     "saveOverride": "Save override",
     "clearOverride": "Clear override",
-    "error": "Could not save. Is the core running?",
-    "loadError": "Could not load stream info. Is the core running?",
+    "error": "Could not save. Is HypeDesk open?",
+    "loadError": "Could not load stream info. Is HypeDesk open?",
     "noData": "No category or title yet"
   },
   "streamInfoApply": {
@@ -1085,21 +1085,21 @@
     "license": "License: {{license}}",
     "network": "Loads from the internet",
     "noInstances": "Not added yet. Name it and add it to get its URL.",
-    "instanceName": "Instance name",
-    "addInstance": "Add instance",
+    "instanceName": "Widget name",
+    "addInstance": "Add",
     "rename": "Rename",
     "copyUrl": "Copy URL of {{name}}",
     "removeInstance": "Remove {{name}}",
-    "removeInstanceConfirm": "Remove the instance “{{name}}”? Its URL stops working in OBS.",
+    "removeInstanceConfirm": "Remove “{{name}}”? Its URL stops working in OBS.",
     "remove": "Uninstall widget",
-    "removeConfirm": "Uninstall “{{name}}” and all its instances?",
+    "removeConfirm": "Uninstall “{{name}}” and every one you added?",
     "install": {
       "folder": "Install from a folder",
       "zip": "Install from a .zip",
       "previewTitle": "Widget to install",
       "network": "⚠ This widget may load scripts, styles, fonts and media from the internet.",
       "noNetwork": "It only uses its own files (no internet access).",
-      "replace": "Already installed: installing replaces it and keeps its instances.",
+      "replace": "Already installed: installing replaces it and keeps the ones you added.",
       "confirm": "Install",
       "cancel": "Cancel",
       "invalid": "This widget cannot be installed:",
@@ -1147,7 +1147,7 @@
       "live": "Test live",
       "liveHint": "Test live goes through the alert queue and shows on stream, on every open overlay."
     },
-    "newInstanceName": "New instance name",
+    "newInstanceName": "Name of the new widget",
     "copyUrlShort": "Copy URL",
     "removeShort": "Remove",
     "renameInstance": "Rename {{name}}",
@@ -1169,10 +1169,10 @@
       "refresh": "Refresh",
       "shooting": "Taking a screenshot…",
       "obsOff": "OBS scenes unavailable: {{reason}}",
-      "previewFailed": "The preview could not start. Is the core running?",
+      "previewFailed": "The preview could not start. Is HypeDesk open?",
       "unsaved": "You have unsaved changes. Leave without saving?",
       "unsavedBadge": "Unsaved changes",
-      "draftFailed": "The preview did not get your last change. Is the core running?",
+      "draftFailed": "The preview did not get your last change. Is HypeDesk open?",
       "handles": "Handles",
       "box": "movable box",
       "boxHint": "Drag to move, or use the arrow keys (Shift for 10 %). Drag the corners or edges to resize; Shift keeps the proportions."

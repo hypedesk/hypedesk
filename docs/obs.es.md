@@ -22,18 +22,18 @@ Los nombres de los menús de OBS quedan en inglés; si usás OBS en español, bu
 
 ## Overlay widgets: chat, alertas, barra de info, metas
 
-Todo lo que HypeDesk pone en el stream es un **overlay widget**, servido desde su propio origen, `http://127.0.0.1:4849`. HypeDesk trae cuatro oficiales: **Chat**, **Alert Box**, **Info bar** y **Goals**. Cada uno se puede agregar varias veces como **instancias**: cada instancia tiene su nombre, sus ajustes y su URL, por ejemplo "Alertas – horizontal" y "Alertas – vertical".
+Todo lo que HypeDesk pone en el stream es un **overlay widget**, servido desde su propio origen, `http://127.0.0.1:4849`. HypeDesk trae cuatro oficiales: **Chat**, **Caja de alertas**, **Barra de info** y **Metas**. Cada uno se puede agregar varias veces como **instancias**: cada instancia tiene su nombre, sus ajustes y su URL, por ejemplo "Alertas – horizontal" y "Alertas – vertical".
 
-1. En HypeDesk, **Alertas y overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre de instancia y tocá **Agregar instancia**. **Editar** abre su editor, donde cambiás sus ajustes.
+1. En HypeDesk, **Alertas y overlays** → **Widgets de overlay**. Junto al widget, escribí un nombre y tocá **Agregar**. **Editar** abre su editor, donde cambiás sus ajustes.
 2. **Copiar URL de <nombre>**. Es como `http://127.0.0.1:4849/w/<instancia>/`. Agregá `?lang=es` para los textos en español.
-3. En tu escena, **+** → **Browser** → pegá la URL. Dejá que la fuente cubra todo el lienzo y ubicá el widget en HypeDesk: **Editar** abre su editor, donde la caja de **Layout** (la caja de alertas, la columna del chat, la barra, los objetivos) se arrastra y se redimensiona sobre una vista previa. Las instancias creadas antes del editor ocupan toda la fuente, así que las fuentes que ajustaste en OBS se ven igual. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
+3. En tu escena, **+** → **Browser** → pegá la URL. Dejá que la fuente cubra todo el lienzo y ubicá el widget en HypeDesk: **Editar** abre su editor, donde la caja de **Posición** (la caja de alertas, la columna del chat, la barra, las metas) se arrastra y se redimensiona sobre una vista previa. Las instancias creadas antes del editor ocupan toda la fuente, así que las fuentes que ajustaste en OBS se ven igual. Para un lienzo vertical (Aitum Vertical), agregá otra instancia con medios hechos para 9:16 y ponela en la escena vertical.
 
-Todas las instancias muestran la misma alerta al mismo tiempo, y los cambios de ajustes se ven en vivo. Las URLs viejas `/overlay/chat` y `/overlay/alerts` ahora llevan a OBS a tu primera instancia de Chat o Alert Box, o explican cómo pasarte.
+Todas las instancias muestran la misma alerta al mismo tiempo, y los cambios de ajustes se ven en vivo. Las URLs viejas `/overlay/chat` y `/overlay/alerts` ahora llevan a OBS a tu primera instancia de Chat o Caja de alertas, o explican cómo pasarte.
 
 ### Alert Box con un pack comprado
 
 1. Copiá el pack (WebM con alfa, MP3, fuentes) a tu **biblioteca de medios**, `%APPDATA%\HypeDesk\media\` (`~/.hypedesk/media/` en macOS y Linux), por ejemplo `media\Holographics\Follow.webm`. Nunca subas al repo un pack comprado.
-2. Agregá una instancia de Alert Box. Sus ajustes tienen un grupo **General** (fuente, tamaño, colores, el tiempo máximo que una alerta retiene la cola) y 18 variaciones numeradas **Alert N**.
+2. Agregá una instancia de Caja de alertas. Sus ajustes tienen un grupo **General** (fuente, tamaño, colores, el tiempo máximo que una alerta retiene la cola) y 18 variaciones de alerta, cada una con el nombre de lo que la dispara.
 3. Una variación aplica a un **evento**, una **plataforma** opcional y un rango de **monto** (bits, diamantes de TikTok, espectadores, meses…; máximo 0 es sin límite). Gana la primera variación activa que coincide, así que poné las específicas (regalo de TikTok 1000+) antes que las generales. Por defecto, los regalos de TikTok vienen en tres niveles: 1–99, 100–999 y 1000+ diamantes.
 4. Por variación elegí un **video** (WebM con alfa; se reproduce hasta el final salvo que pongas una duración) o una **imagen**, un **sonido**, el **volumen** (video y sonido), dos **líneas de texto** con `{user}`, `{amount}`, `{giftName}`, `{message}`, `{recipient}` y `{reward}` (primera línea vacía: el texto por defecto en el idioma de la URL), una **fuente** (un nombre de familia o un archivo de fuente de la biblioteca), tamaño, posición del texto y las animaciones de entrada y salida.
 5. En **Probar alertas**, tocá **Probar <tipo> (<plataforma>)** para lanzar una alerta de prueba por la cola.
