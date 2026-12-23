@@ -74,6 +74,9 @@ export function PreviewFrame({
             // Keyboard focus stays in the editor, where Escape works.
             tabIndex={-1}
             allow="autoplay"
+            // A widget may be anyone's code: it runs, on its own origin, but opens no window or dialog,
+            // downloads nothing and never takes this page elsewhere.
+            sandbox="allow-scripts allow-same-origin"
             onLoad={() => setLoadedSrc(src)}
           />
         )}

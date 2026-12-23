@@ -254,6 +254,8 @@ test("Edit opens a full-screen editor: the form, and the instance page in a canv
   });
   const frame = within(editor).getByTitle("Preview of Alerts – horizontal") as HTMLIFrameElement;
   expect(frame.src).toBe("http://127.0.0.1:4849/w/i1/?preview=tok-i1");
+  // Another origin than the dashboard, so it can keep its own; no popups, dialogs or top navigation.
+  expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin");
   expect(frame.getAttribute("width")).toBe("1920");
   expect(frame.getAttribute("height")).toBe("1080");
   expect(within(editor).getByRole("status", { name: "Loading…" })).toBeTruthy();
