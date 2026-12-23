@@ -105,7 +105,28 @@
       "alert-queue": "Cola de alertas",
       "goals": "Metas",
       "obs": "OBS",
-      "stream-info": "Info del stream"
+      "stream-info": "Info del stream",
+      "polls": "Encuestas"
+    }
+  },
+  "widgetDescriptions": {
+    "core": {
+      "chat": "El chat de todas las plataformas en una lista, con respuestas y moderación.",
+      "active-viewers": "Quiénes participan del chat y los eventos en esta sesión, del más reciente al más viejo.",
+      "activity-feed": "Follows, subs, regalos, bits, raids y donaciones en una sola lista.",
+      "alert-queue": "Las alertas del stream de a una: pausalas, saltealas o repetilas.",
+      "clock": "La hora local y, en vivo, cuánto llevás transmitiendo.",
+      "connection-status": "El estado de cada fuente, con un botón para reconectar.",
+      "go-live": "Empezá un LIVE de TikTok con título y categoría. Termina cuando cortás la transmisión.",
+      "goals": "Metas de follows, subs, bits, diamantes y más, con progreso en vivo.",
+      "obs": "Cambiá de escena, mirá el estado de la transmisión y la grabación, y marcá clips.",
+      "polls": "Lanzá encuestas y predicciones de Twitch y seguí los votos en vivo.",
+      "quick-notes": "Un bloc de notas simple, guardado con el diseño.",
+      "send-message": "Mandá un mensaje de chat a las plataformas que elijas.",
+      "stream-info": "Mirá y cambiá el título y la categoría en todas las plataformas a la vez.",
+      "top-gifters": "Quiénes más apoyaron en esta sesión: diamantes, bits, subs regaladas, Kicks, Super Chats y donaciones.",
+      "user-card": "La persona del chat que elijas: datos, mensajes recientes y moderación.",
+      "viewer-metrics": "Espectadores por plataforma, el total y tu tiempo en vivo."
     }
   },
   "layout": "Diseño",
@@ -150,7 +171,6 @@
     "dock": "Este diseño no tiene disposición para el dock de OBS: el dock muestra los paneles de escritorio en una columna",
     "mobile": "Este diseño no tiene disposición móvil: el teléfono muestra los paneles de escritorio en una columna"
   },
-  "catalogIncluded": "Incluido",
   "importLayout": "Importar diseño",
   "close": "Cerrar",
   "importFile": "Archivo",

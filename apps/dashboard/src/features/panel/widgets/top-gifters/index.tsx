@@ -131,9 +131,8 @@ function TopGifters({ settings }: { settings: Settings }) {
                     {i + 1}
                   </span>
                   <span className="hd-top-user">{r.user.displayName}</span>
-                  <span className="hd-top-platform">
-                    {r.service ?? t(`platforms.${b.platform}`)}
-                  </span>
+                  {/* The heading names the platform; only donations say more here (issue 525). */}
+                  {r.service && <span className="hd-top-platform">{r.service}</span>}
                   <span className="hd-top-value">{value(b, r.total)}</span>
                 </li>
               ))}

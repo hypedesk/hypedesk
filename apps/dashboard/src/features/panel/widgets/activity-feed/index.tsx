@@ -66,18 +66,9 @@ export function shows(e: StreamEvent, s: Settings): boolean {
   );
 }
 
-// Types whose amount goes in the right column (the others carry months or nothing useful there).
-const AMOUNT = new Set<StreamEvent["type"]>([
-  "cheer",
-  "raid",
-  "giftSub",
-  "tiktokGift",
-  "like",
-  "kicksGift",
-  "superChat",
-  "donation",
-  "giftMembership",
-]);
+// The right column is what an event is worth, always with its unit (issue 525). Counts such as a raid's
+// viewers are already in the text.
+const VALUE = new Set<StreamEvent["type"]>(["cheer", "tiktokGift", "kicksGift"]);
 const MONEY = new Set<StreamEvent["type"]>(["superChat", "donation"]);
 
 // Donation services' display names by id (brand names, not translated).
@@ -96,10 +87,13 @@ export function service({ service: id }: StreamEvent): string | undefined {
   return id ? (SERVICES[id.toLowerCase()] ?? id) : undefined;
 }
 
-function amount(e: StreamEvent, lng: string): string {
-  if (e.amount === undefined || !AMOUNT.has(e.type)) return "";
-  if (MONEY.has(e.type) && e.currency) return formatMoney(e.amount, e.currency, lng);
-  return new Intl.NumberFormat(lng).format(e.amount);
+function amount(t: TFunction, e: StreamEvent, lng: string): string {
+  if (e.amount === undefined) return "";
+  if (VALUE.has(e.type)) return t(`top-gifters.units.${e.type}`, { count: e.amount });
+  if (!MONEY.has(e.type)) return "";
+  return e.currency
+    ? formatMoney(e.amount, e.currency, lng)
+    : new Intl.NumberFormat(lng).format(e.amount);
 }
 
 /** What happened, without the user: "Gifted 5 subs: message". Shared with the alert queue (#59). */
@@ -152,7 +146,7 @@ function ActivityFeed({ settings }: { settings: Settings }) {
             <span
               className={MONEY.has(e.type) ? "hd-activity-amount hd-money" : "hd-activity-amount"}
             >
-              {amount(e, i18n.language)}
+              {amount(t, e, i18n.language)}
             </span>
           </li>
         ))}
