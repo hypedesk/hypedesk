@@ -62,7 +62,17 @@ export interface GoLiveStatus {
   /** A session id is still recorded (crash, restart or failed end): offer to end it. */
   orphan?: boolean;
   /** How the last session ended, for the widget. */
-  ended?: { at: number; reason: "manual" | "stream_stopped"; restored: boolean; error?: Message };
+  ended?: Ended & {
+    restored: boolean;
+    /** The target still has the session's key: the user's settings go back when it lets us (#514). */
+    restorePending?: true;
+  };
+}
+
+interface Ended {
+  at: number;
+  reason: "manual" | "stream_stopped";
+  error?: Message;
 }
 
 interface SavedSession {
@@ -78,6 +88,9 @@ export const TARGETS: { id: StreamTargetId; label: string }[] = [
   { id: "obs-main", label: "OBS main output" },
   { id: "clipboard", label: "Copy server and key" },
 ];
+
+/** How long the core's shutdown waits for a restore: Windows gives a closing console about 5 s. */
+const CLOSE_MS = 3000;
 
 const redact = (text: string, secrets: (string | undefined)[]) =>
   secrets.reduce<string>((t, s) => (s ? t.split(s).join(mask(s)) : t), text);
@@ -113,14 +126,20 @@ export async function createGoLiveFlow({
   type Live = {
     session: StreamSession;
     target: StreamTarget;
+    access: StreamKeyStatus;
     startedAt: number;
     streaming: boolean | undefined;
     seenStreaming: boolean;
-    timer: ReturnType<typeof setInterval>;
+    timer: ReturnType<typeof setTimeout>;
+    restoreError?: Message;
   };
   let live: Live | undefined;
+  /** An ended session whose target could not be restored yet: it holds the only backup (#514). */
+  let restoring: Live | undefined;
+  let starting: Promise<void> | undefined;
   let ending: Promise<void> | undefined;
-  let ended: GoLiveStatus["ended"];
+  let ended: Ended | undefined;
+  let closed = false;
 
   const saved = async () => ((await settings.get(K.session)) as SavedSession | null) ?? undefined;
   const enabled = async () => (await settings.get(K.enabled)) === true;
@@ -128,7 +147,26 @@ export async function createGoLiveFlow({
     const p = (await settings.get(K.preset)) as Partial<GoLivePreset> | undefined;
     return { title: p?.title ?? "", category: p?.category ?? OTHER };
   };
+  const savePreset = (p: GoLivePreset) =>
+    settings.set(K.preset, { title: p.title, category: p.category });
   const clean = (e: unknown) => redactError(e, [live?.session.key]);
+
+  /**
+   * Gives the target its previous settings back. OBS refuses that while it streams, or may be closed,
+   * and the target holds the only copy of them: keep it and try again until it works (#514).
+   */
+  const restore = async (current: Live): Promise<void> => {
+    try {
+      await current.target.restore();
+      if (restoring === current) restoring = undefined;
+      current.target.close();
+    } catch (e) {
+      current.restoreError = redactError(e, [current.session.key]).msg;
+      current.streaming = await current.target.isStreaming().catch(() => undefined);
+      restoring = current;
+      if (!closed) current.timer = setTimeout(() => void restore(current), pollMs);
+    }
+  };
 
   const finish = async (reason: "manual" | "stream_stopped") => {
     const current = live;
@@ -149,16 +187,9 @@ export async function createGoLiveFlow({
     }
     clearInterval(current.timer);
     live = undefined;
-    let restored = true;
-    try {
-      await current.target.restore();
-    } catch (e) {
-      restored = false;
-      error ??= e;
-    }
-    current.target.close();
+    await restore(current);
     const failure = error === undefined ? undefined : redactError(error, [current.session.key]);
-    ended = { at: Date.now(), reason, restored, ...(failure ? { error: failure.msg } : {}) };
+    ended = { at: Date.now(), reason, ...(failure ? { error: failure.msg } : {}) };
     if (failure) throw failure;
   };
 
@@ -175,6 +206,88 @@ export async function createGoLiveFlow({
     if (streaming === false && current.seenStreaming) await end("stream_stopped").catch(() => {});
   };
 
+  const restorePending = ({ target }: Live) =>
+    new MessageError("golive.restorePending", { target: target.label });
+  /** While the output streams the refusal is expected: only other causes are shown as an error. */
+  const restoreStatus = () => {
+    if (!restoring) return { restored: true };
+    const error = ended?.error ?? (restoring.streaming ? undefined : restoring.restoreError);
+    return { restored: false, restorePending: true as const, ...(error && { error }) };
+  };
+
+  const begin = async (input: GoLiveStartInput): Promise<void> => {
+    if (!(await enabled())) throw new MessageError("golive.disabled");
+    if (await saved()) throw new MessageError("golive.sessionOpen");
+    if (restoring?.streaming) throw restorePending(restoring);
+    const access = await provider.status();
+    if (access.access !== "approved") {
+      const code = ACCESS_ERRORS[access.access];
+      if (code) throw new MessageError(code);
+      if (access.detail)
+        throw new MessageError(access.detail.code as MessageCode, access.detail.params);
+      throw new MessageError("streamlabs.unreachable");
+    }
+    const available = await targets();
+    const target = input.target ? available.find((t) => t.id === input.target) : available[0];
+    for (const t of available) if (t !== target) t.close();
+    if (!target)
+      throw input.target
+        ? (available.why?.[input.target] ??
+            new MessageError("golive.targetUnavailable", {
+              target: TARGETS.find((t) => t.id === input.target)?.label ?? input.target,
+            }))
+        : new MessageError("golive.noTarget");
+    // A new target would back up the last session's key as if it were the user's (#514). Copy and
+    // paste touches no settings, so a target that never comes back does not block going live.
+    if (restoring && target.id !== "clipboard") {
+      target.close();
+      throw restorePending(restoring);
+    }
+    try {
+      await target.check();
+    } catch (e) {
+      target.close();
+      throw clean(e);
+    }
+    if (input.save) await savePreset(input);
+
+    let session: StreamSession;
+    try {
+      session = await provider.start({ title: input.title, category: input.category.id });
+    } catch (e) {
+      target.close();
+      throw clean(e);
+    }
+    onLive({ title: input.title, category: input.category });
+    const startedAt = Date.now();
+    await settings.set(K.session, {
+      sessionId: session.sessionId,
+      targetId: target.id,
+      startedAt,
+    });
+    const current: Live = {
+      session,
+      target,
+      access,
+      startedAt,
+      streaming: undefined,
+      seenStreaming: false,
+      timer: setInterval(() => void poll(current), pollMs),
+    };
+    live = current;
+    ended = undefined;
+    try {
+      await target.apply(session.server, session.key);
+    } catch (e) {
+      const error = clean(e);
+      await end().catch(() => {});
+      throw error;
+    }
+    // Only once the target took the key; null is "automatic". Never fails a started LIVE.
+    await settings.set(K.lastTarget, input.target ?? null).catch(() => {});
+    current.streaming = await target.isStreaming().catch(() => undefined);
+  };
+
   return {
     setEnabled: (on: boolean) => settings.set(K.enabled, on),
 
@@ -187,11 +300,14 @@ export async function createGoLiveFlow({
       };
       return {
         enabled: true,
-        // Only asked while idle: the widget polls status during a LIVE.
+        // Only asked while idle: the widget polls status during a LIVE. It also polls while a restore
+        // is pending, maybe for hours, so the answer that start() got is used then (#514).
         ...(!live && {
-          access: await provider
-            .status()
-            .catch((e) => ({ access: "error" as const, detail: clean(e).msg })),
+          access:
+            restoring?.access ??
+            (await provider
+              .status()
+              .catch((e) => ({ access: "error" as const, detail: clean(e).msg }))),
         }),
         ...(!live && {
           targets: TARGETS,
@@ -200,79 +316,22 @@ export async function createGoLiveFlow({
         preset: await preset(),
         session: session ?? null,
         orphan: !live && !!(await saved()),
-        ...(ended && { ended }),
+        ...(ended && { ended: { ...ended, ...restoreStatus() } }),
       };
     },
 
     categories: (query: string) => provider.categories(query),
     preset,
-    savePreset: (p: GoLivePreset) =>
-      settings.set(K.preset, { title: p.title, category: p.category }),
+    savePreset,
 
     async start(input: GoLiveStartInput): Promise<void> {
-      if (!(await enabled())) throw new MessageError("golive.disabled");
-      if (live || ending) throw new MessageError("golive.alreadyLive");
-      if (await saved()) throw new MessageError("golive.sessionOpen");
-      const access = await provider.status();
-      if (access.access !== "approved") {
-        const code = ACCESS_ERRORS[access.access];
-        if (code) throw new MessageError(code);
-        if (access.detail)
-          throw new MessageError(access.detail.code as MessageCode, access.detail.params);
-        throw new MessageError("streamlabs.unreachable");
-      }
-      const available = await targets();
-      const target = input.target ? available.find((t) => t.id === input.target) : available[0];
-      for (const t of available) if (t !== target) t.close();
-      if (!target)
-        throw input.target
-          ? (available.why?.[input.target] ??
-              new MessageError("golive.targetUnavailable", {
-                target: TARGETS.find((t) => t.id === input.target)?.label ?? input.target,
-              }))
-          : new MessageError("golive.noTarget");
-      try {
-        await target.check();
-      } catch (e) {
-        target.close();
-        throw clean(e);
-      }
-      if (input.save) await this.savePreset(input);
-
-      let session: StreamSession;
-      try {
-        session = await provider.start({ title: input.title, category: input.category.id });
-      } catch (e) {
-        target.close();
-        throw clean(e);
-      }
-      onLive({ title: input.title, category: input.category });
-      const startedAt = Date.now();
-      await settings.set(K.session, {
-        sessionId: session.sessionId,
-        targetId: target.id,
-        startedAt,
+      // Set before the first await: a dock and a browser pressing Go live at once would otherwise
+      // open two sessions, and the first one would never be ended (#514).
+      if (live || ending || starting || closed) throw new MessageError("golive.alreadyLive");
+      starting = begin(input).finally(() => {
+        starting = undefined;
       });
-      const current: Live = {
-        session,
-        target,
-        startedAt,
-        streaming: undefined,
-        seenStreaming: false,
-        timer: setInterval(() => void poll(current), pollMs),
-      };
-      live = current;
-      ended = undefined;
-      try {
-        await target.apply(session.server, session.key);
-      } catch (e) {
-        const error = clean(e);
-        await end().catch(() => {});
-        throw error;
-      }
-      // Only once the target took the key; null is "automatic". Never fails a started LIVE.
-      await settings.set(K.lastTarget, input.target ?? null).catch(() => {});
-      current.streaming = await target.isStreaming().catch(() => undefined);
+      return starting;
     },
 
     end: () => end("manual"),
@@ -283,9 +342,29 @@ export async function createGoLiveFlow({
         ? { server: live.session.server, key: live.session.key }
         : null,
 
-    /** Stops polling. An open session stays recorded and is offered for ending on the next start. */
-    close() {
-      if (live) clearInterval(live.timer);
+    /**
+     * Stops polling and gives the target its settings back, since their backup dies with the process
+     * (#514). OBS would refuse while streaming. Never throws, and never holds the shutdown for longer
+     * than CLOSE_MS. An open session stays recorded and is offered for ending on the next start.
+     */
+    async close(): Promise<void> {
+      closed = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, CLOSE_MS);
+      });
+      // A start under way may be about to push its key. Its caller gets the error.
+      await Promise.race([starting?.catch(() => {}), deadline]);
+      const open = [live, restoring].filter((l) => l !== undefined);
+      for (const l of open) clearTimeout(l.timer);
+      const restored = open.map(async ({ target }) => {
+        if ((await target.isStreaming()) !== true) await target.restore();
+      });
+      // `ending` may be in the middle of its own restore. A failure has nobody left to tell: the core
+      // is stopping.
+      await Promise.race([Promise.allSettled([...restored, ending]), deadline]);
+      clearTimeout(timer);
+      for (const l of open) l.target.close();
     },
   };
 }
