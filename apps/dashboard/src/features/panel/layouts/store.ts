@@ -225,10 +225,9 @@ export function createLayoutStore({
       const next = { ...layouts, ...Object.fromEntries(unsaved) };
       const fallback =
         state.active in next ? state.active : sortedLayouts({ ...state, layouts: next })[0]?.id;
-      set({
-        layouts: next,
-        active: active && active in next ? active : (fallback ?? state.active),
-      });
+      // Each window keeps the layout it shows, unless that one is gone: a moderator switching on a
+      // phone must not switch the streamer's screen.
+      set({ layouts: next, active: fallback ?? state.active });
       return;
     }
     const offlineEdits = [...unsaved];

@@ -277,11 +277,14 @@ test("what did not change keeps its identity, also after the own echo", async ()
   expect(b.get().layouts.a?.widgets["feed-1"]).toBe(other.widgets["feed-1"]);
 });
 
-test("layouts added, removed and activated in another window follow", async () => {
+test("layouts added and removed in another window follow; each window keeps the one it shows", async () => {
   const { core, a, b } = await windows({ a: gaming });
   const id = a.add(mod, true);
-  await vi.waitFor(() => expect(b.get().active).toBe(id));
-  expect(b.get().layouts[id]).toEqual(mod);
+  await vi.waitFor(() => expect(b.get().layouts[id]).toEqual(mod));
+  expect(a.get().active).toBe(id);
+  expect(b.get().active).toBe("a");
+  // The one it shows is gone: it falls back to another.
+  b.activate(id);
   a.remove(id);
   await vi.waitFor(() => expect(b.get().layouts[id]).toBeUndefined());
   await vi.waitFor(() => expect(b.get().active).toBe("a"));
