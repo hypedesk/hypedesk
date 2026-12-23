@@ -57,19 +57,19 @@ export function themeRoutes(
   const exists = async (id: string) => id in BUILTIN || (await store.has(id));
 
   const fetchTheme = async (url: string): Promise<{ text: string } | FetchError> => {
-    let res: Response;
     try {
       // No redirects: a redirect could downgrade to http. ponytail: allow https→https if needed.
-      res = await http(url, { redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+      const res = await http(url, { redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) return errorBody("http_status", { status: res.status });
+      // Inside the try: a body that stalls hits the same timeout, not a plain 500 (#518).
+      const text = await readLimited(res, MAX_THEME_BYTES);
+      return text === null ? errorBody("too_large") : { text };
     } catch (error) {
       const name = (error as Error)?.name;
       return {
         error: name === "TimeoutError" || name === "AbortError" ? "timeout" : "unreachable",
       };
     }
-    if (!res.ok) return errorBody("http_status", { status: res.status });
-    const text = await readLimited(res, MAX_THEME_BYTES);
-    return text === null ? errorBody("too_large") : { text };
   };
 
   return new Hono()
