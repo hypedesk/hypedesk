@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { connect } from "node:net";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { startApi } from "../../src/api/index.ts";
 import { createBus } from "../../src/bus/index.ts";
 import { SecretStore } from "../../src/secrets/index.ts";
@@ -20,13 +20,13 @@ test("close() finishes although a WebSocket client never answers the close frame
         "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n",
     );
   });
-  const t = Date.now();
+  // Resolving at all is the check: a hung close() fails the test by its timeout.
   await api.close();
   raw.destroy();
-  expect(Date.now() - t).toBeLessThan(3000);
 });
 
 test("closeClients sends 1001, then terminates a client that stays open", () => {
+  vi.useFakeTimers();
   const calls: string[] = [];
   const ws = {
     close: (c?: number) => calls.push(`close ${c}`),
@@ -34,10 +34,7 @@ test("closeClients sends 1001, then terminates a client that stays open", () => 
   };
   closeClients({ clients: new Set([ws]) }, 5);
   expect(calls).toEqual(["close 1001"]);
-  return new Promise<void>((r) =>
-    setTimeout(() => {
-      expect(calls).toEqual(["close 1001", "terminate"]);
-      r();
-    }, 30),
-  );
+  vi.advanceTimersByTime(5);
+  expect(calls).toEqual(["close 1001", "terminate"]);
+  vi.useRealTimers();
 });

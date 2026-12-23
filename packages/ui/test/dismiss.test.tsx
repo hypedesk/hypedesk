@@ -115,8 +115,6 @@ test("Modal: named by its title, focus inside on open, × and Escape close, focu
   const opener = openFrom();
   const dialog = screen.getByRole("dialog", { name: "Import" });
   expect(dialog.getAttribute("aria-modal")).toBe("true");
-  expect(dialog.className).toBe("hd-modal");
-  expect(dialog.parentElement?.className).toBe("hd-modal-backdrop");
   const close = screen.getByRole("button", { name: "Close" });
   expect(document.activeElement).toBe(close);
   // Tab from the last control wraps to the ×.
@@ -132,7 +130,7 @@ test("Modal: named by its title, focus inside on open, × and Escape close, focu
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("Modal: a focused control stays focused; no × without closeLabel; fullscreen has no chrome", () => {
+test("Modal: a control the caller focused stays focused; no × without closeLabel", () => {
   render(
     <Modal
       fullscreen
@@ -148,9 +146,7 @@ test("Modal: a focused control stays focused; no × without closeLabel; fullscre
       </button>
     </Modal>,
   );
-  const dialog = screen.getByRole("alertdialog", { name: "Editor" });
-  expect(dialog.className).toBe("hd-editor");
-  expect(dialog.parentElement?.className).not.toBe("hd-modal-backdrop");
+  expect(screen.getByRole("alertdialog", { name: "Editor" })).toBeTruthy();
   expect(document.activeElement?.textContent).toBe("b");
   expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 });
@@ -158,12 +154,11 @@ test("Modal: a focused control stays focused; no × without closeLabel; fullscre
 test("SidePanel: titled aside, × only with closeLabel, Escape closes", () => {
   const onClose = vi.fn();
   const { rerender } = render(
-    <SidePanel title="Add widget" onClose={onClose} closeLabel="Close" data-coachmark="add">
+    <SidePanel title="Add widget" onClose={onClose} closeLabel="Close">
       <input aria-label="search" />
     </SidePanel>,
   );
-  const panel = screen.getByRole("complementary", { name: "Add widget" });
-  expect(panel.getAttribute("data-coachmark")).toBe("add");
+  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   screen.getByRole("textbox").focus();
   pressEscape();

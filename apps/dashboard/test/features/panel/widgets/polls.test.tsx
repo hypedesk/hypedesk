@@ -71,25 +71,12 @@ async function mount(
 
 const section = (name: string) => within(screen.getByRole("region", { name }));
 
-test("shows a skeleton until the core sends the state", async () => {
-  const { core } = await mount([twitch(true)]);
-  expect(screen.getByRole("status", { name: "Loading…" })).toBeTruthy();
-  core.frame("polls", {});
-  expect(screen.queryByRole("status", { name: "Loading…" })).toBeNull();
-});
-
 test("disabled with the translated reason when the pack can't run polls", async () => {
   const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
   const { core } = await mount([twitch(false, { polls: outdated })]);
   core.frame("polls", {});
   expect(screen.getByText(/outdated: import it again/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Start poll" })).toBeNull();
-});
-
-test("without Twitch it says to connect it", async () => {
-  const { core } = await mount([]);
-  core.frame("polls", {});
-  expect(screen.getByText(/Connect Twitch through Streamer.bot/)).toBeTruthy();
 });
 
 test("creates a poll; the limits gate the button", async () => {

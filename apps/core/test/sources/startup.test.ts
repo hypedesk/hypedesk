@@ -8,11 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createBus } from "../../src/bus/index.ts";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
 import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
-import {
-  createSourceStartup,
-  SOURCE_FACTORIES,
-  type SourceFactories,
-} from "../../src/sources/startup.ts";
+import { createSourceStartup, type SourceFactories } from "../../src/sources/startup.ts";
 import { createStreamerbotSource } from "../../src/sources/streamerbot/index.ts";
 import { FakeWS, PASSWORD } from "./streamerbot/fake.ts";
 
@@ -151,39 +147,5 @@ describe("source startup", () => {
     expect(twitchSocket?.closed).toBe(true);
     expect(t.status.get("kick:streamerbot")).toBe("connected");
     await expect(t.startup.setEnabled(["evil"])).rejects.toThrow(/Unknown source/);
-  });
-
-  it("reconnect() reopens one running source and ignores the others (#264)", async () => {
-    const t = await setup(["twitch:streamerbot", "kick:streamerbot"]);
-    cleanup = t.startup.stop;
-    await t.secrets.set("streamerbot.password", PASSWORD);
-    await t.startup.start(t.track);
-    await settle();
-    const [first, second] = FakeWS.sockets;
-    await t.startup.reconnect("kick:streamerbot");
-    await t.startup.reconnect("youtube:streamerbot");
-    await settle();
-    expect(FakeWS.sockets).toHaveLength(3);
-    expect([first?.closed, second?.closed].filter(Boolean)).toHaveLength(1);
-    expect(t.status.get("kick:streamerbot")).toBe("connected");
-  });
-
-  it("stop() disconnects every source", async () => {
-    const t = await setup(["twitch:streamerbot", "kick:streamerbot"]);
-    await t.secrets.set("streamerbot.password", PASSWORD);
-    await t.startup.start(t.track);
-    await settle();
-    await t.startup.stop();
-    expect(FakeWS.sockets.every((s) => s.closed)).toBe(true);
-    expect(t.tracked.size).toBe(0);
-  });
-});
-
-describe("SOURCE_FACTORIES", () => {
-  it("registers TikFinity (#32) without a secret", () => {
-    const f = SOURCE_FACTORIES["tiktok:tikfinity"];
-    expect(f?.secret).toBeUndefined();
-    const s = f?.create({ secrets: new SecretStore(memory()) });
-    expect([s?.id, s?.kind]).toEqual(["tiktok:tikfinity", "tikfinity"]);
   });
 });

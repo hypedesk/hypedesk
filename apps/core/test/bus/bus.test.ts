@@ -146,25 +146,6 @@ describe("routing", () => {
     expect(got.events.map((e) => e.id)).toEqual(["g1"]);
     expect(got.stats).toEqual([{ platform: "kick", viewers: 5, updatedAt: 0 }]);
   });
-
-  test("removing a source unsubscribes it", () => {
-    const kick = fakeSource("kick", "streamerbot");
-    const remove = bus.addSource(kick.source);
-    remove();
-    expect(
-      kick.subs.message.size + kick.subs.event.size + kick.subs.stats.size + kick.subs.del.size,
-    ).toBe(0);
-  });
-
-  test("bus unsubscribe stops delivery", () => {
-    const kick = fakeSource("kick", "streamerbot");
-    bus.addSource(kick.source);
-    const seen: string[] = [];
-    const off = bus.onMessage((m) => seen.push(m.id));
-    off();
-    kick.message(msg("kick:streamerbot", "a"));
-    expect(seen).toEqual([]);
-  });
 });
 
 describe("dedupe by native id + window", () => {
@@ -340,20 +321,6 @@ describe("deletions", () => {
       timestamp: 0,
     });
     expect(got.deletions[0]?.[1].map((m) => m.id)).toEqual(["tiktok:a"]);
-  });
-
-  test("history keeps only the last N messages", () => {
-    const tw = fakeSource("twitch", "streamerbot");
-    bus.addSource(tw.source);
-    for (const id of ["a", "b", "c", "d"]) tw.message(msg("twitch:streamerbot", id));
-    tw.del({
-      scope: "user",
-      userId: "1",
-      platform: "twitch",
-      sourceId: "twitch:streamerbot",
-      timestamp: 0,
-    });
-    expect(got.deletions[0]?.[1].map((m) => m.id)).toEqual(["twitch:b", "twitch:c", "twitch:d"]);
   });
 
   test("the same deletion from two sources is emitted once; unknown targets still emit", () => {

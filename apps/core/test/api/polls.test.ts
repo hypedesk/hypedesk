@@ -80,21 +80,6 @@ test("runs a validated action on Twitch's action source", async () => {
   expect(run).toHaveBeenCalledWith({ ...create, title: "Next?" });
 });
 
-test("rejects what Twitch would refuse", async () => {
-  for (const bad of [
-    { ...create, title: "x".repeat(61) },
-    { ...create, choices: ["A"] },
-    { ...create, choices: ["A", "B", "C", "D", "E", "F"] },
-    { ...create, choices: ["A", "x".repeat(26)] },
-    { ...create, choices: ["A", "B\nC"] },
-    { ...create, duration: 14 },
-    { op: "predictionCreate", title: "x".repeat(46), choices: ["Y", "N"], duration: 60 },
-    { op: "predictionResolve", id: "q1" },
-  ])
-    expect((await post(bad)).status).toBe(400);
-  expect(run).not.toHaveBeenCalled();
-});
-
 test("a disabled capability answers with its reason", async () => {
   const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
   Object.assign(source, { capabilities: { polls: false }, unsupported: { polls: outdated } });

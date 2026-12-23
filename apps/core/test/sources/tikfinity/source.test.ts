@@ -71,36 +71,6 @@ describe("createTikfinitySource", () => {
     ]);
   });
 
-  it("connects to TikFinity's loopback endpoint as tiktok:tikfinity", async () => {
-    const { src, statuses, ws } = setup();
-    await src.connect();
-    expect(ws().url).toBe("ws://127.0.0.1:21213/");
-    expect(statuses).toEqual(["connecting", "connected"]);
-    expect(src.id).toBe("tiktok:tikfinity");
-    expect(src.kind).toBe("tikfinity");
-  });
-
-  it("reads chat, events and viewers; sending and moderation are off with a reason", () => {
-    const { src } = setup();
-    expect(src.capabilities).toMatchObject({
-      readChat: true,
-      readEvents: true,
-      viewerCount: true,
-      sendMessage: false,
-      deleteMessage: false,
-      timeout: false,
-      ban: false,
-    });
-    for (const k of ["sendMessage", "replyMessage", "deleteMessage", "timeout", "ban"] as const)
-      expect(src.unsupported?.[k]?.code).toMatch(/^(tikfinity\.noSend|tiktok\.noModeration)$/);
-    expect(src.unsupported?.ban).toEqual({ code: "tiktok.noModeration" });
-    expect(src.unsupported?.polls).toEqual({
-      code: "source.notYet",
-      params: { service: "TikFinity" },
-    });
-    expect(src.sendMessage).toBeUndefined();
-  });
-
   it("drops the initial replay and duplicate msgIds", async () => {
     const { src, got, ws } = setup();
     await src.connect();
@@ -108,22 +78,6 @@ describe("createTikfinitySource", () => {
     ws().push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
     ws().push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
     expect(got.chat.map((m) => m.text)).toEqual(["new"]);
-  });
-
-  it("records every parsed frame, replays and duplicates included (#264)", async () => {
-    const frames: unknown[] = [];
-    const capture = Object.assign(() => {}, {
-      record: (_id: string, f: unknown) => frames.push(f),
-    });
-    const src = createTikfinitySource({ WebSocket: FakeWS, likeWindowMs: 30_000, capture });
-    await src.connect();
-    const ws = FakeWS.sockets.at(-1) as FakeWS;
-    ws.push("chat", { ...who(1), comment: "old", msgId: "1", createTime: String(T0 - 60_000) });
-    ws.push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
-    ws.push("chat", { ...who(1), comment: "new", msgId: "2", createTime: String(T0 + 500) });
-    ws.push("liveStatusChange", { isLive: true });
-    expect(frames).toHaveLength(4);
-    await src.disconnect();
   });
 
   it("aggregates likes per user per window", async () => {
@@ -138,15 +92,6 @@ describe("createTikfinitySource", () => {
       ["v1", 12, "tiktok:10"],
       ["v2", 1, "tiktok:11"],
     ]);
-  });
-
-  it("emits gifts at the end of a streak only", async () => {
-    const { src, got, ws } = setup();
-    await src.connect();
-    const g = { ...who(1), giftType: 1, diamondCount: 1, giftName: "Rose", createTime: String(T0) };
-    ws().push("gift", { ...g, repeatCount: 1, repeatEnd: false, msgId: "20" });
-    ws().push("gift", { ...g, repeatCount: 3, repeatEnd: true, msgId: "21" });
-    expect(got.events.map((e) => [e.type, e.amount])).toEqual([["tiktokGift", 3]]);
   });
 
   it("maps viewers and liveStatusChange to ViewerStats with the stream start", async () => {

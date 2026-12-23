@@ -8,9 +8,6 @@ import {
   isAllowed,
   isCopyleft,
   type Pkg,
-  render,
-  replaceBlock,
-  sourceUrl,
 } from "../third-party-notices.ts";
 
 describe("isAllowed", () => {
@@ -22,10 +19,6 @@ describe("isAllowed", () => {
     "rejects %s",
     (expr) => expect(isAllowed(expr)).toBe(false),
   );
-  it("takes extra ids for one ecosystem", () => {
-    expect(isAllowed("MPL-2.0")).toBe(false);
-    expect(isAllowed("MPL-2.0", ["MPL-2.0"])).toBe(true);
-  });
 });
 
 describe("cargoDeps", () => {
@@ -87,20 +80,6 @@ describe("isCopyleft", () => {
   it.each(["MIT", "MIT OR GPL-3.0-only", "LGPL-3.0-only"])("does not flag %s", (expr) =>
     expect(isCopyleft(expr)).toBe(false),
   );
-});
-
-describe("sourceUrl", () => {
-  it.each([
-    [{ repository: "git+https://github.com/a/b.git" }, "https://github.com/a/b"],
-    [{ repository: { url: "git://github.com/a/b.git" } }, "https://github.com/a/b"],
-    [{ repository: "git@github.com:a/b.git" }, "https://github.com/a/b"],
-    [{ repository: "github:a/b" }, "https://github.com/a/b"],
-    [{ repository: "a/b" }, "https://github.com/a/b"],
-    [{ homepage: "https://x.dev" }, "https://x.dev"],
-    [{}, "https://www.npmjs.com/package/p"],
-  ])("%j → %s", (fields, url) => {
-    expect(sourceUrl({ name: "p", version: "1.0.0", ...fields })).toBe(url);
-  });
 });
 
 // A fake install: dir → package.json, plus "dir:dep" → resolved dir.
@@ -188,26 +167,5 @@ describe("checkLicenses", () => {
       "bad@1.0.0: license SSPL-1.0 is not in the allow-list",
       "packages/widget-sdk (MIT) depends on gpl@1.0.0 under GPL-3.0-only",
     ]);
-  });
-});
-
-describe("render and replaceBlock", () => {
-  it("renders a sorted table aligned like Biome's Markdown formatter", () => {
-    const table = render(
-      [{ name: "foo", version: "1.0.0", license: "MIT", url: "https://f" }],
-      true,
-    );
-    expect(table).toBe(
-      [
-        "| Package            | Version | License |",
-        "| ------------------ | ------- | ------- |",
-        "| [`foo`](https://f) | 1.0.0   | MIT     |",
-      ].join("\n"),
-    );
-    const doc = "# T\n<!-- x:start -->\nold\n<!-- x:end -->\nhand-written\n";
-    expect(replaceBlock(doc, "x", "new")).toBe(
-      "# T\n<!-- x:start -->\nnew\n<!-- x:end -->\nhand-written\n",
-    );
-    expect(() => replaceBlock("no markers", "x", "new")).toThrow(/x:start/);
   });
 });

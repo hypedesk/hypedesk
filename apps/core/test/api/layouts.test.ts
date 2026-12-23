@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { startApi } from "../../src/api/index.ts";
 import { layoutRoutes } from "../../src/api/layouts.ts";
-import { createBus } from "../../src/bus/index.ts";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
-import { SecretStore } from "../../src/secrets/index.ts";
 
 const layout = (name: string) => ({
   name,
@@ -64,20 +61,4 @@ test("activates, and deleting the active layout clears it", async () => {
   expect((await send("/a", "DELETE")).status).toBe(204);
   expect(await list()).toEqual({ active: null, layouts: [] });
   expect((await send("/a", "DELETE")).status).toBe(404);
-});
-
-test("the core API serves the routes when given a database", async () => {
-  const api = await startApi({ bus: createBus(), secrets: new SecretStore(), port: 0, db });
-  try {
-    const base = `http://127.0.0.1:${api.port}/api/layouts`;
-    const put = await fetch(`${base}/a`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(layout("Gaming")),
-    });
-    expect(put.status).toBe(204);
-    expect((await (await fetch(base)).json()).layouts).toHaveLength(1);
-  } finally {
-    await api.close();
-  }
 });

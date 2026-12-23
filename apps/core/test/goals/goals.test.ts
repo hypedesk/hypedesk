@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Goals (#310): counted from the deduplicated bus. Events come from the recorded/synthetic source fixtures
+// Goals (#310): counted from the deduplicated bus. The events are a few named source fixtures
 // (docs/fixtures.md), so a goal counts what the real normalizers emit.
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { DataSource, Goal, GoalMetric, StreamEvent } from "@hypedesk/shared";
-import { loadFixtures, type Normalize } from "@hypedesk/shared/testing";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { type Bus, createBus } from "../../src/bus/index.ts";
 import { type Db, openDb } from "../../src/db/index.ts";
@@ -11,16 +11,30 @@ import { createGoals, type Goals } from "../../src/goals/index.ts";
 import { normalize as streamerbot } from "../../src/sources/streamerbot/normalize.ts";
 import { normalize as tikfinity } from "../../src/sources/tikfinity/normalize.ts";
 
-const fixtureEvents = (dir: string, normalize: Normalize) =>
-  loadFixtures(fileURLToPath(new URL(`../sources/${dir}/fixtures`, import.meta.url)))
-    .flatMap((f) => [normalize(f.payload) ?? []].flat())
-    .filter((x): x is StreamEvent => "type" in x && "sourceId" in x && !("text" in x));
+const fixture = (path: string) =>
+  JSON.parse(
+    readFileSync(fileURLToPath(new URL(`../sources/${path}.json`, import.meta.url)), "utf8"),
+  );
+const sb = (name: string) => streamerbot(fixture(`streamerbot/fixtures/${name}`)) as StreamEvent[];
+const tt = (name: string) => tikfinity(fixture(`tikfinity/fixtures/${name}`), 0) as StreamEvent[];
 
-// Every fixture event, `.eventsub`/`.webhook` variants included: they share the event id, so the bus
-// drops the copies and each event counts once.
+const FOLLOWS = [...sb("Twitch.Follow"), ...sb("Kick.Follow"), ...tt("follow")];
+const TWITCH_SUB = sb("Twitch.Sub"); // 1 sub
+const KICK_SUB = sb("Kick.Subscription"); // 1 sub
+const GIFT_BOMB = sb("Twitch.GiftBomb"); // 5 gift subs
 const EVENTS = [
-  ...fixtureEvents("streamerbot", streamerbot),
-  ...fixtureEvents("tikfinity", (p) => tikfinity(p, 0)),
+  ...FOLLOWS,
+  ...TWITCH_SUB,
+  ...KICK_SUB,
+  ...GIFT_BOMB,
+  ...sb("Twitch.Cheer"), // 100 bits
+  ...sb("Kick.KicksGifted"), // 100 kicks
+  ...sb("Twitch.Raid"), // 42 viewers, counts as 1 raid
+  ...sb("Streamlabs.Donation"), // 10
+  ...sb("YouTube.SuperChat"), // 5
+  ...tt("like"), // 15 likes
+  ...tt("gift"), // 5 diamonds, 1 gift
+  ...tt("share"), // counts toward nothing
 ];
 
 /** A bus with one fake source per platform; `push` emits an event through it. */
@@ -71,15 +85,15 @@ const current = (id: string) => goals.list().find((g) => g.id === id)?.current;
 describe("counting (#310)", () => {
   test("each metric counts the fixture events once, across platforms", async () => {
     const metrics: Record<GoalMetric, number> = {
-      follows: 3, // Twitch, Kick, TikTok
-      subs: 20, // sub + resub + gift subs 1 and 3 (Kick), 1 and 5 (Twitch), membership + 5 gifted (YouTube)
+      follows: 3,
+      subs: 7, // 2 subs + 5 gifted
       bits: 100,
       likes: 15,
-      diamonds: 6, // TikTok gifts of 5 and 1
-      gifts: 17, // gift subs 4 (Kick) + 6 (Twitch), 5 gifted memberships, 2 TikTok gifts
-      donations: 74.25, // 69.25 from 8 donation services + a 5 Super Chat
+      diamonds: 5,
+      gifts: 6, // 5 gifted subs + 1 TikTok gift
+      donations: 15, // a donation and a Super Chat
       kicks: 100,
-      raids: 1, // one raid, whatever its viewers
+      raids: 1,
       manual: 0,
     };
     const ids = Object.fromEntries(
@@ -92,11 +106,11 @@ describe("counting (#310)", () => {
   });
 
   test("the platform filter keeps other platforms' events out", async () => {
-    const subs = await add("subs", ["twitch", "kick"]);
+    const subs = await add("subs", ["kick"]);
     const donations = await add("donations", ["youtube"]);
     const follows = await add("follows", ["tiktok"]);
     for (const e of EVENTS) push(e);
-    expect(current(subs.id)).toBe(14);
+    expect(current(subs.id)).toBe(1);
     expect(current(donations.id)).toBe(5); // only the Super Chat
     expect(current(follows.id)).toBe(1);
   });
@@ -112,26 +126,17 @@ describe("counting (#310)", () => {
   test("each count broadcasts the whole list; unrelated events don't", async () => {
     await add("follows");
     changes.length = 0;
-    const share = EVENTS.find((e) => e.type === "share") as StreamEvent;
-    push(share);
+    push(tt("share")[0] as StreamEvent);
     expect(changes).toEqual([]);
-    push(EVENTS.find((e) => e.type === "follow") as StreamEvent);
+    push(FOLLOWS[0] as StreamEvent);
     expect(changes).toHaveLength(1);
     expect(changes[0]?.[0]).toMatchObject({ metric: "follows", current: 1 });
   });
 });
 
 describe("editing and storage (#310)", () => {
-  test("create fills the defaults and validates", async () => {
-    expect(await add("likes")).toEqual({
-      id: expect.any(String),
-      title: "likes",
-      metric: "likes",
-      platforms: [],
-      target: 1000,
-      current: 0,
-      active: true,
-    });
+  test("create validates", async () => {
+    expect(await add("likes")).toMatchObject({ current: 0, active: true });
     await expect(goals.create({ title: "", metric: "likes", target: 10 })).rejects.toThrow();
     await expect(goals.create({ title: "x", metric: "likes", target: 0 })).rejects.toThrow();
   });

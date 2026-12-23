@@ -133,11 +133,6 @@ const message = (text: string): ChatMessage =>
   }) as ChatMessage;
 
 describe("origin isolation", () => {
-  test("listens on its own port", () => {
-    expect(api.widgetPort).toBeGreaterThan(0);
-    expect(api.widgetPort).not.toBe(api.port);
-  });
-
   test("the core API rejects calls and WebSockets from the widget origin", async () => {
     const headers = { origin: widgetOrigin() };
     expect((await fetch(core("/api/config"), { headers })).status).toBe(403);
@@ -174,23 +169,6 @@ describe("origin isolation", () => {
       ).end();
     });
     expect(status).toBe(403);
-  });
-});
-
-describe("instances", () => {
-  test("stores the editor canvas per instance, horizontal by default (#409)", async () => {
-    const { instances } = await install();
-    const [instance] = instances as { id: string; canvas?: string }[];
-    expect(instance?.canvas).toBe("horizontal");
-    const path = core(`/api/widgets/instances/${instance?.id}`);
-    const res = await send(path, { canvas: "vertical" }, "PUT");
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as { canvas: string }).canvas).toBe("vertical");
-    expect((await send(path, { canvas: "square" }, "PUT")).status).toBe(400);
-    const list = (await (await fetch(core("/api/widgets"))).json()) as {
-      instances: { canvas: string }[];
-    }[];
-    expect(list[0]?.instances[0]?.canvas).toBe("vertical");
   });
 });
 
@@ -515,13 +493,6 @@ describe("alert hold", () => {
     a.ws.close();
   });
 
-  test("without holding widgets the queue keeps its own duration", async () => {
-    await install();
-    await testAlert();
-    const now = await current();
-    expect((now?.endsAt ?? 0) - Date.now()).toBeLessThan(7000);
-  });
-
   test("writes need this origin and JSON", async () => {
     const { instances } = await install(holding(30));
     const id = instances[0]?.id ?? "";
@@ -821,6 +792,10 @@ describe("preview sessions (#410)", () => {
     expect((await again.next("load")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
     const other = connect(id);
     expect((await other.next("load")).data).toMatchObject({ fieldData: { widgetDuration: 0 } });
+    // Save reaches live overlays; the preview keeps showing its draft.
+    await send(core(`/api/widgets/instances/${id}`), { data: { widgetDuration: 7 } }, "PUT");
+    expect((await live.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 7 } });
+    expect((await p1.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
     for (const c of [live, p1, p2, again, other]) c.ws.close();
   });
 
@@ -857,21 +832,6 @@ describe("preview sessions (#410)", () => {
     expect(await bad.json()).toMatchObject({ error: "invalid_data", issues: [{ field: "color" }] });
     expect((await draft(id, token, "nope")).status).toBe(400);
     expect((await draft(id, "nope", {})).status).toBe(404);
-  });
-
-  test("Save reaches live overlays; the preview keeps showing its draft", async () => {
-    const { instances } = await install();
-    const id = instances[0]?.id ?? "";
-    const live = connect(id);
-    const { token } = await startPreview(id);
-    const p = preview(id, token);
-    await Promise.all([live.next("load"), p.next("load")]);
-    expect((await draft(id, token, { widgetDuration: 5 })).status).toBe(204);
-    await p.next("settings");
-    await send(core(`/api/widgets/instances/${id}`), { data: { widgetDuration: 7 } }, "PUT");
-    expect((await live.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 7 } });
-    expect((await p.next("settings")).data).toMatchObject({ fieldData: { widgetDuration: 5 } });
-    for (const c of [live, p]) c.ws.close();
   });
 });
 

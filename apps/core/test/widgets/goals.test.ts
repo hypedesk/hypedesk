@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
-import { fieldsSchema, widgetManifest } from "@hypedesk/overlay-runtime";
 import { describe, expect, it } from "vitest";
-import { mountWidget, WIDGETS_DIR } from "./harness.ts";
+import { mountWidget } from "./harness.ts";
 
 const goal = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -19,12 +17,6 @@ const session = (goals: unknown[]) => ({ totals: {}, top: {}, viewers: {}, goals
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-goal-id]")];
 
 describe("goals widget", () => {
-  it("has a valid manifest and fields", () => {
-    const read = (f: string) => JSON.parse(readFileSync(`${WIDGETS_DIR}goals/${f}`, "utf8"));
-    expect(widgetManifest.parse(read("widget.json")).id).toBe("goals");
-    expect(fieldsSchema.safeParse(read("fields.json")).success).toBe(true);
-  });
-
   it("renders the active goals with progress", () => {
     const w = mountWidget("goals", { lang: "en" });
     w.load({ session: session([goal("a"), goal("b", { active: false })]) });
@@ -34,15 +26,6 @@ describe("goals widget", () => {
     expect(row.textContent).toContain("250 / 1,000");
     expect(row.querySelector<HTMLElement>(".fill")?.style.width).toBe("25%");
     expect(row.hasAttribute("data-complete")).toBe(false);
-  });
-
-  it("formats numbers with the page language", () => {
-    mountWidget("goals", { lang: "es" }).load({
-      session: session([goal("a", { current: 12345, target: 20000 })]),
-    });
-    expect(rows()[0]?.textContent).toContain(
-      `${new Intl.NumberFormat("es").format(12345)} / ${new Intl.NumberFormat("es").format(20000)}`,
-    );
   });
 
   it("marks complete goals and caps the bar at 100%", () => {

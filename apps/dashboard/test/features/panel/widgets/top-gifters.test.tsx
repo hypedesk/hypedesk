@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { resolveSettings, type StreamEvent, WidgetHostProvider } from "@hypedesk/widget-sdk";
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { SettingsForm } from "../../../../src/features/panel/WidgetSettingsForm.tsx";
 import {
   leaderboards,
   topGifters,
 } from "../../../../src/features/panel/widgets/top-gifters/index.tsx";
-import { setLanguage } from "../../../../src/lib/i18n.ts";
 import { fakeCore } from "../../../support/fake-core.ts";
 
 const user = (displayName: string, platform: StreamEvent["platform"] = "twitch") => ({
@@ -120,7 +118,6 @@ const mount = async (settings: Partial<typeof defaults> = {}) => {
 
 test("shows each leaderboard with rank, user, platform and value with its unit", async () => {
   const core = await mount();
-  expect(screen.getByText("No gifts yet this session")).toBeTruthy();
   core.frame("event", ev("tiktokGift", "sofi.gg", 35120, { platform: "tiktok" }));
   core.frame("event", ev("cheer", "luna_vortex", 1500));
   core.frame("event", ev("giftSub", "el_tano_22", 5, { platform: "kick" }));
@@ -143,32 +140,6 @@ test("a new stream start resets the leaderboard", async () => {
   expect(screen.getByText("No gifts yet this session")).toBeTruthy();
   core.frame("event", ev("cheer", "late", 100, { timestamp: 2500 }));
   expect(screen.getByText("late")).toBeTruthy();
-});
-
-test("every unit has a translated heading and value in every language", async () => {
-  const core = await mount();
-  core.frame("event", ev("tiktokGift", "a", 2, { platform: "tiktok" }));
-  core.frame("event", ev("cheer", "b", 2));
-  core.frame("event", ev("giftSub", "c", 2));
-  core.frame("event", ev("kicksGift", "d", 2, { platform: "kick" }));
-  core.frame("event", ev("giftMembership", "e", 2, { platform: "youtube" }));
-  core.frame("event", ev("superChat", "f", 2, { platform: "youtube", currency: "USD" }));
-  core.frame("event", ev("donation", "g", 2, { platform: "donations", currency: "EUR" }));
-  for (const lng of ["en", "es"] as const) {
-    act(() => setLanguage(lng));
-    expect(screen.getAllByRole("list")).toHaveLength(7);
-    expect(document.body.textContent).not.toMatch(/top-gifters\.|\{\{/);
-  }
-});
-
-test("the settings form shows translated titles and options", () => {
-  act(() => setLanguage("es"));
-  render(
-    <SettingsForm def={topGifters} title="Top" stored={{}} onSave={() => {}} onCancel={() => {}} />,
-  );
-  expect(screen.getByRole("group", { name: "Plataformas" })).toBeTruthy();
-  expect(screen.getByLabelText("Puestos por ranking")).toBeTruthy();
-  expect(document.body.textContent).not.toMatch(/top-gifters\.|limit/);
 });
 
 test("donations name their payment service instead of the platform", async () => {

@@ -2,9 +2,7 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { App } from "../../src/app/App.tsx";
 import { ThemeSettings } from "../../src/features/settings/ThemeSettings.tsx";
-import { fakeCore } from "../support/fake-core.ts";
 import { fakeThemes } from "../support/fake-themes.ts";
 import { settle, stubClipboard } from "../support/helpers.ts";
 
@@ -34,7 +32,6 @@ test("lists the themes with the active one pressed and shows its JSON", async ()
   await setup();
   const card = screen.getByRole("button", { name: /Neutral/ });
   expect(card.getAttribute("aria-pressed")).toBe("true");
-  expect(card.textContent).toContain("active · official");
   expect(screen.getByText(/"accent": "#60A5FA"/)).toBeTruthy();
 });
 
@@ -102,32 +99,41 @@ test("refuses input over 256 KB before parsing it", async () => {
   expect(screen.getByRole("alert").textContent).toContain("larger than 256 KB");
 });
 
-test("a dropped .json file is previewed", async () => {
-  const fake = await setup();
-  const file = new File([night], "night.json", { type: "application/json" });
-  const zone = screen.getByText("Import theme").closest("div")?.parentElement as HTMLElement;
-  fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+const urlInput = () => screen.getByRole("textbox", { name: "Theme URL (https)" });
+async function loadFromUrl(fake: Awaited<ReturnType<typeof setup>>, status: number, reply: object) {
+  fake.replyToFetch(status, reply);
+  fireEvent.click(screen.getByRole("button", { name: "From URL" }));
+  fireEvent.change(urlInput(), { target: { value: "https://example.com/night.json" } });
+  fireEvent.click(screen.getByRole("button", { name: "Load" }));
   await settle();
-  expect(fake.themes.get().preview?.name).toBe("Night stream");
-});
+}
 
-test("the Paste button reads the clipboard", async () => {
+test.each([
+  [
+    "a dropped .json file",
+    () => {
+      const file = new File([night], "night.json", { type: "application/json" });
+      const zone = screen.getByText("Import theme").closest("div")?.parentElement as HTMLElement;
+      fireEvent.drop(zone, { dataTransfer: { files: [file] } });
+    },
+  ],
+  [
+    "the Paste button",
+    () => {
+      stubClipboard({ readText: async () => night });
+      fireEvent.click(screen.getByRole("button", { name: "Paste" }));
+    },
+  ],
+])("a theme from %s is previewed", async (_, importIt) => {
   const fake = await setup();
-  stubClipboard({ readText: async () => night });
-  fireEvent.click(screen.getByRole("button", { name: "Paste" }));
+  importIt();
   await settle();
   expect(fake.themes.get().preview?.name).toBe("Night stream");
 });
 
 test("From URL asks the core to fetch it, then validates and previews the text", async () => {
   const fake = await setup();
-  fake.replyToFetch(200, { text: night });
-  fireEvent.click(screen.getByRole("button", { name: "From URL" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Theme URL (https)" }), {
-    target: { value: "https://example.com/night.json" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Load" }));
-  await settle();
+  await loadFromUrl(fake, 200, { text: night });
   expect(fake.requests.at(-1)).toEqual({
     method: "POST",
     path: "/fetch",
@@ -136,14 +142,40 @@ test("From URL asks the core to fetch it, then validates and previews the text",
   expect(fake.themes.get().preview?.name).toBe("Night stream");
 });
 
-test("core fetch errors are translated", async () => {
-  const fake = await setup();
-  fake.replyToFetch(502, { error: "http_status", status: 404 });
-  fireEvent.click(screen.getByRole("button", { name: "From URL" }));
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "https://example.com/x" } });
-  fireEvent.click(screen.getByRole("button", { name: "Load" }));
+test.each([
+  [
+    "the clipboard is denied",
+    async () =>
+      stubClipboard({
+        readText: async () => {
+          throw new Error("denied");
+        },
+      }),
+  ],
+  [
+    "the clipboard holds something else",
+    async () => stubClipboard({ readText: async () => "{ nope" }),
+  ],
+])("the Paste button shows an alert, not Done, when %s", async (_, arrange) => {
+  await setup();
+  await arrange();
+  const paste = screen.getByRole("button", { name: "Paste" }) as HTMLButtonElement;
+  fireEvent.click(paste);
   await settle();
-  expect(screen.getByRole("alert").textContent).toBe("The server answered with HTTP 404.");
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(screen.queryByText("Done ✓")).toBeNull();
+  expect(paste.disabled).toBe(false);
+});
+
+test.each([
+  ["a theme that is not valid JSON", 200, { text: "{ nope" }, /JSON/],
+  ["a failed download", 502, { error: "http_status", status: 404 }, /HTTP 404/],
+])("From URL shows an alert and stays open for %s", async (_, status, reply, message) => {
+  const fake = await setup();
+  await loadFromUrl(fake, status, reply);
+  expect(screen.getByRole("alert").textContent).toMatch(message);
+  expect(screen.queryByText("Done ✓")).toBeNull();
+  expect(urlInput()).toBeTruthy();
 });
 
 test("clicking another installed theme activates it", async () => {
@@ -173,74 +205,6 @@ test("exports the active theme as a .json download", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Export current theme" }));
   expect(click).toHaveBeenCalledOnce();
   expect(JSON.parse((await blob?.text()) ?? "").name).toBe("Neutral");
-});
-
-test("the status bar shows the active theme's name", async () => {
-  const fake = fakeThemes();
-  render(<App host={fakeCore().host} coreAddress="" themes={fake.themes} />);
-  const status = screen.getByRole("contentinfo");
-  expect(within(status).getByText("Theme: Neutral")).toBeTruthy();
-  await act(async () => {
-    await fake.themes.install({ name: "Night stream", mode: "dark", tokens: {} });
-  });
-  expect(within(status).getByText("Theme: Night stream")).toBeTruthy();
-});
-
-test("Settings → Appearance → Theme holds the theme picker", async () => {
-  render(<App host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />);
-  fireEvent.click(screen.getByRole("link", { name: "Settings" }));
-  fireEvent.click(screen.getByRole("link", { name: "Theme" }));
-  expect(screen.getByRole("heading", { level: 1, name: "Theme" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Export current theme" })).toBeTruthy();
-});
-
-test("Apply is disabled and busy while it runs", async () => {
-  const fake = await setup();
-  pasteInto(night);
-  const apply = screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement;
-  fireEvent.click(apply);
-  expect(apply.disabled).toBe(true);
-  expect(apply.getAttribute("aria-busy")).toBe("true");
-  await settle();
-  expect(fake.themes.get().active).not.toBe("builtin:neutral");
-});
-
-test("a failed Paste keeps the alert and re-enables the button", async () => {
-  await setup();
-  stubClipboard({
-    readText: async () => {
-      throw new Error("denied");
-    },
-  });
-  const paste = screen.getByRole("button", { name: "Paste" }) as HTMLButtonElement;
-  fireEvent.click(paste);
-  await settle();
-  expect(screen.getByRole("alert")).toBeTruthy();
-  expect(paste.disabled).toBe(false);
-});
-
-test("pasting text that is not a theme ends the button in error, not Done", async () => {
-  await setup();
-  stubClipboard({ readText: async () => "{ nope" });
-  const paste = screen.getByRole("button", { name: "Paste" });
-  fireEvent.click(paste);
-  await settle();
-  expect(screen.getByRole("alert").textContent).toContain("JSON");
-  expect(screen.queryByText("Done ✓")).toBeNull();
-  expect(paste.nextElementSibling?.className).toContain("hd-action-error");
-});
-
-test("From URL with an invalid theme stays open and does not say Done", async () => {
-  const fake = await setup();
-  fake.replyToFetch(200, { text: "{ nope" });
-  fireEvent.click(screen.getByRole("button", { name: "From URL" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Theme URL (https)" }), {
-    target: { value: "https://example.com/night.json" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Load" }));
-  await settle();
-  expect(screen.queryByText("Done ✓")).toBeNull();
-  expect(screen.getByRole("textbox", { name: "Theme URL (https)" })).toBeTruthy();
 });
 
 test("the theme JSON is a scroll region reachable from the keyboard (#336)", async () => {

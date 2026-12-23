@@ -90,7 +90,6 @@ test("renders only that instance, with its settings, found in any stored layout 
   await wait();
   expect(screen.getByText("hi from settings")).toBeTruthy();
   expect(screen.queryByText("other")).toBeNull();
-  expect(document.querySelector(".hd-app, .dv-tab")).toBeNull();
 });
 
 test("is read-only: a widget editing its settings never writes the layout (#262)", async () => {

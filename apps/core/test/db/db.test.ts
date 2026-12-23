@@ -3,9 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sql } from "kysely";
+import { DatabaseSync } from "node:sqlite";
+import { Kysely, SqliteDialect, sql } from "kysely";
+import { type Migration, Migrator } from "kysely/migration";
 import { afterEach, describe, expect, test } from "vitest";
-import { openDb, settings } from "../../src/db/index.ts";
+import { type Database, openDb, settings } from "../../src/db/index.ts";
+import { migrations } from "../../src/db/migrations.ts";
 import { SECRET_NAMES } from "../../src/secrets/index.ts";
 
 const dirs: string[] = [];
@@ -19,38 +22,53 @@ afterEach(() => {
 });
 
 describe("openDb", () => {
-  test("migrates an empty database to every table", async () => {
-    const db = await openDb(":memory:");
-    const { rows } = await sql<{ name: string }>`
-      select name from sqlite_master where type = 'table' and name not like 'kysely_%'
-      and name not like 'sqlite_%' order by name`.execute(db);
-    expect(rows.map((r) => r.name)).toEqual([
-      "goals",
-      "installed_themes",
-      "layouts",
-      "sessions",
-      "settings",
-      "user_notes",
-    ]);
-    await db.destroy();
-  });
-
-  test("reopening a file keeps data and does not re-run migrations", async () => {
+  // A database left by an older release: only the first migration ran, and the user has data in it.
+  test("an older database opens with its layouts, settings and notes kept", async () => {
     const file = tempFile();
-    const first = await openDb(file);
-    await first
+    const raw = new DatabaseSync(file);
+    const old = new Kysely<Database>({
+      dialect: new SqliteDialect({
+        database: {
+          close: () => raw.close(),
+          prepare(query: string) {
+            const stmt = raw.prepare(query);
+            return {
+              reader: stmt.columns().length > 0,
+              all: (p: readonly unknown[]) => stmt.all(...(p as never[])),
+              run: (p: readonly unknown[]) => stmt.run(...(p as never[])),
+              iterate: (p: readonly unknown[]) => stmt.iterate(...(p as never[])),
+            };
+          },
+        },
+      }),
+    });
+    const first = { "0001_initial": migrations["0001_initial"] as Migration };
+    await new Migrator({
+      db: old,
+      provider: { getMigrations: async () => first },
+    }).migrateToLatest();
+    await old
       .insertInto("layouts")
       .values({ id: "gaming", name: "Gaming", data: "{}", updated_at: 1 })
       .execute();
-    await first.destroy();
+    await old
+      .insertInto("settings")
+      .values({ key: "ui.language", value: '"es"', updated_at: 1 })
+      .execute();
+    await old
+      .insertInto("user_notes")
+      .values({ platform: "twitch", user_id: "u1", body: "regular", created_at: 1, updated_at: 1 })
+      .execute();
+    await old.destroy();
 
-    const second = await openDb(file);
-    expect(await second.selectFrom("layouts").select("name").execute()).toEqual([
-      { name: "Gaming" },
+    const db = await openDb(file);
+    expect(await db.selectFrom("layouts").select("name").execute()).toEqual([{ name: "Gaming" }]);
+    expect(await settings(db).get("ui.language")).toBe("es");
+    expect(await db.selectFrom("user_notes").select("body").execute()).toEqual([
+      { body: "regular" },
     ]);
-    const migrations = await sql`select name from kysely_migration`.execute(second);
-    expect(migrations.rows).toHaveLength(2);
-    await second.destroy();
+    expect(await db.selectFrom("goals").selectAll().execute()).toEqual([]);
+    await db.destroy();
   });
 
   // Kysely runs each migration statement as its own commit. In the default rollback-journal mode

@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest";
 import "../../../../src/lib/i18n.ts";
 import { goLive } from "../../../../src/features/panel/widgets/go-live/index.tsx";
+import { mockApi as api } from "../../../support/panel.tsx";
 
 const KEY = "live_0123456789abcdefSECRETKEY";
 const idle = {
@@ -27,22 +28,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Mocked /api/golive: `routes["GET /status"]` etc. return JSON (or a Response). */
-function mockApi(routes: Record<string, unknown>) {
-  const calls: { route: string; body?: unknown }[] = [];
-  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-    const path = url.replace(/^\/api\/golive/, "").replace(/\?.*$/, "");
-    const route = `${init?.method ?? "GET"} ${path}`;
-    calls.push({ route, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
-    const reply = await (typeof routes[route] === "function"
-      ? (routes[route] as () => unknown)()
-      : routes[route]);
-    if (reply instanceof Response) return reply;
-    return reply === undefined ? new Response(null, { status: 204 }) : Response.json(reply);
-  });
-  vi.stubGlobal("fetch", fetch);
-  return calls;
-}
+const mockApi = (routes: Record<string, unknown>) => api(/^\/api\/golive/, routes);
 
 function setup() {
   const Widget = goLive.component;
@@ -200,14 +186,6 @@ test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
   await waitFor(() => expect(calls.map((c) => c.route)).toContain("POST /end"));
 });
 
-test("ended by the stream stopping: says so and that the target was restored", async () => {
-  mockApi({
-    "GET /status": { ...idle, ended: { at: 1, reason: "stream_stopped", restored: true } },
-  });
-  setup();
-  expect(await screen.findByText(/stream stopped.*restored/i)).toBeTruthy();
-});
-
 test("a pending restore is a status, followed until the target is restored (#514)", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   let pending = true;
@@ -326,35 +304,22 @@ test("search errors are still shown", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("Streamlabs replied 503: busy");
 });
 
-test("automatic sends no target, so the core picks the best one OBS has", async () => {
-  const calls = mockApi({ "GET /status": idle });
-  setup();
-  fireEvent.click(await screen.findByRole("button", { name: "Go live" }));
-  await waitFor(() =>
-    expect(calls.find((c) => c.route === "POST /start")?.body).not.toHaveProperty("target"),
-  );
-});
-
-test("a saved target that is no longer listed falls back to automatic", async () => {
-  const calls = mockApi({ "GET /status": { ...idle, lastTarget: "gone" } });
+test.each([
+  ["nothing saved: automatic, no target sent", null, "", undefined],
+  ["a saved target that is no longer listed falls back to automatic", "gone", "", undefined],
+  ["the last target used is preselected and sent", "obs-main", "obs-main", "obs-main"],
+])("%s", async (_name, lastTarget, shown, sent) => {
+  const calls = mockApi({ "GET /status": { ...idle, lastTarget } });
   setup();
   const target = (await screen.findByRole("combobox", {
     name: "Stream from",
   })) as HTMLSelectElement;
-  expect(target.value).toBe("");
+  expect(target.value).toBe(shown);
   fireEvent.click(screen.getByRole("button", { name: "Go live" }));
-  await waitFor(() =>
-    expect(calls.find((c) => c.route === "POST /start")?.body).not.toHaveProperty("target"),
-  );
-});
-
-test("the last target used is preselected", async () => {
-  mockApi({ "GET /status": { ...idle, lastTarget: "obs-main" } });
-  setup();
-  const target = (await screen.findByRole("combobox", {
-    name: "Stream from",
-  })) as HTMLSelectElement;
-  expect(target.value).toBe("obs-main");
+  await waitFor(() => {
+    const body = calls.find((c) => c.route === "POST /start")?.body as { target?: string };
+    expect(body.target).toBe(sent);
+  });
 });
 
 test("an unavailable target asks in a modal: copy and paste or cancel", async () => {

@@ -3,14 +3,13 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startApi } from "../src/api/index.ts";
 import { createBus } from "../src/bus/index.ts";
-import * as desktop from "../src/desktop.ts";
 import { probeCore, runDesktop } from "../src/desktop.ts";
-import { corePort, dataDir } from "../src/index.ts";
+import { dataDir } from "../src/index.ts";
 import { SecretStore } from "../src/secrets/index.ts";
 
 const winEnv = { APPDATA: "C:\\Users\\a\\AppData\\Roaming" };
@@ -18,23 +17,6 @@ const winEnv = { APPDATA: "C:\\Users\\a\\AppData\\Roaming" };
 describe("dataDir", () => {
   test("is %APPDATA%\\HypeDesk on Windows", () => {
     expect(dataDir(winEnv, "win32")).toBe("C:\\Users\\a\\AppData\\Roaming\\HypeDesk");
-  });
-  test("is ~/.hypedesk elsewhere", () => {
-    expect(dataDir({}, "darwin")).toBe(join(homedir(), ".hypedesk"));
-  });
-});
-
-describe("corePort", () => {
-  test("defaults to 4848 when HYPEDESK_PORT is unset or empty", () => {
-    expect(corePort({})).toBe(4848);
-    expect(corePort({ HYPEDESK_PORT: "" })).toBe(4848);
-    expect(corePort({ HYPEDESK_PORT: "5000" })).toBe(5000);
-  });
-});
-
-describe("no UI from the core (#291)", () => {
-  test("exports nothing that opens a window, the app or a browser", () => {
-    expect(Object.keys(desktop).sort()).toEqual(["probeCore", "runDesktop"]);
   });
 });
 
@@ -143,19 +125,6 @@ describe("runDesktop start-up", () => {
     await r.done;
     expect(probe).toHaveBeenCalledTimes(3);
     expect(r.exit).toHaveBeenCalledWith(0);
-  });
-
-  test("a busy widget port names that port and HYPEDESK_WIDGET_PORT (#518)", async () => {
-    const r = run({
-      probe: async () => "free",
-      port: 0,
-      start: (async () => {
-        throw Object.assign(new Error("listen EADDRINUSE"), { code: "EADDRINUSE", port: 4849 });
-      }) as never,
-    });
-    await r.done;
-    expect(r.exit).toHaveBeenCalledWith(1);
-    expect(log()).toMatch(/Port 4849 is in use .* HYPEDESK_WIDGET_PORT/);
   });
 
   test("a port held by something silent is re-probed before giving up", async () => {

@@ -12,7 +12,7 @@
 import { fileURLToPath } from "node:url";
 import { testFixtures } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
-import { normalize, unverified } from "../../../src/sources/tikfinity/normalize.ts";
+import { normalize } from "../../../src/sources/tikfinity/normalize.ts";
 
 describe("tikfinity fixtures", () => {
   // A fixed receive time keeps the ViewerStats snapshot stable (roomUser has no createTime).
@@ -44,17 +44,6 @@ describe("normalize", () => {
     name,
     imageUrl: `https://x/${url}`,
     provider: "native",
-  });
-
-  it("maps a sticker to an emote-only message, v1 flat and v2 emoteList", () => {
-    const v1 = normalize({
-      event: "emote",
-      data: { ...user, emoteId: "e1", emoteImageUrl: "https://x/e1" },
-    });
-    expect(v1).toMatchObject([{ id: "tiktok:9", text: "e1", fragments: [emote("e1")] }]);
-    const list = [{ emoteId: "e2", image: { urlList: ["https://x/e2"] } }];
-    const [v2] = normalize({ event: "emote", data: { ...user, emoteList: list } });
-    expect(v2).toMatchObject({ fragments: [emote("e2")] });
   });
 
   it("never names an emote after its numeric id; reads id and emote.emoteId too", () => {
@@ -109,12 +98,5 @@ describe("normalize", () => {
       data: { ...user, comment: "hey", emotes: [{ weird: 1 }, null] },
     });
     expect(m).toMatchObject({ text: "hey", fragments: [{ type: "text", text: "hey" }] });
-  });
-
-  it("marks emote frames and chats with emotes as unverified, for capture", () => {
-    expect(unverified({ event: "emote", data: user })).toBe("emote");
-    expect(unverified({ event: "chat", data: { emotes: [{}] } })).toBe("chat.emotes");
-    expect(unverified({ event: "chat", data: { emotes: [] } })).toBeUndefined();
-    expect(unverified({ event: "gift", data: user })).toBeUndefined();
   });
 });

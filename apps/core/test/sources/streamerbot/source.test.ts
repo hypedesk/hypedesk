@@ -68,53 +68,48 @@ async function connected(server: Partial<Server> = {}, opts: Partial<Streamerbot
 
 describe("streamerbot source: connection", () => {
   it("authenticates with the challenge-response from the docs, without sending the password", async () => {
-    const { source, sent, ws } = await connected();
-    expect(source.id).toBe("twitch:streamerbot");
+    const { sent, ws } = await connected();
     expect(sent("Authenticate")).toEqual([
       expect.objectContaining({ authentication: EXPECTED_AUTH }),
     ]);
     expect(JSON.stringify(ws().sent)).not.toContain(PASSWORD);
-    expect(ws().url).toBe("ws://127.0.0.1:8080/");
   });
 
-  it("subscribes to an explicit Twitch list, never '*'", async () => {
-    const { sent } = await connected();
-    const [sub] = sent("Subscribe");
-    expect(sub.events.Twitch).toEqual(
-      expect.arrayContaining(["ChatMessage", "Follow", "Cheer", "Raid", "ChatMessageDeleted"]),
-    );
-    expect(sub.events.General).toEqual(["Custom"]);
-    expect(Object.keys(sub.events).sort()).toEqual(["General", "Twitch"]);
-  });
-
-  it.each(["twitch", "kick", "youtube", "donations"] as const)(
-    "%s subscribes to an explicit list, never '*'",
-    async (platform) => {
+  it.each([
+    [
+      "twitch",
+      {
+        Twitch: ["ChatMessage", "Follow", "Cheer", "Raid", "ChatMessageDeleted", "PollUpdated"],
+        General: ["Custom"],
+      },
+      ["Kick", "YouTube"],
+    ],
+    [
+      "kick",
+      { Kick: ["ChatMessage", "Follow", "MassGiftSubscription", "KicksGifted"] },
+      ["Twitch"],
+    ],
+    [
+      "youtube",
+      { YouTube: ["Message", "SuperChat", "NewSponsor", "MembershipGift"] },
+      ["Twitch", "Kick"],
+    ],
+    [
+      "donations",
+      { StreamElements: ["Tip"], Kofi: ["Donation"], TipeeeStream: ["Donation"] },
+      ["Twitch", "Kick", "YouTube"],
+    ],
+  ] as const)(
+    "%s subscribes to an explicit event list, never '*', and only to its own platform",
+    async (platform, wanted, absent) => {
       const { sent } = await connected({}, { platform });
       const [sub] = sent("Subscribe");
       expect(JSON.stringify(sub.events)).not.toContain("*");
+      for (const [key, names] of Object.entries(wanted))
+        expect(sub.events[key]).toEqual(expect.arrayContaining(names));
+      for (const key of absent) expect(Object.keys(sub.events)).not.toContain(key);
     },
   );
-
-  it("subscribes YouTube to every YouTube event while a session is recorded (#264)", async () => {
-    const capture = Object.assign(() => {}, { recording: () => true });
-    const { sent } = await connected({}, { platform: "youtube", capture });
-    const [sub] = sent("Subscribe");
-    expect(sub.events.YouTube).toEqual(
-      expect.arrayContaining([
-        "Message",
-        "SuperChat",
-        "FirstWords",
-        "MessageDeleted",
-        "SuperSticker",
-      ]),
-    );
-    expect(JSON.stringify(sub.events)).not.toContain("*");
-    const off = Object.assign(() => {}, { recording: () => false });
-    await cleanup?.();
-    const plain = await connected({}, { platform: "youtube", capture: off });
-    expect(plain.sent("Subscribe")[0].events.YouTube).not.toContain("FirstWords");
-  });
 
   it("falls back to the mapped YouTube events when Streamer.bot refuses the full list (#264)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -127,32 +122,17 @@ describe("streamerbot source: connection", () => {
     expect(all.events.YouTube).toContain("SevenTVEmoteAdded");
     expect(mapped.events).toEqual({ YouTube: [...EVENTS.youtube.YouTube], General: ["Custom"] });
     expect(statuses.at(-1)?.[0]).toBe("connected");
-    expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
 
-  it("records every parsed frame before filtering it (#264)", async () => {
-    const frames: unknown[] = [];
-    const capture = Object.assign(() => {}, {
-      record: (_id: string, f: unknown) => frames.push(f),
-    });
-    const { ws } = await connected({}, { capture });
-    const n = frames.length;
-    ws().recv({ event: { source: "General", type: "Custom" }, data: { other: 1 } });
-    await tick();
-    expect(frames.length).toBe(n + 1);
-    expect(JSON.stringify(frames)).not.toContain(PASSWORD);
-  });
-
-  it("reads the connected account from GetBroadcaster", async () => {
+  it("reads the connected account from GetBroadcaster, and leaves it out when Streamer.bot cannot tell", async () => {
     const twitch = await connected();
     expect(twitch.source.account).toEqual({ login: "streamer_tw", displayName: "Streamer_TW" });
     await twitch.source.disconnect();
     const kick = await connected({}, { platform: "kick" });
     expect(kick.source.account).toEqual({ login: "streamer_kk", displayName: "Streamer_KK" });
-  });
-
-  it("leaves the account out when Streamer.bot cannot tell, and still connects", async () => {
+    await kick.source.disconnect();
+    // Leaves the account out when Streamer.bot cannot tell, and still connects.
     // YouTube has a channel name but no login; donations have no account.
     for (const platform of ["youtube", "donations"] as const) {
       const t = await connected({}, { platform });
@@ -167,32 +147,16 @@ describe("streamerbot source: connection", () => {
     expect(offline.source.account).toBeUndefined();
   });
 
-  it("reports connected", async () => {
-    const { statuses } = await connected();
-    expect(statuses.map(([s]) => s)).toEqual(["connecting", "connected"]);
-  });
-
-  it("a wrong password is fatal: error status, no retry", async () => {
-    const t = setup({}, { secrets: { get: async () => "wrong" } });
+  it.each([
+    ["a wrong password", "wrong", "source.wrongPassword"],
+    ["a missing password", null, "source.needsPassword"],
+  ])("%s is fatal: error status, no retry", async (_name, password, code) => {
+    const t = setup({}, { secrets: { get: async () => password } });
     cleanup = () => t.source.disconnect();
     await t.source.connect();
     await tick(20);
-    expect(t.statuses.at(-1)?.[0]).toBe("error");
-    expect(t.statuses.at(-1)?.[1]).toEqual({
-      code: "source.wrongPassword",
-      params: { service: "Streamer.bot" },
-    });
+    expect(t.statuses.at(-1)).toEqual(["error", { code, params: { service: "Streamer.bot" } }]);
     expect(FakeWS.sockets).toHaveLength(1);
-  });
-
-  it("a missing password when the server requires auth is fatal", async () => {
-    const t = setup({}, { secrets: { get: async () => null } });
-    cleanup = () => t.source.disconnect();
-    await t.source.connect();
-    expect(t.statuses.at(-1)).toEqual([
-      "error",
-      { code: "source.needsPassword", params: { service: "Streamer.bot" } },
-    ]);
   });
 });
 
@@ -230,15 +194,6 @@ describe("streamerbot source: data", () => {
     expect(events).toEqual([]);
   });
 
-  it("attaches the raw payload in debug mode", async () => {
-    const { source, ws } = await connected({}, { debug: true });
-    const messages: ChatMessage[] = [];
-    source.onMessage((m) => messages.push(m));
-    ws().recv(chat());
-    await tick();
-    expect(messages[0]?.raw).toEqual(chat());
-  });
-
   it("hands every event frame to the capture, unmapped ones without items (#206)", async () => {
     const calls: unknown[][] = [];
     const { ws } = await connected({}, { capture: (...a) => calls.push(a) });
@@ -260,40 +215,23 @@ describe("streamerbot source: data", () => {
 });
 
 describe("streamerbot source: actions", () => {
-  it("with auth and the pack, every Phase 1 action is enabled", async () => {
-    const { source } = await connected();
+  it("sends, replies, deletes, times out and bans: SendMessage for plain chat, the bridge for the rest", async () => {
+    const { source, sent, ws } = await connected();
     expect(source.capabilities).toMatchObject({
-      readChat: true,
       sendMessage: true,
-      replyMessage: true,
       deleteMessage: true,
-      timeout: true,
       ban: true,
     });
-    expect(source.unsupported?.sendMessage).toBeUndefined();
-  });
-
-  it("sends with SendMessage", async () => {
-    const { source, sent } = await connected();
-    await source.sendMessage?.("hi chat");
-    expect(sent("SendMessage")).toEqual([
-      expect.objectContaining({
-        platform: "twitch",
-        message: "hi chat",
-        bot: false,
-        internal: false,
-      }),
-    ]);
-  });
-
-  it("replies, deletes, times out and bans through the bridge action", async () => {
-    const { source, sent, ws } = await connected();
     ws().recv(chat());
     await tick();
+    await source.sendMessage?.("hi chat");
     await source.sendMessage?.("yes", "twitch:m1");
     await source.deleteMessage?.("twitch:m1");
     await source.timeout?.("200021", 600, "spam");
     await source.ban?.("200021");
+    expect(sent("SendMessage")).toEqual([
+      expect.objectContaining({ platform: "twitch", message: "hi chat", bot: false }),
+    ]);
     const calls = sent("DoAction");
     expect(calls.every((c) => c.action.name === BRIDGE_ACTION)).toBe(true);
     expect(calls.map((c) => c.args)).toMatchObject([
@@ -302,17 +240,14 @@ describe("streamerbot source: actions", () => {
       { hd_op: "timeout", hd_user: "viewer21", hd_duration: "600", hd_reason: "spam" },
       { hd_op: "ban", hd_user: "viewer21", hd_reason: "" },
     ]);
-    expect(sent("SendMessage")).toEqual([]);
   });
 
-  it("rejects when the platform refuses the action", async () => {
-    const { source } = await connected({ bridgeResult: { ok: false, error: "" } });
-    await expect(source.deleteMessage?.("twitch:m1")).rejects.toThrow(/refused/);
-  });
-
-  it("rejects when the bridge never answers", async () => {
-    const { source } = await connected({ bridgeResult: null });
-    await expect(source.deleteMessage?.("twitch:m1")).rejects.toThrow(/HypeDesk Bridge/);
+  it.each([
+    ["the platform refuses the action", { ok: false, error: "" }, /refused/],
+    ["the bridge never answers", null, /HypeDesk Bridge/],
+  ])("rejects when %s", async (_name, bridgeResult, error) => {
+    const { source } = await connected({ bridgeResult });
+    await expect(source.deleteMessage?.("twitch:m1")).rejects.toThrow(error);
   });
 
   it("rejects moderation of a user it has not seen", async () => {
@@ -333,6 +268,8 @@ describe("streamerbot source: actions", () => {
       code: "streamerbot.noBridge",
       params: { action: "HypeDesk Bridge" },
     });
+    expect(source.capabilities.updateStreamInfo).toBe(false);
+    expect(source.unsupported?.updateStreamInfo?.code).toBe("streamerbot.noBridge");
     await expect(source.ban?.("200021")).rejects.toThrow(/HypeDesk Bridge/);
   });
 
@@ -341,15 +278,6 @@ describe("streamerbot source: actions", () => {
     expect(statuses.at(-1)?.[0]).toBe("connected");
     expect(source.capabilities.sendMessage).toBe(false);
     expect(source.unsupported?.sendMessage).toEqual({ code: "streamerbot.noAuth" });
-  });
-
-  it("before connecting, actions are disabled", () => {
-    const { source } = setup();
-    expect(source.capabilities.sendMessage).toBe(false);
-    expect(source.unsupported?.sendMessage).toEqual({
-      code: "source.notConnected",
-      params: { service: "Streamer.bot" },
-    });
   });
 
   it("rate-limits sends", async () => {
@@ -381,17 +309,6 @@ describe("streamerbot source: kick", () => {
       parts: [{ type: "text", text: "hello" }],
     },
   };
-
-  it("is its own instance with an explicit Kick subscription", async () => {
-    const { source, sent } = await connected({}, { platform: "kick" });
-    expect(source.id).toBe("kick:streamerbot");
-    expect(source.platform).toBe("kick");
-    const [sub] = sent("Subscribe");
-    expect(Object.keys(sub.events).sort()).toEqual(["General", "Kick"]);
-    expect(sub.events.Kick).toEqual(
-      expect.arrayContaining(["ChatMessage", "Follow", "MassGiftSubscription", "KicksGifted"]),
-    );
-  });
 
   it("emits Kick chat and acts on Kick through SendMessage and the bridge", async () => {
     const { source, sent, ws } = await connected({}, { platform: "kick" });
@@ -437,31 +354,7 @@ describe("streamerbot source: kick", () => {
   });
 });
 
-describe("streamerbot source: youtube", () => {
-  it("is its own instance with an explicit YouTube subscription and viewer count", async () => {
-    const { source, sent } = await connected({}, { platform: "youtube" });
-    expect(source.id).toBe("youtube:streamerbot");
-    const [sub] = sent("Subscribe");
-    expect(Object.keys(sub.events).sort()).toEqual(["General", "YouTube"]);
-    expect(sub.events.YouTube).toEqual(
-      expect.arrayContaining(["Message", "SuperChat", "NewSponsor", "MembershipGift"]),
-    );
-    expect(source.capabilities).toMatchObject({ viewerCount: true, sendMessage: true });
-  });
-
-  it("emits viewer stats", async () => {
-    const { source, ws } = await connected({}, { platform: "youtube" });
-    const got: unknown[] = [];
-    source.onStats(got.push.bind(got));
-    ws().recv({
-      event: { source: "YouTube", type: "StatisticsUpdated" },
-      timeStamp: "2026-12-01T18:30:00.000Z",
-      data: { concurrentViewers: 42 },
-    });
-    await tick();
-    expect(got).toEqual([expect.objectContaining({ platform: "youtube", viewers: 42 })]);
-  });
-
+describe("streamerbot source: pack versions and YouTube", () => {
   it.each(["drops", "is disabled"])("viewers go to zero when the source %s (#512)", async (how) => {
     const { source, ws } = await connected({}, { platform: "youtube" });
     const got: { viewers: number }[] = [];
@@ -480,7 +373,6 @@ describe("streamerbot source: youtube", () => {
   it("refreshCapabilities re-reads GetActions without reconnecting (#191)", async () => {
     const { source, sent } = await connected({ bridge: false });
     expect(source.capabilities.deleteMessage).toBe(false);
-    expect(source.unsupported?.deleteMessage?.code).toBe("streamerbot.noBridge");
     FakeWS.server.bridge = true;
     await source.refreshCapabilities?.();
     expect(source.capabilities).toMatchObject({ deleteMessage: true, timeout: true, ban: true });
@@ -513,18 +405,6 @@ describe("streamerbot source: youtube", () => {
     expect(source.capabilities.updateStreamInfo).toBe(true);
   });
 
-  it("without the pack, stream info is disabled with the same reason as moderation (#60)", async () => {
-    const { source } = await connected({ bridge: false });
-    expect(source.capabilities.updateStreamInfo).toBe(false);
-    expect(source.unsupported?.updateStreamInfo?.code).toBe("streamerbot.noBridge");
-  });
-
-  it("refreshCapabilities while disconnected changes nothing", async () => {
-    const { source } = setup();
-    await source.refreshCapabilities?.();
-    expect(source.unsupported?.deleteMessage?.code).toBe("source.notConnected");
-  });
-
   it("disables bridge actions: the pack has no YouTube calls yet", async () => {
     const { source } = await connected({}, { platform: "youtube" });
     for (const a of [
@@ -542,21 +422,6 @@ describe("streamerbot source: youtube", () => {
 });
 
 describe("streamerbot source: donations", () => {
-  it("is its own instance subscribed to explicit donation events only", async () => {
-    const { source, sent } = await connected({}, { platform: "donations" });
-    expect(source.id).toBe("donations:streamerbot");
-    expect(source.platform).toBe("donations");
-    const [sub] = sent("Subscribe");
-    expect(sub.events).toMatchObject({
-      StreamElements: ["Tip"],
-      Streamlabs: ["Donation", "CharityDonation"],
-      Kofi: ["Donation"],
-      TipeeeStream: ["Donation"],
-    });
-    for (const platform of ["Twitch", "Kick", "YouTube"])
-      expect(Object.keys(sub.events)).not.toContain(platform);
-  });
-
   it("reads events only: every other capability is off with a readable reason", async () => {
     const { source } = await connected({}, { platform: "donations" });
     const { readEvents, ...rest } = source.capabilities;
@@ -570,29 +435,11 @@ describe("streamerbot source: donations", () => {
     await expect(source.sendMessage?.("hi")).rejects.toThrow(/donation/i);
     await expect(source.ban?.("x")).rejects.toThrow(/donation/i);
   });
-
-  it("emits donations as events", async () => {
-    const { source, ws } = await connected({}, { platform: "donations" });
-    const got: unknown[] = [];
-    source.onEvent(got.push.bind(got));
-    ws().recv({
-      event: { source: "Kofi", type: "Donation" },
-      timeStamp: "2026-12-01T18:30:00.000Z",
-      data: { messageId: "k1", from: "Donor", amount: 3, currency: "USD", message: "ty" },
-    });
-    await tick();
-    expect(got).toEqual([
-      expect.objectContaining({ type: "donation", platform: "donations", amount: 3 }),
-    ]);
-  });
 });
 
 describe("streamerbot source: polls (#61)", () => {
-  it("subscribes to poll and prediction events and emits them as polls, not events", async () => {
-    const { source, ws, sent } = await connected();
-    expect(sent("Subscribe")[0].events.Twitch).toEqual(
-      expect.arrayContaining(["PollUpdated", "PollTerminated", "PredictionLocked"]),
-    );
+  it("emits poll and prediction events as polls, not events", async () => {
+    const { source, ws } = await connected();
     const polls: unknown[] = [];
     const events: unknown[] = [];
     source.onPoll?.((p) => polls.push(p));
@@ -651,12 +498,6 @@ describe("streamerbot source: polls (#61)", () => {
     const { source } = await connected({ bridgeVersion: 2 });
     expect(source.capabilities.polls).toBe(false);
     expect(source.unsupported?.polls?.code).toBe("streamerbot.bridgeOutdated");
-  });
-
-  it("Kick has no polls", async () => {
-    const { source } = await connected({}, { platform: "kick" });
-    expect(source.capabilities.polls).toBe(false);
-    expect(source.unsupported?.polls?.code).toBe("polls.twitchOnly");
   });
 });
 

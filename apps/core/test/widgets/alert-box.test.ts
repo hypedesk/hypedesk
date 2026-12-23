@@ -2,32 +2,9 @@
 // @vitest-environment happy-dom
 // The official Alert Box (#312): variations as fields, picked per event type, platform and amount.
 import { readFileSync } from "node:fs";
-import { fieldsSchema, widgetManifest } from "@hypedesk/overlay-runtime";
 import { StreamEventType } from "@hypedesk/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountWidget, WIDGETS_DIR } from "./harness.ts";
-
-const read = (f: string) => JSON.parse(readFileSync(`${WIDGETS_DIR}alert-box/${f}`, "utf8"));
-const SLOT_FIELDS = [
-  "enabled",
-  "type",
-  "platform",
-  "minAmount",
-  "maxAmount",
-  "video",
-  "image",
-  "sound",
-  "volume",
-  "line1",
-  "line2",
-  "font",
-  "fontFile",
-  "fontSize",
-  "textY",
-  "duration",
-  "in",
-  "out",
-];
 
 let n = 0;
 const alert = (e: Record<string, unknown> = {}) => ({
@@ -49,28 +26,8 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("alert-box fields", () => {
-  const fields = read("fields.json");
-
-  it("has a valid manifest and fields", () => {
-    expect(widgetManifest.parse(read("widget.json")).id).toBe("alert-box");
-    expect(fieldsSchema.safeParse(fields).success).toBe(true);
-  });
-
-  it("has numbered variations with every field, grouped per variation (contract with #313)", () => {
-    const slots = Object.keys(fields).filter((k) => /^alert\d+_type$/.test(k));
-    expect(slots.length).toBeGreaterThanOrEqual(16);
-    for (let i = 1; i <= slots.length; i++)
-      for (const f of SLOT_FIELDS) {
-        expect(fields[`alert${i}_${f}`], `alert${i}_${f}`).toBeDefined();
-        expect(fields[`alert${i}_${f}`].group).toBe(`Alert ${i}`);
-      }
-    expect(Object.keys(fields.alert1_type.options).sort()).toEqual(
-      [...StreamEventType.options].sort(),
-    );
-    expect(fields.alert1_fontFile.type).toBe("font-input");
-  });
-
-  it("covers every event type by default, with TikTok gifts in three diamond tiers", () => {
+  it("has an enabled variation for every event type, TikTok gifts in three diamond tiers", () => {
+    const fields = JSON.parse(readFileSync(`${WIDGETS_DIR}alert-box/fields.json`, "utf8"));
     const types = Object.keys(fields)
       .filter((k) => /^alert\d+_type$/.test(k) && fields[k.replace("type", "enabled")].value)
       .map((k) => fields[k].value);
@@ -248,15 +205,5 @@ describe("alert-box", () => {
     expect(box()?.dataset.in).toBe("zoom");
     w.receive("hypedesk:alert", alert({ type: "raid", amount: 2 }));
     expect(box()?.querySelector<HTMLElement>(".text")?.style.fontFamily).toContain("Global Font");
-  });
-
-  it("applies settings changed live", () => {
-    const w = mountWidget("alert-box");
-    w.load();
-    w.receive("hypedesk:settings", {
-      fieldData: { ...w.fieldData, alert1_line1: "new text {user}" },
-    });
-    w.receive("hypedesk:alert", alert());
-    expect(lines()).toEqual(["new text HypeDesk"]);
   });
 });

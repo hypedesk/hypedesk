@@ -58,22 +58,19 @@ test("a media field keeps what is typed, commas and spaces included, and tidies 
   expect(input("Sounds").value).toBe("a.mp3");
 });
 
-test("a save the core rejects lists its reasons by field (#517)", async () => {
-  setup(async () => {
-    throw new CoreError("widget.invalidSettings", undefined, 400, {
+test.each([
+  [
+    new CoreError("widget.invalidSettings", undefined, 400, {
       issues: [{ field: "one", message: "no such file" }],
-    });
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
-  await settle();
-  expect(screen.getByRole("alert").textContent).toContain("Image: no such file");
-});
-
-test("a save that fails without field reasons says why (#517)", async () => {
+    }),
+    "Image: no such file",
+  ],
+  [new CoreError("json_required", undefined, 415), "code: json_required"],
+])("a save the core rejects says why: %#", async (error, shown) => {
   setup(async () => {
-    throw new CoreError("json_required", undefined, 415);
+    throw error;
   });
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
   await settle();
-  expect(screen.getByRole("alert").textContent).toContain("code: json_required");
+  expect(screen.getByRole("alert").textContent).toContain(shown);
 });

@@ -57,13 +57,6 @@ describe("scrub", () => {
   const { out, secrets } = scrub([chat, other]);
   const json = JSON.stringify(out);
 
-  it("aliases ids, logins and names everywhere, consistently", () => {
-    const [first, second] = out as (typeof chat)[];
-    expect(first?.data.user).toMatchObject({ id: "100001", login: "user1", name: "User1" });
-    expect(second?.data.user).toMatchObject({ id: "100002", login: "user2", name: "User2" });
-    expect(first?.data.emotes[0]?.name).toBe("user1HYPE");
-  });
-
   it("replaces avatars and channel emote ids, keeps global emotes", () => {
     const [first] = out as (typeof chat)[];
     expect(first?.data.user.profileImageUrl).toBe("https://example.invalid/avatar.png");

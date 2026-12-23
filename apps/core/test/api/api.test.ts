@@ -136,11 +136,8 @@ describe("binding and hardening", () => {
       expect(res.status).toBe(403);
     }
     expect(fake.source.sendMessage).not.toHaveBeenCalled();
-  });
-
-  test("accepts same-origin", async () => {
-    const res = await json("/api/actions/twitch/send", { text: "x" }, "POST", { origin: base });
-    expect(res.status).toBe(204);
+    const same = await json("/api/actions/twitch/send", { text: "x" }, "POST", { origin: base });
+    expect(same.status).toBe(204);
   });
 
   test("accepts only the explicitly allowed extra origins", async () => {
@@ -264,34 +261,22 @@ describe("streamerbot bridge pack (#191)", () => {
     ).toHaveBeenCalledOnce();
   });
 
-  test("check reports a missing pack, or no connection", async () => {
-    const noBridge = { code: "streamerbot.noBridge", params: { action: "HypeDesk Bridge" } };
+  test.each([
+    ["a missing pack", "deleteMessage", "streamerbot.noBridge"],
+    [
+      "an outdated pack, so the user imports it again (#60)",
+      "updateStreamInfo",
+      "streamerbot.bridgeOutdated",
+    ],
+  ] as const)("check reports %s", async (_, capability, code) => {
+    const status = { code, params: { action: "HypeDesk Bridge" } };
     Object.assign(fake.source, {
-      capabilities: caps({ deleteMessage: false }),
-      unsupported: { deleteMessage: noBridge },
+      capabilities: caps({ [capability]: false }),
+      unsupported: { [capability]: status },
     });
     expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
       installed: false,
-      status: noBridge,
-    });
-    Object.assign(fake.source, {
-      unsupported: { deleteMessage: { code: "source.notConnected" } },
-    });
-    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
-      installed: false,
-      status: { code: "source.notConnected", params: { service: "Streamer.bot" } },
-    });
-  });
-
-  test("check reports an outdated pack, so the user imports it again (#60)", async () => {
-    const outdated = { code: "streamerbot.bridgeOutdated", params: { action: "HypeDesk Bridge" } };
-    Object.assign(fake.source, {
-      capabilities: caps({ updateStreamInfo: false }),
-      unsupported: { updateStreamInfo: outdated },
-    });
-    expect(await (await json("/api/streamerbot/bridge/check", {})).json()).toEqual({
-      installed: false,
-      status: outdated,
+      status,
     });
   });
 
@@ -406,21 +391,10 @@ describe("websocket", () => {
     return { ws, frames };
   };
 
-  test("a status frame carries the connected account once the source knows it", async () => {
-    const { ws, frames } = await open();
-    Object.assign(fake.source, { account: { login: "streamer_tw", displayName: "Streamer_TW" } });
-    fake.emit(fake.subs.status, "connected");
-    await vi.waitFor(() => expect(frames).toHaveLength(2));
-    expect(frames[1]?.data).toMatchObject({
-      sourceId: "twitch:streamerbot",
-      account: { login: "streamer_tw", displayName: "Streamer_TW" },
-    });
-    ws.close();
-  });
-
-  test("a status frame carries the current capabilities and unsupported reasons", async () => {
+  test("a status frame carries the account, capabilities and unsupported reasons", async () => {
     const { ws, frames } = await open();
     Object.assign(fake.source, {
+      account: { login: "streamer_tw", displayName: "Streamer_TW" },
       capabilities: caps({ sendMessage: false }),
       unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });
@@ -429,6 +403,7 @@ describe("websocket", () => {
     expect(frames[1]?.data).toEqual({
       sourceId: "twitch:streamerbot",
       status: "connected",
+      account: { login: "streamer_tw", displayName: "Streamer_TW" },
       capabilities: caps({ sendMessage: false }),
       unsupported: { sendMessage: { code: "streamerbot.noAuth" } },
     });

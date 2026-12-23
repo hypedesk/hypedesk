@@ -50,16 +50,7 @@ function chatAndSelect(fake: ReturnType<typeof fakeHost>, over = {}) {
   });
 }
 
-test("until a user is selected, a centered hint says how to pick one (issue 352)", () => {
-  setup();
-  const hint = screen.getByText(
-    "Pick a message to see who wrote it: click it, or use ↑ ↓ and Enter.",
-  );
-  const empty = hint.closest(".hd-user-empty");
-  expect(empty?.querySelector("svg[aria-hidden='true']")).toBeTruthy();
-});
-
-test("shows the platform, roles, badges and recent messages, newest first", () => {
+test("shows the user, roles, badges and recent messages, newest first", () => {
   const fake = setup();
   chatAndSelect(fake, {
     user: {
@@ -80,21 +71,6 @@ test("shows the platform, roles, badges and recent messages, newest first", () =
     "hello 7",
     "hello 0",
   ]);
-});
-
-test("renders emotes in the recent messages, like the chat", () => {
-  const fake = setup();
-  const emote = {
-    type: "emote",
-    name: ":sticker:",
-    imageUrl: "https://x/s",
-    provider: "native",
-  } as const;
-  chatAndSelect(fake, { text: ":sticker:", fragments: [emote] });
-  const list = screen.getByRole("list", { name: "Recent messages" });
-  expect(within(list).getByRole("img", { name: ":sticker:" }).getAttribute("src")).toBe(
-    "https://x/s",
-  );
 });
 
 test("limits the recent messages to the setting", () => {
@@ -138,14 +114,10 @@ test("disables what the source can't do, with the translated reason", () => {
   const timeout = screen.getByRole("button", { name: "Timeout" }) as HTMLButtonElement;
   expect(timeout.disabled).toBe(true);
   const why = 'Import the "Mod" action pack into Streamer.bot to reply and moderate.';
-  expect(timeout.parentElement?.getAttribute("title")).toBe(why);
   expect(screen.getByText(`Timeout: ${why}`)).toBeTruthy();
   // No reason from the source: a generic one.
   const ban = screen.getByRole("button", { name: "Ban" }) as HTMLButtonElement;
   expect(ban.disabled).toBe(true);
-  expect(ban.parentElement?.getAttribute("title")).toBe(
-    "No connected source for this platform can do this.",
-  );
   for (const b of screen.getAllByRole("button", { name: "Delete message" }))
     expect((b as HTMLButtonElement).disabled).toBe(true);
 });

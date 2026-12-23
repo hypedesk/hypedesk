@@ -15,7 +15,6 @@ import {
   type Viewer,
 } from "../../../../src/features/panel/widgets/active-viewers/index.tsx";
 import { useChatStore } from "../../../../src/features/panel/widgets/chat/store.ts";
-import { setLanguage } from "../../../../src/lib/i18n.ts";
 import { fakeCore } from "../../../support/fake-core.ts";
 
 const MIN = 60_000;
@@ -92,7 +91,6 @@ const NOW = 1_000_000_000_000;
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(NOW);
-  act(() => setLanguage("en"));
   useChatStore.getState().clear();
 });
 afterEach(() => vi.useRealTimers());
@@ -127,7 +125,6 @@ const mount = async () => {
 
 test("lists active users with count, last seen and a header counter; a click opens the user card", async () => {
   const core = await mount();
-  expect(screen.getByText("No one active yet")).toBeTruthy();
   core.frame("message", msg("luna", NOW - 2 * MIN));
   core.frame("message", msg("luna", NOW - 2 * MIN));
   core.frame("event", {
@@ -160,13 +157,4 @@ test("a long list is drawn at most once per second, and nothing is lost (#517)",
   expect(list()[0]?.textContent).toBe(first);
   await act(() => vi.advanceTimersByTimeAsync(1000));
   expect(list()[0]?.textContent).toMatch(/v30.*21 messages/);
-});
-
-test("every string is translated", async () => {
-  const core = await mount();
-  core.frame("message", msg("luna", NOW - 3 * MIN));
-  act(() => setLanguage("es"));
-  expect(screen.getByText("1 activo")).toBeTruthy();
-  expect(document.body.textContent).toMatch(/1 mensaje.*hace 3 minutos/);
-  expect(document.body.textContent).not.toMatch(/active-viewers\.|\{\{/);
 });

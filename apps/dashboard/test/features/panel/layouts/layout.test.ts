@@ -64,22 +64,11 @@ describe("toDockview", () => {
     expect(children.map((c) => c.data.views)).toEqual([["metrics-1"], ["chat-1"], ["feed-1"]]);
   });
 
-  test("applies widget minSize as panel constraints and the widget name as title", () => {
+  test("applies widget minSize as panel constraints, and keeps unregistered widgets as panels", () => {
     const s = toDockview(gaming(), "desktop", SIZE, lookup);
-    expect(s.panels["chat-1"]).toMatchObject({
-      title: "Chat",
-      minimumWidth: 240,
-      minimumHeight: 200,
-    });
+    expect(s.panels["chat-1"]).toMatchObject({ minimumWidth: 240, minimumHeight: 200 });
     expect(s.panels["feed-1"]?.minimumWidth).toBeUndefined();
-    // Unregistered widget: still a panel, titled by its widget id.
-    expect(s.panels["metrics-1"]?.title).toBe("core.viewer-metrics");
-  });
-
-  test("keeps the active tab", () => {
-    const s = toDockview(gaming(), "dock", SIZE, lookup);
-    const group = (s.grid.root.data as { data: { activeView?: string } }[])[1];
-    expect(group?.data.activeView).toBe("chat-1");
+    expect(s.panels["metrics-1"]).toBeDefined();
   });
 
   test("flattens a child split with the same direction as its parent", () => {
@@ -193,15 +182,12 @@ describe("fromDockview", () => {
     });
   });
 
-  test("round-trips every context of the BRIEF example", () => {
+  test("every kind of layout survives dockview and back: contexts, nested splits, floating, active tab", () => {
     const layout = gaming();
     expect(roundTrip(layout, "desktop")).toEqual(layout);
     expect(roundTrip(layout, "dock")).toEqual(layout);
-  });
-
-  test("round-trips nested splits and floating groups", () => {
-    const layout = gaming();
-    layout.contexts.desktop = {
+    const nested = gaming();
+    nested.contexts.desktop = {
       root: {
         split: "row",
         children: [
@@ -218,16 +204,13 @@ describe("fromDockview", () => {
       },
       floating: [{ tabs: ["feed-1"], box: { x: 0.1, y: 0.25, width: 0.3, height: 0.5 } }],
     };
-    expect(roundTrip(layout, "desktop")).toEqual(layout);
-  });
-
-  test("a single tab group at the root round-trips", () => {
-    const layout = gaming();
-    layout.contexts.desktop = {
+    expect(roundTrip(nested, "desktop")).toEqual(nested);
+    const single = gaming();
+    single.contexts.desktop = {
       root: { tabs: ["chat-1", "feed-1"], active: "feed-1" },
       floating: [],
     };
-    expect(roundTrip(layout, "desktop")).toEqual(layout);
+    expect(roundTrip(single, "desktop")).toEqual(single);
   });
 
   test("saving a fallback context creates it without touching the others", () => {
@@ -288,30 +271,21 @@ describe("fromDockview", () => {
 });
 
 describe("resolveContext", () => {
-  test("the ?view parameter wins", () => {
+  test("the ?view parameter wins; width is only a fallback", () => {
     expect(resolveContext("?view=dock", 1920)).toBe("dock");
-    expect(resolveContext("?view=mobile", 1920)).toBe("mobile");
     expect(resolveContext("?view=desktop", 320)).toBe("desktop");
-  });
-
-  test("width is only a fallback", () => {
     expect(resolveContext("", 1280)).toBe("desktop");
     expect(resolveContext("?view=bogus", 390)).toBe("mobile");
   });
 });
 
 describe("adding instances (#39)", () => {
-  test("a new instance gets the next free <name>-<n> id and empty settings", () => {
+  test("a new instance gets the next free <name>-<n> id, and stays unplaced until a context uses it", () => {
     const { layout, id } = addInstance(gaming(), "core.chat");
     expect(id).toBe("chat-2");
     expect(layout.widgets[id]).toEqual({ widget: "core.chat", settings: {} });
     expect(addInstance(gaming(), "community.goal-bar").id).toBe("goal-bar-1");
-  });
-
-  test("only instances placed in no context are unplaced", () => {
-    const g = gaming();
-    expect(unplacedInstances(g)).toEqual([]);
-    const { layout, id } = addInstance(g, "core.chat");
+    expect(unplacedInstances(gaming())).toEqual([]);
     expect(unplacedInstances(layout)).toEqual([id]);
   });
 });

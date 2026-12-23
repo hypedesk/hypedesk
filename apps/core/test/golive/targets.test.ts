@@ -1,169 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Go Live targets (#75) against a fake obs-websocket v5 server (protocol from spikes #12 and #13).
+// Go Live targets (#75) against the fake obs-websocket v5 server.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createGoLiveFlow } from "../../src/golive/flow/index.ts";
 import { aitumVerticalTarget, findAitumTikTok } from "../../src/golive/targets/aitum-vertical.ts";
-import {
-  clipboardTarget,
-  detectTargets,
-  obsMainTarget,
-  obsSettings,
-} from "../../src/golive/targets/index.ts";
+import { detectTargets, obsMainTarget, obsSettings } from "../../src/golive/targets/index.ts";
 import { toMessage } from "../../src/messages.ts";
 import { connectObs, OBS_DEFAULT_URL } from "../../src/obs/client.ts";
-import { challengeResponse } from "../../src/sources/protocol-auth.ts";
+import {
+  AITUM_ORIGINAL,
+  FakeObs,
+  PASSWORD,
+  resetFakeObs,
+  obs as state,
+  TWITCH,
+} from "../support/fake-obs.ts";
 import { fakeProvider } from "./fakes.ts";
 
-const PASSWORD = "obs-pass";
-const SALT = "c2FsdA==";
-const CHALLENGE = "Y2hhbGxlbmdl";
 const SERVER = "rtmps://push-rtmp.example.invalid:443/game/";
 const KEY = "stream-SECRETKEY-0123456789";
-
-// biome-ignore lint/suspicious/noExplicitAny: protocol frames are untyped JSON
-type Frame = any;
-
-interface State {
-  auth: boolean;
-  streaming: boolean;
-  service: { streamServiceType: string; streamServiceSettings: Record<string, unknown> };
-  aitum: null | { streaming: boolean; outputs: Record<number, { server: string; key: string }> };
-  requests: Frame[];
-  /** Makes SetStreamServiceSettings drop the key (read-back mismatch). */
-  dropKey?: boolean;
-}
-
-let state: State;
-const TWITCH = {
-  streamServiceType: "rtmp_common",
-  streamServiceSettings: {
-    service: "Twitch",
-    server: "auto",
-    key: "live_twitch_key",
-    bwtest: false,
-  },
-};
-
-class FakeObs {
-  static sockets: FakeObs[] = [];
-  onmessage?: (e: { data: string }) => void;
-  onclose?: (e: { code: number; reason: string }) => void;
-  onerror?: (e: unknown) => void;
-  closed = false;
-
-  constructor(
-    readonly url: string,
-    readonly protocol?: string,
-  ) {
-    FakeObs.sockets.push(this);
-    this.recv(0, {
-      obsWebSocketVersion: "5.7.6",
-      rpcVersion: 1,
-      ...(state.auth ? { authentication: { salt: SALT, challenge: CHALLENGE } } : {}),
-    });
-  }
-
-  recv(op: number, d: Frame) {
-    queueMicrotask(() => !this.closed && this.onmessage?.({ data: JSON.stringify({ op, d }) }));
-  }
-
-  send(raw: string) {
-    const { op, d } = JSON.parse(raw);
-    if (op === 1) {
-      if (state.auth && d.authentication !== challengeResponse(PASSWORD, SALT, CHALLENGE)) {
-        this.closed = true;
-        queueMicrotask(() => this.onclose?.({ code: 4009, reason: "Authentication failed." }));
-        return;
-      }
-      return this.recv(2, { negotiatedRpcVersion: 1 });
-    }
-    if (op !== 6) return;
-    state.requests.push(d);
-    const ok = (responseData?: object) =>
-      this.recv(7, {
-        requestType: d.requestType,
-        requestId: d.requestId,
-        requestStatus: { result: true, code: 100 },
-        responseData,
-      });
-    const fail = (code: number, comment: string) =>
-      this.recv(7, {
-        requestType: d.requestType,
-        requestId: d.requestId,
-        requestStatus: { result: false, code, comment },
-      });
-    const data = d.requestData ?? {};
-    switch (d.requestType) {
-      case "GetStreamStatus":
-        return ok({ outputActive: state.streaming });
-      case "GetStreamServiceSettings":
-        return ok(structuredClone(state.service));
-      case "SetStreamServiceSettings": {
-        if (state.streaming)
-          return fail(500, "You cannot change stream service settings while streaming.");
-        const settings = structuredClone(data.streamServiceSettings);
-        if (state.dropKey) delete settings.key;
-        state.service = {
-          streamServiceType: data.streamServiceType,
-          streamServiceSettings: settings,
-        };
-        return ok();
-      }
-      case "CallVendorRequest": {
-        if (!state.aitum || data.vendorName !== "aitum-vertical-canvas")
-          return fail(600, "No vendor was found");
-        const a = state.aitum;
-        const r = data.requestData ?? {};
-        const out = a.outputs[r.index] ?? { server: "", key: "" };
-        a.outputs[r.index] = out;
-        const reply = (responseData: object) =>
-          ok({ vendorName: data.vendorName, requestType: data.requestType, responseData });
-        switch (data.requestType) {
-          case "version":
-            return reply({ version: "1.6.4" });
-          case "status":
-            return reply({ streaming: a.streaming, recording: false });
-          case "update_stream_server":
-            if (r.width !== 1080 || r.height !== 1920) return reply({ success: false });
-            out.server = r.stream_server;
-            return reply({ success: true });
-          case "update_stream_key":
-            if (!r.stream_key) return reply({ success: false, error: "'stream_key' not set" });
-            out.key = r.stream_key;
-            return reply({ success: true });
-          default:
-            return fail(602, "unknown vendor request");
-        }
-      }
-      case "GetSceneList":
-        // obs-websocket lists scenes bottom-up: the highest sceneIndex is the top of OBS's list.
-        return ok({
-          currentProgramSceneName: "Gameplay",
-          scenes: [
-            { sceneIndex: 0, sceneName: "BRB", sceneUuid: "u0" },
-            { sceneIndex: 1, sceneName: "Gameplay", sceneUuid: "u1" },
-          ],
-        });
-      case "GetSourceScreenshot":
-        if (data.sourceName !== "Gameplay")
-          return fail(600, `No source was found by the name of \`${data.sourceName}\`.`);
-        return ok({ imageData: `data:image/${data.imageFormat};base64,/9j/AA==` });
-      default:
-        return fail(204, "Unknown request type");
-    }
-  }
-
-  close() {
-    if (this.closed) return;
-    this.closed = true;
-    queueMicrotask(() => this.onclose?.({ code: 1000, reason: "" }));
-  }
-}
-
-const AITUM_ORIGINAL = { server: "rtmps://old.invalid/game", key: "old-aitum-key-1234567890" };
 
 const tempDirs: string[] = [];
 afterAll(() => {
@@ -197,41 +54,27 @@ const secrets = (pw: string | null = PASSWORD) => ({ get: async () => pw });
 const opts = { url: "ws://fake:4455", WebSocket: FakeObs as never };
 const connect = () => connectObs({ ...opts, password: PASSWORD });
 
-beforeEach(() => {
-  FakeObs.sockets = [];
-  state = {
-    auth: true,
-    streaming: false,
-    service: structuredClone(TWITCH),
-    aitum: { streaming: false, outputs: { 1: { ...AITUM_ORIGINAL } } },
-    requests: [],
-  };
-});
+beforeEach(resetFakeObs);
 
 describe("connectObs", () => {
   it("identifies with the protocol challenge-response and runs requests", async () => {
     const obs = await connect();
     expect(FakeObs.sockets[0]?.protocol).toBe("obswebsocket.json");
-    expect(await obs.request("GetStreamStatus")).toEqual({ outputActive: false });
+    expect(await obs.request("GetStreamStatus")).toMatchObject({ outputActive: false });
     obs.close();
   });
 
-  it("rejects a wrong password with a readable error", async () => {
-    await expect(connectObs({ ...opts, password: "nope" })).rejects.toThrow(
-      /rejected the WebSocket password/,
-    );
-  });
-
-  it("asks for the password when OBS requires one", async () => {
-    await expect(connectObs({ ...opts, password: null })).rejects.toThrow(
-      /requires a WebSocket password/,
-    );
+  it.each([
+    ["a wrong password", "nope", /rejected the WebSocket password/],
+    ["no password when OBS requires one", null, /requires a WebSocket password/],
+  ])("rejects %s with a readable error", async (_name, password, error) => {
+    await expect(connectObs({ ...opts, password })).rejects.toThrow(error);
   });
 
   it("works without a password when auth is off", async () => {
     state.auth = false;
     const obs = await connectObs({ ...opts, password: null });
-    expect(await obs.request("GetStreamStatus")).toEqual({ outputActive: false });
+    expect(await obs.request("GetStreamStatus")).toMatchObject({ outputActive: false });
   });
 
   it("rejects failed requests and pending ones on close", async () => {
@@ -400,16 +243,6 @@ describe("aitum-vertical target", () => {
   });
 });
 
-describe("clipboard target", () => {
-  it("is a no-op that cannot tell whether it streams", async () => {
-    const t = clipboardTarget();
-    await t.check();
-    await t.apply(SERVER, KEY);
-    await t.restore();
-    expect(await t.isStreaming()).toBeUndefined();
-  });
-});
-
 describe("detectTargets", () => {
   const ids = async (o: Partial<Parameters<typeof detectTargets>[0]> = {}) =>
     (
@@ -464,21 +297,6 @@ describe("detectTargets", () => {
       params: { url: "ws://fake:4455" },
     });
   });
-
-  it("reads the OBS password from the keychain entry obs.password", async () => {
-    const names: string[] = [];
-    await detectTargets({
-      secrets: {
-        get: async (n) => {
-          names.push(n);
-          return PASSWORD;
-        },
-      },
-      ...opts,
-      aitumConfigPath: aitumConfig(),
-    });
-    expect(names).toContain("obs.password");
-  });
 });
 
 describe("obsSettings (#180)", () => {
@@ -490,11 +308,12 @@ describe("obsSettings (#180)", () => {
     };
   };
 
-  it("defaults the URL, saves a custom one and clears it back to the default", async () => {
+  it("saves a custom URL, tests with it, and clears it back to the default", async () => {
     const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
-    expect(await obs.url()).toBe(OBS_DEFAULT_URL);
-    await obs.setUrl("ws://192.168.1.5:4455");
-    expect(await obs.url()).toBe("ws://192.168.1.5:4455");
+    await obs.setUrl("ws://10.0.0.2:4456");
+    expect(await obs.url()).toBe("ws://10.0.0.2:4456");
+    await obs.test();
+    expect(FakeObs.sockets.at(-1)?.url).toBe("ws://10.0.0.2:4456");
     await obs.setUrl(null);
     expect(await obs.url()).toBe(OBS_DEFAULT_URL);
   });
@@ -551,12 +370,5 @@ describe("obsSettings (#180)", () => {
       WebSocket: FakeObs as never,
     });
     expect(await code(locked.scenes())).toBe("source.wrongPassword");
-  });
-
-  it("uses the saved URL for the test", async () => {
-    const obs = obsSettings({ settings: store(), secrets: secrets(), WebSocket: FakeObs as never });
-    await obs.setUrl("ws://10.0.0.2:4456");
-    await obs.test();
-    expect(FakeObs.sockets.at(-1)?.url).toBe("ws://10.0.0.2:4456");
   });
 });

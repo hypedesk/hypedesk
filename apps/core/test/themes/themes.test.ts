@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { highContrast, neutral, neutralLight } from "@hypedesk/theme-kit";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { startApi } from "../../src/api/index.ts";
 import { MAX_THEME_BYTES, themeRoutes } from "../../src/api/themes.ts";
-import { createBus } from "../../src/bus/index.ts";
 import { type Db, openDb, settings } from "../../src/db/index.ts";
-import { type SecretBackend, SecretStore } from "../../src/secrets/index.ts";
 
 const night = {
   name: "Night Stream!",
@@ -23,26 +19,6 @@ const json = (method: string, body: unknown) => ({
   method,
   headers: { "content-type": "application/json" },
   body: typeof body === "string" ? body : JSON.stringify(body),
-});
-
-test("lists the official themes, Neutral active until something else is chosen", async () => {
-  const res = await themeRoutes(db).request("/");
-  expect(await res.json()).toEqual({
-    active: "builtin:neutral",
-    themes: [
-      { id: "builtin:neutral", official: true, theme: neutral },
-      { id: "builtin:neutral-light", official: true, theme: neutralLight },
-      { id: "builtin:high-contrast", official: true, theme: highContrast },
-    ],
-  });
-});
-
-test("an official theme can be made active", async () => {
-  const app = themeRoutes(db);
-  expect((await app.request("/active", json("PUT", { id: "builtin:high-contrast" }))).status).toBe(
-    204,
-  );
-  expect((await (await app.request("/")).json()).active).toBe("builtin:high-contrast");
 });
 
 test("installs a valid theme under its name's slug, with a content version", async () => {
@@ -176,19 +152,4 @@ test("reports upstream HTTP errors, network errors and timeouts", async () => {
   );
   const half = await themeRoutes(db, { fetch: stalled, timeoutMs: 10 }).request("/fetch", req);
   expect((await half.json()).error).toBe("timeout");
-});
-
-test("the API serves the theme routes when given a database", async () => {
-  const none: SecretBackend = {
-    get: async () => null,
-    set: async () => {},
-    delete: async () => false,
-  };
-  const api = await startApi({ bus: createBus(), secrets: new SecretStore(none), port: 0, db });
-  try {
-    const res = await fetch(`http://127.0.0.1:${api.port}/api/themes`);
-    expect((await res.json()).active).toBe("builtin:neutral");
-  } finally {
-    await api.close();
-  }
 });

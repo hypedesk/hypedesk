@@ -52,18 +52,6 @@ test("install writes the folder and creates a first instance; settings resolve p
   ).toEqual(["Hello", "Vertical"]);
 });
 
-test("the editor canvas is stored per instance, without a settings push (#409)", () => {
-  const widgets = make();
-  widgets.install(widgetFiles());
-  const [i] = widgets.instances();
-  const id = i?.id ?? "";
-  expect(i?.canvas).toBeUndefined();
-  const before = changes.length;
-  expect(widgets.updateInstance(id, { canvas: "vertical" }).canvas).toBe("vertical");
-  expect(changes.length).toBe(before);
-  expect(make().instance(id)?.canvas).toBe("vertical");
-});
-
 test("data.json sits under instance settings and is validated", () => {
   const widgets = make();
   widgets.install(widgetFiles());

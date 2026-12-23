@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { defineWidget } from "@hypedesk/widget-sdk";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { SettingsForm } from "../../../src/features/panel/WidgetSettingsForm.tsx";
-import { setLanguage } from "../../../src/lib/i18n.ts";
 
 const chat = defineWidget({
   id: "test.chat",
@@ -104,18 +103,6 @@ test("shows zod errors inline, refuses to save and focuses the first invalid fie
   expect(document.activeElement).toBe(label);
   fireEvent.change(label, { target: { value: "ok" } });
   expect(label.getAttribute("aria-invalid")).toBeNull();
-});
-
-test("error messages follow the UI language", () => {
-  act(() => setLanguage("es"));
-  setup();
-  const label = screen.getByRole("textbox", { name: "label" });
-  fireEvent.change(label, { target: { value: "far too long" } });
-  const error = document.getElementById(
-    label.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "",
-  );
-  expect(error?.textContent).toMatch(/Demasiado grande/);
-  expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
 });
 
 test("Cancel and Escape discard", () => {

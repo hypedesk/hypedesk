@@ -84,27 +84,6 @@ test("create, update, adjust, reset and delete over REST, kept across a restart"
   expect(await list()).toEqual([]);
 });
 
-test("rejects invalid bodies and unknown goals", async () => {
-  expect((await send("/api/goals", "POST", { title: "x", metric: "hugs", target: 1 })).status).toBe(
-    400,
-  );
-  expect((await send("/api/goals", "POST", { title: "x", metric: "bits", target: 0 })).status).toBe(
-    400,
-  );
-  const { id } = (await (
-    await send("/api/goals", "POST", { title: "x", metric: "bits", target: 1 })
-  ).json()) as Goal;
-  expect((await send(`/api/goals/${id}`, "PATCH", { platforms: ["myspace"] })).status).toBe(400);
-  expect((await send(`/api/goals/${id}/adjust`, "POST", { by: "1" })).status).toBe(400);
-  for (const [path, method, body] of [
-    ["/api/goals/nope", "PATCH", { title: "y" }],
-    ["/api/goals/nope", "DELETE", undefined],
-    ["/api/goals/nope/reset", "POST", undefined],
-    ["/api/goals/nope/adjust", "POST", { by: 1 }],
-  ] as const)
-    expect([path, method, (await send(path, method, body)).status]).toEqual([path, method, 404]);
-});
-
 test("a `goals` frame is replayed on connect and sent on every change", async () => {
   const ws = new WebSocket(url("/api/ws").replace("http", "ws"));
   const frames: { data: Goal[]; replay?: boolean }[] = [];

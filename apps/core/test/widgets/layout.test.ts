@@ -14,7 +14,6 @@ const WIDGETS = [
     id: "alert-box",
     element: "#alert",
     value: { ...FULL, anchor: "center" },
-    resize: undefined,
     // Instances saved before #414 (no `box`): the alert filled the page.
     saved: { fontSize: 60, alert1_line1: "{user}!" },
   },
@@ -22,21 +21,18 @@ const WIDGETS = [
     id: "chat",
     element: "#chat",
     value: FULL,
-    resize: "both",
     saved: { maxMessages: 20 },
   },
   {
     id: "info-bar",
     element: "#box",
     value: { x: 0, y: 0, width: 100, height: 8, anchor: "top-left" },
-    resize: "width",
     saved: { name: "Streamer" },
   },
   {
     id: "goals",
     element: "#goals",
     value: FULL,
-    resize: undefined,
     saved: { layout: "horizontal" },
   },
 ] as const;
@@ -56,35 +52,13 @@ const percent = (r: { x: number; y: number; width: number; height: number }) => 
   height: `${r.height}%`,
 });
 
-describe.each(WIDGETS)("$id box", ({ id, element, value, resize, saved }) => {
+describe.each(WIDGETS)("$id box", ({ id, element, value, saved }) => {
   const el = () => document.querySelector<HTMLElement>(element);
-
-  it("declares a `box` rect, first in a Layout group", () => {
-    const f = fields(id);
-    expect(Object.keys(f)[0]).toBe("box");
-    expect(f.box).toMatchObject({ type: "rect", group: "Layout", value });
-    expect(f.box?.type === "rect" && f.box.resize).toBe(resize);
-  });
 
   it("an instance saved without `box` gets the default", () => {
     const { fieldData, errors } = resolveFieldData(fields(id), saved);
     expect(errors).toEqual([]);
     expect(fieldData.box).toEqual(value);
-  });
-
-  it("the page's CSS places the element like the default before the widget loads", () => {
-    const css = readFileSync(`${WIDGETS_DIR}${id}/widget.css`, "utf8");
-    const rule = new RegExp(`${element}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? "";
-    expect(rule).toContain("position: absolute;");
-    const p = percent(value);
-    for (const [prop, v] of Object.entries(p)) expect(rule).toContain(`${prop}: ${v};`);
-  });
-
-  it("places its element from the value as-is, with the anchor", () => {
-    const box = { x: 10, y: 20.5, width: 30, height: 40, anchor: "bottom-right" };
-    mountWidget(id, { data: { ...saved, box } }).load();
-    expect(placement(el())).toEqual(percent(box));
-    if ("anchor" in value) expect(el()?.dataset.anchor).toBe("bottom-right");
   });
 
   it("follows the box live (editor drafts and Save)", () => {

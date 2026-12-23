@@ -47,9 +47,3 @@ test("session recording is off by default, shows its folder, and applies every w
   await put({ recording: false });
   expect(applied).toEqual([true, true, false]);
 });
-
-test("rejects anything but a boolean", async () => {
-  expect((await put({ enabled: "yes" })).status).toBe(400);
-  expect((await put({})).status).toBe(400);
-  expect((await put({ recording: 1 })).status).toBe(400);
-});

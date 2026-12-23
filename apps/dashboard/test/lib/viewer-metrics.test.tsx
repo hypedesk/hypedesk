@@ -22,13 +22,6 @@ async function setup() {
   return { core, panel: screen.getByRole("region", { name: "Viewer metrics" }) };
 }
 
-test("placeholders until the first stats arrive", async () => {
-  const { panel } = await setup();
-  expect(within(panel).getByTitle("Total viewers").textContent).toBe("—");
-  expect(within(panel).getByTitle("Uptime not available yet").textContent).toBe("--:--:--");
-  expect(within(panel).queryAllByRole("listitem")).toHaveLength(0);
-});
-
 test("viewers per platform in a fixed order and their total, with full numbers", async () => {
   const { core, panel } = await setup();
   core.frame("stats", { platform: "tiktok", viewers: 8100, updatedAt: 1 });

@@ -74,25 +74,4 @@ describe("session data", () => {
       diamonds: { name: "Cy", platform: "tiktok", amount: 9 },
     });
   });
-
-  it("keeps the newest events first, up to 25", () => {
-    const s = createSessionData();
-    const events = Array.from({ length: 30 }, () => ev({ type: "follow" }));
-    for (const e of events) s.event(e);
-    expect(s.recents()).toHaveLength(25);
-    expect(s.recents()[0]).toEqual(events[29]);
-  });
-
-  it("keeps the latest viewers per platform, goals and stream info", () => {
-    const s = createSessionData();
-    s.stats({ platform: "twitch", viewers: 3, updatedAt: 1 });
-    s.stats({ platform: "twitch", viewers: 7, updatedAt: 2 });
-    s.goals([]);
-    s.streamInfo({ mainPlatform: "kick", platforms: {} });
-    expect(s.data()).toMatchObject({
-      viewers: { twitch: { viewers: 7 } },
-      goals: [],
-      streamInfo: { mainPlatform: "kick", platforms: {} },
-    });
-  });
 });

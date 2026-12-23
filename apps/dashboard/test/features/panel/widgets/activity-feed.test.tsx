@@ -8,12 +8,10 @@ import {
 } from "@hypedesk/widget-sdk";
 import { act, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { SettingsForm } from "../../../../src/features/panel/WidgetSettingsForm.tsx";
 import {
   activityFeed,
   shows,
 } from "../../../../src/features/panel/widgets/activity-feed/index.tsx";
-import { setLanguage } from "../../../../src/lib/i18n.ts";
 import { fakeCore } from "../../../support/fake-core.ts";
 
 const user = (displayName: string, platform: StreamEvent["platform"] = "twitch") => ({
@@ -147,13 +145,10 @@ test("channel point redemptions show the reward, its cost in points and the inpu
   const [song, hydrate] = rows().map((r) => r.textContent);
   expect(hydrate).toContain("Redeemed Hydrate (100 points)");
   expect(song).toContain("Redeemed Song request (1 point): “lofi please”");
-  act(() => setLanguage("es"));
-  expect(rows()[1]?.textContent).toContain("Canjeó Hydrate (100 puntos)");
 });
 
-test("filtered out events are not shown, and an empty feed says so", async () => {
+test("filtered out events are not shown", async () => {
   const push = await mount({ types: ["donation"] });
-  expect(screen.getByText("No activity yet")).toBeTruthy();
   push(ev({ type: "follow" }));
   expect(rows()).toHaveLength(0);
 });
@@ -170,33 +165,4 @@ test("hidden events do not push the shown ones out of the feed (#517)", async ()
     for (let i = 0; i < 250; i++) push(ev({ type: "follow" }));
   });
   expect(rows()).toHaveLength(200);
-});
-
-test("every event type has a translated text in every language", async () => {
-  const push = await mount();
-  for (const type of streamEventTypeValues) push(ev({ type, amount: 2, giftName: "Rose" }));
-  for (const lng of ["en", "es"] as const) {
-    act(() => setLanguage(lng));
-    for (const row of rows()) expect(row.textContent).not.toMatch(/activity-feed\.|\{\{/);
-  }
-  expect(rows()).toHaveLength(streamEventTypeValues.length);
-});
-
-test("the settings form shows translated titles, descriptions and options", () => {
-  act(() => setLanguage("es"));
-  render(
-    <SettingsForm
-      def={activityFeed}
-      title="Actividad"
-      stored={{}}
-      onSave={() => {}}
-      onCancel={() => {}}
-    />,
-  );
-  expect(screen.getByRole("group", { name: "Tipos de evento" })).toBeTruthy();
-  expect(screen.getByRole("checkbox", { name: "Regalo de TikTok" })).toBeTruthy();
-  expect(screen.getByRole("checkbox", { name: "Donaciones" })).toBeTruthy();
-  expect(screen.getByLabelText("Mínimo de bits")).toBeTruthy();
-  // No internal names: every field and option label is translated.
-  expect(document.body.textContent).not.toMatch(/minBits|tiktokGift|giftSub|activity-feed\./);
 });

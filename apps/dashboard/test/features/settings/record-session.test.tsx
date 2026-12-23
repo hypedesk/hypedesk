@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import "../../../src/lib/i18n.ts";
 import {
   RecordingBadge,
   RecordSessionSettings,
 } from "../../../src/features/settings/RecordSession.tsx";
-import { settle, stubClipboard, withCore } from "../../support/helpers.ts";
+import { settle, withCore } from "../../support/helpers.ts";
 
 function fakeApi() {
   const state = { recording: false, puts: [] as unknown[] };
@@ -23,10 +23,8 @@ function fakeApi() {
   return { state, fetch: fetch as typeof globalThis.fetch };
 }
 
-test("the toggle records a session, warns about real people's data, and the badge follows it", async () => {
+test("the toggle records a session and the badge follows it", async () => {
   const api = fakeApi();
-  const writeText = vi.fn(async () => {});
-  stubClipboard({ writeText });
   render(
     <>
       <RecordingBadge />
@@ -35,7 +33,6 @@ test("the toggle records a session, warns about real people's data, and the badg
     withCore(api.fetch, "http://core"),
   );
   await settle();
-  expect(screen.getByText(/chat messages and names of real people/)).toBeTruthy();
   expect(screen.queryByRole("status", { name: /Recording/ })).toBeNull();
   const toggle = screen.getByRole("checkbox", { name: /Record session/ }) as HTMLInputElement;
   expect(toggle.checked).toBe(false);
@@ -45,9 +42,6 @@ test("the toggle records a session, warns about real people's data, and the badg
   expect(api.state.puts).toEqual([{ recording: true }]);
   expect(toggle.checked).toBe(true);
   expect(screen.getByRole("status", { name: /Recording/ })).toBeTruthy();
-  expect(screen.getAllByText("C:\\HD\\captures").length).toBeGreaterThan(0);
-  fireEvent.click(screen.getAllByRole("button", { name: /Copy/ })[0] as HTMLElement);
-  expect(writeText).toHaveBeenCalledWith("C:\\HD\\captures");
 
   fireEvent.click(toggle);
   await settle();
@@ -60,14 +54,4 @@ test("a failed load is shown, not swallowed", async () => {
   render(<RecordSessionSettings />, withCore(fetch, "http://core"));
   await settle();
   expect(screen.getByRole("alert")).toBeTruthy();
-});
-
-test("copying the folder without a clipboard selects the path and says so", async () => {
-  stubClipboard(undefined as unknown as Clipboard);
-  render(<RecordSessionSettings />, withCore(fakeApi().fetch, "http://core"));
-  await settle();
-  fireEvent.click(screen.getByRole("button", { name: "Copy folder path" }));
-  await settle();
-  expect(screen.getByText(/The text is selected/)).toBeTruthy();
-  expect(String(getSelection())).toBe("C:\\HD\\captures");
 });

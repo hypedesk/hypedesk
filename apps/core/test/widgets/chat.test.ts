@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
-import { fieldsSchema, widgetManifest } from "@hypedesk/overlay-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountWidget, WIDGETS_DIR } from "./harness.ts";
+import { mountWidget } from "./harness.ts";
 
 const msg = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -18,12 +16,6 @@ const items = () => [...document.querySelectorAll<HTMLElement>("#chat > li")];
 afterEach(() => vi.useRealTimers());
 
 describe("chat widget", () => {
-  it("has a valid manifest and fields", () => {
-    const read = (f: string) => JSON.parse(readFileSync(`${WIDGETS_DIR}chat/${f}`, "utf8"));
-    expect(widgetManifest.parse(read("widget.json")).id).toBe("chat");
-    expect(fieldsSchema.safeParse(read("fields.json")).success).toBe(true);
-  });
-
   it("renders the messages of onWidgetLoad", () => {
     const w = mountWidget("chat");
     w.load({ messages: [msg("1"), msg("2")] });

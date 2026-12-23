@@ -35,14 +35,6 @@ test("loads the resource on mount and parses it", async () => {
   expect(core.state.calls).toEqual(["GET /api/thing"]);
 });
 
-test("null loads nothing", async () => {
-  const core = fakeCore();
-  const result = mount(core, null);
-  await act(async () => {});
-  expect(result.current.data).toBeUndefined();
-  expect(core.state.calls).toEqual([]);
-});
-
 test("a failed load sets failed; a reload that works clears it", async () => {
   const core = fakeCore();
   core.state.down = true;

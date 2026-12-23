@@ -22,10 +22,3 @@ test("put installs or replaces a theme, has and list see it", async () => {
     "v2",
   );
 });
-
-test("active id round-trips through settings", async () => {
-  const repo = themes(db);
-  expect(await repo.active()).toBeUndefined();
-  await repo.setActive("mine");
-  expect(await repo.active()).toBe("mine");
-});

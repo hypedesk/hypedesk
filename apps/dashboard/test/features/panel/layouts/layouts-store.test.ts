@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Layout } from "@hypedesk/widget-sdk/layout";
+import { type Layout, validateLayout } from "@hypedesk/widget-sdk/layout";
 import { expect, test, vi } from "vitest";
 import { gaming } from "../../../../src/features/panel/layouts/presets.ts";
 import {
@@ -212,16 +212,11 @@ test("commit writes now and resolves once the core stored it, or rejects when re
   ).resolves.toBeUndefined();
 });
 
-test("add can prefix the new id, e.g. with the preset it comes from (#383)", () => {
-  const store = createLayoutStore({ preset: gaming });
-  expect(store.add(mod, false, "moderator")).toMatch(/^moderator-[\w-]+$/);
-});
-
-test("export adds $schema and validates", () => {
-  const json = JSON.parse(exportLayoutJson(gaming));
-  expect(Object.keys(json)[0]).toBe("$schema");
-  expect(json.$schema).toMatch(/layout\.schema\.json$/);
-  expect(json.name).toBe("Gaming");
+test("an exported layout imports back as the same layout (backup and sharing)", () => {
+  const result = validateLayout(exportLayoutJson(gaming));
+  // The exported file carries `$schema` for editors; everything else is the layout.
+  const { $schema: _, ...back } = result.ok ? result.layout : ({} as Layout);
+  expect(back).toEqual(gaming);
 });
 
 // --- Several clients (#517) ----------------------------------------------------------------------
@@ -259,22 +254,6 @@ test("a layout changed in another window shows up, and does not bounce back", as
   expect(core.stored.a).toEqual({ ...notes("from a"), name: "Renamed in b" });
   await wait(50);
   expect(core.writes).toEqual(["PUT a", "PUT a"]);
-});
-
-test("what did not change keeps its identity, also after the own echo", async () => {
-  const { a, b } = await windows({ a: gaming });
-  const [before, other] = [a.get().layouts.a as Layout, b.get().layouts.a as Layout];
-  const chat = before.widgets["chat-1"];
-  const next = {
-    ...before,
-    widgets: { ...before.widgets, "chat-1": { ...chat, settings: { x: 1 } } },
-  };
-  a.save("a", next as Layout);
-  await vi.waitFor(() => expect(b.get().layouts.a).toEqual(next));
-  await wait(30);
-  expect(a.get().layouts.a).toBe(next);
-  expect(b.get().layouts.a?.contexts).toBe(other.contexts);
-  expect(b.get().layouts.a?.widgets["feed-1"]).toBe(other.widgets["feed-1"]);
 });
 
 test("layouts added and removed in another window follow; each window keeps the one it shows", async () => {

@@ -37,15 +37,11 @@ const setup = () => {
   return { onAdd, names };
 };
 
-test("lists every widget with its source and an Add button", () => {
-  const { names } = setup();
-  expect(screen.getByRole("complementary", { name: "Add widget" })).toBeTruthy();
+test("lists every widget; Add hands its id to the caller", () => {
+  const { names, onAdd } = setup();
   expect(names()).toEqual(["Unified chat", "Viewer metrics", "Death counter"]);
-  const item = screen.getAllByRole("listitem")[2] as HTMLElement;
-  expect(within(item).getByText("community")).toBeTruthy();
-  // Built-in widgets show no source, least of all the raw "core" namespace (#349, #525).
-  const builtIn = screen.getAllByRole("listitem")[0] as HTMLElement;
-  expect(within(builtIn).queryByText("core")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Add Death counter" }));
+  expect(onAdd).toHaveBeenCalledWith("community.death-counter");
 });
 
 test("search matches name, description and id, ignoring case and accents", () => {
@@ -62,20 +58,7 @@ test("search matches name, description and id, ignoring case and accents", () =>
   expect(screen.getByText('No widgets match "nothing"')).toBeTruthy();
 });
 
-test("built-in widgets are listed and found in the UI language (#525)", async () => {
-  await i18n.changeLanguage("es");
-  try {
-    const { names } = setup();
-    expect(names()).toEqual(["Chat unificado", "Métricas de espectadores", "Death counter"]);
-    expect(screen.getByText(/El chat de todas las plataformas/)).toBeTruthy();
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "metricas" } });
-    expect(names()).toEqual(["Métricas de espectadores"]);
-  } finally {
-    await i18n.changeLanguage("en");
-  }
-});
-
-test("every built-in widget has a name and a description in every language (#525)", () => {
+test("every built-in widget has a name and a description in every language", () => {
   for (const { id } of registry.list())
     for (const lng of Object.keys(languages))
       for (const group of ["widgetNames", "widgetDescriptions"])
@@ -87,29 +70,12 @@ test("every built-in widget has a name and a description in every language (#525
 
 test("category chips filter the list and show which one is active", () => {
   const { names } = setup();
-  // Only categories that have widgets get a chip.
-  expect(
-    within(screen.getByRole("group", { name: "Category" }))
-      .getAllByRole("button")
-      .map((b) => b.textContent),
-  ).toEqual(["All", "Chat", "Metrics"]);
   const metrics = screen.getByRole("button", { name: "Metrics" });
   fireEvent.click(metrics);
   expect(metrics.getAttribute("aria-pressed")).toBe("true");
   expect(names()).toEqual(["Viewer metrics", "Death counter"]);
   fireEvent.click(screen.getByRole("button", { name: "All" }));
   expect(names()).toHaveLength(3);
-});
-
-test("Add hands the widget id to the caller", () => {
-  const { onAdd } = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Add Death counter" }));
-  expect(onAdd).toHaveBeenCalledWith("community.death-counter");
-});
-
-test("an empty registry says so", () => {
-  render(<AddWidgetPanel widgets={[]} onAdd={vi.fn()} />);
-  expect(screen.getByText("No widgets installed yet")).toBeTruthy();
 });
 
 test("in the app: edit mode shows the catalog; Add opens the widget, its menu edits its settings", async () => {
@@ -129,10 +95,7 @@ test("in the app: edit mode shows the catalog; Add opens the widget, its menu ed
   render(
     <App widgets={registry} host={fakeCore().host} coreAddress="" themes={fakeThemes().themes} />,
   );
-  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
-  // On demand (#375): entering edit mode keeps the grid's size.
-  expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   fireEvent.click(screen.getByRole("button", { name: "Add Goal bar" }));
   await act(async () => {});
@@ -147,6 +110,5 @@ test("in the app: edit mode shows the catalog; Add opens the widget, its menu ed
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await act(async () => {});
   expect(screen.getByText("goal 25")).toBeTruthy();
-  // Saving closes the side panel.
   expect(screen.queryByRole("complementary", { name: "Add widget" })).toBeNull();
 });

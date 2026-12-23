@@ -18,7 +18,7 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 
 1. **One issue → one branch → one PR that closes it** (`Closes #N`). Branch names: `feat/<short>`, `fix/<short>`, `docs/<short>`, `chore/<short>`, `spike/<short>`. When working in parallel, use one git worktree per issue.
 2. **Spec first (SDD):** the issue's acceptance criteria are the spec. If they are unclear or wrong, update the issue before coding. Any change to a decision in the BRIEF is proposed to the developer and approved before it is applied (§10).
-3. **Test first (TDD):** write the failing test, then the code. Source normalizers are tested against **recorded fixtures** (`spikes/*/fixtures/`, later `packages/*/test/fixtures/`), not against upstream docs, which proved inaccurate.
+3. **Test first (TDD), for behaviour a user would notice:** write the failing test, then the code. See [Tests](#tests) for what deserves one. Source normalizers are tested against **recorded fixtures** (`spikes/*/fixtures/`, later `packages/*/test/fixtures/`), not against upstream docs, which proved inaccurate.
 4. **Commits:** small and descriptive, and **always signed off** (`git commit -s`, DCO). Every new source file starts with an SPDX header (`AGPL-3.0-only` for the core, `MIT` for `widget-sdk`, `theme-kit`, `schemas`, `themes`).
 5. **Project board:** move the item through Status as the work progresses (see below). Merging a PR does **not** move it to Done automatically: move it yourself.
 6. **After each issue:** summarize in Spanish and wait for the developer. **Merge only when the developer says so** ("mergealo"). Use `gh pr merge <N> --merge --body ""` by default: without the empty body, the merge commit repeats the PR title and the changelog lists the change twice. Use **squash** when the branch history contains something that must not stay, such as personal data in an intermediate commit. Remote branches are deleted on merge.
@@ -38,6 +38,17 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 - **Avoid hotspot files across parallel branches.** `docs/BRIEF.md` changes only in dedicated `docs/` PRs. `docs/spikes.md` is the Phase 0 record; don't use it as a shared notes file.
 - Before opening a PR, merge or rebase the latest `main`. If a PR becomes unmergeable because another session merged first, resolve the conflict keeping both sides and re-check.
 - Line endings are LF everywhere (`.gitattributes`). Never commit CRLF churn.
+
+## Tests
+
+Few tests, each one worth its upkeep (#548). Before writing one, name the bug it would catch and what that bug does to the user. No answer, no test.
+
+- **Test:** a feature that stops working, lost data (layouts, notes, settings), a leaked secret or an open door, a platform message read wrong, recovery from errors and dropped connections, keyboard and screen reader access. A bug fix gets the test that would have caught it.
+- **Don't test:** styles, class names, exact markup, copy, constants, loading placeholders, what a library or a mock does, or a helper that a feature's test already runs.
+- **One behaviour, one test.** Look for an existing test to extend first. Prefer one test of a whole user action over one per step, and `test.each` over copies.
+- **No repeats across levels:** e2e proves that the parts work together, not every case again.
+- Shared fakes and setup go in `test/support/`. No real sleeps: use fake timers or `vi.waitFor`.
+- A change that removes a behaviour removes its tests. A test that breaks on a refactor without a bug is a candidate for deletion.
 
 ## UI feedback
 

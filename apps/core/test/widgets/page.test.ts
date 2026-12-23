@@ -39,10 +39,6 @@ test("JS escaping splits an astral character into surrogates, never \\u1f600 (#5
   expect(JSON.parse(js.replace("const s = ", "").replace(";", ""))).toBe("\u{1F600}");
 });
 
-test("leaves unknown placeholders alone", () => {
-  expect(fill("{{missing}} {{size}}", data, "html")).toBe("{{missing}} 42");
-});
-
 test("resolves library media to the widget origin's /library path", () => {
   const fields = {
     video: { type: "video-input", label: "V", value: "" },

@@ -1,55 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
 // Undo/redo of layout edits (#374), through the whole app.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { App } from "../../../src/app/App.tsx";
-import type { Layout } from "../../../src/features/panel/layouts/layout.ts";
-import { createLayoutStore } from "../../../src/features/panel/layouts/store.ts";
-import { fakeCore } from "../../support/fake-core.ts";
-import { fakeThemes } from "../../support/fake-themes.ts";
+import { edit, flush, savedLayout as layout, setupApp as setup } from "../../support/panel.tsx";
 
-const layout: Layout = {
-  name: "Saved",
-  widgets: {
-    "clock-1": { widget: "core.clock", settings: { format: "12h", seconds: true } },
-    "notes-1": { widget: "core.quick-notes", settings: {} },
-  },
-  contexts: {
-    desktop: {
-      root: {
-        split: "row",
-        children: [
-          { size: 0.5, tabs: ["clock-1"] },
-          { size: 0.5, tabs: ["notes-1"] },
-        ],
-      },
-    },
-  },
-};
-
-const flush = () => act(async () => {});
-
-async function setup() {
-  const core = fakeCore([]);
-  const store = createLayoutStore({ preset: layout });
-  render(
-    <App
-      host={core.host}
-      coreAddress="127.0.0.1:4848"
-      themes={fakeThemes().themes}
-      layouts={store}
-    />,
-  );
-  await flush();
-  const current = () => {
-    const s = store.get();
-    return s.layouts[s.active] as Layout;
-  };
-  return { current };
-}
-
-const edit = () => fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
 const removeClock = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Remove Clock" }));
   await flush();
@@ -115,17 +70,6 @@ test("outside edit mode the undo keys stay with the browser, and leaving edit mo
   expect(current()).toEqual(removed);
 });
 
-test("the shortcut help lists undo and redo", async () => {
-  await setup();
-  fireEvent.keyDown(window, { key: "?", code: "Slash", shiftKey: true });
-  const help = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
-  expect(help.textContent).toContain("Undo the last layout change");
-  expect(help.textContent).toContain("Redo the layout change");
-  const keys = [...help.querySelectorAll("kbd")].map((k) => k.textContent);
-  expect(keys).toContain("Ctrl/⌘+Z");
-  expect(keys).toContain("Ctrl/⌘+Shift+Z");
-});
-
 test("a move from the keyboard Move menu (#381) is undone like a drag", async () => {
   const { current } = await setup();
   edit();
@@ -156,34 +100,22 @@ test("adding a widget (#379) shows an Added toast whose Undo removes it", async 
   expect(screen.queryByText("Added Clock")).toBeNull();
 });
 
-test("removing every widget saves an empty layout with a watermark, undoable; its Add widget opens the catalog (#385)", async () => {
+test("removing every widget saves an empty layout; the empty grid's Add widget opens the catalog and fills it (#385)", async () => {
   const { current } = await setup();
   edit();
   await removeClock();
   fireEvent.click(screen.getByRole("button", { name: "Remove Quick notes" }));
   await flush();
-  expect(current().contexts.desktop.root).toEqual({ tabs: [] });
+  expect(current().contexts.desktop?.root).toEqual({ tabs: [] });
   expect(current().widgets).toEqual({});
-  expect(screen.getByText("No widgets")).toBeTruthy();
-  // Undo brings the last widget back, in place of the watermark.
-  expect(key(ctrlZ).defaultPrevented).toBe(true);
-  await flush();
-  expect(screen.queryByText("No widgets")).toBeNull();
-  expect(key(redoKeys).defaultPrevented).toBe(true);
-  await flush();
-  // Locked, the watermark still offers the catalog, which takes the keyboard focus.
+  // Locked, the empty grid still offers the catalog, which takes the keyboard focus.
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await flush();
-  const add = within(
-    screen.getByText("No widgets").closest(".hd-empty-layout") as HTMLElement,
-  ).getByRole("button", { name: "Add widget" });
-  fireEvent.click(add);
+  fireEvent.click(screen.getByRole("button", { name: "Add widget" }));
   await act(() => new Promise(requestAnimationFrame));
   const catalog = screen.getByRole("complementary", { name: "Add widget" });
   expect(document.activeElement).toBe(within(catalog).getByRole("searchbox"));
-  // Adding from the catalog fills the empty grid and is saved.
   fireEvent.click(within(catalog).getByRole("button", { name: "Add Clock" }));
   await flush();
-  expect(screen.queryByText("No widgets")).toBeNull();
   expect(Object.values(current().widgets).map((w) => w.widget)).toEqual(["core.clock"]);
 });

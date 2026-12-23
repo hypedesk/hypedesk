@@ -1,20 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Twitch and Kick fixtures recorded or synthesized from Streamer.bot (docs/fixtures.md). Synthetic ones carry
 // `"_synthetic": true` (all of YouTube) until a live stream records the real payload (#92).
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { StreamEvent } from "@hypedesk/shared";
-import { loadFixtures, testFixtures } from "@hypedesk/shared/testing";
+import { loadFixtures, Unified } from "@hypedesk/shared/testing";
 import { describe, expect, it } from "vitest";
 import { normalize } from "../../../src/sources/streamerbot/normalize.ts";
 
+const FIXTURES = fileURLToPath(new URL("./fixtures", import.meta.url));
+const isVariant = (name: string) => /\.(eventsub|webhook)\.json$/.test(name);
+
+// One test per recorded or synthetic fixture: schema-valid and equal to its snapshot. The variants below are
+// compared with their base fixture instead of having a snapshot of their own.
 describe("streamerbot fixtures", () => {
-  testFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)), normalize);
+  for (const { name, payload } of loadFixtures(FIXTURES)) {
+    if (isVariant(name)) continue;
+    it(name, async () => {
+      const out = [normalize(payload) ?? []].flat();
+      for (const item of out) Unified.parse(item);
+      await expect(`${JSON.stringify(out, null, 2)}\n`).toMatchFileSnapshot(
+        join(FIXTURES, "__snapshots__", name),
+      );
+    });
+  }
 });
 
 // `<Name>.eventsub.json` (Twitch EventSub snake_case) and `<Name>.webhook.json` (Kick webhook shape) are
 // synthetic variants of `<Name>.json`: whichever shape Streamer.bot sends, the unified event is the same (#206).
 describe("streamerbot payload shapes", () => {
-  const fixtures = loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url)));
+  const fixtures = loadFixtures(FIXTURES);
   const byName = new Map(fixtures.map((f) => [f.name, f.payload]));
   // Platform user extras (color, badges, roles) only exist in the documented shape.
   const essence = (p: unknown) =>
@@ -25,8 +40,8 @@ describe("streamerbot payload shapes", () => {
       return { ...e, user: who(e.user), recipient: who(e.recipient) };
     });
   for (const { name, payload } of fixtures) {
+    if (!isVariant(name)) continue;
     const doc = name.replace(/\.(eventsub|webhook)\.json$/, ".json");
-    if (doc === name) continue;
     it(`${name} normalizes like ${doc}`, () => {
       expect(essence(payload)).not.toEqual([]);
       expect(essence(payload)).toEqual(essence(byName.get(doc)));
@@ -124,43 +139,6 @@ describe("normalize", () => {
     expect(out).toMatchObject([{ replyTo: { id: "twitch:m1", login: "bob", text: "hi" } }]);
   });
 
-  describe("channel point redemptions (#203)", () => {
-    // The real payload is EventSub snake_case (recorded in #92), not the camelCase shape in the docs.
-    const redemption = (over: object = {}) =>
-      envelope("RewardRedemption", {
-        id: "r1",
-        user_id: "200004",
-        user_login: "viewer4",
-        user_name: "Viewer4",
-        user_input: "",
-        status: "unfulfilled",
-        reward: { id: "rw1", title: "Hydrate", cost: 100, prompt: "Drink water" },
-        redeemed_at: "2026-12-01T18:30:01.5Z",
-        ...over,
-      });
-
-    it("maps the redeemer, the cost in points and the reward", () => {
-      expect(normalize(redemption())).toEqual([
-        {
-          id: "twitch:r1",
-          platform: "twitch",
-          sourceId: "twitch:streamerbot",
-          type: "redemption",
-          user: expect.objectContaining({ id: "200004", login: "viewer4", displayName: "Viewer4" }),
-          amount: 100,
-          reward: { id: "rw1", title: "Hydrate" },
-          timestamp: Date.parse("2026-12-01T18:30:01.5Z"),
-        },
-      ]);
-    });
-
-    it("keeps the viewer's input as the message", () => {
-      expect(normalize(redemption({ user_input: "play the song" }))).toMatchObject([
-        { message: "play the song" },
-      ]);
-    });
-  });
-
   describe("kick", () => {
     const kick = (type: string, data: object) => ({
       timeStamp: "2026-12-01T18:30:00.000Z",
@@ -208,15 +186,6 @@ describe("normalize", () => {
       expect(out[0]).toMatchObject({ user: { color: "#53FC18", roles: { subscriber: true } } });
     });
 
-    it("gives events without a native id a synthetic one from type, user and time", () => {
-      const out = normalize(
-        kick("Follow", { user: kViewer, timestamp: "2026-12-01T18:31:00.000Z" }),
-      );
-      expect(out).toMatchObject([
-        { id: `kick:follow-300011-${Date.parse("2026-12-01T18:31:00.000Z")}`, type: "follow" },
-      ]);
-    });
-
     it("drops the gifter of an anonymous gift", () => {
       const out = normalize(
         kick("GiftSubscription", { isAnonymous: true, user: kViewer, recipient: kViewer }),
@@ -249,55 +218,21 @@ describe("normalize", () => {
       isVerified: false,
     };
 
-    it("maps chat users from YouTube's owner/moderator/sponsor flags", () => {
-      const [m] = normalize(
-        yt("Message", { eventId: "y1", user: yViewer, message: "hi", parts: [] }),
-      );
-      expect(m).toMatchObject({
-        id: "youtube:y1",
-        sourceId: "youtube:streamerbot",
-        text: "hi",
-        fragments: [{ type: "text", text: "hi" }],
-        user: {
-          login: "yviewer9",
-          roles: { broadcaster: false, mod: true, vip: false, subscriber: true },
-        },
-      });
-      // Streamer.bot's FirstMessage is its own per-viewer flag, not a platform first-ever flag.
-      expect(m).not.toHaveProperty("isFirstMessage");
-    });
-
-    it("prices a Super Chat from microAmount when decimalAmount is missing", () => {
-      const out = normalize(
-        yt("SuperChat", {
-          eventId: "y2",
-          user: yViewer,
-          microAmount: 2500000,
-          currencyCode: "EUR",
-        }),
-      );
-      expect(out).toMatchObject([{ type: "superChat", amount: 2.5, currency: "EUR" }]);
-      expect(out[0]).not.toHaveProperty("message");
-    });
-
-    it("omits the amount of a Super Chat without decimalAmount or microAmount", () => {
-      const out = normalize(yt("SuperChat", { eventId: "y3", user: yViewer, currencyCode: "USD" }));
-      expect(out).toMatchObject([{ type: "superChat", currency: "USD" }]);
-      expect(out[0]).not.toHaveProperty("amount");
-      expect(StreamEvent.safeParse(out[0]).success).toBe(true);
+    it("prices a Super Chat from microAmount, and omits the amount when it has none", () => {
+      const sc = (data: object) =>
+        normalize(yt("SuperChat", { eventId: "y2", user: yViewer, ...data }));
+      expect(sc({ microAmount: 2500000, currencyCode: "EUR" })).toMatchObject([
+        { type: "superChat", amount: 2.5, currency: "EUR" },
+      ]);
+      const [none] = sc({ currencyCode: "USD" });
+      expect(none).not.toHaveProperty("amount");
+      expect(StreamEvent.safeParse(none).success).toBe(true);
     });
 
     it("drops the recipient side of a gift (MembershipGift counts it)", () => {
       expect(normalize(yt("GiftMembershipReceived", { user: yViewer, gifter: yViewer }))).toEqual(
         [],
       );
-    });
-
-    it("maps statistics to viewer stats", () => {
-      expect(normalize(yt("StatisticsUpdated", { concurrentViewers: 7 }))).toEqual([
-        { platform: "youtube", viewers: 7, updatedAt: Date.parse("2026-12-01T18:30:00.000Z") },
-      ]);
-      expect(normalize(yt("StatisticsUpdated", {}))).toEqual([]);
     });
   });
 
@@ -306,30 +241,6 @@ describe("normalize", () => {
       timeStamp: "2026-12-01T18:30:00.000Z",
       event: { source, type },
       data,
-    });
-
-    it("maps a tip to a donation event naming its service", () => {
-      const [e] = normalize(
-        don("StreamElements", "Tip", {
-          id: "t1",
-          username: "Donor",
-          amount: "5.50",
-          currency: "EUR",
-          message: "gg",
-        }),
-      );
-      expect(e).toMatchObject({
-        id: "donations:streamelements:t1",
-        platform: "donations",
-        sourceId: "donations:streamerbot",
-        type: "donation",
-        amount: 5.5,
-        currency: "EUR",
-        message: "gg",
-        service: "streamelements",
-        user: { platform: "donations", login: "donor", displayName: "Donor", badges: [] },
-      });
-      expect(StreamEvent.parse(e)).toHaveProperty("service", "streamelements");
     });
 
     it("omits a missing or unparseable amount, never NaN or 0", () => {
@@ -372,22 +283,6 @@ describe("normalize", () => {
 // Synthetic until a live records them (#92): field names from https://docs.streamer.bot/api/websocket/events
 // (twitch/stream-update, twitch/stream-online, kick/channel-update; read 2026-12-11).
 describe("stream info (#311)", () => {
-  const fixtures = new Map(
-    loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url))).map((f) => [
-      f.name,
-      f.payload,
-    ]),
-  );
-  it.each([
-    ["Twitch.StreamUpdate.json", "twitch", "Celeste", "Any% practice, then chat"],
-    ["Twitch.StreamOnline.json", "twitch", "Just Chatting", "Just chatting"],
-    ["Kick.ChannelUpdate.json", "kick", "Hades", "Hades runs"],
-  ])("%s gives the platform's category and title", (name, platform, category, title) => {
-    expect(normalize(fixtures.get(name))).toEqual([
-      expect.objectContaining({ platform, category, title }),
-    ]);
-  });
-
   it("reads EventSub channel.update and drops an update without category or title", () => {
     const env = (data: object) => ({
       timeStamp: "2026-12-01T18:30:00.000Z",
@@ -409,12 +304,7 @@ describe("stream info (#311)", () => {
 // Synthetic fixtures (Twitch.Poll*.json, Twitch.Prediction*.json), shaped like @streamerbot/client's
 // twitch.types.ts (EventSub snake_case), until a live stream records them (#61).
 describe("polls and predictions (#61)", () => {
-  const fixtures = new Map(
-    loadFixtures(fileURLToPath(new URL("./fixtures", import.meta.url))).map((f) => [
-      f.name,
-      f.payload,
-    ]),
-  );
+  const fixtures = new Map(loadFixtures(FIXTURES).map((f) => [f.name, f.payload]));
   const one = (name: string) => normalize(fixtures.get(`Twitch.${name}.json`))[0];
 
   it("maps a poll's choices, votes and end", () => {

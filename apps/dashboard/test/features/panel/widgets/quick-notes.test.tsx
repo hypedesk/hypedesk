@@ -5,11 +5,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SettingsForm } from "../../../../src/features/panel/WidgetSettingsForm.tsx";
 import { quickNotes } from "../../../../src/features/panel/widgets/quick-notes/index.tsx";
-import { setLanguage } from "../../../../src/lib/i18n.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
-  act(() => setLanguage("en"));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -82,14 +80,7 @@ test("the settings form edits the notes in a multi-line field (#517)", () => {
     />,
   );
   const field = screen.getByRole("textbox", { name: "Text" }) as HTMLTextAreaElement;
-  expect(field.tagName).toBe("TEXTAREA");
   expect(field.value).toBe("one\ntwo");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(onSave).toHaveBeenCalledWith({ text: "one\ntwo" });
-});
-
-test("the label is translated", () => {
-  act(() => setLanguage("es"));
-  const { box } = mount();
-  expect(box.getAttribute("aria-label")).toBe("Notas rápidas");
 });

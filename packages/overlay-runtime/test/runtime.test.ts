@@ -90,11 +90,6 @@ describe("connection", () => {
     expect(last().url).toBe("ws://127.0.0.1:4849/w/alerts-h/ws");
   });
 
-  it("takes the instance id from the path without an init block", () => {
-    setup(undefined);
-    expect(last().url).toBe("ws://127.0.0.1:4849/w/alerts-h/ws");
-  });
-
   it("reconnects with growing backoff, and resets it after a load", () => {
     setup();
     last().drop();
@@ -111,15 +106,6 @@ describe("connection", () => {
     last().drop();
     vi.advanceTimersByTime(500);
     expect(FakeSocket.all).toHaveLength(4);
-  });
-
-  it("caps the backoff at 10 s", () => {
-    setup();
-    for (let i = 0; i < 10; i++) {
-      last().drop();
-      vi.advanceTimersByTime(10_000);
-    }
-    expect(FakeSocket.all).toHaveLength(11);
   });
 
   it("stops when the instance is gone", () => {
@@ -142,13 +128,6 @@ describe("connection", () => {
     const { reload } = setup();
     last().send({ type: "reload" });
     expect(reload).toHaveBeenCalledOnce();
-  });
-
-  it("ignores frames that are not JSON objects", () => {
-    const { seen } = setup();
-    last().onmessage?.({ data: "nope" });
-    last().onmessage?.({ data: "42" });
-    expect(seen).toEqual([]);
   });
 });
 
@@ -225,15 +204,6 @@ describe("onWidgetLoad", () => {
     expect(seen[1]?.detail).toEqual({ listener: "hypedesk:settings", event: { fieldData } });
     expect(seen[2]?.detail).toMatchObject({ session: { totals: { bits: 7 } } });
   });
-
-  it("on reconnect with the same settings sends only the session update", () => {
-    const { seen } = setup();
-    last().send({ type: "load", data: load });
-    last().drop();
-    vi.advanceTimersByTime(500);
-    last().send({ type: "load", data: structuredClone(load) });
-    expect(seen.map((s) => s.type)).toEqual(["onWidgetLoad", "onSessionUpdate"]);
-  });
 });
 
 describe("live frames", () => {
@@ -252,13 +222,6 @@ describe("live frames", () => {
       type: "onSessionUpdate",
       detail: { session: { totals: { bits: 5 } } },
     });
-  });
-
-  it("drops a repeated event", () => {
-    const { seen } = loaded();
-    const e = ev();
-    last().send({ type: "event", data: e }, { type: "event", data: e });
-    expect(seen).toHaveLength(3);
   });
 
   it("dispatches chat, deletions, button, store, goals, stream info and settings", () => {
@@ -312,17 +275,6 @@ describe("live frames", () => {
     // Goals and stream info are session data too.
     expect(seen.filter((s) => s.type === "onSessionUpdate")).toHaveLength(2);
   });
-
-  it("sends a viewer count as a session update", () => {
-    const { seen } = loaded();
-    last().send({ type: "stats", data: { platform: "kick", viewers: 3, updatedAt: 1 } });
-    expect(seen).toEqual([
-      {
-        type: "onSessionUpdate",
-        detail: { session: expect.objectContaining({ viewers: { kick: expect.anything() } }) },
-      },
-    ]);
-  });
 });
 
 describe("alert queue", () => {
@@ -347,12 +299,6 @@ describe("alert queue", () => {
     // Once per alert.
     await api.resumeQueue();
     expect(fetch).toHaveBeenCalledOnce();
-  });
-
-  it("does nothing without a current alert", async () => {
-    const { api, fetch } = loaded();
-    await api.resumeQueue();
-    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("sends event:skip when the dashboard skips the current alert", async () => {

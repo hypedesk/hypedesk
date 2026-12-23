@@ -54,18 +54,13 @@ test("a panel that shares its group splits off beside its own group", () => {
   expect(api.adjacentGroupInDirection).not.toHaveBeenCalled();
 });
 
-test("a panel alone in its group moves past the neighbouring group on that side", () => {
+test("a panel alone in its group moves past the neighbour on that side, or stays when there is none", () => {
   const g = group("g1", ["a"]);
   const left = group("g0", ["x"]);
   const panel = g.panels[0] as FakePanel;
-  const api = containerApi({ left });
-  expect(splitPanel(api as never, panel as never, "left")).toBe(true);
+  expect(splitPanel(containerApi({ left }) as never, panel as never, "left")).toBe(true);
   expect(panel.api.moveTo).toHaveBeenCalledWith({ group: left, position: "left" });
-});
-
-test("a panel alone at the edge has nowhere to go: no call, false", () => {
-  const g = group("g1", ["a"]);
-  const panel = g.panels[0] as FakePanel;
+  panel.api.moveTo.mockClear();
   const api = containerApi({});
   expect(splitTarget(api as never, panel as never, "right")).toBeUndefined();
   expect(splitPanel(api as never, panel as never, "right")).toBe(false);

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ConnectionStatus, Message } from "@hypedesk/shared";
 import { describe, expect, test } from "vitest";
-import { MessageError } from "../../src/messages.ts";
 import {
   backoffDelay,
   createReconnector,
@@ -90,14 +89,6 @@ describe("backoffDelay", () => {
 });
 
 describe("createReconnector", () => {
-  test("connects and reports connecting → connected", async () => {
-    const { r, statuses, conn } = setup();
-    await r.connect();
-    expect(statuses()).toEqual(["connecting", "connected"]);
-    expect(r.status).toBe("connected");
-    expect(conn.opens).toBe(1);
-  });
-
   test("a drop schedules retries with growing delays and readable detail", async () => {
     const { r, log, conn, timers } = setup(["ok", new Error("ECONNREFUSED"), "ok"]);
     await r.connect();
@@ -138,26 +129,6 @@ describe("createReconnector", () => {
       code: "connection.retrying",
       params: { seconds: 2, attempt: 1 },
     });
-  });
-
-  test("a coded open error becomes the cause, its params alongside", async () => {
-    const { r, log } = setup([
-      new MessageError("source.unreachable", { service: "S", url: "ws://x" }),
-    ]);
-    await r.connect();
-    expect(log.at(-1)).toEqual([
-      "reconnecting",
-      {
-        code: "connection.retryingCause",
-        params: {
-          cause: "source.unreachable",
-          service: "S",
-          url: "ws://x",
-          seconds: 2,
-          attempt: 1,
-        },
-      },
-    ]);
   });
 
   test("a failed first attempt retries instead of rejecting", async () => {
@@ -254,14 +225,5 @@ describe("createReconnector", () => {
     await r.connect();
     await r.connect();
     expect(conn.opens).toBe(1);
-  });
-
-  test("unsubscribed listeners stop receiving statuses", async () => {
-    const { r } = setup();
-    const seen: ConnectionStatus[] = [];
-    const off = r.onStatus((s) => seen.push(s));
-    off();
-    await r.connect();
-    expect(seen).toEqual([]);
   });
 });

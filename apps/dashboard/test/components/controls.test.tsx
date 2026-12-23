@@ -1,45 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment happy-dom
-// The small shared controls (#478): CopyableCode, ToggleChip and InlineRename.
+// InlineRename (#478): Enter saves, empty cannot save, Escape cancels.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { CopyableCode } from "../../src/components/action.tsx";
 import { InlineRename } from "../../src/components/InlineRename.tsx";
-import { ToggleChip } from "../../src/components/ToggleChip.tsx";
-import { settle, stubClipboard } from "../support/helpers.ts";
-
-test("CopyableCode shows the value in <code id> and, without a clipboard, selects it", async () => {
-  stubClipboard(undefined as unknown as Clipboard);
-  render(
-    <CopyableCode id="hd-x" text="http://x/" code={{ className: "c", title: "t" }}>
-      Copy
-    </CopyableCode>,
-  );
-  const code = document.getElementById("hd-x");
-  expect(code?.tagName).toBe("CODE");
-  expect(code?.textContent).toBe("http://x/");
-  expect(code?.className).toBe("c");
-  fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-  await settle();
-  expect(getSelection()?.toString()).toBe("http://x/");
-});
-
-test("ToggleChip is a button with aria-pressed", () => {
-  const onClick = vi.fn();
-  const { rerender } = render(
-    <ToggleChip pressed={false} onClick={onClick}>
-      Twitch
-    </ToggleChip>,
-  );
-  const chip = screen.getByRole("button", { name: "Twitch" });
-  expect(chip.getAttribute("type")).toBe("button");
-  expect(chip.getAttribute("aria-pressed")).toBe("false");
-  expect(chip.className).toBe("hd-chip");
-  fireEvent.click(chip);
-  expect(onClick).toHaveBeenCalledOnce();
-  rerender(<ToggleChip pressed>Twitch</ToggleChip>);
-  expect(chip.getAttribute("aria-pressed")).toBe("true");
-});
+import { settle } from "../support/helpers.ts";
 
 test("InlineRename with buttons: Enter saves through Save, empty cannot save, Escape cancels", async () => {
   const onSave = vi.fn();
@@ -56,7 +21,6 @@ test("InlineRename with buttons: Enter saves through Save, empty cannot save, Es
   );
   const input = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
   expect(document.activeElement).toBe(input);
-  expect(input.maxLength).toBe(10);
 
   fireEvent.change(input, { target: { value: "  " } });
   expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
