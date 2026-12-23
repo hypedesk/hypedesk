@@ -50,6 +50,21 @@ test("keeps only the newest MAX_MESSAGES, and a trimmed id can come back", () =>
   expect(state().messages.at(-1)?.id).toBe("twitch:m0");
 });
 
+test("a replayed row goes where its time says; live ones always at the end (#517)", () => {
+  const at = (n: number) => message(n);
+  const replay = { replay: true };
+  for (const n of [1, 3, 5]) state().add(at(n), replay);
+  // The core replays the events after the messages, whatever their time.
+  state().add(at(2), replay);
+  state().add(at(0), replay);
+  state().add(at(6), replay);
+  // Live, but from a source whose clock runs behind.
+  state().add(at(4));
+  expect(state().messages.map((m) => m.text)).toEqual(
+    [0, 1, 2, 3, 5, 6, 4].map((n) => `hello ${n}`),
+  );
+});
+
 test("selectors for the user card: recent messages of a user, newest first, and the selection", () => {
   for (let n = 0; n < 30; n++) state().add(message(n));
   const user = { platform: "twitch" as const, id: "u3" };

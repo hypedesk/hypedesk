@@ -11,8 +11,8 @@
         "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.3/HypeDesk-Setup-0.1.0-alpha.3.exe"
       },
       {
-        "name": "HypeDesk-Setup-0.1.0-alpha.3.exe.sig",
-        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.3/HypeDesk-Setup-0.1.0-alpha.3.exe.sig"
+        "name": "HypeDesk-Setup-0.1.0-alpha.3.exe.vsig",
+        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.3/HypeDesk-Setup-0.1.0-alpha.3.exe.vsig"
       }
     ]
   },
@@ -41,8 +41,8 @@
         "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.2/HypeDesk-Setup-0.1.0-alpha.2.exe"
       },
       {
-        "name": "HypeDesk-Setup-0.1.0-alpha.2.exe.sig",
-        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.2/HypeDesk-Setup-0.1.0-alpha.2.exe.sig"
+        "name": "HypeDesk-Setup-0.1.0-alpha.2.exe.vsig",
+        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.2/HypeDesk-Setup-0.1.0-alpha.2.exe.vsig"
       }
     ]
   },
@@ -58,8 +58,8 @@
         "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.1/HypeDesk-Setup-0.1.0-alpha.1.exe"
       },
       {
-        "name": "HypeDesk-Setup-0.1.0-alpha.1.exe.sig",
-        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.1/HypeDesk-Setup-0.1.0-alpha.1.exe.sig"
+        "name": "HypeDesk-Setup-0.1.0-alpha.1.exe.vsig",
+        "browser_download_url": "https://github.com/hypedesk/hypedesk/releases/download/v0.1.0-alpha.1/HypeDesk-Setup-0.1.0-alpha.1.exe.vsig"
       }
     ]
   }

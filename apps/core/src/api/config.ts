@@ -13,7 +13,8 @@ const SourceSelection = z.object({
   read: z.string().min(1).nullable().optional(),
   action: z.string().min(1).nullable().optional(),
 });
-const SecretName = z.enum(SECRET_NAMES);
+// The Go Live backup is the core's own (#533): no client sets or deletes it.
+const SecretName = z.enum(SECRET_NAMES).exclude(["golive.backup"]);
 const SecretValue = z.object({ value: z.string().min(1) });
 const StartupSelection = z.object({ enabled: z.array(z.string().min(1)).max(50) });
 
@@ -29,7 +30,7 @@ export function configRoutes({ bus, secrets, startup }: ConfigRouteDeps) {
 
   app.get("/config", async (c) => {
     const status: Record<string, "set" | "not set"> = {};
-    for (const name of SECRET_NAMES) status[name] = await secrets.status(name);
+    for (const name of SecretName.options) status[name] = await secrets.status(name);
     return c.json({
       sources: selection,
       secrets: { persistent: secrets.persistent, status },

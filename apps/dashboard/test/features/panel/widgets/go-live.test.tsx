@@ -143,6 +143,43 @@ test("the access detail and the last end error are translated from their codes",
   ).toBeTruthy();
 });
 
+test("a first load that fails is tried again, and its error goes away (#517)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let down = true;
+  mockApi({
+    "GET /status": () => (down ? new Response(null, { status: 500 }) : idle),
+  });
+  setup();
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  down = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.getByRole("button", { name: "Go live" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  // The first load that works pre-fills the form.
+  expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty("value", "Saved title");
+});
+
+test("while live, a failed poll shows its error until the next one works (#517)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let down = false;
+  const session = {
+    target: { id: "obs-main", label: "OBS main output" },
+    startedAt: Date.now(),
+    streaming: true,
+  };
+  mockApi({
+    "GET /status": () => (down ? new Response(null, { status: 500 }) : { ...idle, session }),
+  });
+  setup();
+  await screen.findByRole("button", { name: "End TikTok LIVE" });
+  down = true;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  down = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("live: target, elapsed time, start hint and End TikTok LIVE", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const startedAt = Date.now() - 65_000;
@@ -169,6 +206,43 @@ test("ended by the stream stopping: says so and that the target was restored", a
   });
   setup();
   expect(await screen.findByText(/stream stopped.*restored/i)).toBeTruthy();
+});
+
+test("a pending restore is a status, followed until the target is restored (#514)", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let pending = true;
+  mockApi({
+    "GET /status": () => ({
+      ...idle,
+      ended: pending
+        ? { at: 1, reason: "manual", restored: false, restorePending: true }
+        : { at: 1, reason: "manual", restored: true },
+    }),
+  });
+  setup();
+  const text = await screen.findByText(
+    /HypeDesk restores them as soon as OBS is open and not streaming/,
+  );
+  expect(text.getAttribute("role")).toBe("status");
+  pending = false;
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(text.textContent).toContain("The target was restored.");
+});
+
+test("a restore left by a crash says so and can be given up, after asking (#533)", async () => {
+  const confirm = vi.fn(() => true);
+  vi.stubGlobal("confirm", confirm);
+  const calls = mockApi({
+    "GET /status": {
+      ...idle,
+      ended: { at: 1, reason: "interrupted", restored: false, restorePending: true },
+    },
+  });
+  setup();
+  expect(await screen.findByText(/HypeDesk closed during your last TikTok LIVE/)).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Do not restore" })));
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(calls.map((c) => c.route)).toContain("POST /restore/discard");
 });
 
 test("clipboard target: copy panel with the key masked until Show", async () => {

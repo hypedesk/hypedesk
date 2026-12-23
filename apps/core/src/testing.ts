@@ -9,6 +9,7 @@ export { challengeResponse } from "./sources/protocol-auth.ts";
 export { BRIDGE_ACTION, createStreamerbotSource } from "./sources/streamerbot/index.ts";
 export { createTikfinitySource } from "./sources/tikfinity/index.ts";
 export { createUpdater } from "./update/index.ts";
+export { releaseStatement } from "./update/signature.ts";
 
 export const FIXTURES = {
   streamerbot: new URL("../test/sources/streamerbot/fixtures/", import.meta.url),

@@ -47,6 +47,7 @@ export const MESSAGE_CODES = [
   "golive.disabled",
   "golive.alreadyLive",
   "golive.sessionOpen",
+  "golive.restorePending", // {target}
   "golive.targetUnavailable", // {target}
   "golive.noTarget",
   "golive.obsOffline", // {url}
@@ -139,6 +140,8 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "golive.disabled": "TikTok Go Live is not enabled.",
   "golive.alreadyLive": "You are already live on TikTok: end that LIVE first.",
   "golive.sessionOpen": "A TikTok LIVE session is still open: end it first.",
+  "golive.restorePending":
+    "Your settings are not back in {{target}} yet since the last LIVE. If it is streaming, stop it and wait a few seconds. If it is not, you can still go live with Copy server and key.",
   "golive.targetUnavailable":
     "{{target}} is not available. Is OBS open and connected (Connections → OBS)? For Aitum Vertical, the plugin needs a TikTok output.",
   "golive.noTarget": "No place to stream to TikTok was found.",
@@ -174,7 +177,7 @@ export const MESSAGES_EN: Record<MessageCode, string> = {
   "obs.requestTimeout": "{{request}}: OBS did not answer within {{ms}} ms.",
   "obs.requestFailed": "{{request}}: {{code}} {{comment}}",
   "capture.saved":
-    "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere).",
+    "HypeDesk does not know the event {{event}} yet. A copy is in captures/{{file}} (data folder, never sent anywhere).",
   "update.none": "There is no update to install.",
   "update.downloadFailed": "Could not download the update. Check the connection and try again.",
   "update.badSignature":

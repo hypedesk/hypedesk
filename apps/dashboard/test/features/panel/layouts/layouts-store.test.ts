@@ -7,6 +7,7 @@ import {
   exportLayoutJson,
   sortedLayouts,
 } from "../../../../src/features/panel/layouts/store.ts";
+import { layoutCore } from "../../../support/layout-core.ts";
 
 const mod: Layout = { ...gaming, name: "Mod" };
 
@@ -221,4 +222,140 @@ test("export adds $schema and validates", () => {
   expect(Object.keys(json)[0]).toBe("$schema");
   expect(json.$schema).toMatch(/layout\.schema\.json$/);
   expect(json.name).toBe("Gaming");
+});
+
+// --- Several clients (#517) ----------------------------------------------------------------------
+
+/** Two windows on one core, both told of every write. */
+async function windows(stored: Record<string, Layout>, active = "a") {
+  const core = layoutCore(stored, active);
+  const open = async () => {
+    const store = createLayoutStore({
+      preset: gaming,
+      base: "http://core",
+      fetch: core.fetch,
+      saveDelay: 5,
+      retryDelay: 5,
+    });
+    core.clients.add(store.reload);
+    await store.load();
+    return store;
+  };
+  return { core, a: await open(), b: await open() };
+}
+const notes = (text: string): Layout => ({
+  ...gaming,
+  widgets: { ...gaming.widgets, "notes-1": { widget: "core.quick-notes", settings: { text } } },
+});
+
+test("a layout changed in another window shows up, and does not bounce back", async () => {
+  const { core, a, b } = await windows({ a: gaming, b: mod });
+  a.save("a", notes("from a"));
+  await vi.waitFor(() => expect(b.get().layouts.a).toEqual(notes("from a")));
+  // An edit in the second window builds on the first one's.
+  const mine = b.get().layouts.a as Layout;
+  b.save("a", { ...mine, name: "Renamed in b" });
+  await vi.waitFor(() => expect(a.get().layouts.a?.name).toBe("Renamed in b"));
+  expect(core.stored.a).toEqual({ ...notes("from a"), name: "Renamed in b" });
+  await wait(50);
+  expect(core.writes).toEqual(["PUT a", "PUT a"]);
+});
+
+test("what did not change keeps its identity, also after the own echo", async () => {
+  const { a, b } = await windows({ a: gaming });
+  const [before, other] = [a.get().layouts.a as Layout, b.get().layouts.a as Layout];
+  const chat = before.widgets["chat-1"];
+  const next = {
+    ...before,
+    widgets: { ...before.widgets, "chat-1": { ...chat, settings: { x: 1 } } },
+  };
+  a.save("a", next as Layout);
+  await vi.waitFor(() => expect(b.get().layouts.a).toEqual(next));
+  await wait(30);
+  expect(a.get().layouts.a).toBe(next);
+  expect(b.get().layouts.a?.contexts).toBe(other.contexts);
+  expect(b.get().layouts.a?.widgets["feed-1"]).toBe(other.widgets["feed-1"]);
+});
+
+test("layouts added and removed in another window follow; each window keeps the one it shows", async () => {
+  const { core, a, b } = await windows({ a: gaming });
+  const id = a.add(mod, true);
+  await vi.waitFor(() => expect(b.get().layouts[id]).toEqual(mod));
+  expect(a.get().active).toBe(id);
+  expect(b.get().active).toBe("a");
+  // The one it shows is gone: it falls back to another.
+  b.activate(id);
+  a.remove(id);
+  await vi.waitFor(() => expect(b.get().layouts[id]).toBeUndefined());
+  await vi.waitFor(() => expect(b.get().active).toBe("a"));
+  expect(core.writes.filter((w) => w.startsWith("PUT"))).toHaveLength(1);
+});
+
+test("another window's change never replaces an edit not saved yet", async () => {
+  const { core, a, b } = await windows({ a: gaming });
+  // Waiting for its delay while the other window saves.
+  a.save("a", notes("from a"));
+  await b.commit("a", { ...gaming, name: "From b" });
+  expect(a.get().layouts.a).toEqual(notes("from a"));
+  await vi.waitFor(() => expect(b.get().layouts.a).toEqual(notes("from a")));
+  expect(core.stored.a).toEqual(notes("from a"));
+
+  // Failing: the edit stays while the core is away and reaches it afterwards.
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  core.fail = 503;
+  a.save("a", notes("while down"));
+  await wait(20);
+  a.reload();
+  await wait(20);
+  expect(a.get().layouts.a).toEqual(notes("while down"));
+  core.fail = 0;
+  await vi.waitFor(() => expect(b.get().layouts.a).toEqual(notes("while down")));
+  error.mockRestore();
+});
+
+test("an edit the core refused stays when the layouts are read again", async () => {
+  const { core, a } = await windows({ a: gaming });
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  core.fail = 400;
+  a.save("a", notes("refused"));
+  await vi.waitFor(() => expect(a.get().saveMessage?.code).toBe("layoutSave.rejected"));
+  core.fail = 0;
+  a.reload();
+  await wait(20);
+  expect(a.get().layouts.a).toEqual(notes("refused"));
+  error.mockRestore();
+});
+
+test("a failed load says that nothing is saved and is tried again; offline edits stay as a copy", async () => {
+  const core = layoutCore({ gaming: { ...gaming, name: "Mine" }, b: mod }, "gaming");
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const store = createLayoutStore({
+    preset: gaming,
+    base: "http://core",
+    fetch: core.fetch,
+    saveDelay: 1,
+    retryDelay: 20,
+  });
+  core.fail = 500;
+  await store.load();
+  expect(store.get()).toMatchObject({
+    ready: true,
+    offline: true,
+    saveMessage: { code: "layoutSave.offline" },
+  });
+  store.save("gaming", notes("typed offline"));
+  await wait(10);
+  core.fail = 0;
+  await vi.waitFor(() => expect(store.get().offline).toBe(false));
+  expect(store.get().saveMessage).toBeUndefined();
+  expect(store.get().active).toBe("gaming");
+  expect(store.get().layouts.gaming?.name).toBe("Mine");
+  await vi.waitFor(() => expect(Object.keys(core.stored)).toHaveLength(3));
+  expect(core.stored.gaming?.name).toBe("Mine");
+  const copy = Object.values(core.stored).find((l) => l.name === "Gaming (copy)");
+  expect(copy?.widgets["notes-1"]?.settings).toEqual({ text: "typed offline" });
+  // Saving works again.
+  store.save("b", { ...mod, name: "Saved" });
+  await vi.waitFor(() => expect(core.stored.b?.name).toBe("Saved"));
+  error.mockRestore();
 });

@@ -47,6 +47,7 @@ export interface StreamKeyProvider {
   status(): Promise<StreamKeyStatus>;
   categories(query: string): Promise<StreamCategory[]>;
   start(input: StreamStartInput): Promise<StreamSession>;
+  /** Also resolves when the provider no longer has that session. */
   end(sessionId: string): Promise<void>;
 }
 
@@ -59,10 +60,16 @@ export interface StreamTarget {
   readonly label: string;
   /** Throws a readable Error when it is unsafe to touch (e.g. already streaming) or unreachable. */
   check(): Promise<void>;
-  /** Backs up the current server + key, then applies these. */
-  apply(server: string, key: string): Promise<void>;
-  /** Restores the backed-up values and verifies them. No-op if nothing was applied. */
-  restore(): Promise<void>;
+  /**
+   * Backs up the current server + key, then applies these. `keep` gets the backup (JSON, holds keys)
+   * before anything changes, so that it can outlive the process.
+   */
+  apply(server: string, key: string, keep?: (backup: unknown) => Promise<void>): Promise<void>;
+  /**
+   * Restores the backed-up values and verifies them. No-op if nothing was applied. `kept` is a backup
+   * of an earlier process: it is ignored when the user has changed the settings since.
+   */
+  restore(kept?: unknown): Promise<void>;
   /** Whether that output is streaming now; `undefined` when it cannot tell (clipboard). */
   isStreaming(): Promise<boolean | undefined>;
   close(): void;

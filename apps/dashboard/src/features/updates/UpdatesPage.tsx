@@ -9,6 +9,7 @@ import type { Message } from "@hypedesk/widget-sdk";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Card } from "../../components/Card.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { messageText } from "../../lib/messages.ts";
 import { useCoreResource } from "../../lib/use-core-resource.ts";
@@ -44,43 +45,47 @@ export function UpdatesPage() {
   const error =
     failure ?? report?.checkError ?? (down ? { code: "update.checkFailed" } : undefined);
   return (
-    <div className="hd-updates">
-      {running && (
-        <p>
-          <strong>{t("update.running", { version: running })}</strong>
-        </p>
-      )}
-      {report === undefined && !error ? (
-        <Loading />
-      ) : report === null ? (
-        <p className="hd-muted">{t("update.unsupported")}</p>
-      ) : (
-        <>
-          <p className="hd-muted">
-            {report?.checkedAt
-              ? t("update.lastChecked", {
-                  when: new Date(report.checkedAt).toLocaleString(i18n.language),
-                })
-              : t("update.neverChecked")}
+    <Card>
+      <div className="hd-updates">
+        {running && (
+          <p>
+            <strong className="hd-updates-version">
+              {t("update.running", { version: running })}
+            </strong>
           </p>
-          {error ? (
-            <ErrorText>{messageText(t, error)}</ErrorText>
-          ) : (
-            report?.status === "none" &&
-            report.checkedAt && <p role="status">{t("update.upToDate")}</p>
-          )}
-          <div>
-            {/* A failed check shows in the alert above, so no error label. */}
-            <ActionButton errorLabel={null} onAction={check}>
-              {t("update.check")}
-            </ActionButton>
-          </div>
-          <UpdateBanner inline />
-        </>
-      )}
-      <a href={RELEASES} target="_blank" rel="noreferrer">
-        {t("update.releases")}
-      </a>
-    </div>
+        )}
+        {report === undefined && !error ? (
+          <Loading />
+        ) : report === null ? (
+          <p className="hd-muted">{t("update.unsupported")}</p>
+        ) : (
+          <>
+            <p className="hd-muted">
+              {report?.checkedAt
+                ? t("update.lastChecked", {
+                    when: new Date(report.checkedAt).toLocaleString(i18n.language),
+                  })
+                : t("update.neverChecked")}
+            </p>
+            {error ? (
+              <ErrorText>{messageText(t, error)}</ErrorText>
+            ) : (
+              report?.status === "none" &&
+              report.checkedAt && <p role="status">{t("update.upToDate")}</p>
+            )}
+            <div>
+              {/* A failed check shows in the alert above, so no error label. */}
+              <ActionButton errorLabel={null} onAction={check}>
+                {t("update.check")}
+              </ActionButton>
+            </div>
+            <UpdateBanner inline />
+          </>
+        )}
+        <a href={RELEASES} target="_blank" rel="noreferrer">
+          {t("update.releases")}
+        </a>
+      </div>
+    </Card>
   );
 }

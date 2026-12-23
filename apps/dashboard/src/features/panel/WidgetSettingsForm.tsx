@@ -16,14 +16,16 @@ interface Prop {
   items?: Prop;
   title?: string;
   description?: string;
+  /** Set with zod's `.meta()`: a string edited in a textarea (#517). */
+  multiline?: boolean;
 }
-type Kind = "string" | "number" | "boolean" | "enum" | "enum-list" | "string-list";
+type Kind = "string" | "text" | "number" | "boolean" | "enum" | "enum-list" | "string-list";
 
 const kindOf = (p: Prop): Kind | null => {
   if (p.enum) return "enum";
   if (p.type === "boolean") return "boolean";
   if (p.type === "number" || p.type === "integer") return "number";
-  if (p.type === "string") return "string";
+  if (p.type === "string") return p.multiline ? "text" : "string";
   if (p.type === "array" && p.items?.enum) return "enum-list";
   if (p.type === "array" && p.items?.type === "string") return "string-list";
   return null;
@@ -203,12 +205,13 @@ export function SettingsForm({
                   ))}
                 </select>
               );
+            case "text":
             case "string-list":
               return (
                 <textarea
                   {...a11y}
                   className="hd-input"
-                  rows={3}
+                  rows={kind === "text" ? 8 : 3}
                   value={String(value ?? "")}
                   onChange={(e) => set(key, e.target.value)}
                 />

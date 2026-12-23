@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createGoLiveFlow } from "../../src/golive/flow/index.ts";
 import { aitumVerticalTarget, findAitumTikTok } from "../../src/golive/targets/aitum-vertical.ts";
 import {
   clipboardTarget,
@@ -14,6 +15,7 @@ import {
 import { toMessage } from "../../src/messages.ts";
 import { connectObs, OBS_DEFAULT_URL } from "../../src/obs/client.ts";
 import { challengeResponse } from "../../src/sources/protocol-auth.ts";
+import { fakeProvider } from "./fakes.ts";
 
 const PASSWORD = "obs-pass";
 const SALT = "c2FsdA==";
@@ -100,6 +102,8 @@ class FakeObs {
       case "GetStreamServiceSettings":
         return ok(structuredClone(state.service));
       case "SetStreamServiceSettings": {
+        if (state.streaming)
+          return fail(500, "You cannot change stream service settings while streaming.");
         const settings = structuredClone(data.streamServiceSettings);
         if (state.dropKey) delete settings.key;
         state.service = {
@@ -274,6 +278,79 @@ describe("obs-main target", () => {
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toMatch(/did not keep/);
     expect((err as Error).message).not.toContain(KEY);
+  });
+});
+
+describe("Go Live flow with the obs-main target (#514)", () => {
+  it("gives the user's own settings back after a LIVE ended while OBS streams", async () => {
+    const saved = new Map<string, unknown>([["golive.enabled", true]]);
+    const flow = await createGoLiveFlow({
+      provider: fakeProvider(),
+      targets: async () => [obsMainTarget(connect)],
+      settings: { get: async (k) => saved.get(k), set: async (k, v) => void saved.set(k, v) },
+      pollMs: 5,
+    });
+    const go = { title: "Late night", category: { id: "", name: "Other" } };
+    await flow.start(go);
+    state.streaming = true;
+    await flow.end();
+    expect(state.service.streamServiceType).toBe("rtmp_custom");
+    state.streaming = false;
+    await expect.poll(() => state.service).toEqual(TWITCH);
+    // The next LIVE backs up the user's settings again, not a stale TikTok key.
+    await expect.poll(async () => (await flow.status()).ended?.restored).toBe(true);
+    await flow.start(go);
+    await flow.close();
+    expect(state.service).toEqual(TWITCH);
+  });
+});
+
+describe("a backup kept by an earlier process (#533)", () => {
+  // What a crash leaves: the settings applied, and only the kept copy.
+  const crash = async (make: () => ReturnType<typeof obsMainTarget>) => {
+    let kept: unknown;
+    await make().apply(SERVER, KEY, async (b) => {
+      kept = JSON.parse(JSON.stringify(b));
+    });
+    return kept;
+  };
+
+  it("obs-main: a new target gives the settings back", async () => {
+    const kept = await crash(() => obsMainTarget(connect));
+    expect(state.service.streamServiceSettings.key).toBe(KEY);
+    await obsMainTarget(connect).restore(kept);
+    expect(state.service).toEqual(TWITCH);
+  });
+
+  it("obs-main: settings the user changed since are left alone", async () => {
+    const kept = await crash(() => obsMainTarget(connect));
+    const mine = { ...TWITCH, streamServiceSettings: { service: "YouTube", key: "new-key" } };
+    state.service = structuredClone(mine);
+    await obsMainTarget(connect).restore(kept);
+    expect(state.service).toEqual(mine);
+  });
+
+  it("obs-main: the copy is made before anything changes", async () => {
+    const seen: unknown[] = [];
+    await obsMainTarget(connect).apply(SERVER, KEY, async () => {
+      seen.push(structuredClone(state.service));
+    });
+    expect(seen).toEqual([TWITCH]);
+  });
+
+  it("aitum-vertical: gives them back, unless its file has another key", async () => {
+    const path = aitumConfig();
+    const kept = await crash(() => aitumVerticalTarget(connect, path));
+    await aitumVerticalTarget(connect, path).restore(kept);
+    expect(state.aitum?.outputs[1]).toEqual(AITUM_ORIGINAL);
+
+    await crash(() => aitumVerticalTarget(connect, path));
+    const changed = aitumConfig([
+      { name: "Kick" },
+      { name: "TikTok", server: "rtmp://x", key: "k2" },
+    ]);
+    await aitumVerticalTarget(connect, changed).restore(kept);
+    expect(state.aitum?.outputs[1]?.key).toBe(KEY);
   });
 });
 

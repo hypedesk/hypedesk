@@ -3,12 +3,13 @@
 // current one, click to switch; stream/record status; stats; clip markers with an optional note.
 import { ErrorText, StatusDot } from "@hypedesk/ui";
 import { type ConnectionStatus, defineWidget, type Message } from "@hypedesk/widget-sdk";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
 import { ReconnectIcon } from "../../../../components/icons.tsx";
 import { Loading } from "../../../../components/Loading.tsx";
+import { oneDecimal } from "../../../../lib/format.ts";
 import { errorText, messageText, sendJson } from "../../../../lib/messages.ts";
 import "./obs.css";
 
@@ -39,8 +40,8 @@ const api = <T = void>(path: string, method = "GET", body?: unknown) =>
   sendJson<T>(`/api/obs${path}`, method, body);
 
 /** "n (x.x %)" of a frame counter. */
-const frames = (n: number, total: number) =>
-  `${n} (${total ? ((n / total) * 100).toFixed(1) : "0.0"} %)`;
+const frames = (n: number, total: number, lng: string) =>
+  `${n} (${oneDecimal(total ? (n / total) * 100 : 0, lng)} %)`;
 
 function Obs() {
   const { t, i18n } = useTranslation();
@@ -49,11 +50,23 @@ function Obs() {
   const [failure, setFailure] = useState<unknown>(null);
   const [note, setNote] = useState("");
 
+  // Whether `failure` came from polling: a good poll clears that one, never an action's (issue 513).
+  const polled = useRef(false);
   const refresh = useCallback(
     () =>
-      api<ObsState>("").then(setState, (e) => {
-        setFailure(e);
-      }),
+      api<ObsState>("").then(
+        (s) => {
+          setState(s);
+          if (polled.current) {
+            polled.current = false;
+            setFailure(null);
+          }
+        },
+        (e) => {
+          polled.current = true;
+          setFailure(e);
+        },
+      ),
     [],
   );
   useEffect(() => {
@@ -64,6 +77,7 @@ function Obs() {
 
   // Rethrows so the ActionButton ends in its error state; the alert says why.
   const act = async (run: () => Promise<unknown>) => {
+    polled.current = false;
     setFailure(null);
     try {
       await run();
@@ -148,22 +162,24 @@ function Obs() {
       {connected && s && (
         <ul className="hd-obs-stats" aria-label={t("obs.stats")}>
           <li>
-            <span className="hd-muted">{t("obs.cpu")}</span> <span>{`${s.cpu.toFixed(1)} %`}</span>
+            <span className="hd-muted">{t("obs.cpu")}</span>{" "}
+            <span>{`${oneDecimal(s.cpu, i18n.language)} %`}</span>
           </li>
           <li>
-            <span className="hd-muted">{t("obs.fps")}</span> <span>{s.fps.toFixed(1)}</span>
+            <span className="hd-muted">{t("obs.fps")}</span>{" "}
+            <span>{oneDecimal(s.fps, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.dropped")}</span>{" "}
-            <span>{frames(s.dropped, s.droppedTotal)}</span>
+            <span>{frames(s.dropped, s.droppedTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.skippedEncoding")}</span>{" "}
-            <span>{frames(s.encodingSkipped, s.encodingTotal)}</span>
+            <span>{frames(s.encodingSkipped, s.encodingTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.skippedRendering")}</span>{" "}
-            <span>{frames(s.renderSkipped, s.renderTotal)}</span>
+            <span>{frames(s.renderSkipped, s.renderTotal, i18n.language)}</span>
           </li>
           <li>
             <span className="hd-muted">{t("obs.bitrate")}</span>{" "}

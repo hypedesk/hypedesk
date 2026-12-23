@@ -190,7 +190,7 @@ test("Alerts & overlays: an instance URL, the editor's preview-only Test, Test l
   await overlay.locator("#alert").evaluate((el) => {
     el.textContent = "";
   });
-  await card.getByLabel("Alert to test").selectOption({ label: "TikTok gift (TikTok) · 100+" });
+  await card.getByLabel("Alert to test").selectOption({ label: "TikTok gift · 100+" });
   await expect(card.getByRole("button", { name: "Test", exact: true })).toHaveCount(0);
   await card.getByRole("button", { name: "Test live" }).click();
   await expect(overlay.locator("#alert")).toHaveText("alert tiktokGift 100");

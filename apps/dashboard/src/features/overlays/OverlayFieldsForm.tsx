@@ -5,10 +5,12 @@
 // editor's handles, v25). Also the alert variations "Test" reads (agreed with #312).
 import type { Field, FieldData, Fields } from "@hypedesk/overlay-runtime";
 import { checkValue, clampValue, RECT_ANCHORS, type RectValue } from "@hypedesk/overlay-runtime";
-import { ErrorList, FormField } from "@hypedesk/ui";
+import { Badge, ErrorList, FormField } from "@hypedesk/ui";
+import type { TFunction } from "i18next";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { CoreError, errorText } from "../../lib/messages.ts";
 
 /** A media file the picker offers: `type` is the field type it fits (`video-input`…). */
 export interface MediaOption {
@@ -34,6 +36,7 @@ const PLATFORM_OF: Record<string, string> = {
   membership: "youtube",
   giftMembership: "youtube",
   kicksGift: "kick",
+  donation: "donations",
 };
 
 /**
@@ -63,6 +66,53 @@ export function alertTests(fields: Fields, values: FieldData): AlertTest[] {
     });
   }
   return tests;
+}
+
+/** What an alert variation reacts to, e.g. "Follow (Twitch)" or "TikTok gift · 100+". */
+export function alertLabel(
+  t: TFunction,
+  { type, platform, amount, maxAmount }: Partial<AlertTest>,
+) {
+  const name = t(`activity-feed.settings.types.options.${type}`, { defaultValue: type });
+  const from = t(`activity-feed.settings.platforms.options.${platform}`, {
+    defaultValue: platform,
+  });
+  // No platform is any of them, and a type of one platform only already says it.
+  const label =
+    !platform || PLATFORM_OF[`${type}`] === platform
+      ? name
+      : t("overlayWidgets.test.option", { type: name, platform: from });
+  if (amount === undefined) return label;
+  return `${label} · ${maxAmount ? `${amount}–${maxAmount}` : `${amount}+`}`;
+}
+
+/**
+ * The fields with their labels, groups and options in the UI language. `fields.json` has English
+ * only: the texts of the official widgets are in the locale, any other stays as its author wrote it.
+ */
+export function localizeFields(t: TFunction, fields: Fields): Fields {
+  const texts = t("overlayFields", {
+    returnObjects: true,
+    // The keys are English texts: a ":" in one is not a namespace.
+    nsSeparator: false,
+  }) as Record<string, string>;
+  const text = <T extends string | undefined>(s: T) => {
+    const n = s && /^Alert (\d+)$/.exec(s)?.[1];
+    return n ? t("overlayWidgets.form.alertGroup", { n }) : ((s && texts[s]) ?? s);
+  };
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, f]) => [
+      name,
+      {
+        ...f,
+        ...(f.label && { label: text(f.label) }),
+        ...(f.group && { group: text(f.group) }),
+        ...(f.type === "dropdown" && {
+          options: Object.fromEntries(Object.entries(f.options).map(([v, l]) => [v, text(l)])),
+        }),
+      } as Field,
+    ]),
+  );
 }
 
 /** Only what differs from `base` (data.json over the defaults): the instance keeps following it. */
@@ -142,6 +192,59 @@ function RectInput({
         </label>
       )}
     </span>
+  );
+}
+
+/**
+ * A media path, or several separated by commas. The text stays as typed until blur (#517): a comma or
+ * a space on its way to the next word is dropped from the value, never from the input.
+ */
+function MediaInput({
+  id,
+  multiple,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  multiple?: boolean | undefined;
+  value: unknown;
+  options: MediaOption[];
+  onChange(v: unknown): void;
+}) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState<string | null>(null);
+  const parse = (text: string) =>
+    multiple
+      ? text
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : text.trim();
+  const text = (v: unknown) => (Array.isArray(v) ? v.join(", ") : String(v ?? ""));
+  // Discard, or a change from outside: the value is no longer what was typed.
+  const current = typed !== null && text(parse(typed)) === text(value) ? typed : text(value);
+  return (
+    <>
+      <input
+        id={id}
+        className="hd-input"
+        type="text"
+        list={`${id}-media`}
+        placeholder={t("overlayWidgets.form.mediaPlaceholder")}
+        value={current}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          onChange(parse(e.target.value));
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      <datalist id={`${id}-media`}>
+        {options.map((m) => (
+          <option key={m.value} value={m.value} />
+        ))}
+      </datalist>
+    </>
   );
 }
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -232,39 +335,16 @@ function Input({
         </ActionButton>
       );
     default: {
-      if (isMedia(f)) {
-        const list = `${id}-media`;
-        const text = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+      if (isMedia(f))
         return (
-          <>
-            <input
-              id={id}
-              className="hd-input"
-              type="text"
-              list={list}
-              placeholder={t("overlayWidgets.form.mediaPlaceholder")}
-              value={text}
-              onChange={(e) =>
-                onChange(
-                  f.multiple
-                    ? e.target.value
-                        .split(",")
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                    : e.target.value.trim(),
-                )
-              }
-            />
-            <datalist id={list}>
-              {media
-                .filter((m) => m.type === f.type)
-                .map((m) => (
-                  <option key={m.value} value={m.value} />
-                ))}
-            </datalist>
-          </>
+          <MediaInput
+            id={id}
+            multiple={f.multiple}
+            value={value}
+            options={media.filter((m) => m.type === f.type)}
+            onChange={onChange}
+          />
         );
-      }
       // text, googleFont, and any type this dashboard does not know yet that holds a string.
       return typeof value === "string" ? (
         <input
@@ -340,11 +420,13 @@ export function WidgetFieldsForm({
       await onSave();
       setIssues([]);
     } catch (e) {
-      const list = (e as { issues?: { field?: string; message: string }[] }).issues;
+      const list = (e instanceof CoreError ? e.body.issues : undefined) as
+        | { field?: string; message: string }[]
+        | undefined;
       setIssues(
         list?.map(
           (i) => `${(i.field && fields[i.field]?.label) || i.field || ""}: ${i.message}`,
-        ) ?? [t("action.failed")],
+        ) ?? [errorText(t, e)],
       );
       throw e;
     }
@@ -356,6 +438,7 @@ export function WidgetFieldsForm({
         key={name}
         id={`${uid}-${name}`}
         label={f.type === "button" ? undefined : f.label}
+        inline={f.type === "checkbox"}
         // A `rect` is several inputs: a fieldset names them together.
         {...(f.type === "rect" && {
           group: true,
@@ -376,12 +459,27 @@ export function WidgetFieldsForm({
       </FormField>
     ));
 
+  // A group that is an alert variation says which one: eighteen "Alert N" are no help (#527).
+  const summary = (group: string, entries: [string, Field][]) => {
+    const on = entries.find(([name]) => name.endsWith("_enabled"))?.[0];
+    const [test] = alertTests(Object.fromEntries(entries), on ? { ...values, [on]: true } : values);
+    if (!test) return group;
+    const any = entries.some(([name]) => name.endsWith("_platform") && !values[name]);
+    return (
+      <>
+        {alertLabel(t, any ? { ...test, platform: undefined } : test)}{" "}
+        <span className="hd-muted">{group}</span>
+        {on && values[on] === false && <Badge>{t("overlayWidgets.form.off")}</Badge>}
+      </>
+    );
+  };
+
   return (
     <form className="hd-widget-fields" onSubmit={(e) => e.preventDefault()}>
       {[...groups].map(([group, entries]) =>
         group ? (
           <details key={group}>
-            <summary>{group}</summary>
+            <summary>{summary(group, entries)}</summary>
             {rows(entries)}
           </details>
         ) : (
@@ -389,8 +487,13 @@ export function WidgetFieldsForm({
         ),
       )}
       {shown.length > 0 && <ErrorList title={t("overlayWidgets.form.invalid")} items={shown} />}
-      <div className="hd-field-row">
-        <ActionButton type="submit" onAction={save} errorLabel={null}>
+      <div className="hd-field-row hd-widget-fields-actions">
+        <ActionButton
+          type="submit"
+          className="hd-button hd-button-primary"
+          onAction={save}
+          errorLabel={null}
+        >
           {t("overlayWidgets.form.save")}
         </ActionButton>
         <ActionButton

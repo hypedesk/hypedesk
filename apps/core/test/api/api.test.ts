@@ -345,6 +345,11 @@ describe("config and secrets", () => {
       },
     });
     expect((await json("/api/secrets/obs.password", {}, "DELETE")).status).toBe(204);
+    // The Go Live backup belongs to the core (#533).
+    for (const method of ["PUT", "DELETE"])
+      expect((await json("/api/secrets/golive.backup", { value: SECRET }, method)).status).toBe(
+        400,
+      );
     expect((await json("/api/secrets/aws.key", { value: "x" }, "PUT")).status).toBe(400);
     expect((await json("/api/secrets/obs.password", { value: "" }, "PUT")).status).toBe(400);
   });

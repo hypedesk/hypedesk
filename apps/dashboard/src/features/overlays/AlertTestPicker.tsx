@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
-import type { alertTests } from "./OverlayFieldsForm.tsx";
+import { alertLabel, type alertTests } from "./OverlayFieldsForm.tsx";
 
 type AlertTest = ReturnType<typeof alertTests>[number];
 
@@ -26,16 +26,6 @@ export function AlertTestPicker({
   const [picked, setPicked] = useState(0);
   const selectId = `hd-alert-test-${id}`;
   const hintId = `${selectId}-live`;
-  const label = (test: AlertTest) =>
-    t("overlayWidgets.test.option", {
-      type: t(`activity-feed.settings.types.options.${test.type}`, { defaultValue: test.type }),
-      platform: t(`activity-feed.settings.platforms.options.${test.platform}`, {
-        defaultValue: test.platform,
-      }),
-    }) +
-    (test.amount === undefined
-      ? ""
-      : ` · ${test.maxAmount ? `${test.amount}–${test.maxAmount}` : `${test.amount}+`}`);
   const current = tests[picked] ?? tests[0];
   return (
     <div className="hd-field-row hd-alert-test">
@@ -48,7 +38,7 @@ export function AlertTestPicker({
       >
         {tests.map((test, n) => (
           <option key={`${test.type}|${test.platform}|${test.amount ?? 0}`} value={n}>
-            {label(test)}
+            {alertLabel(t, test)}
           </option>
         ))}
       </select>

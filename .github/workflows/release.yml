@@ -3,7 +3,7 @@ name: Release
 
 # Pushing a tag like v0.1.0-alpha.1 publishes a GitHub pre-release the in-app updater consumes
 # (#226): the installer from prerelease.yml (built and smoke-tested), its ed25519 signature
-# HypeDesk-Setup-<version>.exe.sig and auto-generated notes. workflow_dispatch re-runs it on an
+# HypeDesk-Setup-<version>.exe.sig + .vsig and auto-generated notes. workflow_dispatch re-runs it on an
 # existing tag (pick the tag as the ref). How to cut a release: docs/releasing.md.
 on:
   push:
@@ -71,6 +71,6 @@ jobs:
           NOTES: "[Code signing policy](https://github.com/hypedesk/hypedesk#code-signing-policy) · [Privacy policy](https://github.com/hypedesk/hypedesk/blob/main/PRIVACY.md)"
         run: |
           $setup = (Get-Item dist/HypeDesk-Setup-*.exe).FullName
-          gh release create $env:TAG $setup "$setup.sig" --repo $env:GITHUB_REPOSITORY `
+          gh release create $env:TAG $setup "$setup.sig" "$setup.vsig" --repo $env:GITHUB_REPOSITORY `
             --prerelease --verify-tag --generate-notes --notes $env:NOTES --title "HypeDesk $($env:TAG.Substring(1))"
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
