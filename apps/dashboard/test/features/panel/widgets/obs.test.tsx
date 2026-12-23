@@ -148,3 +148,34 @@ test("refreshes every few seconds", async () => {
   });
   expect(calls.filter((c) => c.route === "GET /").length).toBeGreaterThanOrEqual(3);
 });
+
+test("a good poll clears an earlier poll failure, but not an action's (#513)", async () => {
+  vi.useFakeTimers();
+  let up = false;
+  mockApi({
+    "GET /": () => (up ? connected : Response.json({ error: "x" }, { status: 502 })),
+    "POST /scene": Response.json(
+      { error: "obs.requestFailed", params: { request: "SetCurrentProgramScene" } },
+      { status: 502 },
+    ),
+  });
+  setup();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(screen.getByRole("alert")).toBeTruthy();
+  up = true;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4100);
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "BRB" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+  expect(screen.getByRole("alert").textContent).toContain("SetCurrentProgramScene");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(4100);
+  });
+  expect(screen.getByRole("alert")).toBeTruthy();
+});

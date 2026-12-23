@@ -3,7 +3,7 @@
 // current one, click to switch; stream/record status; stats; clip markers with an optional note.
 import { ErrorText, StatusDot } from "@hypedesk/ui";
 import { type ConnectionStatus, defineWidget, type Message } from "@hypedesk/widget-sdk";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton } from "../../../../components/action.tsx";
@@ -49,11 +49,23 @@ function Obs() {
   const [failure, setFailure] = useState<unknown>(null);
   const [note, setNote] = useState("");
 
+  // Whether `failure` came from polling: a good poll clears that one, never an action's (#513).
+  const polled = useRef(false);
   const refresh = useCallback(
     () =>
-      api<ObsState>("").then(setState, (e) => {
-        setFailure(e);
-      }),
+      api<ObsState>("").then(
+        (s) => {
+          setState(s);
+          if (polled.current) {
+            polled.current = false;
+            setFailure(null);
+          }
+        },
+        (e) => {
+          polled.current = true;
+          setFailure(e);
+        },
+      ),
     [],
   );
   useEffect(() => {
@@ -64,6 +76,7 @@ function Obs() {
 
   // Rethrows so the ActionButton ends in its error state; the alert says why.
   const act = async (run: () => Promise<unknown>) => {
+    polled.current = false;
     setFailure(null);
     try {
       await run();

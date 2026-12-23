@@ -30,10 +30,13 @@ export function createPolls({
     clearTimeout(timer);
     const { poll } = state;
     if (poll?.status !== "active" || poll.endsAt === undefined) return;
-    timer = setTimeout(() => {
-      state = { ...state, poll: { ...poll, status: "ended", updatedAt: Date.now() } };
-      onChange(state);
-    }, Math.max(0, poll.endsAt + GRACE_MS - Date.now()));
+    timer = setTimeout(
+      () => {
+        state = { ...state, poll: { ...poll, status: "ended", updatedAt: Date.now() } };
+        onChange(state);
+      },
+      Math.max(0, poll.endsAt + GRACE_MS - Date.now()),
+    );
     timer.unref?.();
   }
 
