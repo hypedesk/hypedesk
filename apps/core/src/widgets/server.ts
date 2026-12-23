@@ -401,7 +401,8 @@ export async function startWidgetServer({
 
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port, hostname: HOST }, () => resolve(s));
-    s.once("error", reject);
+    // Bun's EADDRINUSE carries no port, and desktop.ts needs to tell this listener from the core's (#518).
+    s.once("error", (e) => reject(Object.assign(e, { port })));
   });
   injectWebSocket(server);
 
