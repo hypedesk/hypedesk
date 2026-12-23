@@ -16,14 +16,14 @@
         "@hypedesk/widget-sdk": "workspace:*",
         "@playwright/test": "1.65.2",
         "@types/node": "26.6.11",
-        "hono": "4.13.23",
+        "hono": "4.13.26",
         "typescript": "7.0.2",
         "vitest": "5.1.2",
       },
     },
     "apps/core": {
       "name": "@hypedesk/core",
-      "version": "0.1.0-alpha.14",
+      "version": "0.1.0-alpha.16",
       "dependencies": {
         "@hono/node-server": "2.1.11",
         "@hono/node-ws": "1.3.2",
@@ -31,7 +31,7 @@
         "@hypedesk/theme-kit": "workspace:*",
         "@hypedesk/widget-sdk": "workspace:*",
         "@napi-rs/keyring": "2.1.2",
-        "hono": "4.13.23",
+        "hono": "4.13.26",
         "kysely": "0.29.9",
         "zod": "4.6.7",
       },
@@ -354,7 +354,7 @@
 
     "happy-dom": ["happy-dom@21.0.4", "", { "dependencies": { "@types/node": ">=20.0.0", "@types/whatwg-mimetype": "^3.0.2", "@types/ws": "^8.18.1", "buffer-image-size": "^0.6.4", "entities": "^7.0.1", "whatwg-mimetype": "^3.0.0", "ws": "^8.21.0" } }, "sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw=="],
 
-    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
+    "hono": ["hono@4.13.26", "", {}, "sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ=="],
 
     "html-parse-stringify": ["html-parse-stringify@4.0.1", "", {}, "sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw=="],
 
