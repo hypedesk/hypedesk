@@ -4,18 +4,21 @@ Alpha builds ship as GitHub **pre-releases**. The in-app updater (#227) reads th
 
 ## Cut a release
 
-1. On `main`, bump `version` in `apps/core/package.json` and in `apps/desktop/Cargo.toml` (plus the `hypedesk` entry in `apps/desktop/Cargo.lock`), for example `0.1.0-alpha.1` → `0.1.0-alpha.2`. Both must match: the desktop app compares its version with the core's `/api/health`. Merge it through a PR like any other change.
-2. Tag the merge commit and push the tag:
+[release-please](https://github.com/googleapis/release-please) prepares every release from the commit messages (`release-please-config.json`).
 
-   ```sh
-   git checkout main && git pull
-   git tag v0.1.0-alpha.2
-   git push origin v0.1.0-alpha.2
-   ```
+1. After each push to `main` whose CI passes, it opens or updates one PR, `chore(main): release 0.1.0-alpha.N`, with the next version and `CHANGELOG.md`. `feat`, `fix` and `perf` commits go into the changelog; without any of them there is no release PR. Merge PRs with an empty merge commit body (`gh pr merge <N> --merge --body ""`), or each change is listed twice.
+2. **To release, merge that PR.** It runs no tests: it only changes the version and the changelog, and its checks repeat the result of CI on `main`.
+3. When CI passes on the merge commit, it creates the tag and a **draft** release. The same run then builds and smoke-tests the installer (`prerelease.yml`), signs it, uploads `HypeDesk-Setup-<version>.exe`, `.exe.sig` and `.exe.vsig`, and publishes the pre-release. The updater offers it from then on.
 
-3. The workflow checks that the tag is `v` + the package version, builds and smoke-tests the installer (`prerelease.yml`), signs it and publishes the pre-release with `HypeDesk-Setup-<version>.exe`, `HypeDesk-Setup-<version>.exe.sig`, `HypeDesk-Setup-<version>.exe.vsig` and auto-generated notes.
+The version lives in `apps/core/package.json`, `apps/desktop/Cargo.toml` and `apps/desktop/Cargo.lock`; the desktop app compares its version with the core's `/api/health`. Don't edit it by hand. To force a version, push a commit whose message ends with `Release-As: 0.2.0-alpha.1`.
 
-To re-run a failed release, open **Actions → Release → Run workflow** and pick the tag as the ref. Delete a half-published release first.
+**If a release fails**, nothing was published: the release is still a draft. Open the failed CI run on `main` and choose **Re-run failed jobs**. To build an existing tag by hand:
+
+```sh
+gh workflow run release.yml -f tag=v0.1.0-alpha.19
+```
+
+It refuses a tag whose commit did not pass CI.
 
 ## Installer switches
 

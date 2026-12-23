@@ -21,7 +21,7 @@ This is the single source of truth for every agent: Claude Code, Codex, Cursor, 
 3. **Test first (TDD):** write the failing test, then the code. Source normalizers are tested against **recorded fixtures** (`spikes/*/fixtures/`, later `packages/*/test/fixtures/`), not against upstream docs, which proved inaccurate.
 4. **Commits:** small and descriptive, and **always signed off** (`git commit -s`, DCO). Every new source file starts with an SPDX header (`AGPL-3.0-only` for the core, `MIT` for `widget-sdk`, `theme-kit`, `schemas`, `themes`).
 5. **Project board:** move the item through Status as the work progresses (see below). Merging a PR does **not** move it to Done automatically: move it yourself.
-6. **After each issue:** summarize in Spanish and wait for the developer. **Merge only when the developer says so** ("mergealo"). Use `--merge` by default. Use **squash** when the branch history contains something that must not stay, such as personal data in an intermediate commit. Remote branches are deleted on merge.
+6. **After each issue:** summarize in Spanish and wait for the developer. **Merge only when the developer says so** ("mergealo"). Use `gh pr merge <N> --merge --body ""` by default: without the empty body, the merge commit repeats the PR title and the changelog lists the change twice. Use **squash** when the branch history contains something that must not stay, such as personal data in an intermediate commit. Remote branches are deleted on merge.
 7. Anything that needs the developer's accounts or apps (Streamer.bot, TikFinity, OBS, Twitch, Kick, TikTok, Streamlabs): give the exact steps, then wait. Create any file or folder you ask them to edit before asking.
 
 ### GitHub project "HypeDesk Roadmap"

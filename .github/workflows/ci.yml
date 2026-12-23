@@ -143,3 +143,61 @@ jobs:
       - run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$RESULTS" | jq -e '.test.result == "success" and all(.[]; .result == "success" or .result == "skipped")'
+
+  # Releases (#544, docs/releasing.md). After a green main, release-please opens or updates the
+  # release PR; once that PR is merged, it creates the tag and a draft release, and `release` builds,
+  # signs and publishes it. PRs opened with GITHUB_TOKEN start no workflows, so the release PR runs
+  # nothing: its required checks are written here and say whether main is green.
+  release-please:
+    needs: ci-ok
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-please
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # its labels
+      checks: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # release-please reads main as it is now. If a newer commit is there, that commit's run does this.
+      - id: head
+        run: |
+          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA" ]
+          then echo "latest=true" >> "$GITHUB_OUTPUT"; fi
+      - id: release
+        if: steps.head.outputs.latest && needs.ci-ok.result == 'success'
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - name: Required checks of the release PR
+        if: steps.head.outputs.latest
+        env:
+          CONCLUSION: ${{ needs.ci-ok.result == 'success' && 'success' || 'failure' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          sha=$(gh pr list --state open --base main --head release-please--branches--main --json headRefOid --jq '.[0].headRefOid // empty')
+          if [ -z "$sha" ]; then echo "No open release PR"; exit 0; fi
+          for name in ci-ok dco; do
+            gh api "repos/$GH_REPO/check-runs" -f name="$name" -f head_sha="$sha" -f status=completed \
+              -f conclusion="$CONCLUSION" -f details_url="$RUN_URL" \
+              -f "output[title]=CI on main: $CONCLUSION" \
+              -f "output[summary]=The release PR only changes the version and the changelog. This is the result of CI on main, commit $GITHUB_SHA." \
+              --jq '"\(.name): \(.conclusion)"'
+          done
+
+  release:
+    needs: release-please
+    if: always() && needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+      checks: read
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets:
+      UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
