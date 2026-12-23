@@ -274,3 +274,36 @@ test("release ends the current alert only when its play matches (#308 widget hol
   expect(q.state().history.map((a) => a.event.type)).toEqual(["follow"]);
   expect(q.release(play)).toBe(false);
 });
+
+test("a lone gift sub sends its state when the merge window closes (#513)", () => {
+  const { bus, q, onChange } = setup({ mergeMs: 3000, durationMs: 1000 });
+  bus.emit(ev({ type: "giftSub", user: user("a"), amount: 1 }));
+  expect(q.state().current).toBeUndefined();
+  onChange.mockClear();
+  vi.advanceTimersByTime(3000);
+  expect(onChange.mock.lastCall?.[0].current?.alert.event.type).toBe("giftSub");
+});
+
+test("an alert ended by its timer sends the state, and the next one starts in it (#513)", () => {
+  const { bus, onChange } = setup({ durationMs: 1000 });
+  bus.emit(ev({ type: "follow" }));
+  bus.emit(ev({ type: "cheer", amount: 1 }));
+  onChange.mockClear();
+  vi.advanceTimersByTime(1000);
+  expect(onChange.mock.lastCall?.[0].current?.alert.event.type).toBe("cheer");
+  vi.advanceTimersByTime(1000);
+  expect(onChange.mock.lastCall?.[0].current).toBeUndefined();
+});
+
+test("the seen set is capped, so an old id can alert again (#513)", () => {
+  const { bus, q } = setup({ durationMs: 1 });
+  const first = ev({ type: "follow" });
+  bus.emit(first);
+  for (let i = 0; i < 5000; i++) {
+    bus.emit(ev({ type: "follow", id: `x${i}` }));
+    vi.advanceTimersByTime(1);
+  }
+  vi.advanceTimersByTime(10);
+  bus.emit(first);
+  expect(q.state().current?.alert.event.id).toBe(first.id);
+});

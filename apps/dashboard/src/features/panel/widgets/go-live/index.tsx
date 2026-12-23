@@ -30,7 +30,12 @@ interface Status {
   preset?: { title: string; category: Category };
   session?: { target: Target; startedAt: number; streaming?: boolean } | null;
   orphan?: boolean;
-  ended?: { reason: "manual" | "stream_stopped"; restored: boolean; error?: Message };
+  ended?: {
+    reason: "manual" | "stream_stopped";
+    restored: boolean;
+    restorePending?: boolean;
+    error?: Message;
+  };
 }
 
 const OTHER: Category = { id: "", name: "Other" };
@@ -167,6 +172,8 @@ function GoLive() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<unknown>(null);
+  /** Why the last status read failed; the next one that works clears it (issue 517). */
+  const [statusError, setStatusError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>(OTHER);
@@ -180,33 +187,34 @@ function GoLive() {
   /** The target of the last start request, named by the "not available" question. */
   const [sent, setSent] = useState("");
 
+  const prefilled = useRef(false);
   const refresh = useCallback(async () => {
     try {
       const s = await api<Status>("/status");
       setStatus(s);
-      return s;
-    } catch (e) {
-      setError(e);
-    }
-  }, []);
-
-  // First load pre-fills the form from the saved preset.
-  useEffect(() => {
-    void refresh().then((s) => {
-      if (s?.preset) {
+      setStatusError(null);
+      // The first load that works pre-fills the form from the saved preset.
+      if (!prefilled.current && s.preset) {
         setTitle(s.preset.title);
         setCategory(s.preset.category);
       }
-    });
-  }, [refresh]);
+      prefilled.current = true;
+    } catch (e) {
+      setStatusError(e);
+    }
+  }, []);
 
-  // While live, follow the core (it ends the session when the stream stops).
-  const live = !!status?.session;
+  useEffect(() => void refresh(), [refresh]);
+
+  // While live, follow the core (it ends the session when the stream stops), and after it until the
+  // target has its settings back (issue 514). A failed read is tried again, the first one included
+  // (issue 517).
+  const follow = !!status?.session || !!status?.ended?.restorePending || statusError !== null;
   useEffect(() => {
-    if (!live) return;
+    if (!follow) return;
     const id = setInterval(() => void refresh(), 3000);
     return () => clearInterval(id);
-  }, [live, refresh]);
+  }, [follow, refresh]);
 
   // Rethrows so the ActionButton that called it ends in its error state; the alert below shows it.
   const run = async (action: () => Promise<unknown>) => {
@@ -266,6 +274,7 @@ function GoLive() {
   // The chosen target is checked only on Go live (OBS may open after HypeDesk): when it is not
   // there, ask instead of blocking the button.
   const unavailable = error instanceof CoreError && error.code === "golive.targetUnavailable";
+  const shown = error ?? statusError;
   const alert = unavailable ? (
     <Unavailable
       target={targetLabel(sent)}
@@ -274,9 +283,9 @@ function GoLive() {
       onCancel={() => setError(null)}
     />
   ) : (
-    error != null && (
+    shown != null && (
       <p role="alert" className="hd-golive-error">
-        {errorText(t, error)}
+        {errorText(t, shown)}
       </p>
     )
   );
@@ -284,7 +293,7 @@ function GoLive() {
   if (!status)
     return (
       <div className="hd-golive">
-        {error == null && <Loading />}
+        {shown == null && <Loading />}
         {alert}
       </div>
     );
@@ -340,9 +349,11 @@ function GoLive() {
         </div>
       )}
       {status.ended && (
-        <p className="hd-muted">
+        <p className="hd-muted" role="status">
           {t(`go-live.ended.${status.ended.reason}`)}{" "}
-          {status.ended.restored ? t("go-live.restored") : t("go-live.notRestored")}
+          {status.ended.restorePending
+            ? t("go-live.restorePending")
+            : t(status.ended.restored ? "go-live.restored" : "go-live.notRestored")}
           {status.ended.error ? ` ${messageText(t, status.ended.error)}` : ""}
         </p>
       )}

@@ -162,6 +162,21 @@ describe("createTikfinitySource", () => {
     ]);
   });
 
+  it.each(["is disabled", "drops"])(
+    "a source that %s stops reporting viewers and uptime (#512)",
+    async (how) => {
+      const { src, got, ws } = setup();
+      await src.connect();
+      ws().push("liveStatusChange", { isLive: true });
+      ws().push("roomUser", { viewerCount: 42 });
+      got.stats.length = 0;
+      if (how === "drops") ws().onclose?.({ code: 1006, reason: "" });
+      else await src.disconnect();
+      expect(got.stats).toEqual([{ platform: "tiktok", viewers: 0, updatedAt: T0 }]);
+      await src.disconnect();
+    },
+  );
+
   it("reconnects after the connection drops, waiting at least 2 s", async () => {
     const { src, statuses, ws } = setup();
     await src.connect();
