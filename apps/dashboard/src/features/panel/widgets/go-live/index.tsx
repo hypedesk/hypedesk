@@ -31,7 +31,7 @@ interface Status {
   session?: { target: Target; startedAt: number; streaming?: boolean } | null;
   orphan?: boolean;
   ended?: {
-    reason: "manual" | "stream_stopped";
+    reason: "manual" | "stream_stopped" | "interrupted";
     restored: boolean;
     restorePending?: boolean;
     error?: Message;
@@ -356,6 +356,16 @@ function GoLive() {
             : t(status.ended.restored ? "go-live.restored" : "go-live.notRestored")}
           {status.ended.error ? ` ${messageText(t, status.ended.error)}` : ""}
         </p>
+      )}
+      {status.ended?.restorePending && (
+        <ActionButton
+          disabled={busy}
+          confirm={t("go-live.discardRestoreConfirm")}
+          onAction={() => run(() => api("/restore/discard", "POST"))}
+          errorLabel={null}
+        >
+          {t("go-live.discardRestore")}
+        </ActionButton>
       )}
       <p className={`hd-golive-access hd-golive-access-${access}`}>
         {t(`go-live.access.${access}`, {

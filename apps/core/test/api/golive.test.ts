@@ -148,3 +148,7 @@ test("OBS not connected: scenes and screenshot answer 502 with the reason (#415)
   expect(shot.status).toBe(502);
   expect((await shot.json()).error).toBe("source.unreachable");
 });
+
+test("giving up on a restore is fine when none is pending (#533)", async () => {
+  expect((await send("/restore/discard")).status).toBe(204);
+});

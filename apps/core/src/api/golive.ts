@@ -56,6 +56,7 @@ export function goLiveRoutes(flow: GoLiveFlow, { loadTokenFromPc, obs }: GoLiveR
     return attempt(() => flow.start(p.data));
   });
   app.post("/end", () => attempt(() => flow.end()));
+  app.post("/restore/discard", () => attempt(() => flow.discardRestore()));
   app.post("/token/load-from-pc", async (c) =>
     loadTokenFromPc ? attempt(loadTokenFromPc) : c.json(errorBody("unsupported"), 501),
   );
