@@ -141,7 +141,7 @@ export async function main({
   void obs.connect();
   void sources.start(api.addSource).catch((e) => console.error("Starting sources failed:", e));
   const stop = async () => {
-    golive.flow.close();
+    await golive.flow.close();
     await obs.disconnect();
     await sources.stop();
     await api.close();

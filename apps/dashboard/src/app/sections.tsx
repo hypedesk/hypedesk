@@ -3,8 +3,10 @@
 // A section's route is `/<id>`, its shortcut Ctrl+<position>, a page's route `/<id>/<page id>`.
 // Moving a page between sections is an edit of this list.
 import { FormField } from "@hypedesk/ui";
+import { useSourceStatus } from "@hypedesk/widget-sdk";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
+import { Card } from "../components/Card.tsx";
 import {
   ConnectionsIcon,
   GearIcon,
@@ -54,6 +56,9 @@ const icons: Record<SectionId, ReactNode> = {
   settings: <GearIcon size={20} />,
 };
 
+/** Sources with the live status the app already has. */
+const Sources = () => <SourceSettings sources={useSourceStatus()} />;
+
 /** The five sections in rail order. */
 export function appSections(d: SectionDeps): Section[] {
   const { t } = d;
@@ -85,8 +90,16 @@ export function appSections(d: SectionDeps): Section[] {
       {
         label: t("sectionNav.groups.chatEvents"),
         pages: [
-          { id: "sources", label: t("sourceSettings.title"), render: () => <SourceSettings /> },
-          { id: "bridge-pack", label: t("bridgePack.title"), render: () => <BridgePack /> },
+          { id: "sources", label: t("sourceSettings.title"), render: () => <Sources /> },
+          {
+            id: "bridge-pack",
+            label: t("bridgePack.title"),
+            render: () => (
+              <Card>
+                <BridgePack />
+              </Card>
+            ),
+          },
         ],
       },
       {
@@ -110,36 +123,47 @@ export function appSections(d: SectionDeps): Section[] {
       {
         label: t("settingsNav.groups.general"),
         pages: [
-          { id: "language", label: t("language"), render: () => <LanguageSelect /> },
+          {
+            id: "language",
+            label: t("language"),
+            render: () => (
+              <Card>
+                <LanguageSelect />
+              </Card>
+            ),
+          },
           {
             id: "viewers",
             label: t("viewerMode.title"),
             render: () => (
-              <FormField label={t("viewerMode.title")}>
-                {(a11y) => (
-                  <select
-                    {...a11y}
-                    className="hd-input"
-                    value={d.viewerMode}
-                    onChange={(e) => d.setViewerMode(e.target.value as ViewerMode)}
-                  >
-                    <option value="platforms">{t("viewerMode.platforms")}</option>
-                    <option value="unified">{t("viewerMode.unified")}</option>
-                  </select>
-                )}
-              </FormField>
+              <Card>
+                <FormField label={t("viewerMode.title")}>
+                  {(a11y) => (
+                    <select
+                      {...a11y}
+                      className="hd-input"
+                      value={d.viewerMode}
+                      onChange={(e) => d.setViewerMode(e.target.value as ViewerMode)}
+                    >
+                      <option value="platforms">{t("viewerMode.platforms")}</option>
+                      <option value="unified">{t("viewerMode.unified")}</option>
+                    </select>
+                  )}
+                </FormField>
+              </Card>
             ),
           },
           {
             id: "setup",
             label: t("onboarding.title"),
             render: () => (
-              <>
-                <p className="hd-muted">{t("onboarding.rerunHint")}</p>
-                <button type="button" className="hd-button" onClick={d.rerunSetup}>
-                  {t("onboarding.rerun")}
-                </button>
-              </>
+              <Card hint={t("onboarding.rerunHint")}>
+                <div>
+                  <button type="button" className="hd-button" onClick={d.rerunSetup}>
+                    {t("onboarding.rerun")}
+                  </button>
+                </div>
+              </Card>
             ),
           },
         ],
@@ -161,12 +185,13 @@ export function appSections(d: SectionDeps): Section[] {
             id: "shortcuts",
             label: t("shortcuts.title"),
             render: () => (
-              <>
-                <p className="hd-muted">{t("settingsNav.shortcutsHint")}</p>
-                <button type="button" className="hd-button" onClick={d.openShortcutHelp}>
-                  {t("settingsNav.showShortcuts")}
-                </button>
-              </>
+              <Card hint={t("settingsNav.shortcutsHint")}>
+                <div>
+                  <button type="button" className="hd-button" onClick={d.openShortcutHelp}>
+                    {t("settingsNav.showShortcuts")}
+                  </button>
+                </div>
+              </Card>
             ),
           },
           {

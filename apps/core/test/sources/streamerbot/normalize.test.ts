@@ -461,3 +461,32 @@ describe("polls and predictions (#61)", () => {
     expect(normalize(env)).toMatchObject([{ kind: "poll", id: "", status: "ended", choices: [] }]);
   });
 });
+
+describe("unexpected shapes (#512)", () => {
+  const envelope = (type: string, data: object) => ({
+    timeStamp: "2026-12-01T18:30:00.000Z",
+    event: { source: "Twitch", type },
+    data,
+  });
+  const viewer = { id: "200004", login: "Viewer4", name: "Viewer4", type: "twitch", role: 1 };
+
+  it("reads deletion targets in snake_case and drops a deletion that names none (#512)", () => {
+    const del = (type: string, data: object) => normalize(envelope(type, data));
+    expect(del("ChatMessageDeleted", { message_id: "m9" })).toMatchObject([
+      { scope: "message", messageId: "twitch:m9" },
+    ]);
+    expect(del("UserBanned", { target_user_id: 77 })).toMatchObject([
+      { scope: "user", userId: "77" },
+    ]);
+    expect(del("UserTimedOut", { user_id: "78" })).toMatchObject([{ scope: "user", userId: "78" }]);
+    expect(del("UserBanned", {})).toEqual([]);
+  });
+
+  it("a chat message with null parts is empty, not a crash (#512)", () => {
+    expect(
+      normalize(
+        envelope("ChatMessage", { messageId: "m1", text: "hi", user: viewer, parts: null }),
+      ),
+    ).toMatchObject([{ fragments: [] }]);
+  });
+});

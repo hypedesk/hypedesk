@@ -236,31 +236,30 @@ export function ThemeSettings({ themes }: { themes: ThemeController }) {
         </div>
       )}
 
-      <figure className="hd-theme-json">
-        <figcaption>
-          <span>{state.preview ? t("themes.previewing", { name: shown.name }) : shown.name}</span>
-          <span className="hd-theme-valid">{t("themes.valid")}</span>
-          {state.preview && (
-            <>
-              <button type="button" className="hd-button" onClick={() => themes.preview(null)}>
-                {t("themes.discard")}
-              </button>
-              <ActionButton
-                className="hd-button hd-button-primary"
-                errorLabel={null}
-                onAction={() => run(themes.install(state.preview as Theme))}
-              >
-                {t("themes.apply")}
-              </ActionButton>
-            </>
-          )}
-        </figcaption>
+      {state.preview && (
+        <div className="hd-theme-preview">
+          <strong>{t("themes.previewing", { name: shown.name })}</strong>
+          <button type="button" className="hd-button" onClick={() => themes.preview(null)}>
+            {t("themes.discard")}
+          </button>
+          <ActionButton
+            className="hd-button hd-button-primary"
+            errorLabel={null}
+            onAction={() => run(themes.install(state.preview as Theme))}
+          >
+            {t("themes.apply")}
+          </ActionButton>
+        </div>
+      )}
+
+      <details className="hd-theme-json">
+        <summary>{t("themes.json", { name: shown.name })}</summary>
         {/* Its own scroll box, so a keyboard user must be able to focus it (axe scrollable-region-focusable). */}
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region, see above */}
         <pre className="hd-mono" tabIndex={0}>
           {JSON.stringify(shown, null, 2)}
         </pre>
-      </figure>
+      </details>
     </section>
   );
 }

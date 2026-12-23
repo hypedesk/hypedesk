@@ -2,9 +2,9 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import "../../../src/lib/i18n.ts";
 import { UpdateBanner as Banner } from "../../../src/features/updates/UpdateBanner.tsx";
 import { UpdateProvider } from "../../../src/features/updates/update-state.tsx";
+import { i18n } from "../../../src/lib/i18n.ts";
 import { settle, withCore } from "../../support/helpers.ts";
 
 const BASE = "http://127.0.0.1:4848";
@@ -183,6 +183,19 @@ test("Install now shows the stepper; progress and steps advance; reload at the e
     expect(localStorage.getItem("hypedesk.updatedTo")).toBe(OFFER.version);
   } finally {
     vi.useRealTimers();
+  }
+});
+
+test("the download size uses the UI language's decimal separator (#517)", async () => {
+  const { fetch } = fakeCore(downloading("download", 12.3 * MB));
+  await act(() => i18n.changeLanguage("es"));
+  try {
+    render(<UpdateBanner />, withCore(fetch, BASE));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Detalles" }));
+    expect(dialog().textContent).toContain("12,3 de 48,0 MB");
+  } finally {
+    await act(() => i18n.changeLanguage("en"));
   }
 });
 

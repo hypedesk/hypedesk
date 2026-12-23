@@ -109,7 +109,7 @@ test("a refused save shows the translated error", async () => {
   fireEvent.change(screen.getByLabelText("Juego"), { target: { value: "Hades" } });
   fireEvent.click(screen.getByRole("button", { name: "Guardar ajuste manual" }));
   await settle();
-  expect(screen.getByText("No se pudo guardar. ¿Está corriendo el core?")).toBeTruthy();
+  expect(screen.getByText("No se pudo guardar. ¿Está abierto HypeDesk?")).toBeTruthy();
 });
 
 test("offers the same apply action as the Stream info widget (#60)", async () => {

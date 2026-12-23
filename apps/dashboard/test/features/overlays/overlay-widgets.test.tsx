@@ -183,11 +183,11 @@ test("shows a skeleton, then one compact row per instance with a copyable URL", 
   expect(screen.getByRole("button", { name: "Actions for Alerts – vertical" }).textContent).toBe(
     "⋯",
   );
-  // Badge and license sit in the title line.
+  // An official widget says what it is; author and license are for the others (#527).
   const card = screen.getByRole("article", { name: "Alert Box" });
   const head = within(card).getByRole("heading", { level: 2 }).parentElement as HTMLElement;
   expect(head.textContent).toContain("Official");
-  expect(head.textContent).toContain("License: MIT");
+  expect(head.textContent).toContain("An animation and a sound");
   // Official widgets cannot be uninstalled.
   expect(screen.queryByRole("button", { name: "Uninstall widget" })).toBeNull();
 });
@@ -204,7 +204,7 @@ test("the actions menu renames and removes (after confirming)", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Rename Alerts – horizontal" }));
   // Rename closes the menu and edits the name in place.
   expect(actions.getAttribute("aria-expanded")).toBe("false");
-  const input = screen.getByLabelText("Instance name") as HTMLInputElement;
+  const input = screen.getByLabelText("Widget name") as HTMLInputElement;
   expect(input.value).toBe("Alerts – horizontal");
   expect(document.activeElement).toBe(input);
   fireEvent.change(input, { target: { value: "Main" } });
@@ -221,9 +221,7 @@ test("the actions menu renames and removes (after confirming)", async () => {
   expect(remove.className).toContain("hd-danger");
   fireEvent.click(remove);
   await settle();
-  expect(confirm).toHaveBeenCalledWith(
-    "Remove the instance “Alerts – vertical”? Its URL stops working in OBS.",
-  );
+  expect(confirm).toHaveBeenCalledWith("Remove “Alerts – vertical”? Its URL stops working in OBS.");
   expect(api.calls).toContainEqual({
     method: "DELETE",
     path: "/api/widgets/instances/i2",
@@ -410,10 +408,10 @@ test("clicking the name edits it; Escape cancels without saving", async () => {
   mount(api);
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Alerts – vertical" }));
-  const input = screen.getByLabelText("Instance name") as HTMLInputElement;
+  const input = screen.getByLabelText("Widget name") as HTMLInputElement;
   fireEvent.change(input, { target: { value: "Nope" } });
   fireEvent.keyDown(input, { key: "Escape" });
-  expect(screen.queryByLabelText("Instance name")).toBeNull();
+  expect(screen.queryByLabelText("Widget name")).toBeNull();
   expect(screen.getByRole("button", { name: "Alerts – vertical" })).toBeTruthy();
   expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
 });
@@ -427,10 +425,10 @@ test("a failed rename keeps the editor open and shows the error", async () => {
   render(<OverlayWidgets />, withCore(failing, "http://127.0.0.1:4848"));
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Alerts – vertical" }));
-  fireEvent.change(screen.getByLabelText("Instance name"), { target: { value: "New" } });
+  fireEvent.change(screen.getByLabelText("Widget name"), { target: { value: "New" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await settle();
-  expect(screen.getByLabelText("Instance name")).toBeTruthy();
+  expect(screen.getByLabelText("Widget name")).toBeTruthy();
   expect(screen.getByText("Something went wrong. Try again.")).toBeTruthy();
 });
 
@@ -462,10 +460,10 @@ test("adds an instance", async () => {
   const api = fakeApi();
   mount(api);
   await settle();
-  fireEvent.change(screen.getByLabelText("New instance name"), {
+  fireEvent.change(screen.getByLabelText("Name of the new widget"), {
     target: { value: "Alerts – phone" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Add instance" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
   await settle();
   expect(api.calls).toContainEqual({
     method: "POST",
@@ -863,7 +861,7 @@ test("a draft the preview did not get says so", async () => {
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Lost" } });
   await afterDelay();
   expect(screen.getByRole("alert").textContent).toBe(
-    "The preview did not get your last change. Is the core running?",
+    "The preview did not get your last change. Is HypeDesk open?",
   );
 });
 
@@ -874,7 +872,7 @@ test("Test alerts is one picker (type + platform + tier) and a single Test live 
   const pick = screen.getByLabelText("Alert to test") as HTMLSelectElement;
   expect([...pick.options].map((o) => o.textContent)).toEqual([
     "Follow (Twitch)",
-    "TikTok gift (TikTok) · 100–999",
+    "TikTok gift · 100–999",
   ]);
   // Outside the editor there is no preview: only "Test live", through the queue.
   expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
@@ -911,7 +909,7 @@ test("the editor's Test fires into its preview only; Test live goes through the 
   expect(test.disabled).toBe(false);
   // This instance's own variations only.
   const pick = within(editor).getByLabelText("Alert to test") as HTMLSelectElement;
-  expect([...pick.options].map((o) => o.textContent)).toEqual(["TikTok gift (TikTok) · 100–999"]);
+  expect([...pick.options].map((o) => o.textContent)).toEqual(["TikTok gift · 100–999"]);
   fireEvent.click(test);
   await settle();
   expect(api.calls).toContainEqual({
@@ -936,7 +934,7 @@ test("a preview session that cannot open says so and keeps Test off", async () =
   await settle();
   const editor = screen.getByRole("dialog", { name: "Alerts – horizontal" });
   expect(within(editor).getByRole("alert").textContent).toBe(
-    "The preview could not start. Is the core running?",
+    "The preview could not start. Is HypeDesk open?",
   );
   expect((within(editor).getByRole("button", { name: "Test" }) as HTMLButtonElement).disabled).toBe(
     true,
@@ -1020,7 +1018,7 @@ test("speaks Spanish", async () => {
   await i18n.changeLanguage("es");
   mount(fakeApi());
   await settle();
-  expect(screen.getByRole("button", { name: "Agregar instancia" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Agregar" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Probar en vivo" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Acciones de Alerts – vertical" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Copiar URL de Alerts – vertical" }).textContent).toBe(

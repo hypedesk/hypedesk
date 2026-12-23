@@ -95,8 +95,9 @@ test("events show newest first, with actor, platform, text and amount", async ()
   expect(first).toContain("sofi.gg");
   expect(first).toContain("TikTok");
   expect(first).toContain("Sent Universe");
-  expect(first).toContain("34,999");
-  expect(second).toContain("Raid with 40 viewers");
+  expect(first).toContain("34,999 diamonds");
+  // The value column has units, and repeats no count from the text (#525).
+  expect(second).toMatch(/Raid with 40 viewers$/);
   expect(third).toContain("Cheer: 1,000 bits");
 });
 
@@ -155,6 +156,20 @@ test("filtered out events are not shown, and an empty feed says so", async () =>
   expect(screen.getByText("No activity yet")).toBeTruthy();
   push(ev({ type: "follow" }));
   expect(rows()).toHaveLength(0);
+});
+
+test("hidden events do not push the shown ones out of the feed (#517)", async () => {
+  const push = await mount({ types: defaults.types.filter((type) => type !== "like") });
+  push(ev({ type: "follow", user: user("luna") }));
+  // One render per batch: one per event took over 5 s on the Windows CI.
+  act(() => {
+    for (let i = 0; i < 700; i++) push(ev({ type: "like", platform: "tiktok" }));
+  });
+  expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining("luna")]);
+  act(() => {
+    for (let i = 0; i < 250; i++) push(ev({ type: "follow" }));
+  });
+  expect(rows()).toHaveLength(200);
 });
 
 test("every event type has a translated text in every language", async () => {

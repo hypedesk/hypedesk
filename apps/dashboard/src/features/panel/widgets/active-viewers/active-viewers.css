@@ -36,7 +36,7 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   cursor: pointer;
 }
 .hd-active-name:hover {

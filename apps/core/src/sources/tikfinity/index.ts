@@ -102,6 +102,14 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
       ...(startedAt ? { startedAt } : {}),
     });
 
+  /** A source that is down reports no viewers and no uptime, instead of its last values (#512). */
+  const offline = () => {
+    if (!viewers && startedAt === undefined) return;
+    viewers = 0;
+    startedAt = undefined;
+    stats(Date.now());
+  };
+
   const flushLikes = (userId?: string) => {
     for (const [id, l] of likes) {
       if (userId !== undefined && id !== userId) continue;
@@ -176,6 +184,7 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
         reject(new MessageError("source.closed", { service: "TikFinity", code: e.code }));
         if (live) {
           live = false;
+          offline();
           onClose(e.reason || `code ${e.code}`);
         }
       };
@@ -185,6 +194,7 @@ export function createTikfinitySource(opts: TikfinityOptions = {}): DataSource {
     sock.onmessage = (e) => onFrame(e.data);
     return () => {
       live = false;
+      offline();
       sock.close();
     };
   }

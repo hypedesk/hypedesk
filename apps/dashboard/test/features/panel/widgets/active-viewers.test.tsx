@@ -149,6 +149,19 @@ test("lists active users with count, last seen and a header counter; a click ope
   expect(useChatStore.getState().selectedUser?.id).toBe("twitch:luna");
 });
 
+test("a long list is drawn at most once per second, and nothing is lost (#517)", async () => {
+  const core = await mount();
+  const list = () => screen.getAllByRole("listitem");
+  for (let i = 0; i < 60; i++) core.frame("message", msg(`v${i}`, NOW));
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(screen.getByText("60 active")).toBeTruthy();
+  const first = list()[0]?.textContent;
+  for (let i = 0; i < 20; i++) core.frame("message", msg("v30", NOW + 1000));
+  expect(list()[0]?.textContent).toBe(first);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(list()[0]?.textContent).toMatch(/v30.*21 messages/);
+});
+
 test("every string is translated", async () => {
   const core = await mount();
   core.frame("message", msg("luna", NOW - 3 * MIN));

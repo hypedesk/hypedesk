@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Stream info (#60): the title and category each platform has now, and one form that sets them on
 // the checked platforms (through the Streamer.bot action pack for Twitch and Kick).
-import { ErrorText } from "@hypedesk/ui";
-import { defineWidget } from "@hypedesk/widget-sdk";
+import { ErrorText, useStore } from "@hypedesk/ui";
+import { defineWidget, type Store } from "@hypedesk/widget-sdk";
+import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Loading } from "../../../../components/Loading.tsx";
 import { StreamInfoApply } from "../../../../components/StreamInfoApply.tsx";
+import { noStore, type StreamInfoState } from "../../../../lib/core-host.ts";
 import { useCoreResource } from "../../../../lib/use-core-resource.ts";
 import "./stream-info.css";
 
-type Info = { platforms: Record<string, { category?: string; title?: string } | undefined> };
+/** The core's live stream info (issue 517); the dashboard provides `CoreHost.streamInfo`. */
+export const StreamInfoContext = createContext<Store<StreamInfoState | undefined>>(noStore);
 
 function StreamInfo() {
   const { t } = useTranslation();
-  const { data: info, failed, reload } = useCoreResource<Info>("stream-info");
+  const { data, failed, reload } = useCoreResource<StreamInfoState>("stream-info");
+  // The core sends every change, so its last frame is never older than the read.
+  const live = useStore(useContext(StreamInfoContext));
+  const info = live ?? data;
   const known = Object.entries(info?.platforms ?? {}).filter(([, v]) => v?.category || v?.title);
 
   return (
@@ -34,7 +40,7 @@ function StreamInfo() {
       ) : failed ? null : (
         <Loading lines={2} />
       )}
-      {failed && <ErrorText>{t("streamInfo.loadError")}</ErrorText>}
+      {failed && !live && <ErrorText>{t("streamInfo.loadError")}</ErrorText>}
       {/* `failed` shows a failed reload. */}
       <StreamInfoApply onApplied={() => void reload().catch(() => {})} />
     </div>

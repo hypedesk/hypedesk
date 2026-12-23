@@ -86,10 +86,14 @@ export function useDraft({
       schedule();
     },
     async save() {
-      const clamped = clampValues(fields, latest.current);
+      const sent = latest.current;
+      const clamped = clampValues(fields, sent);
       await save(clamped);
-      latest.current = clamped;
-      setValues(clamped);
+      // Values changed since then stay, as unsaved changes (#517).
+      latest.current = Object.fromEntries(
+        Object.entries(latest.current).map(([k, v]) => [k, v === sent[k] ? clamped[k] : v]),
+      ) as FieldData;
+      setValues(latest.current);
       setBaseline(clamped);
     },
     async discard() {

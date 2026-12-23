@@ -311,8 +311,9 @@ export async function startApi({
         // Widgets hear about a skip (`event:skip`).
         skip: () => {
           const play = alerts.state().current?.play;
-          alerts.skip();
+          // Widgets first: alerts.skip() broadcasts the next alert and its holders, and skip() clears holders (#513).
           if (play !== undefined) widgetServer?.skip(play);
+          alerts.skip();
         },
       },
       async (c) => {

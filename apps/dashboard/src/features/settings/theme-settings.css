@@ -3,9 +3,7 @@
 .hd-themes {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--spacing) * 3);
-  border-top: 1px solid var(--color-border-default);
-  padding-top: calc(var(--spacing) * 3);
+  gap: calc(var(--spacing) * 4);
 }
 
 .hd-themes h3 {
@@ -33,8 +31,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: calc(var(--spacing) * 2);
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: calc(var(--spacing) * 3);
 }
 
 .hd-theme-card {
@@ -54,12 +52,18 @@
   overflow: hidden;
 }
 
+.hd-theme-card:hover {
+  border-color: var(--color-text-secondary);
+}
+
 .hd-theme-card[aria-pressed="true"] {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 
 .hd-theme-card:focus-visible {
   outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 /* The swatch re-declares the card theme's variables inline, so these read that theme. */
@@ -67,7 +71,7 @@
   grid-column: 1 / -1;
   display: flex;
   gap: calc(var(--spacing) * 1.5);
-  height: 64px;
+  height: 80px;
   padding: calc(var(--spacing) * 2);
   background: var(--color-bg-app);
 }
@@ -154,31 +158,42 @@
   padding-left: calc(var(--spacing) * 4);
 }
 
+/* The unsaved preview: what it is and what to do with it. */
+.hd-theme-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-panel);
+}
+
+.hd-theme-preview strong {
+  flex: 1;
+}
+
 .hd-theme-json {
-  margin: 0;
-  background: var(--color-bg-app);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-panel);
   overflow: hidden;
 }
 
-.hd-theme-json figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--spacing) * 2);
-  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-  background: var(--color-bg-panel-header);
-  border-bottom: 1px solid var(--color-border-default);
+.hd-theme-json summary {
+  padding: calc(var(--spacing) * 3);
+  background: var(--color-bg-panel);
   font-weight: 600;
+  cursor: pointer;
 }
 
-.hd-theme-valid {
-  flex: 1;
-  text-align: right;
-  color: var(--color-success);
-  font-size: calc(11px * var(--hd-font-scale, 1));
-  font-weight: 400;
+.hd-theme-json summary:hover {
+  background: var(--color-bg-hover);
+}
+
+.hd-theme-json summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .hd-theme-json pre {
@@ -186,6 +201,8 @@
   padding: calc(var(--spacing) * 3);
   max-height: 320px;
   overflow: auto;
+  background: var(--color-bg-app);
+  border-top: 1px solid var(--color-border-default);
   font-size: calc(12px * var(--hd-font-scale, 1));
   line-height: 1.6;
 }

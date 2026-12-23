@@ -42,9 +42,10 @@ test("a pasted theme is previewed live, only as CSS variables, until applied", a
   const fake = await setup();
   pasteInto(night);
   expect(fake.lastCss()).toContain("--color-accent: #8B5CF6;");
-  expect(fake.lastCss()).toMatch(/^:root \{\n( {2}--[\w-]+: [^;{}]+;\n)+\}\n$/);
+  expect(fake.lastCss()).toMatch(
+    /^:root \{\n( {2}--[\w-]+: [^;{}]+;\n)+\}\n\n:root:not\(\[data-transparent\]\) \{ color-scheme: dark; \}$/,
+  );
   expect(screen.getByText("Preview: Night stream")).toBeTruthy();
-  expect(screen.getByText("Valid against theme.schema.json")).toBeTruthy();
   // Nothing is saved yet.
   expect(fake.requests.filter((r) => r.method !== "GET")).toEqual([]);
 
