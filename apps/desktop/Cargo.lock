@@ -1490,7 +1490,7 @@ dependencies = [
 
 [[package]]
 name = "hypedesk"
-version = "0.1.0-alpha.18"
+version = "0.1.0-alpha.19"
 dependencies = [
  "serde_json",
  "tauri",
