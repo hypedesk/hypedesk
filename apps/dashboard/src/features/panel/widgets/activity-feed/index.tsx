@@ -47,7 +47,7 @@ const MINIMUM = {
   donation: "minMoney",
 } as const satisfies Partial<Record<StreamEvent["type"], keyof Settings>>;
 
-/** The newest MAX_EVENTS shown and, apart, hidden ones (#517): many likes must not push a gift out. */
+/** The newest MAX_EVENTS shown and, apart, hidden ones (issue 517): many likes must not push a gift out. */
 function trim(events: StreamEvent[], s: Settings): StreamEvent[] {
   // Only now and then: it runs per event.
   if (events.length <= 3 * MAX_EVENTS) return events;

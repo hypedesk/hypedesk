@@ -25,7 +25,7 @@ const MAX_USERS = 2000;
 const MIN = 60_000;
 const TICK_MS = 15_000;
 // Every message moves its author to the top, which costs 20 ms with 500 rows: a long list is drawn
-// at most once per second, a short one at once (#517).
+// at most once per second, a short one at once (issue 517).
 const LONG_LIST = 50;
 const LONG_LIST_MS = 1000;
 

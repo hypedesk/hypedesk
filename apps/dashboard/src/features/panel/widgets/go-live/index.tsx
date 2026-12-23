@@ -167,7 +167,7 @@ function GoLive() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<unknown>(null);
-  /** Why the last status read failed; the next one that works clears it (#517). */
+  /** Why the last status read failed; the next one that works clears it (issue 517). */
   const [statusError, setStatusError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
@@ -202,7 +202,7 @@ function GoLive() {
   useEffect(() => void refresh(), [refresh]);
 
   // While live, follow the core (it ends the session when the stream stops). A failed read is
-  // tried again, the first one included (#517).
+  // tried again, the first one included (issue 517).
   const failing = statusError !== null;
   const live = !!status?.session;
   useEffect(() => {

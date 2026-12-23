@@ -34,7 +34,7 @@ function QuickNotes({ settings, setSettings }: WidgetProps<Settings>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: flush reads refs only.
   useEffect(() => flush, []);
 
-  // The text changed elsewhere (#517): Discard, the settings form, another window. An edit not saved
+  // The text changed elsewhere (issue 517): Discard, the settings form, another window. An edit not saved
   // yet stays, and is saved over it.
   useEffect(() => {
     if (pending.current === null) setText(settings.text);

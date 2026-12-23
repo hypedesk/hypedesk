@@ -80,7 +80,7 @@ export const useChatStore = create<ChatState>()((set) => ({
       if (ids.has(m.id)) return s;
       ids.add(m.id);
       // The core replays every message and then the events, so an old redemption arrives after the
-      // newest message (#517). Live rows keep their arrival order: the platforms' clocks differ.
+      // newest message (issue 517). Live rows keep their arrival order: the platforms' clocks differ.
       let at = s.messages.length;
       if (d?.replay) while (at > 0 && (s.messages[at - 1] as ChatRow).timestamp > m.timestamp) at--;
       const next = s.messages.toSpliced(at, 0, m);

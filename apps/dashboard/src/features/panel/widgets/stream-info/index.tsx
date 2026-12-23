@@ -12,7 +12,7 @@ import { noStore, type StreamInfoState } from "../../../../lib/core-host.ts";
 import { useCoreResource } from "../../../../lib/use-core-resource.ts";
 import "./stream-info.css";
 
-/** The core's live stream info (#517); the dashboard provides `CoreHost.streamInfo`. */
+/** The core's live stream info (issue 517); the dashboard provides `CoreHost.streamInfo`. */
 export const StreamInfoContext = createContext<Store<StreamInfoState | undefined>>(noStore);
 
 function StreamInfo() {
