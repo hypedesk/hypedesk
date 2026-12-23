@@ -14,6 +14,9 @@ the tray asks whether to also stop the server (`POST /api/shutdown`).
 - The app's own settings (remembered quit choice, notice shown) live in `<dataDir>/desktop.json`.
 - Tray → **When quitting**: Ask every time / Shut down the server / Keep the server running. It
   changes the same remembered choice as the Quit dialog's "Remember my choice".
+- Global shortcuts (#232): every 3 s the app posts what it could register to
+  `POST /api/global-shortcuts/sync` and gets the combinations the core wants. A key press posts
+  `/api/global-shortcuts/<action>`. The core owns the actions, so a new one needs no change here.
 - Every string is in English and Spanish (`EN` and `ES` in `src/main.rs`; the pages get them from
   the `strings` command). The language is the OS one: `LC_ALL`, `LC_MESSAGES` or `LANG` when set,
   otherwise the Windows display language or the macOS preferred language. Try the other one with

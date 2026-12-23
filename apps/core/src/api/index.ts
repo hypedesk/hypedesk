@@ -28,6 +28,7 @@ import { alertRoutes } from "./alerts.ts";
 import { captureRoutes } from "./captures.ts";
 import { configRoutes } from "./config.ts";
 import { DASHBOARD_DIR, dashboardRoutes } from "./dashboard.ts";
+import { globalShortcutRoutes } from "./global-shortcuts.ts";
 import { goalRoutes } from "./goals.ts";
 import { errorBody } from "./http.ts";
 import { layoutRoutes } from "./layouts.ts";
@@ -64,6 +65,8 @@ export interface ApiOptions {
   golive?: Hono;
   /** OBS widget routes (#62), mounted at /api/obs. */
   obs?: Hono;
+  /** Adds a clip marker (#62), for its global shortcut (#232). */
+  addMarker?: () => Promise<unknown>;
   /**
    * Overlay widgets (#308): installed into this folder and served from their own origin on
    * `widgetPort` (default 4849; 0 picks a free one). Not served without it.
@@ -119,6 +122,7 @@ export async function startApi({
   onRecording,
   golive,
   obs,
+  addMarker,
   widgets: widgetOptions,
   update,
   shutdown,
@@ -303,24 +307,28 @@ export async function startApi({
       }),
     );
   }
+  // Widgets hear about a skip (`event:skip`).
+  const skip = () => {
+    const play = alerts.state().current?.play;
+    // Widgets first: alerts.skip() broadcasts the next alert and its holders, and skip() clears holders (#513).
+    if (play !== undefined) widgetServer?.skip(play);
+    alerts.skip();
+  };
   app.route(
     "/api/alerts",
-    alertRoutes(
-      {
-        ...alerts,
-        // Widgets hear about a skip (`event:skip`).
-        skip: () => {
-          const play = alerts.state().current?.play;
-          // Widgets first: alerts.skip() broadcasts the next alert and its holders, and skip() clears holders (#513).
-          if (play !== undefined) widgetServer?.skip(play);
-          alerts.skip();
-        },
-      },
-      async (c) => {
-        if (db) await settings(db).set(ALERTS_KEY, c);
-      },
-    ),
+    alertRoutes({ ...alerts, skip }, async (c) => {
+      if (db) await settings(db).set(ALERTS_KEY, c);
+    }),
   );
+  if (db)
+    app.route(
+      "/api/global-shortcuts",
+      globalShortcutRoutes(db, {
+        skipAlert: skip,
+        toggleAlerts: () => (alerts.state().paused ? alerts.resume() : alerts.pause()),
+        clipMarker: () => addMarker?.(),
+      }),
+    );
   app.route("/api/stream-info", streamInfoRoutes(streamInfo, bus));
   app.route("/api/goals", goalRoutes(goals));
   app.route("/api/polls", pollRoutes(polls, bus));

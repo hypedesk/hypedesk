@@ -117,6 +117,7 @@ Dependencies of the desktop app (`apps/desktop`, `HypeDesk.exe`) for its Windows
 | [`getrandom`](https://github.com/rust-random/getrandom)                               | 0.3.4            | MIT OR Apache-2.0                   |
 | [`getrandom`](https://github.com/rust-random/getrandom)                               | 0.4.4            | MIT OR Apache-2.0                   |
 | [`glob`](https://github.com/rust-lang/glob)                                           | 0.3.4            | MIT OR Apache-2.0                   |
+| [`global-hotkey`](https://github.com/tauri-apps/global-hotkey)                        | 0.8.0            | Apache-2.0 OR MIT                   |
 | [`hashbrown`](https://github.com/rust-lang/hashbrown)                                 | 0.12.3           | MIT OR Apache-2.0                   |
 | [`hashbrown`](https://github.com/rust-lang/hashbrown)                                 | 0.17.2           | MIT OR Apache-2.0                   |
 | [`heck`](https://github.com/withoutboats/heck)                                        | 0.5.0            | MIT OR Apache-2.0                   |
@@ -149,6 +150,7 @@ Dependencies of the desktop app (`apps/desktop`, `HypeDesk.exe`) for its Windows
 | [`jiff-tzdb-platform`](https://github.com/BurntSushi/jiff)                            | 1.0.0            | Unlicense OR MIT                    |
 | [`json-patch`](https://github.com/idubrov/json-patch)                                 | 5.0.0            | MIT OR Apache-2.0                   |
 | [`jsonptr`](https://github.com/chanced/jsonptr)                                       | 0.8.2            | MIT OR Apache-2.0                   |
+| [`keyboard-types`](https://github.com/pyfisch/keyboard-types)                         | 0.7.0            | MIT OR Apache-2.0                   |
 | [`keyboard-types`](https://github.com/rust-windowing/keyboard-types)                  | 0.8.3            | MIT OR Apache-2.0                   |
 | [`libc`](https://github.com/rust-lang/libc)                                           | 0.2.191          | MIT OR Apache-2.0                   |
 | [`litemap`](https://github.com/unicode-org/icu4x)                                     | 0.8.3            | Unicode-3.0                         |
@@ -227,6 +229,7 @@ Dependencies of the desktop app (`apps/desktop`, `HypeDesk.exe`) for its Windows
 | [`tauri-codegen`](https://github.com/tauri-apps/tauri)                                | 2.8.0            | Apache-2.0 OR MIT                   |
 | [`tauri-macros`](https://github.com/tauri-apps/tauri)                                 | 2.8.0            | Apache-2.0 OR MIT                   |
 | [`tauri-plugin-autostart`](https://github.com/tauri-apps/plugins-workspace)           | 2.7.0            | Apache-2.0 OR MIT                   |
+| [`tauri-plugin-global-shortcut`](https://github.com/tauri-apps/plugins-workspace)     | 2.4.1            | Apache-2.0 OR MIT                   |
 | [`tauri-plugin-single-instance`](https://github.com/tauri-apps/plugins-workspace)     | 2.5.5            | Apache-2.0 OR MIT                   |
 | [`tauri-runtime`](https://github.com/tauri-apps/tauri)                                | 2.13.0           | Apache-2.0 OR MIT                   |
 | [`tauri-runtime-wry`](https://github.com/tauri-apps/tauri)                            | 2.13.0           | Apache-2.0 OR MIT                   |
@@ -266,6 +269,7 @@ Dependencies of the desktop app (`apps/desktop`, `HypeDesk.exe`) for its Windows
 | [`winapi-util`](https://github.com/BurntSushi/winapi-util)                            | 0.1.11           | Unlicense OR MIT                    |
 | [`window-vibrancy`](https://github.com/tauri-apps/tauri-plugin-vibrancy)              | 0.8.1            | Apache-2.0 OR MIT                   |
 | [`windows`](https://github.com/microsoft/windows-rs)                                  | 0.62.2           | MIT OR Apache-2.0                   |
+| [`windows_x86_64_msvc`](https://github.com/microsoft/windows-rs)                      | 0.52.6           | MIT OR Apache-2.0                   |
 | [`windows-collections`](https://github.com/microsoft/windows-rs)                      | 0.3.2            | MIT OR Apache-2.0                   |
 | [`windows-core`](https://github.com/microsoft/windows-rs)                             | 0.62.2           | MIT OR Apache-2.0                   |
 | [`windows-future`](https://github.com/microsoft/windows-rs)                           | 0.3.2            | MIT OR Apache-2.0                   |
@@ -278,7 +282,9 @@ Dependencies of the desktop app (`apps/desktop`, `HypeDesk.exe`) for its Windows
 | [`windows-result`](https://github.com/microsoft/windows-rs)                           | 0.4.1            | MIT OR Apache-2.0                   |
 | [`windows-strings`](https://github.com/microsoft/windows-rs)                          | 0.5.1            | MIT OR Apache-2.0                   |
 | [`windows-sys`](https://github.com/microsoft/windows-rs)                              | 0.101.0          | MIT OR Apache-2.0                   |
+| [`windows-sys`](https://github.com/microsoft/windows-rs)                              | 0.59.0           | MIT OR Apache-2.0                   |
 | [`windows-sys`](https://github.com/microsoft/windows-rs)                              | 0.61.2           | MIT OR Apache-2.0                   |
+| [`windows-targets`](https://github.com/microsoft/windows-rs)                          | 0.52.6           | MIT OR Apache-2.0                   |
 | [`windows-threading`](https://github.com/microsoft/windows-rs)                        | 0.2.1            | MIT OR Apache-2.0                   |
 | [`windows-version`](https://github.com/microsoft/windows-rs)                          | 0.1.7            | MIT OR Apache-2.0                   |
 | [`winnow`](https://github.com/winnow-rs/winnow)                                       | 1.0.5            | MIT                                 |
