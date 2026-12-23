@@ -495,6 +495,25 @@ describe("alert hold", () => {
     b.ws.close();
   });
 
+  test("after a skip, the next alert's own widgets can release it (#513)", async () => {
+    const { instances } = await install(holding(30));
+    const id = instances[0]?.id ?? "";
+    const a = connect(id);
+    await a.next("load");
+    await testAlert();
+    await testAlert();
+    await a.next("alert");
+    await fetch(core("/api/alerts/skip"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    });
+    const next = (await a.next("alert")) as { data: { play: number } };
+    expect((await current())?.play).toBe(next.data.play);
+    await send(w(`/w/${id}/resume`), { play: next.data.play });
+    expect(await current()).toBeUndefined();
+    a.ws.close();
+  });
+
   test("without holding widgets the queue keeps its own duration", async () => {
     await install();
     await testAlert();
