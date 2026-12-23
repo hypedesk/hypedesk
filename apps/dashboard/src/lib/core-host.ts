@@ -21,7 +21,7 @@ import { CoreError, sendJson } from "./messages.ts";
 export const noStore: Store<undefined> = { get: () => undefined, subscribe: () => () => {} };
 
 const RETRY_MS = 2000;
-// More than one replay (1000 messages + 5000 events), so a replayed item is always remembered.
+// Per kind: more than one replay (1000 messages, 5000 events), so a replayed item is always remembered.
 const SEEN_MAX = 20_000;
 // The core's own replay bounds (#153): what a widget mounted later gets of the session.
 const HISTORY_MAX = { messages: 1000, events: 5000 };
@@ -54,6 +54,11 @@ function stream<T, M extends unknown[] = []>() {
   };
 }
 
+/** What the core knows of each channel (#60), as `GET /api/stream-info` answers it. */
+export interface StreamInfoState {
+  platforms: Record<string, { category?: string; title?: string } | undefined>;
+}
+
 export type CoreChange = { what: "theme" } | { what: "layouts"; id: string };
 
 export interface CoreHost extends WidgetHost {
@@ -65,6 +70,8 @@ export interface CoreHost extends WidgetHost {
   goals: Store<readonly Goal[] | undefined>;
   /** The active poll and prediction (#61); undefined until the first `polls` frame. */
   polls: Store<PollState | undefined>;
+  /** Titles and categories (#517); undefined until the first `streamInfo` frame. */
+  streamInfo: Store<StreamInfoState | undefined>;
   /** The core changed the active theme or a layout (`id`), e.g. from another client (#262). */
   onChanged(cb: (change: CoreChange) => void): () => void;
   close(): void;
@@ -92,6 +99,7 @@ export function createCoreHost({
   const alerts = store<AlertState | undefined>(undefined);
   const goals = store<readonly Goal[] | undefined>(undefined);
   const polls = store<PollState | undefined>(undefined);
+  const streamInfo = store<StreamInfoState | undefined>(undefined);
   let socket: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -106,8 +114,10 @@ export function createCoreHost({
   };
 
   // The core replays the session on every (re)connect (#153): deliver each item once.
-  const seen = new Set<string>();
-  const firstSight = (key: string) => {
+  // One set per kind (#517): a busy chat must not push the events out, or a reconnect counts them again.
+  const seenMessages = new Set<string>();
+  const seenEvents = new Set<string>();
+  const firstSight = (seen: Set<string>, key: string) => {
     if (seen.has(key)) return false;
     seen.add(key);
     if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value as string);
@@ -136,7 +146,7 @@ export function createCoreHost({
     if (type === "message") {
       const m = data as ChatMessage;
       const key = `m|${m.id}`;
-      if (firstSight(key)) {
+      if (firstSight(seenMessages, key)) {
         messages.emit(m, d);
         remember(history.messages, key, m, HISTORY_MAX.messages);
       }
@@ -149,7 +159,7 @@ export function createCoreHost({
     } else if (type === "event") {
       const e = data as StreamEvent;
       const key = `e|${e.platform}|${e.id}`;
-      if (firstSight(key)) {
+      if (firstSight(seenEvents, key)) {
         events.emit(e, d);
         remember(history.events, key, e, HISTORY_MAX.events);
       }
@@ -167,6 +177,8 @@ export function createCoreHost({
       goals.set(data);
     } else if (type === "polls") {
       polls.set(data);
+    } else if (type === "streamInfo") {
+      streamInfo.set(data);
     } else if (type === "changed") {
       changes.emit(data);
     } else if (type === "stats") {
@@ -223,6 +235,7 @@ export function createCoreHost({
     alerts,
     goals,
     polls,
+    streamInfo,
     onChanged: changes.on,
     actions: {
       sendMessage: ({ platform, ...body }) => post(`actions/${platform}/send`, body),

@@ -161,8 +161,8 @@ export interface UpdaterOptions {
   fetch?: typeof fetch;
   /** Saves the verified installer to a temp folder and returns its path. */
   write: (name: string, data: Uint8Array) => Promise<string>;
-  /** Starts the installer detached, so it outlives the core. */
-  launch: (file: string, args: string[]) => void;
+  /** Starts the installer detached, so it outlives the core. A promise settles once it started (#518). */
+  launch: (file: string, args: string[]) => void | Promise<void>;
   /** Stops the core cleanly so the installer can replace its files. */
   stop: () => void;
   /** Where setup leaves `update-failed.json` when it stops before installing (#291). */
@@ -291,9 +291,14 @@ export function createUpdater({
       state = { status: "downloading", step: s, received, total, ...base };
     };
     step("download");
+    // Promise.all rejects while the other download still streams: its late progress must not turn
+    // the error state back into "downloading" (#518).
+    let failed = false;
     try {
       const [data, sig] = await Promise.all([
-        download(installerUrl, (received, len) => step("download", received, base.size || len)),
+        download(installerUrl, (received, len) => {
+          if (!failed) step("download", received, base.size || len);
+        }),
         download(signatureUrl),
       ]);
       step("verify", data.length, data.length);
@@ -301,8 +306,10 @@ export function createUpdater({
         throw new MessageError("update.badSignature");
       step("launch", data.length, data.length);
       const file = await write(`HypeDesk-Setup-${version}.exe`, data);
-      launch(file, SILENT);
+      // The core only exits once the installer has started (#518).
+      await launch(file, SILENT);
     } catch (e) {
+      failed = true;
       state = { status: "error", ...base, error: toMessage(e) };
       console.error("Update failed:", e instanceof Error ? e.message : e);
       return;

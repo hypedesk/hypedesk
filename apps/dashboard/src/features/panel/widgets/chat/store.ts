@@ -3,6 +3,7 @@
 // dashboard: several chat widgets feed it, and messages are deduplicated by id.
 import {
   type ChatMessage,
+  type Delivery,
   type MessageDeletion,
   type Platform,
   type StreamEvent,
@@ -45,7 +46,8 @@ export interface ChatState {
   selectedMessage: ChatRow | null;
   /** Counts the streamer's picks (not the updates from new messages), so the user card can come to the front on each (issue 352). */
   picks: number;
-  add(m: ChatRow): void;
+  /** Adds a row at the end; a replayed one (`d.replay`) where its time says. */
+  add(m: ChatRow, d?: Delivery): void;
   remove(d: MessageDeletion): void;
   select(user: ChatUser | null): void;
   /** Selects a message and its author. */
@@ -73,11 +75,15 @@ export const useChatStore = create<ChatState>()((set) => ({
   selectedUser: null,
   selectedMessage: null,
   picks: 0,
-  add: (m) =>
+  add: (m, d) =>
     set((s) => {
       if (ids.has(m.id)) return s;
       ids.add(m.id);
-      const next = [...s.messages, m];
+      // The core replays every message and then the events, so an old redemption arrives after the
+      // newest message (issue 517). Live rows keep their arrival order: the platforms' clocks differ.
+      let at = s.messages.length;
+      if (d?.replay) while (at > 0 && (s.messages[at - 1] as ChatRow).timestamp > m.timestamp) at--;
+      const next = s.messages.toSpliced(at, 0, m);
       for (const old of next.splice(0, next.length - MAX_MESSAGES)) ids.delete(old.id);
       // The selected user follows their newest message: roles, badges, name (issue 271).
       const u = s.selectedUser;
@@ -114,9 +120,9 @@ export const useChatStore = create<ChatState>()((set) => ({
 export function useChatFeed() {
   useChatMessages(useChatStore.getState().add);
   useMessageDeletions(useChatStore.getState().remove);
-  useStreamEvents((e) => {
+  useStreamEvents((e, d) => {
     const row = eventRow(e);
-    if (row) useChatStore.getState().add(row);
+    if (row) useChatStore.getState().add(row, d);
   });
 }
 

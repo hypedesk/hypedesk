@@ -134,6 +134,7 @@
   "reset": "Restablecer",
   "layoutsOffline": "Core desconectado: los cambios de diseño no se guardan",
   "layoutSave": {
+    "offline": "No se pudieron cargar los diseños: los cambios no se están guardando",
     "failing": "Cambios de diseño sin guardar: reintentando en {{seconds}} s (intento {{attempt}})",
     "recovered": "Cambios de diseño guardados",
     "rejected": "El core rechazó un cambio de diseño (HTTP {{status}}): no se guardó"
@@ -552,6 +553,7 @@
     },
     "restored": "Se restauró el destino.",
     "notRestored": "No se pudo restaurar el destino.",
+    "restorePending": "Tu configuración anterior todavía no volvió al destino: HypeDesk la restaura apenas OBS esté abierto y sin transmitir.",
     "server": "Servidor",
     "key": "Clave de transmisión",
     "show": "Mostrar",
@@ -616,6 +618,7 @@
       "disabled": "TikTok Go Live no está activado.",
       "alreadyLive": "Ya estás en vivo en TikTok: terminá ese LIVE primero.",
       "sessionOpen": "Todavía hay una sesión de TikTok LIVE abierta: terminala primero.",
+      "restorePending": "Tu configuración todavía no volvió a {{target}} desde el último LIVE. Si está transmitiendo, detené la transmisión y esperá unos segundos. Si no, igual podés salir en vivo con Copiar servidor y clave.",
       "targetUnavailable": "{{target}} no está disponible. ¿OBS está abierto y conectado (Conexiones → OBS)? Para Aitum Vertical, el plugin necesita una salida de TikTok.",
       "noTarget": "No se encontró dónde transmitir a TikTok.",
       "noToken": "Todavía no hay token de Streamlabs: cargalo primero desde esta PC.",
