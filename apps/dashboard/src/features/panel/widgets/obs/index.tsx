@@ -49,7 +49,7 @@ function Obs() {
   const [failure, setFailure] = useState<unknown>(null);
   const [note, setNote] = useState("");
 
-  // Whether `failure` came from polling: a good poll clears that one, never an action's (#513).
+  // Whether `failure` came from polling: a good poll clears that one, never an action's (issue 513).
   const polled = useRef(false);
   const refresh = useCallback(
     () =>

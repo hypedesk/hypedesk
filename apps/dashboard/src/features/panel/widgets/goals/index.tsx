@@ -118,7 +118,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
         <ActionButton
           disabled={!valid}
           onAction={async () => {
-            // `current` is the value from when the form opened: events counted since would be erased (#513).
+            // `current` is the value from when the form opened: events counted since would be erased (issue 513).
             const { current, ...rest } = d;
             await (goal
               ? api(`/${encodeURIComponent(goal.id)}`, "PATCH", current === goal.current ? rest : d)
