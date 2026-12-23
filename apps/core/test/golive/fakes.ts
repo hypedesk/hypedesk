@@ -44,10 +44,11 @@ export function fakeTarget(id: StreamTargetId = "aitum-vertical") {
     id,
     label: id === "clipboard" ? "Clipboard" : `Aitum Vertical "TikTok"`,
     check: vi.fn(async () => {}),
-    apply: vi.fn(async (server: string, key: string) => {
+    apply: vi.fn(async (server: string, key: string, keep?: (b: unknown) => Promise<void>) => {
+      if (id !== "clipboard") await keep?.({ previous: "mine", key });
       state.applied = { server, key };
     }),
-    restore: vi.fn(async () => {
+    restore: vi.fn(async (_kept?: unknown) => {
       state.applied = undefined;
     }),
     isStreaming: vi.fn(async () => (id === "clipboard" ? undefined : state.streaming)),

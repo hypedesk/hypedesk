@@ -11,6 +11,7 @@ import { Badge, EmptyState, ErrorList, ErrorText } from "@hypedesk/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Card } from "../../components/Card.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { useCoreApi } from "../../lib/core-api.tsx";
 import { CoreError, coreError, sendJson } from "../../lib/messages.ts";
@@ -23,6 +24,7 @@ import {
   type AlertTest,
   alertTests,
   changedValues,
+  localizeFields,
   type MediaOption,
   WidgetFieldsForm,
 } from "./OverlayFieldsForm.tsx";
@@ -132,6 +134,7 @@ function InstanceEditor({
   }, [draft.dirty, t]);
   const [selected, setSelected] = useState<string>();
   const tests = alertTests(w.fields, draft.values);
+  const fields = useMemo(() => localizeFields(t, w.fields), [t, w.fields]);
   const testLive = (test: Test) => call("POST", "alerts/test", test);
 
   return (
@@ -150,7 +153,7 @@ function InstanceEditor({
       handles={
         rectFields(w.fields).length > 0 && (
           <RectHandles
-            fields={w.fields}
+            fields={fields}
             values={draft.values}
             onChange={draft.set}
             selected={selected}
@@ -174,7 +177,7 @@ function InstanceEditor({
         />
       )}
       <WidgetFieldsForm
-        fields={w.fields}
+        fields={fields}
         values={draft.values}
         onChange={draft.set}
         dirty={draft.dirty}
@@ -304,76 +307,16 @@ export function OverlayWidgets() {
     }
   };
 
+  /** Official widgets are translated; the others keep the name their author gave them. */
+  const nameOf = (w: Widget) =>
+    w.official ? t(`overlayWidgets.names.${w.id}`, { defaultValue: w.name }) : w.name;
   const valuesOf = (w: Widget, i: Instance) =>
     resolveFieldData(w.fields, { ...w.data, ...i.data }).fieldData;
   const testLive = (test: Test) => call("POST", "alerts/test", test);
 
   return (
-    <section>
+    <>
       <p className="hd-muted">{t("overlayWidgets.hint")}</p>
-
-      <div className="hd-field-row">
-        <label className="hd-button">
-          {t("overlayWidgets.install.folder")}
-          <input
-            type="file"
-            hidden
-            data-testid="install-folder"
-            {...{ webkitdirectory: "", directory: "" }}
-            multiple
-            onChange={(e) => {
-              void pick(true)(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </label>{" "}
-        <label className="hd-button">
-          {t("overlayWidgets.install.zip")}
-          <input
-            type="file"
-            hidden
-            accept=".zip,application/zip"
-            data-testid="install-zip"
-            onChange={(e) => {
-              void pick(false)(e.target.files);
-              e.target.value = "";
-            }}
-          />
-        </label>
-      </div>
-      {installIssues.length > 0 && (
-        <ErrorList title={t("overlayWidgets.install.invalid")} items={installIssues} />
-      )}
-      {preview && (
-        <section className="hd-card" aria-label={t("overlayWidgets.install.previewTitle")}>
-          <h2>
-            {preview.manifest.name} <span className="hd-muted">v{preview.manifest.version}</span>
-          </h2>
-          <p>{t("overlayWidgets.author", { author: preview.manifest.author })}</p>
-          <p>{t("overlayWidgets.license", { license: preview.manifest.license })}</p>
-          <p>
-            {preview.manifest.permissions.network
-              ? t("overlayWidgets.install.network")
-              : t("overlayWidgets.install.noNetwork")}
-          </p>
-          {preview.manifest.exists && <p>{t("overlayWidgets.install.replace")}</p>}
-          <ActionButton
-            onAction={act(async () => {
-              await call("POST", "widgets", {
-                ...preview.payload,
-                replace: preview.manifest.exists,
-              });
-              setPreview(null);
-            })}
-          >
-            {t("overlayWidgets.install.confirm")}
-          </ActionButton>{" "}
-          <button type="button" className="hd-button" onClick={() => setPreview(null)}>
-            {t("overlayWidgets.install.cancel")}
-          </button>
-        </section>
-      )}
-
       {!widgets && !failed && <Loading />}
       {failed && <ErrorText>{t("overlayWidgets.loadFailed")}</ErrorText>}
       {widgets?.length === 0 && <EmptyState>{t("overlayWidgets.empty")}</EmptyState>}
@@ -387,19 +330,25 @@ export function OverlayWidgets() {
         for (const i of w.instances)
           for (const test of alertTests(w.fields, valuesOf(w, i)))
             allTests.set(`${test.type}|${test.platform}|${test.amount ?? 0}`, test);
-        const newName = names[w.id] ?? `${w.name} ${w.instances.length + 1}`;
+        const name = nameOf(w);
+        const newName = names[w.id] ?? `${name} ${w.instances.length + 1}`;
         return (
-          <article key={w.id} className="hd-card" aria-label={w.name}>
+          <article key={w.id} className="hd-card" aria-label={name}>
             <header className="hd-widget-head">
-              <h2>
-                {w.name} <span className="hd-muted">v{w.version}</span>
-              </h2>
+              <h2>{name}</h2>
               {w.official && <Badge>{t("overlayWidgets.official")}</Badge>}
-              <span className="hd-muted">
-                {t("overlayWidgets.author", { author: w.author })} ·{" "}
-                {t("overlayWidgets.license", { license: w.license })}
-                {w.permissions.network && ` · ${t("overlayWidgets.network")}`}
-              </span>
+              <p className="hd-muted">
+                {w.official
+                  ? t(`overlayWidgets.descriptions.${w.id}`, { defaultValue: "" })
+                  : [
+                      `v${w.version}`,
+                      t("overlayWidgets.author", { author: w.author }),
+                      t("overlayWidgets.license", { license: w.license }),
+                      w.permissions.network && t("overlayWidgets.network"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+              </p>
             </header>
             <ul className="hd-instance-list">
               {w.instances.map((i) => (
@@ -414,7 +363,7 @@ export function OverlayWidgets() {
                   />
                   {editing === i.id && (
                     <InstanceEditor
-                      widget={w}
+                      widget={{ ...w, name }}
                       instance={i}
                       media={media}
                       session={session}
@@ -453,6 +402,7 @@ export function OverlayWidgets() {
             )}
             {!w.official && (
               <ActionButton
+                className="hd-button hd-button-danger"
                 confirm={t("overlayWidgets.removeConfirm", { name: w.name })}
                 onAction={act(() => call("DELETE", `widgets/${w.id}`))}
               >
@@ -462,6 +412,72 @@ export function OverlayWidgets() {
           </article>
         );
       })}
-    </section>
+      <Card title={t("overlayWidgets.install.title")} hint={t("overlayWidgets.install.hint")}>
+        <div className="hd-field-row">
+          <label className="hd-button">
+            {t("overlayWidgets.install.folder")}
+            <input
+              type="file"
+              hidden
+              data-testid="install-folder"
+              {...{ webkitdirectory: "", directory: "" }}
+              multiple
+              onChange={(e) => {
+                void pick(true)(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <label className="hd-button">
+            {t("overlayWidgets.install.zip")}
+            <input
+              type="file"
+              hidden
+              accept=".zip,application/zip"
+              data-testid="install-zip"
+              onChange={(e) => {
+                void pick(false)(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        {installIssues.length > 0 && (
+          <ErrorList title={t("overlayWidgets.install.invalid")} items={installIssues} />
+        )}
+        {preview && (
+          <section className="hd-install" aria-label={t("overlayWidgets.install.previewTitle")}>
+            <h3>
+              {preview.manifest.name} <span className="hd-muted">v{preview.manifest.version}</span>
+            </h3>
+            <p>{t("overlayWidgets.author", { author: preview.manifest.author })}</p>
+            <p>{t("overlayWidgets.license", { license: preview.manifest.license })}</p>
+            <p>
+              {preview.manifest.permissions.network
+                ? t("overlayWidgets.install.network")
+                : t("overlayWidgets.install.noNetwork")}
+            </p>
+            {preview.manifest.exists && <p>{t("overlayWidgets.install.replace")}</p>}
+            <div className="hd-field-row">
+              <ActionButton
+                className="hd-button hd-button-primary"
+                onAction={act(async () => {
+                  await call("POST", "widgets", {
+                    ...preview.payload,
+                    replace: preview.manifest.exists,
+                  });
+                  setPreview(null);
+                })}
+              >
+                {t("overlayWidgets.install.confirm")}
+              </ActionButton>
+              <button type="button" className="hd-button" onClick={() => setPreview(null)}>
+                {t("overlayWidgets.install.cancel")}
+              </button>
+            </div>
+          </section>
+        )}
+      </Card>
+    </>
   );
 }

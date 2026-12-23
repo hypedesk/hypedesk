@@ -78,6 +78,16 @@ export async function detectTargets(opts: DetectOptions): Promise<DetectedTarget
   return Object.assign(targets, { why });
 }
 
+/** The target of a backup kept by an earlier process (#533): connects when it is used. */
+export function keptTarget(
+  id: StreamTargetId,
+  connect: () => Promise<ObsClient>,
+  configPath?: string,
+): StreamTarget {
+  if (id === "aitum-vertical") return aitumVerticalTarget(connect, configPath);
+  return id === "obs-main" ? obsMainTarget(connect) : clipboardTarget();
+}
+
 /** The obs-websocket URL from settings (`obs.url`), or the default. */
 export const obsUrl = async (settings: { get(key: string): Promise<unknown> }) =>
   ((await settings.get(OBS_URL_KEY)) as string | null) ?? OBS_DEFAULT_URL;

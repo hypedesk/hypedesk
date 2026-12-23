@@ -47,6 +47,14 @@ const MINIMUM = {
   donation: "minMoney",
 } as const satisfies Partial<Record<StreamEvent["type"], keyof Settings>>;
 
+/** The newest MAX_EVENTS shown and, apart, hidden ones (issue 517): many likes must not push a gift out. */
+function trim(events: StreamEvent[], s: Settings): StreamEvent[] {
+  // Only now and then: it runs per event.
+  if (events.length <= 3 * MAX_EVENTS) return events;
+  let [shown, hidden] = [0, 0];
+  return events.filter((e) => (shows(e, s) ? shown++ : hidden++) < MAX_EVENTS);
+}
+
 export function shows(e: StreamEvent, s: Settings): boolean {
   const min = MINIMUM[e.type as keyof typeof MINIMUM];
   // ponytail: money minimums ignore the currency (5 USD and 5 EUR both pass 5); convert if mixed
@@ -58,18 +66,9 @@ export function shows(e: StreamEvent, s: Settings): boolean {
   );
 }
 
-// Types whose amount goes in the right column (the others carry months or nothing useful there).
-const AMOUNT = new Set<StreamEvent["type"]>([
-  "cheer",
-  "raid",
-  "giftSub",
-  "tiktokGift",
-  "like",
-  "kicksGift",
-  "superChat",
-  "donation",
-  "giftMembership",
-]);
+// The right column is what an event is worth, always with its unit (issue 525). Counts such as a raid's
+// viewers are already in the text.
+const VALUE = new Set<StreamEvent["type"]>(["cheer", "tiktokGift", "kicksGift"]);
 const MONEY = new Set<StreamEvent["type"]>(["superChat", "donation"]);
 
 // Donation services' display names by id (brand names, not translated).
@@ -88,10 +87,13 @@ export function service({ service: id }: StreamEvent): string | undefined {
   return id ? (SERVICES[id.toLowerCase()] ?? id) : undefined;
 }
 
-function amount(e: StreamEvent, lng: string): string {
-  if (e.amount === undefined || !AMOUNT.has(e.type)) return "";
-  if (MONEY.has(e.type) && e.currency) return formatMoney(e.amount, e.currency, lng);
-  return new Intl.NumberFormat(lng).format(e.amount);
+function amount(t: TFunction, e: StreamEvent, lng: string): string {
+  if (e.amount === undefined) return "";
+  if (VALUE.has(e.type)) return t(`top-gifters.units.${e.type}`, { count: e.amount });
+  if (!MONEY.has(e.type)) return "";
+  return e.currency
+    ? formatMoney(e.amount, e.currency, lng)
+    : new Intl.NumberFormat(lng).format(e.amount);
 }
 
 /** What happened, without the user: "Gifted 5 subs: message". Shared with the alert queue (#59). */
@@ -114,9 +116,9 @@ export function eventText(t: TFunction, e: StreamEvent): string {
 function ActivityFeed({ settings }: { settings: Settings }) {
   const { t, i18n } = useTranslation();
   const [events, setEvents] = useState<StreamEvent[]>([]);
-  useStreamEvents((e) => setEvents((prev) => [e, ...prev].slice(0, MAX_EVENTS)));
+  useStreamEvents((e) => setEvents((prev) => trim([e, ...prev], settings)));
   // Filtered on render, so a settings change applies to what is already in the feed.
-  const shown = events.filter((e) => shows(e, settings));
+  const shown = events.filter((e) => shows(e, settings)).slice(0, MAX_EVENTS);
 
   const text = (e: StreamEvent) => eventText(t, e);
 
@@ -144,7 +146,7 @@ function ActivityFeed({ settings }: { settings: Settings }) {
             <span
               className={MONEY.has(e.type) ? "hd-activity-amount hd-money" : "hd-activity-amount"}
             >
-              {amount(e, i18n.language)}
+              {amount(t, e, i18n.language)}
             </span>
           </li>
         ))}

@@ -62,8 +62,8 @@
   "uptimeUnavailable": "Uptime not available yet",
   "sourceState": "{{platform}} ({{kind}}) · {{status}}",
   "sourceDetails": "{{source}}: show connection details",
-  "coreAddress": "Core {{address}}",
-  "coreOffline": "Core offline · reconnecting",
+  "coreAddress": "HypeDesk at {{address}}",
+  "coreOffline": "HypeDesk does not answer · reconnecting",
   "sourcesSummary": {
     "short": "{{connected}}/{{total}}",
     "title": "{{connected}} of {{total}} sources connected"
@@ -105,7 +105,28 @@
       "alert-queue": "Alert queue",
       "goals": "Goals",
       "obs": "OBS",
-      "stream-info": "Stream info"
+      "stream-info": "Stream info",
+      "polls": "Polls"
+    }
+  },
+  "widgetDescriptions": {
+    "core": {
+      "chat": "Every platform's chat in one list, with replies and moderation.",
+      "active-viewers": "Who is active in chat and events this session, most recent first.",
+      "activity-feed": "Follows, subs, gifts, bits, raids and donations in one list.",
+      "alert-queue": "On-stream alerts one at a time: pause, skip or replay them.",
+      "clock": "Local time and, while live, how long you have been streaming.",
+      "connection-status": "The state of every source, with a reconnect button.",
+      "go-live": "Start a TikTok LIVE with a title and category. It ends when your stream stops.",
+      "goals": "Follow, sub, bits, diamonds and other goals with live progress.",
+      "obs": "Switch scenes, see stream and recording status, and mark clips.",
+      "polls": "Run Twitch polls and predictions and watch the votes live.",
+      "quick-notes": "A plain notepad, saved with the layout.",
+      "send-message": "Send one chat message to the platforms you pick.",
+      "stream-info": "See and change the title and category on every platform at once.",
+      "top-gifters": "This session's top supporters: diamonds, bits, gifted subs, Kicks, Super Chats and donations.",
+      "user-card": "The chatter you click: info, recent messages and moderation.",
+      "viewer-metrics": "Viewers per platform, the total and your live time."
     }
   },
   "layout": "Layout",
@@ -132,11 +153,12 @@
   "resetToPreset": "Reset to preset",
   "resetLayoutConfirm": "Reset \"{{name}}\" to its preset? The arrangement goes back to the preset; widget settings stay.",
   "reset": "Reset",
-  "layoutsOffline": "Core offline: layout changes are not saved",
+  "layoutsOffline": "HypeDesk does not answer: layout changes are not saved",
   "layoutSave": {
+    "offline": "Layouts could not be loaded: changes are not being saved",
     "failing": "Layout changes not saved: retrying in {{seconds}} s (attempt {{attempt}})",
     "recovered": "Layout changes saved",
-    "rejected": "The core refused a layout change (HTTP {{status}}): it was not saved"
+    "rejected": "A layout change was not saved (HTTP {{status}})"
   },
   "preview": "Preview",
   "useLayout": "Use this layout",
@@ -149,7 +171,6 @@
     "dock": "This layout has no OBS dock arrangement: the dock shows the desktop panels in one column",
     "mobile": "This layout has no mobile arrangement: phones show the desktop panels in one column"
   },
-  "catalogIncluded": "Included",
   "importLayout": "Import layout",
   "close": "Close",
   "importFile": "File",
@@ -168,7 +189,7 @@
   "activateAfterImport": "Set as active layout after import",
   "themes": {
     "title": "Appearance",
-    "subtitle": "Themes are JSON token files. They apply to the app and to OBS overlays.",
+    "subtitle": "A theme changes the colors and type of the app and of your OBS overlays. It is a JSON file you can share.",
     "export": "Export current theme",
     "active": "active",
     "official": "official",
@@ -180,7 +201,6 @@
     "urlLabel": "Theme URL (https)",
     "load": "Load",
     "previewing": "Preview: {{name}}",
-    "valid": "Valid against theme.schema.json",
     "apply": "Apply",
     "discard": "Discard",
     "errors": {
@@ -195,7 +215,8 @@
       "timeout": "The server took too long to answer.",
       "unknown_theme": "That theme is not installed.",
       "unknown": "Something went wrong ({{code}})."
-    }
+    },
+    "json": "JSON of {{name}}"
   },
   "activity-feed": {
     "label": "Activity",
@@ -383,8 +404,8 @@
       "sendMessage": "Send messages",
       "replyMessage": "Reply to messages",
       "deleteMessage": "Delete messages",
-      "timeout": "Timeout",
-      "ban": "Ban",
+      "timeout": "Time out users",
+      "ban": "Ban users",
       "updateStreamInfo": "Update stream info",
       "polls": "Polls"
     }
@@ -467,7 +488,7 @@
     "checking": "Checking Streamer.bot…",
     "checkAgain": "Check again",
     "errors": {
-      "check": "Could not check Streamer.bot. Is the core running?",
+      "check": "Could not check Streamer.bot. Is HypeDesk open?",
       "copy": "Could not copy. Use Download .sb instead."
     }
   },
@@ -479,14 +500,9 @@
     "set": "Set",
     "notSet": "Not set",
     "save": "Save",
-    "error": "Could not save. Is the core running?",
-    "ids": {
-      "twitch_streamerbot": "Twitch (Streamer.bot)",
-      "kick_streamerbot": "Kick (Streamer.bot)",
-      "youtube_streamerbot": "YouTube (Streamer.bot)",
-      "donations_streamerbot": "Donations (Streamer.bot)",
-      "tiktok_tikfinity": "TikTok (TikFinity)"
-    }
+    "error": "Could not save. Is HypeDesk open?",
+    "platforms": "Platforms",
+    "via": "Through {{kind}}"
   },
   "obsSettings": {
     "title": "OBS",
@@ -507,10 +523,10 @@
       "wrong_password": "OBS rejected the password (or it needs one).",
       "unreachable": "OBS is not reachable. Is OBS open with the WebSocket server enabled?"
     },
-    "error": "Could not save. Is the core running?",
+    "error": "Could not save. Is HypeDesk open?",
     "browser": {
       "title": "Browser sources",
-      "hint": "Paste these into OBS while the HypeDesk core is running. See the OBS guide in the docs for sizes and tips.",
+      "hint": "Paste these into OBS. They work while HypeDesk is open. See the OBS guide in the docs for sizes and tips.",
       "dock": "Dock (Custom Browser Dock)",
       "copy": {
         "dock": "Copy dock URL"
@@ -521,7 +537,8 @@
       "hint": "Add this widget to OBS as a Browser Source, with a transparent background and the active theme. Use the vertical URL on an Aitum Vertical (9:16) canvas.",
       "copy": "Copy URL for OBS",
       "copyVertical": "Copy URL for a vertical canvas"
-    }
+    },
+    "connection": "Connection"
   },
   "go-live": {
     "warning": "Go live on TikTok uses an unofficial Streamlabs API. It can break or be blocked at any time. Your Streamlabs token stays in this PC's keychain.",
@@ -552,7 +569,8 @@
     "orphan": "A TikTok LIVE session is still open from before.",
     "ended": {
       "manual": "TikTok LIVE ended.",
-      "stream_stopped": "The stream stopped, so the TikTok LIVE ended."
+      "stream_stopped": "The stream stopped, so the TikTok LIVE ended.",
+      "interrupted": "HypeDesk closed during your last TikTok LIVE."
     },
     "restored": "The target was restored.",
     "notRestored": "The target could not be restored.",
@@ -571,7 +589,9 @@
       "clipboard": "Copy server and key"
     },
     "targetAuto": "Automatic (best available)",
-    "retry": "Try again"
+    "retry": "Try again",
+    "discardRestore": "Do not restore",
+    "discardRestoreConfirm": "Keep the target as it is now? HypeDesk deletes its copy of your previous stream settings, and you set them again by hand."
   },
   "messages": {
     "source": {
@@ -657,7 +677,7 @@
       "requestFailed": "{{request}}: {{code}} {{comment}}"
     },
     "capture": {
-      "saved": "Captured an unknown {{event}} payload in captures/{{file}} (data folder, never sent anywhere)."
+      "saved": "HypeDesk does not know the event {{event}} yet. A copy is in captures/{{file}} (data folder, never sent anywhere)."
     },
     "update": {
       "none": "There is no update to install.",
@@ -972,7 +992,7 @@
   "recordSession": {
     "title": "Record session (debug)",
     "toggle": "Record session (debug)",
-    "hint": "While on, every raw event from every source is saved to a file in the captures folder (up to about 100 MB per source and day), to turn a real live into test fixtures.",
+    "hint": "While on, everything each source sends is saved to a file in the captures folder (up to about 100 MB per source and day). It helps to reproduce a problem or to test HypeDesk with a real stream.",
     "warning": "The file holds chat messages and names of real people. It stays on this PC, and you share it only if you want to.",
     "folder": "Folder:",
     "copy": "Copy folder path",
@@ -1018,14 +1038,16 @@
     "likeMilestone_other": "{{count, number}} likes reached",
     "settings": {
       "title": "Alert settings",
-      "hint": "Shared by every Alert queue widget and the OBS alert overlay (/overlay/alerts; add canvas=v for a vertical canvas).",
+      "hint": "Shared by every Alert queue widget and your alert overlays in OBS.",
       "type": "Alert",
       "minDiamonds": "Minimum TikTok diamonds",
       "likeMilestone": "Like milestone",
       "duration": "Seconds on screen",
       "merge": "Gift bomb merge window (seconds)",
       "save": "Save alert settings",
-      "loadFailed": "Could not load the alert settings. Is the core running?"
+      "loadFailed": "Could not load the alert settings. Is HypeDesk open?",
+      "typesTitle": "What shows an alert",
+      "timingTitle": "Amounts and timing"
     }
   },
   "streamInfo": {
@@ -1041,8 +1063,9 @@
     "overrideHint": "Set by hand: wins over every platform until you clear it. Leave a field empty to keep following the platforms.",
     "saveOverride": "Save override",
     "clearOverride": "Clear override",
-    "error": "Could not save. Is the core running?",
-    "loadError": "Could not load stream info. Is the core running?"
+    "error": "Could not save. Is HypeDesk open?",
+    "loadError": "Could not load stream info. Is HypeDesk open?",
+    "noData": "No category or title yet"
   },
   "streamInfoApply": {
     "heading": "Title and category on the platforms",
@@ -1060,32 +1083,34 @@
   },
   "overlayWidgets": {
     "title": "Overlay widgets",
-    "hint": "Each widget can be added several times. Every instance has its own name, settings and URL: paste the URL into OBS as a Browser Source (sized to the widget) while the HypeDesk core is running.",
+    "hint": "What your viewers see. Add a widget, copy its URL and paste it in OBS as a Browser Source. You can add the same widget several times, each with its own name, settings and URL.",
     "loadFailed": "Could not load the overlay widgets.",
     "empty": "No overlay widgets installed yet.",
     "official": "Official",
     "author": "By {{author}}",
     "license": "License: {{license}}",
     "network": "Loads from the internet",
-    "noInstances": "Not added yet: add an instance to get its URL.",
-    "instanceName": "Instance name",
-    "addInstance": "Add instance",
+    "noInstances": "Not added yet. Name it and add it to get its URL.",
+    "instanceName": "Widget name",
+    "addInstance": "Add",
     "rename": "Rename",
     "copyUrl": "Copy URL of {{name}}",
     "removeInstance": "Remove {{name}}",
-    "removeInstanceConfirm": "Remove the instance “{{name}}”? Its URL stops working in OBS.",
+    "removeInstanceConfirm": "Remove “{{name}}”? Its URL stops working in OBS.",
     "remove": "Uninstall widget",
-    "removeConfirm": "Uninstall “{{name}}” and all its instances?",
+    "removeConfirm": "Uninstall “{{name}}” and every one you added?",
     "install": {
       "folder": "Install from a folder",
       "zip": "Install from a .zip",
       "previewTitle": "Widget to install",
       "network": "⚠ This widget may load scripts, styles, fonts and media from the internet.",
       "noNetwork": "It only uses its own files (no internet access).",
-      "replace": "Already installed: installing replaces it and keeps its instances.",
+      "replace": "Already installed: installing replaces it and keeps the ones you added.",
       "confirm": "Install",
       "cancel": "Cancel",
-      "invalid": "This widget cannot be installed:"
+      "invalid": "This widget cannot be installed:",
+      "title": "Install another widget",
+      "hint": "From a folder or a .zip made by someone else. You see what it is before installing it."
     },
     "errors": {
       "official": "An official widget with this id exists; it cannot be replaced.",
@@ -1117,7 +1142,9 @@
         "bottom-left": "Bottom left",
         "bottom-center": "Bottom center",
         "bottom-right": "Bottom right"
-      }
+      },
+      "off": "off",
+      "alertGroup": "Alert {{n}}"
     },
     "test": {
       "pick": "Alert to test",
@@ -1126,7 +1153,7 @@
       "live": "Test live",
       "liveHint": "Test live goes through the alert queue and shows on stream, on every open overlay."
     },
-    "newInstanceName": "New instance name",
+    "newInstanceName": "Name of the new widget",
     "copyUrlShort": "Copy URL",
     "removeShort": "Remove",
     "renameInstance": "Rename {{name}}",
@@ -1148,13 +1175,25 @@
       "refresh": "Refresh",
       "shooting": "Taking a screenshot…",
       "obsOff": "OBS scenes unavailable: {{reason}}",
-      "previewFailed": "The preview could not start. Is the core running?",
+      "previewFailed": "The preview could not start. Is HypeDesk open?",
       "unsaved": "You have unsaved changes. Leave without saving?",
       "unsavedBadge": "Unsaved changes",
-      "draftFailed": "The preview did not get your last change. Is the core running?",
+      "draftFailed": "The preview did not get your last change. Is HypeDesk open?",
       "handles": "Handles",
       "box": "movable box",
       "boxHint": "Drag to move, or use the arrow keys (Shift for 10 %). Drag the corners or edges to resize; Shift keeps the proportions."
+    },
+    "names": {
+      "alert-box": "Alert Box",
+      "chat": "Chat",
+      "goals": "Goals",
+      "info-bar": "Info bar"
+    },
+    "descriptions": {
+      "alert-box": "An animation and a sound for each follow, sub, gift or donation.",
+      "chat": "Your chat on screen, with every platform together.",
+      "goals": "Your goals with their live progress.",
+      "info-bar": "A bar with the game, the title and your live time."
     }
   },
   "goals": {
@@ -1296,5 +1335,90 @@
       "canceled": "Canceled",
       "archived": "Archived"
     }
+  },
+  "overlayFields": {
+    "Alert box": "Alert box",
+    "Animation in": "Animation in",
+    "Animation out": "Animation out",
+    "Any platform": "Any platform",
+    "Bar": "Bar",
+    "Bar color": "Bar color",
+    "Bounce": "Bounce",
+    "Channel name (empty = your account name)": "Channel name (empty = your account name)",
+    "Channel points": "Channel points",
+    "Chat": "Chat",
+    "Chat column": "Chat column",
+    "Cheer (bits)": "Cheer (bits)",
+    "Donation": "Donation",
+    "Donations": "Donations",
+    "Duration (seconds, 0: until the video ends, else 6)": "Duration (seconds, 0: until the video ends, else 6)",
+    "Enabled": "Enabled",
+    "Event": "Event",
+    "Fade": "Fade",
+    "Fill (crop)": "Fill (crop)",
+    "Fit inside": "Fit inside",
+    "Follow": "Follow",
+    "Font family (empty: general)": "Font family (empty: general)",
+    "Font family (empty: theme font)": "Font family (empty: theme font)",
+    "Font file (empty: general)": "Font file (empty: general)",
+    "Font file (ttf, otf, woff)": "Font file (ttf, otf, woff)",
+    "Font size (px)": "Font size (px)",
+    "Font size (px, 0: general)": "Font size (px, 0: general)",
+    "Font size in px (0 = theme)": "Font size in px (0 = theme)",
+    "General": "General",
+    "Gift membership": "Gift membership",
+    "Gift sub": "Gift sub",
+    "Goal id (empty = first active goal)": "Goal id (empty = first active goal)",
+    "Goal ids, comma-separated (empty = all active goals)": "Goal ids, comma-separated (empty = all active goals)",
+    "Goals": "Goals",
+    "Hide after (seconds, 0 = never)": "Hide after (seconds, 0 = never)",
+    "Horizontal": "Horizontal",
+    "Image (used when there is no video)": "Image (used when there is no video)",
+    "Info bar": "Info bar",
+    "Kick": "Kick",
+    "Kicks": "Kicks",
+    "Layout": "Layout",
+    "Likes": "Likes",
+    "Longest time an alert may hold the queue (seconds)": "Longest time an alert may hold the queue (seconds)",
+    "Look": "Look",
+    "Maximum amount (0: no maximum)": "Maximum amount (0: no maximum)",
+    "Media fit": "Media fit",
+    "Membership": "Membership",
+    "Messages on screen": "Messages on screen",
+    "Minimum amount (bits, diamonds, viewers, months…)": "Minimum amount (bits, diamonds, viewers, months…)",
+    "None": "None",
+    "Placeholder color ({user}, {amount}…)": "Placeholder color ({user}, {amount}…)",
+    "Platform": "Platform",
+    "Platforms": "Platforms",
+    "Raid": "Raid",
+    "Resub": "Resub",
+    "Rotate icons every (seconds)": "Rotate icons every (seconds)",
+    "Share": "Share",
+    "Show Kick": "Show Kick",
+    "Show TikTok": "Show TikTok",
+    "Show Twitch": "Show Twitch",
+    "Show YouTube": "Show YouTube",
+    "Show badges": "Show badges",
+    "Show numbers": "Show numbers",
+    "Show the LIVE pill": "Show the LIVE pill",
+    "Slide down": "Slide down",
+    "Slide up": "Slide up",
+    "Sound": "Sound",
+    "Sub": "Sub",
+    "Super Chat": "Super Chat",
+    "Text color": "Text color",
+    "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}": "Text line 1 (empty: default text). {user} {amount} {giftName} {message} {recipient} {reward}",
+    "Text line 2": "Text line 2",
+    "Text position (% from the top)": "Text position (% from the top)",
+    "Text shadow": "Text shadow",
+    "TikTok": "TikTok",
+    "TikTok gift": "TikTok gift",
+    "Twitch": "Twitch",
+    "Use the viewers' name colors": "Use the viewers' name colors",
+    "Vertical": "Vertical",
+    "Video (WebM with alpha)": "Video (WebM with alpha)",
+    "Volume (video and sound)": "Volume (video and sound)",
+    "YouTube": "YouTube",
+    "Zoom": "Zoom"
   }
 }

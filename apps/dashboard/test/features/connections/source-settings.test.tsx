@@ -62,3 +62,35 @@ test("shows the password status, saves it write-only and toggles sources", async
   expect(api.state.enabled).toEqual(["twitch:streamerbot", "kick:streamerbot"]);
   expect((screen.getByRole("checkbox", { name: /Kick/ }) as HTMLInputElement).checked).toBe(true);
 });
+
+test("a second switch waits for the first, so neither change is lost (#515)", async () => {
+  const api = fakeApi();
+  render(<SourceSettings />, withCore(api.fetch, "http://127.0.0.1:4848"));
+  await settle();
+  const kick = screen.getByRole("checkbox", { name: /Kick/ }) as HTMLInputElement;
+  const twitch = screen.getByRole("checkbox", { name: /Twitch/ }) as HTMLInputElement;
+  fireEvent.click(kick);
+  expect(twitch.disabled).toBe(true);
+  await settle();
+  expect(twitch.disabled).toBe(false);
+  fireEvent.click(twitch);
+  await settle();
+  expect(api.state.enabled).toEqual(["kick:streamerbot"]);
+});
+
+test("shows the live status of an enabled source only (#515)", async () => {
+  const api = fakeApi();
+  const source = (platform: "twitch" | "kick") => ({
+    id: `${platform}:streamerbot`,
+    platform,
+    kind: "streamerbot" as const,
+    status: "connected" as const,
+    capabilities: {},
+  });
+  render(
+    <SourceSettings sources={[source("twitch"), source("kick")] as never} />,
+    withCore(api.fetch, "http://127.0.0.1:4848"),
+  );
+  await settle();
+  expect(screen.getAllByText("connected")).toHaveLength(1);
+});

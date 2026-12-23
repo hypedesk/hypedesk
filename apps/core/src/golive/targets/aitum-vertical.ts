@@ -31,6 +31,9 @@ interface Found {
   key: string;
 }
 
+/** What `keep` gets: the output as it was, and the key that took its place. */
+type Kept = { previous: Found; key: string };
+
 /** The first vertical-canvas stream output whose name contains "tiktok". */
 export function findAitumTikTok(path = aitumConfigPath()): Found | undefined {
   let cfg: {
@@ -71,8 +74,8 @@ export function aitumVerticalTarget(
 
   const vendor = async (requestType: string, data: object = {}) =>
     aitumVendor(await obs.get(), requestType, data);
-  const update = async (field: "server" | "key", value: string) => {
-    const r = await vendor(`update_stream_${field}`, { ...found.sel, [`stream_${field}`]: value });
+  const update = async (field: "server" | "key", value: string, { sel } = found) => {
+    const r = await vendor(`update_stream_${field}`, { ...sel, [`stream_${field}`]: value });
     // `error` is Aitum's own text ("'stream_key' not set"); the value sent is never echoed.
     if (!r.success)
       throw r.error
@@ -83,12 +86,18 @@ export function aitumVerticalTarget(
   const check = async () => {
     if (await isStreaming()) throw new MessageError("aitum.streaming");
   };
-  const restore = async () => {
+  const restore = async (kept?: unknown) => {
+    if (kept) {
+      const { previous, key } = kept as Kept;
+      // The file has the session's key, or still the old one if OBS has not written it since.
+      const now = findAitumTikTok(configPath)?.key;
+      backup = now === undefined || now === key || now === previous.key ? previous : undefined;
+    }
     if (!backup) return;
     const { server, key } = backup;
     // Aitum rejects empty values; an output that had none keeps the session's until edited.
-    if (server) await update("server", server);
-    if (key) await update("key", key);
+    if (server) await update("server", server, backup);
+    if (key) await update("key", key, backup);
     backup = undefined;
   };
 
@@ -96,10 +105,11 @@ export function aitumVerticalTarget(
     id: "aitum-vertical",
     label: `Aitum Vertical "${found.name}"`,
     check,
-    async apply(server, key) {
+    async apply(server, key, keep) {
       await check();
       // Re-read now: the file may have changed since detection. Both values are always set (spike #13).
       backup = findAitumTikTok(configPath) ?? found;
+      await keep?.({ previous: backup, key } satisfies Kept);
       try {
         await update("server", server);
         await update("key", key);

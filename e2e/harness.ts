@@ -13,7 +13,7 @@
 //                                         the fresh updater unchecked (Check for updates, #452);
 //                                         `check: "start"` starts it like the app does, with a
 //                                         GitHub that answers 2 s later (#455).
-//   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .sig.
+//   PUT  /update/signature { good }       whether the fake GitHub serves a valid installer .vsig.
 //   GET  /update/launches                 every installer the updater started, with its args.
 //   GET  /shutdowns                       how many times POST /api/shutdown reached the core.
 //   WS   /obs                              a fake obs-websocket v5 without auth (#415): two scenes and
@@ -35,6 +35,7 @@ import {
   ENABLED_KEY,
   FIXTURES,
   openDb,
+  releaseStatement,
   SecretStore,
   settings,
   updateRoutes,
@@ -189,13 +190,14 @@ fake.get("/ready", (c) =>
 );
 
 // A fake GitHub for the in-app updater (#274): one newer release whose installer streams slowly
-// (so the dashboard sees download progress) and whose `.sig` is made with a throwaway key, or with
+// (so the dashboard sees download progress) and whose `.vsig` is made with a throwaway key, or with
 // another key while `good` is false. `launch` and `stop` only record, so the core keeps running.
 const RELEASE = "0.2.0";
 const INSTALLER = new Uint8Array(1024 * 1024).fill(0x4d);
 const CHUNKS = 5;
 const updateKey = generateKeyPairSync("ed25519");
-const signWith = (key: KeyObject) => sign(null, INSTALLER, key).toString("base64");
+const signWith = (key: KeyObject) =>
+  sign(null, releaseStatement(RELEASE, INSTALLER), key).toString("base64");
 const signatures = {
   good: signWith(updateKey.privateKey),
   bad: signWith(generateKeyPairSync("ed25519").privateKey),
@@ -224,8 +226,8 @@ const github = async (url: string | URL | Request) => {
                   size: INSTALLER.length,
                 },
                 {
-                  name: `HypeDesk-Setup-${RELEASE}.exe.sig`,
-                  browser_download_url: `${download}.sig`,
+                  name: `HypeDesk-Setup-${RELEASE}.exe.vsig`,
+                  browser_download_url: `${download}.vsig`,
                   size: 88,
                 },
               ],
@@ -234,7 +236,7 @@ const github = async (url: string | URL | Request) => {
         : [],
     );
   }
-  if (u === `${download}.sig`) return new Response(signatures[goodSignature ? "good" : "bad"]);
+  if (u === `${download}.vsig`) return new Response(signatures[goodSignature ? "good" : "bad"]);
   if (u === download) {
     const size = INSTALLER.length / CHUNKS;
     let i = 0;

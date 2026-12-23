@@ -5,6 +5,7 @@ import { ErrorText, FormField, StatusDot } from "@hypedesk/ui";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CopyableCode, CopyButton } from "../../components/action.tsx";
+import { Card } from "../../components/Card.tsx";
 import { useCoreResource } from "../../lib/use-core-resource.ts";
 
 // ponytail: the settings and the badge share state through a window event, so a second window (the
@@ -31,20 +32,19 @@ export function RecordSessionSettings() {
   const { t } = useTranslation();
   const { recording, dir, failed, set } = useRecording();
   return (
-    <section>
+    <Card>
       <FormField inline label={t("recordSession.toggle")} hint={t("recordSession.hint")}>
         {(a11y) => (
           <input
             {...a11y}
+            className="hd-switch"
             type="checkbox"
             checked={recording}
             onChange={(e) => void set(e.target.checked)}
           />
         )}
       </FormField>
-      <p role="note">
-        <strong>{t("recordSession.warning")}</strong>
-      </p>
+      <p role="note">{t("recordSession.warning")}</p>
       {dir && (
         <p className="hd-muted">
           {t("recordSession.folder")}{" "}
@@ -59,7 +59,7 @@ export function RecordSessionSettings() {
         </p>
       )}
       {failed && <ErrorText>{t("recordSession.error")}</ErrorText>}
-    </section>
+    </Card>
   );
 }
 

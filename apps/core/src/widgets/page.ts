@@ -22,8 +22,9 @@ const ESCAPE: Record<Context, (s: string) => string> = {
   // can never close a declaration, a rule or a <style>.
   css: (s) => s.replace(/[^A-Za-z0-9 #%.,()_\-/:+!]/gu, (c) => `\\${hex(c)} `),
   // For use inside a string literal or as a bare number or boolean: quotes, backslashes, `${`,
-  // line breaks and `<` become \u escapes.
-  js: (s) => s.replace(/[^A-Za-z0-9 #%.,_\-/:+!]/gu, (c) => `\\u${hex(c).padStart(4, "0")}`),
+  // line breaks and `<` become \u escapes. No `u` flag: an astral character must come out as two
+  // \uXXXX surrogates, not the invalid `\u1f600` (#518).
+  js: (s) => s.replace(/[^A-Za-z0-9 #%.,_\-/:+!]/g, (c) => `\\u${hex(c).padStart(4, "0")}`),
 };
 
 const text = (v: unknown) =>

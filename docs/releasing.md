@@ -13,7 +13,7 @@ Alpha builds ship as GitHub **pre-releases**. The in-app updater (#227) reads th
    git push origin v0.1.0-alpha.2
    ```
 
-3. The workflow checks that the tag is `v` + the package version, builds and smoke-tests the installer (`prerelease.yml`), signs it and publishes the pre-release with `HypeDesk-Setup-<version>.exe`, `HypeDesk-Setup-<version>.exe.sig` and auto-generated notes.
+3. The workflow checks that the tag is `v` + the package version, builds and smoke-tests the installer (`prerelease.yml`), signs it and publishes the pre-release with `HypeDesk-Setup-<version>.exe`, `HypeDesk-Setup-<version>.exe.sig`, `HypeDesk-Setup-<version>.exe.vsig` and auto-generated notes.
 
 To re-run a failed release, open **Actions → Release → Run workflow** and pick the tag as the ref. Delete a half-published release first.
 
@@ -34,7 +34,9 @@ Format:
 - **Algorithm:** ed25519, through `node:crypto`.
 - **Private key:** PKCS#8 PEM. The full PEM text (including the `BEGIN`/`END` lines) is the `UPDATE_SIGNING_KEY` repository secret. It exists nowhere else: not in the repo, not in a file on disk.
 - **Public key:** SPKI PEM, committed as `UPDATE_PUBLIC_KEY` in `apps/core/src/update/public-key.ts`.
-- **Signature:** the raw 64-byte ed25519 signature of the installer file, base64-encoded, in `<installer>.sig`. Made by [`apps/core/scripts/sign-release.ts`](../apps/core/scripts/sign-release.ts), which also refuses to sign when the secret doesn't match the committed public key.
+- **Signature:** a raw 64-byte ed25519 signature, base64-encoded, in `<installer>.vsig`. It signs `HypeDesk <version>`, a line break, the lowercase hex SHA-256 of the installer and a line break, so an old installer cannot be offered as a newer version.
+- **Old signature:** `<installer>.sig` signs the installer file alone. Versions up to 0.1.0-alpha.16 only read this one, so a release needs both.
+- **Made by** [`apps/core/scripts/sign-release.ts`](../apps/core/scripts/sign-release.ts), which also refuses to sign when the secret doesn't match the committed public key.
 
 ### Generate the key pair
 

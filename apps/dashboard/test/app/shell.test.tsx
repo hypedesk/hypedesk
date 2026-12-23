@@ -61,7 +61,7 @@ test("status bar: source states, core address and theme", async () => {
   await core.open();
   expect(within(status).getByText("Twitch (Streamer.bot) · connected")).toBeTruthy();
   expect(within(status).getByText("TikTok (TikFinity) · reconnecting")).toBeTruthy();
-  expect(within(status).getByText("Core 127.0.0.1:4848")).toBeTruthy();
+  expect(within(status).getByText("HypeDesk at 127.0.0.1:4848")).toBeTruthy();
   expect(within(status).getByText("Theme: Neutral")).toBeTruthy();
   core.frame("status", { sourceId: "tiktok:tikfinity", status: "connected" });
   expect(within(status).getByText("TikTok (TikFinity) · connected")).toBeTruthy();
@@ -79,7 +79,7 @@ test("compact status bar: connected sources as short text with a tooltip (#350)"
 
 test("status bar: says when the core is unreachable", () => {
   const { status } = setup();
-  expect(within(status).getByText("Core offline · reconnecting")).toBeTruthy();
+  expect(within(status).getByText("HypeDesk does not answer · reconnecting")).toBeTruthy();
 });
 
 test("status bar: says while layout changes fail to save, and when they are saved again (#209)", async () => {

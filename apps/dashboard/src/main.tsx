@@ -5,6 +5,7 @@ import { gaming } from "./features/panel/layouts/presets.ts";
 import { createLayoutStore } from "./features/panel/layouts/store.ts";
 import { registry } from "./features/panel/registry.ts";
 import { WidgetView } from "./features/panel/WidgetView.tsx";
+import { StreamInfoContext } from "./features/panel/widgets/stream-info/index.tsx";
 import { UpdateProvider } from "./features/updates/update-state.tsx";
 import { createCoreHost } from "./lib/core-host.ts";
 import { i18n, languages } from "./lib/i18n.ts";
@@ -40,17 +41,19 @@ if (widget) {
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
-    widget ? (
-      <WidgetView
-        instanceId={widget}
-        base={location.origin}
-        registry={registry}
-        host={host}
-        themes={themes}
-      />
-    ) : (
-      <UpdateProvider>
-        <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
-      </UpdateProvider>
-    ),
+    <StreamInfoContext value={host.streamInfo}>
+      {widget ? (
+        <WidgetView
+          instanceId={widget}
+          base={location.origin}
+          registry={registry}
+          host={host}
+          themes={themes}
+        />
+      ) : (
+        <UpdateProvider>
+          <App host={host} layouts={layouts} coreAddress={location.host} themes={themes} />
+        </UpdateProvider>
+      )}
+    </StreamInfoContext>,
   );
