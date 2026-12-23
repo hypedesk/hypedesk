@@ -6,7 +6,7 @@ Alpha builds ship as GitHub **pre-releases**. The in-app updater (#227) reads th
 
 [release-please](https://github.com/googleapis/release-please) prepares every release from the commit messages (`release-please-config.json`).
 
-1. After each push to `main` whose CI passes, it opens or updates one PR, `chore(main): release 0.1.0-alpha.N`, with the next version and `CHANGELOG.md`. `feat`, `fix` and `perf` commits go into the changelog; without any of them there is no release PR.
+1. After each push to `main` whose CI passes, it opens or updates one PR, `chore(main): release 0.1.0-alpha.N`, with the next version and `CHANGELOG.md`. `feat`, `fix` and `perf` commits go into the changelog; without any of them there is no release PR. Merge PRs with an empty merge commit body (`gh pr merge <N> --merge --body ""`), or each change is listed twice.
 2. **To release, merge that PR.** It runs no tests: it only changes the version and the changelog, and its checks repeat the result of CI on `main`.
 3. When CI passes on the merge commit, it creates the tag and a **draft** release. The same run then builds and smoke-tests the installer (`prerelease.yml`), signs it, uploads `HypeDesk-Setup-<version>.exe`, `.exe.sig` and `.exe.vsig`, and publishes the pre-release. The updater offers it from then on.
 
