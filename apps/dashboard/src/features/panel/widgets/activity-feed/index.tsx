@@ -47,6 +47,14 @@ const MINIMUM = {
   donation: "minMoney",
 } as const satisfies Partial<Record<StreamEvent["type"], keyof Settings>>;
 
+/** The newest MAX_EVENTS shown and, apart, hidden ones (#517): many likes must not push a gift out. */
+function trim(events: StreamEvent[], s: Settings): StreamEvent[] {
+  // Only now and then: it runs per event.
+  if (events.length <= 3 * MAX_EVENTS) return events;
+  let [shown, hidden] = [0, 0];
+  return events.filter((e) => (shows(e, s) ? shown++ : hidden++) < MAX_EVENTS);
+}
+
 export function shows(e: StreamEvent, s: Settings): boolean {
   const min = MINIMUM[e.type as keyof typeof MINIMUM];
   // ponytail: money minimums ignore the currency (5 USD and 5 EUR both pass 5); convert if mixed
@@ -114,9 +122,9 @@ export function eventText(t: TFunction, e: StreamEvent): string {
 function ActivityFeed({ settings }: { settings: Settings }) {
   const { t, i18n } = useTranslation();
   const [events, setEvents] = useState<StreamEvent[]>([]);
-  useStreamEvents((e) => setEvents((prev) => [e, ...prev].slice(0, MAX_EVENTS)));
+  useStreamEvents((e) => setEvents((prev) => trim([e, ...prev], settings)));
   // Filtered on render, so a settings change applies to what is already in the feed.
-  const shown = events.filter((e) => shows(e, settings));
+  const shown = events.filter((e) => shows(e, settings)).slice(0, MAX_EVENTS);
 
   const text = (e: StreamEvent) => eventText(t, e);
 

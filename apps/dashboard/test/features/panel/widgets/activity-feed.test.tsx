@@ -157,6 +157,15 @@ test("filtered out events are not shown, and an empty feed says so", async () =>
   expect(rows()).toHaveLength(0);
 });
 
+test("hidden events do not push the shown ones out of the feed (#517)", async () => {
+  const push = await mount({ types: defaults.types.filter((type) => type !== "like") });
+  push(ev({ type: "follow", user: user("luna") }));
+  for (let i = 0; i < 700; i++) push(ev({ type: "like", platform: "tiktok" }));
+  expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining("luna")]);
+  for (let i = 0; i < 250; i++) push(ev({ type: "follow" }));
+  expect(rows()).toHaveLength(200);
+});
+
 test("every event type has a translated text in every language", async () => {
   const push = await mount();
   for (const type of streamEventTypeValues) push(ev({ type, amount: 2, giftName: "Rose" }));

@@ -73,6 +73,25 @@ test("a changed frame tells listeners what changed in the core (#262)", () => {
   host.close();
 });
 
+test("a busy chat does not make a reconnect deliver old events again (#517)", () => {
+  const { host, ws } = setup();
+  const got: string[] = [];
+  host.onEvent((e) => got.push(e.id));
+  const gift = { id: "gift-1", platform: "tiktok" };
+  ws().frame("event", gift);
+  for (let i = 0; i < 20_001; i++) ws().frame("message", { id: `twitch:${i}` });
+  ws().frame("event", gift, true);
+  expect(got).toEqual(["gift-1"]);
+});
+
+test("keeps the latest stream info (#517)", () => {
+  const { host, ws } = setup();
+  expect(host.streamInfo.get()).toBeUndefined();
+  ws().frame("streamInfo", { platforms: { twitch: { title: "one" } } }, true);
+  ws().frame("streamInfo", { platforms: { twitch: { title: "two" } } });
+  expect(host.streamInfo.get()).toEqual({ platforms: { twitch: { title: "two" } } });
+});
+
 test("a status frame replaces capabilities and unsupported reasons", async () => {
   const { host, ws } = setup();
   ws().onopen?.();
