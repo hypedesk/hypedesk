@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "../../components/action.tsx";
+import { Card } from "../../components/Card.tsx";
 import { useCoreApi } from "../../lib/core-api.tsx";
 import { sendJson } from "../../lib/messages.ts";
 
@@ -20,7 +21,7 @@ export function ShutdownServer() {
     setStep("stopped");
   };
   return (
-    <section>
+    <Card>
       {step === "stopped" ? (
         <p role="status">{t("shutdown.stopped")}</p>
       ) : step === "confirm" ? (
@@ -30,7 +31,7 @@ export function ShutdownServer() {
             <button type="button" className="hd-button" onClick={() => setStep("idle")}>
               {t("cancel")}
             </button>
-            <ActionButton className="hd-button hd-button-primary" onAction={shutdown}>
+            <ActionButton className="hd-button hd-button-danger" onAction={shutdown}>
               {t("shutdown.confirmButton")}
             </ActionButton>
           </div>
@@ -38,11 +39,15 @@ export function ShutdownServer() {
       ) : (
         <>
           <p className="hd-muted">{t("shutdown.hint")}</p>
-          <button type="button" className="hd-button" onClick={() => setStep("confirm")}>
+          <button
+            type="button"
+            className="hd-button hd-button-danger"
+            onClick={() => setStep("confirm")}
+          >
             {t("shutdown.button")}
           </button>
         </>
       )}
-    </section>
+    </Card>
   );
 }

@@ -181,7 +181,6 @@
     "urlLabel": "Theme URL (https)",
     "load": "Load",
     "previewing": "Preview: {{name}}",
-    "valid": "Valid against theme.schema.json",
     "apply": "Apply",
     "discard": "Discard",
     "errors": {
@@ -196,7 +195,8 @@
       "timeout": "The server took too long to answer.",
       "unknown_theme": "That theme is not installed.",
       "unknown": "Something went wrong ({{code}})."
-    }
+    },
+    "json": "JSON of {{name}}"
   },
   "activity-feed": {
     "label": "Activity",
@@ -481,13 +481,8 @@
     "notSet": "Not set",
     "save": "Save",
     "error": "Could not save. Is the core running?",
-    "ids": {
-      "twitch_streamerbot": "Twitch (Streamer.bot)",
-      "kick_streamerbot": "Kick (Streamer.bot)",
-      "youtube_streamerbot": "YouTube (Streamer.bot)",
-      "donations_streamerbot": "Donations (Streamer.bot)",
-      "tiktok_tikfinity": "TikTok (TikFinity)"
-    }
+    "platforms": "Platforms",
+    "via": "Through {{kind}}"
   },
   "obsSettings": {
     "title": "OBS",
@@ -522,7 +517,8 @@
       "hint": "Add this widget to OBS as a Browser Source, with a transparent background and the active theme. Use the vertical URL on an Aitum Vertical (9:16) canvas.",
       "copy": "Copy URL for OBS",
       "copyVertical": "Copy URL for a vertical canvas"
-    }
+    },
+    "connection": "Connection"
   },
   "go-live": {
     "warning": "Go live on TikTok uses an unofficial Streamlabs API. It can break or be blocked at any time. Your Streamlabs token stays in this PC's keychain.",
@@ -1043,7 +1039,8 @@
     "saveOverride": "Save override",
     "clearOverride": "Clear override",
     "error": "Could not save. Is the core running?",
-    "loadError": "Could not load stream info. Is the core running?"
+    "loadError": "Could not load stream info. Is the core running?",
+    "noData": "No category or title yet"
   },
   "streamInfoApply": {
     "heading": "Title and category on the platforms",

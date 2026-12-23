@@ -27,6 +27,26 @@ a:focus-visible {
   height: 100%;
 }
 
+/* Native controls take the theme's accent; their base colors follow `color-scheme` (themes.ts). */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--color-accent);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+code,
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
 /* Every error (role="alert") looks like one: danger color plus a warning icon (#345). */
 .hd-error,
 .hd-action-error {
@@ -85,7 +105,7 @@ a:focus-visible {
   flex-direction: row;
   align-items: center;
   display: flex;
-  gap: calc(var(--spacing) * 1);
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
 }
 
 .hd-form-field.hd-check {
@@ -133,7 +153,26 @@ a:focus-visible {
   background: var(--color-danger);
 }
 
-/* Bordered card, used by Settings → OBS (#313) and Import layout. */
+/* Title and category on the platforms (StreamInfoApply.tsx): the targets in one plain row. */
+.hd-stream-apply-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hd-stream-apply-targets legend {
+  padding: 0;
+  margin-block-end: calc(var(--spacing) * 1);
+}
+.hd-stream-apply-targets label {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+/* Bordered card: the groups of a section page (Card.tsx) and Import layout. */
 .hd-card {
   display: flex;
   flex-direction: column;
@@ -143,6 +182,59 @@ a:focus-visible {
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-panel);
   background: var(--color-bg-app);
+}
+
+/* An on/off setting that applies at once: a checkbox drawn as a switch, so it stays a checkbox for
+   the keyboard and screen readers (#515). */
+.hd-switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 10px;
+  background: var(--color-bg-app);
+  cursor: pointer;
+}
+.hd-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+}
+.hd-switch:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+.hd-switch:checked::before {
+  background: var(--color-on-accent);
+  transform: translateX(14px);
+}
+.hd-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Windows high contrast drops backgrounds: the native checkbox shows the state there. */
+@media (forced-colors: active) {
+  .hd-switch {
+    appearance: auto;
+  }
+  .hd-switch::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hd-switch,
+  .hd-switch::before {
+    transition: 120ms ease-out;
+    transition-property: background-color, border-color, transform;
+  }
 }
 
 .hd-card ul {

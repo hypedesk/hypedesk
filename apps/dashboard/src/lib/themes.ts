@@ -42,12 +42,17 @@ export interface ThemeControllerOptions {
   apply(css: string): void;
 }
 
+/** The theme's variables, plus its mode so native controls and scrollbars match it (#515). */
+const css = (theme: Theme) =>
+  // A transparent OBS page keeps the default: a dark scheme would paint its canvas.
+  `${toCss(theme)}\n:root:not([data-transparent]) { color-scheme: ${theme.mode}; }`;
+
 export function createThemes({ base, fetch: http = fetch, apply }: ThemeControllerOptions) {
   let state: ThemeState = { active: "builtin:neutral", themes: [], preview: null };
   const listeners = new Set<() => void>();
   const set = (next: Partial<ThemeState>) => {
     state = { ...state, ...next };
-    apply(toCss(state.preview ?? activeTheme(state).theme));
+    apply(css(state.preview ?? activeTheme(state).theme));
     for (const cb of listeners) cb();
   };
 
@@ -82,6 +87,6 @@ export function createThemes({ base, fetch: http = fetch, apply }: ThemeControll
       return (await call("/fetch", "POST", { url })).text;
     },
   };
-  apply(toCss(neutral)); // Until the core answers.
+  apply(css(neutral)); // Until the core answers.
   return controller;
 }

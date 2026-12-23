@@ -276,9 +276,10 @@
 }
 
 .hd-onb-inline {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--spacing) * 1);
+  gap: calc(var(--spacing) * 2);
 }
 
 .hd-onb-inline .hd-input {
