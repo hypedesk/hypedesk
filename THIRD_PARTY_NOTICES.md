@@ -38,7 +38,7 @@ Runtime dependencies of every workspace, including transitive ones. Platform-spe
 | [`dockview`](https://github.com/dockview/dockview)                        | 8.11.0  | MIT     |
 | [`dockview-core`](https://github.com/dockview/dockview)                   | 8.11.0  | MIT     |
 | [`dockview-react`](https://github.com/dockview/dockview)                  | 8.11.0  | MIT     |
-| [`hono`](https://github.com/honojs/hono)                                  | 4.13.23 | MIT     |
+| [`hono`](https://github.com/honojs/hono)                                  | 4.13.26 | MIT     |
 | [`html-parse-stringify`](https://github.com/i18next/html-parse-stringify) | 4.0.1   | MIT     |
 | [`i18next`](https://github.com/i18next/i18next)                           | 27.2.10 | MIT     |
 | [`kysely`](https://github.com/kysely-org/kysely)                          | 0.29.9  | MIT     |
