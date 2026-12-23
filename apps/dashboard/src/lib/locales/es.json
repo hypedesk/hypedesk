@@ -51,7 +51,8 @@
       "alerts": "Alertas"
     },
     "shortcutsHint": "Todos los atajos de teclado de HypeDesk. Presioná ? en cualquier lugar para verlos.",
-    "showShortcuts": "Ver atajos de teclado"
+    "showShortcuts": "Ver atajos de teclado",
+    "shortcutsInApp": "En HypeDesk"
   },
   "brand": "HypeDesk",
   "brandShort": "HD",
@@ -988,6 +989,32 @@
       "timeout": "{{name}} silenciado por 10 minutos.",
       "ban": "{{name}} baneado."
     }
+  },
+  "globalShortcuts": {
+    "title": "Mientras jugás",
+    "hint": "Funcionan con HypeDesk en segundo plano u oculto en la bandeja. Un Stream Deck puede enviarlos con su acción Hotkey.",
+    "actions": {
+      "skipAlert": "Saltar la alerta actual",
+      "toggleAlerts": "Pausar o reanudar las alertas",
+      "clipMarker": "Agregar un marcador de clip (OBS)"
+    },
+    "set": "Asignar atajo",
+    "press": "Presioná las teclas… (Esc cancela)",
+    "clear": "Quitar",
+    "setLabel": "Asignar el atajo para: {{action}}",
+    "changeLabel": "Cambiar el atajo para: {{action}} (ahora {{combo}})",
+    "clearLabel": "Quitar el atajo para: {{action}}",
+    "saving": "Guardando…",
+    "applying": "Aplicando…",
+    "active": "Activo",
+    "taken": "Otro programa está usando {{combo}}. Elegí otra combinación.",
+    "noApp": "No disponible ahora: la app de escritorio de HypeDesk no está abierta, y un navegador o un dock de OBS no puede escuchar teclas mientras jugás. Abrí la app para configurarlos.",
+    "games": "Si alguno no hace nada dentro de un juego, ese juego lo está bloqueando: probá con F13 a F24 u otra combinación.",
+    "invalid": "Usá al menos dos de Ctrl, Alt y Shift más una letra, un número o F1 a F12. F13 a F24 también funcionan solas.",
+    "types": "Esa combinación escribe un carácter en tu teclado. Elegí otra.",
+    "used": "{{combo}} ya se usa para: {{action}}.",
+    "saveFailed": "No se pudo guardar el atajo. Probá de nuevo.",
+    "loadFailed": "No se pudieron leer los atajos."
   },
   "recordSession": {
     "title": "Grabar sesión (depuración)",

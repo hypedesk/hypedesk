@@ -19,6 +19,7 @@ import { ObsBrowserSources, ObsSettings } from "../features/connections/ObsSetti
 import { SourceSettings } from "../features/connections/SourceSettings.tsx";
 import { AlertSettings } from "../features/overlays/AlertSettings.tsx";
 import { OverlayWidgets } from "../features/overlays/OverlayWidgets.tsx";
+import { GlobalShortcuts } from "../features/settings/GlobalShortcuts.tsx";
 import { LanguageSelect } from "../features/settings/LanguageSelect.tsx";
 import { RecordSessionSettings } from "../features/settings/RecordSession.tsx";
 import { ShutdownServer } from "../features/settings/ShutdownServer.tsx";
@@ -185,13 +186,16 @@ export function appSections(d: SectionDeps): Section[] {
             id: "shortcuts",
             label: t("shortcuts.title"),
             render: () => (
-              <Card hint={t("settingsNav.shortcutsHint")}>
-                <div>
-                  <button type="button" className="hd-button" onClick={d.openShortcutHelp}>
-                    {t("settingsNav.showShortcuts")}
-                  </button>
-                </div>
-              </Card>
+              <>
+                <Card title={t("settingsNav.shortcutsInApp")} hint={t("settingsNav.shortcutsHint")}>
+                  <div>
+                    <button type="button" className="hd-button" onClick={d.openShortcutHelp}>
+                      {t("settingsNav.showShortcuts")}
+                    </button>
+                  </div>
+                </Card>
+                <GlobalShortcuts />
+              </>
             ),
           },
           {

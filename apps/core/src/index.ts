@@ -132,6 +132,7 @@ export async function main({
     },
     golive: golive.routes,
     obs: obsRoutes(obs),
+    addMarker: () => obs.addMarker(),
     update,
     shutdown: onShutdown,
   });

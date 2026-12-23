@@ -11,6 +11,8 @@ export const ENABLED_KEY = "sources.enabled";
 export const CAPTURE_KEY = "captures.enabled";
 /** Session recording (#264). Off unless it is `true`. */
 export const RECORD_KEY = "captures.session";
+/** Global shortcuts (#232): action → combination. */
+export const GLOBAL_SHORTCUTS_KEY = "shortcuts.global";
 export const ACTIVE_LAYOUT_KEY = "layouts.active";
 export const ACTIVE_THEME_KEY = "theme.active";
 /** Connections → OBS (#180): the URL only; the password lives in the keychain. */

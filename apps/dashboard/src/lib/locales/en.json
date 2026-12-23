@@ -51,7 +51,8 @@
       "alerts": "Alerts"
     },
     "shortcutsHint": "Every keyboard shortcut HypeDesk has. Press ? anywhere to see them.",
-    "showShortcuts": "Show keyboard shortcuts"
+    "showShortcuts": "Show keyboard shortcuts",
+    "shortcutsInApp": "In HypeDesk"
   },
   "brand": "HypeDesk",
   "brandShort": "HD",
@@ -988,6 +989,32 @@
       "timeout": "{{name}} timed out for 10 minutes.",
       "ban": "{{name}} banned."
     }
+  },
+  "globalShortcuts": {
+    "title": "While you play",
+    "hint": "These work with HypeDesk in the background or hidden in the tray. A Stream Deck can send them with its Hotkey action.",
+    "actions": {
+      "skipAlert": "Skip the current alert",
+      "toggleAlerts": "Pause or resume alerts",
+      "clipMarker": "Add a clip marker (OBS)"
+    },
+    "set": "Set shortcut",
+    "press": "Press the keys… (Esc cancels)",
+    "clear": "Remove",
+    "setLabel": "Set the shortcut for: {{action}}",
+    "changeLabel": "Change the shortcut for: {{action}} (now {{combo}})",
+    "clearLabel": "Remove the shortcut for: {{action}}",
+    "saving": "Saving…",
+    "applying": "Applying…",
+    "active": "Active",
+    "taken": "Another program is using {{combo}}. Choose a different one.",
+    "noApp": "Not available now: the HypeDesk desktop app is not running, and a browser or an OBS dock cannot listen for keys while you play. Open the app to set them up.",
+    "games": "If one does nothing inside a game, that game is blocking it: try F13 to F24 or another combination.",
+    "invalid": "Use at least two of Ctrl, Alt and Shift plus a letter, a number or F1 to F12. F13 to F24 also work alone.",
+    "types": "That combination types a character on your keyboard. Choose a different one.",
+    "used": "{{combo}} is already used for: {{action}}.",
+    "saveFailed": "Could not save the shortcut. Try again.",
+    "loadFailed": "Could not read the shortcuts."
   },
   "recordSession": {
     "title": "Record session (debug)",

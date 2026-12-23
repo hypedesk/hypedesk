@@ -4,6 +4,7 @@
 // a system WebView, and owns the tray. It talks to the core only over HTTP.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -20,6 +21,7 @@ use tauri::{
     AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const START_TIMEOUT: Duration = Duration::from_secs(20);
@@ -382,13 +384,12 @@ fn data_dir() -> PathBuf {
 
 /// Minimal HTTP/1.0 to the core on loopback (no chunked bodies, the server closes the
 /// connection), so no HTTP client crate. Returns the status and the body.
-fn request(port: u16, method: &str, path: &str) -> io::Result<(u16, String)> {
+fn request(port: u16, method: &str, path: &str, body: &str) -> io::Result<(u16, String)> {
     let mut stream = TcpStream::connect_timeout(
         &SocketAddr::from(([127, 0, 0, 1], port)),
         Duration::from_secs(2),
     )?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    let body = if method == "POST" { "{}" } else { "" };
     // X-HypeDesk + JSON: what POST /api/shutdown requires (#244).
     // One write: a peer that answers after the first packet would otherwise reset the rest.
     let head = format!(
@@ -427,7 +428,7 @@ fn parse_health(body: &str) -> Core {
 }
 
 fn probe(port: u16) -> Core {
-    match request(port, "GET", "/api/health") {
+    match request(port, "GET", "/api/health", "") {
         Ok((_, body)) => parse_health(&body),
         Err(_) => Core::Down,
     }
@@ -521,10 +522,83 @@ fn ensure_core(port: u16) -> Result<String, String> {
 }
 
 fn stop_core(port: u16) -> Result<(), String> {
-    match request(port, "POST", "/api/shutdown") {
+    match request(port, "POST", "/api/shutdown", "{}") {
         Ok((202, _)) => Ok(()),
         Ok((status, _)) => Err(fill(t("err_refused"), &[("status", &status.to_string())])),
         Err(e) => Err(fill(t("err_unreachable"), &[("error", &e.to_string())])),
+    }
+}
+
+/// Global shortcuts (#232): action id -> combination, such as `skipAlert` -> `Ctrl+Alt+S`.
+type Keys = BTreeMap<String, String>;
+
+const SHORTCUTS: &str = "/api/global-shortcuts";
+
+/// What this app holds with the OS, and what the OS refused (another program has it).
+#[derive(Default)]
+struct Shortcuts {
+    registered: Keys,
+    failed: Keys,
+}
+
+impl Shortcuts {
+    /// Tells the core what is registered and returns the combinations it wants; none when it does
+    /// not answer, so keys that would do nothing are given back to other programs.
+    fn report(&self, port: u16) -> Keys {
+        let report = json!({ "registered": self.registered, "failed": self.failed }).to_string();
+        let Ok((200, body)) = request(port, "POST", &format!("{SHORTCUTS}/sync"), &report) else {
+            return Keys::new();
+        };
+        serde_json::from_str::<Value>(&body)
+            .ok()
+            .and_then(|body| serde_json::from_value(body["keys"].clone()).ok())
+            .unwrap_or_default()
+    }
+
+    /// Registers what the core on `port` wants and releases the rest; `None`, a stopped core,
+    /// wants nothing. A refused one is tried again each time.
+    fn sync(&mut self, app: &AppHandle, port: Option<u16>) {
+        let wanted = port.map(|port| self.report(port)).unwrap_or_default();
+        let before = (self.registered.clone(), self.failed.clone());
+        let os = app.global_shortcut();
+        // First, so two actions can swap their combinations.
+        self.registered.retain(|id, combo| {
+            let keep = wanted.get(id) == Some(combo);
+            if !keep && let Err(e) = os.unregister(combo.as_str()) {
+                eprintln!("Could not release {combo}: {e}");
+            }
+            keep
+        });
+        self.failed.clear();
+        for (id, combo) in wanted {
+            if self.registered.contains_key(&id) {
+                continue;
+            }
+            let Some(port) = port else { break };
+            let path = format!("{SHORTCUTS}/{id}");
+            let done = os.on_shortcut(combo.as_str(), move |_, _, event| {
+                if event.state != ShortcutState::Pressed {
+                    return;
+                }
+                let path = path.clone();
+                // Off the main thread: the request waits for the core.
+                thread::spawn(move || {
+                    if let Err(e) = request(port, "POST", &path, "{}") {
+                        eprintln!("The shortcut {path} failed: {e}");
+                    }
+                });
+            });
+            match done {
+                Ok(()) => self.registered.insert(id, combo),
+                Err(_) => self.failed.insert(id, combo),
+            };
+        }
+        // Settings shows the result without waiting for the next round.
+        if let Some(port) = port
+            && before != (self.registered.clone(), self.failed.clone())
+        {
+            self.report(port);
+        }
     }
 }
 
@@ -708,6 +782,7 @@ fn main() {
             MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             startup,
             restart_core,
@@ -867,6 +942,7 @@ fn tray(app: &AppHandle, stopped: Url) -> tauri::Result<()> {
     let app = app.clone();
     thread::spawn(move || {
         let mut was_running = None;
+        let mut shortcuts = Shortcuts::default();
         loop {
             let port = port().unwrap_or(0);
             let running = port != 0 && matches!(probe(port), Core::Running(_));
@@ -891,6 +967,7 @@ fn tray(app: &AppHandle, stopped: Url) -> tauri::Result<()> {
                 "status_stopped"
             }));
             let _ = status.set_enabled(!running);
+            shortcuts.sync(&app, running.then_some(port));
             thread::sleep(Duration::from_secs(3));
         }
     });
@@ -936,6 +1013,25 @@ mod tests {
         assert!(req.contains("X-HypeDesk: 1\r\n"));
         // Nothing listens there any more.
         assert_eq!(probe(port), Core::Down);
+    }
+
+    #[test]
+    fn understands_every_kind_of_combination_the_core_accepts() {
+        for combo in [
+            "Ctrl+Alt+S",
+            "Ctrl+Shift+9",
+            "Alt+Shift+Num1",
+            "Ctrl+Alt+Shift+F4",
+            "F13",
+            "F24",
+        ] {
+            assert!(
+                combo
+                    .parse::<tauri_plugin_global_shortcut::Shortcut>()
+                    .is_ok(),
+                "{combo}"
+            );
+        }
     }
 
     #[test]
